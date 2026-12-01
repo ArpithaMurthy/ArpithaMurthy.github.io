@@ -1,32 +1,23 @@
 # When Software Began to Generate: AI Enters Everyday Apps
 
-For most of computing history, software followed instructions written by people. A spreadsheet recalculated a formula; a search engine found pages; a drawing app changed pixels in response to a tool. Artificial intelligence has a longer history than today's chatbots, but recent advances have made a new interaction visible to the public: describe what you want, and software attempts to create it.
+For decades, most software asked people to choose from actions its designers had specified: select a menu item, enter a formula, click a tool. Generative AI offers a different interaction. A person describes an output—draft a reply, summarize a document, create an image—and the system attempts to produce it.
 
-## From hand-written rules to learned patterns
+AI itself is much older than this interface. The field took shape in the 1950s; rule-based systems, search, and machine learning all preceded today's generative models. What changed recently was the combination of large-scale training, powerful computing, and conversational products that made generation easy to try.
 
-In 1956, a summer workshop at Dartmouth helped establish artificial intelligence as a named research field. Early AI research explored whether symbolic rules and search could make machines solve problems. Later, machine learning shifted attention toward systems that learn patterns from examples. Neural networks, more data, and increased computing power enabled new capabilities in image recognition, speech, translation, and generation.
+## A new architecture made language models practical
 
-In 2017, researchers introduced the Transformer architecture, which made it practical to train certain sequence models more efficiently in parallel. Large language models trained on broad text collections could produce fluent continuations, answer questions, and transform language. When chat-based interfaces made these abilities easy to try, AI became an everyday software experience rather than a specialized research tool.
+The 2017 Transformer paper described an architecture based on attention that could process sequences in parallel more effectively than recurrent approaches. It was an important research contribution, not a single invention that created modern AI by itself. Later work, larger training runs, data, engineering, and product design all mattered.
 
-## The interface becomes a request
+A language model generates text by estimating likely continuations from its context. That can produce useful drafts and explanations, but a coherent sentence is not proof of a true one. The interface invites conversation; the underlying system remains a model with limits.
 
-Instead of choosing every command from a menu, a person can describe an outcome: summarize this document, draft a reply, explain this code, create an image, or help plan a task. AI can make software feel more flexible because people can express goals in ordinary language.
+## The old layers still do the work
 
-That flexibility changes the contract. Traditional software usually follows explicit logic; generative systems produce likely outputs that can be useful and still be wrong. An answer that sounds confident is not proof that it is accurate. Apps need ways to show sources, protect private information, limit what models can do, and keep people in control of consequential actions.
+An AI assistant inside an app still depends on processors, operating systems, networks, databases, identity, and cloud services. It may also call tools that can change files or trigger actions. The new question is therefore not only what the model can say, but what the product lets it do—and how a person can verify or stop it.
 
-## A new layer, not a magical replacement
-
-AI is entering editors, search, customer support, design tools, operating systems, and business applications. Some systems can also call tools or coordinate multi-step tasks. But they still depend on the older layers of software: chips, operating systems, networks, cloud services, databases, identity, and carefully designed interfaces.
-
-The history has not ended. We have moved from telling machines exactly which steps to take toward describing outcomes and checking what the machine proposes. The next chapter will depend not only on what models can generate, but on what people trust them to do.
-
-## What changed for people?
-
-The interface to software can now begin with language instead of a fixed sequence of clicks. This lowers the effort to start some tasks, while making verification, privacy, accountability, and human judgment more important.
+This is not the end of software's history. It is another shift in the boundary between human intention and machine execution: people increasingly describe a desired outcome, then judge what the system proposes.
 
 ### Further reading
 
 - [Attention Is All You Need](https://arxiv.org/abs/1706.03762) — Vaswani et al., 2017
 - [Introducing ChatGPT](https://openai.com/index/chatgpt/) — OpenAI, 2022
-- [The Computer History Museum's AI and robotics timeline](https://www.computerhistory.org/timeline/ai-robotics/) — Computer History Museum
-- [The 2025 AI Index Report](https://hai.stanford.edu/ai-index/2025-ai-index-report) — Stanford Institute for Human-Centered AI
+- [Artificial Intelligence](https://plato.stanford.edu/entries/artificial-intelligence/) — Stanford Encyclopedia of Philosophy

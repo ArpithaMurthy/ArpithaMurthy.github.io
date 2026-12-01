@@ -11,16 +11,35 @@ src/articles/
   reflections/
     example-reflection/
       index.md
+  software-history/
+    01-example-episode/
+      index.md
+  software-foundations/
+    software-foundations/
+      index.md
+      diagram.js
+    01-example-episode/
+      index.md
+  ai-series/
+    understanding-ai/
+      index.md
+    01-example-episode/
+      index.md
+  ai-tools/
+    ai-coding-tools/
+      index.md
+    01-example-episode/
+      index.md
 ```
 
 Templates remain at the category level and start with `_`, so the site does not publish them.
 
 ## Add an article
 
-1. Create a lowercase, hyphenated folder under `technical-notes` or `reflections`.
+1. For a standalone article, create a lowercase, hyphenated folder under `technical-notes` or `reflections`. For a series, use a guide folder and numbered episode folders under `software-history`, `software-foundations`, `ai-series`, or `ai-tools`.
 2. Copy the category `_template.md` into that folder as `index.md`.
 3. Use one `#` heading and make the first paragraph a useful homepage summary.
-4. Run `npm run dev`. The article appears at `/articles/<folder-name>/`.
+4. Run `npm run dev`. The article appears at `/articles/<folder-name>/`. Series episodes should use a numeric prefix in their folder names to preserve reading order; the prefix is omitted from the public URL.
 
 ## Add generated diagrams
 

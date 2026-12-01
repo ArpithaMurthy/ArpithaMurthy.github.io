@@ -131,7 +131,7 @@ function buildDiagram({ title, layers, concerns, implementation }) {
   ${legend}
   ${edges.join("\n")}
   ${nodes}
-</svg>\n`;
+</svg>\n`.replace(/[ \t]+\n/g, "\n");
 }
 
 await mkdir(outputDirectory, { recursive: true });

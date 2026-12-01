@@ -1,28 +1,20 @@
 # Software Becomes a Service: The Cloud Era
 
-Before cloud computing, organizations bought servers, installed software, and planned for the busiest day they could imagine. That gave them direct control, but also meant buying, housing, maintaining, and scaling the machines themselves.
+A team launching a web service once had to buy or lease servers, install them, and plan for demand before it arrived. If traffic spiked, capacity could run short; if the forecast was wrong, expensive machines could sit idle.
 
-Cloud computing changed the arrangement. Instead of owning every layer, a team could rent computing, storage, databases, and ready-made software over a network.
+Cloud computing changed the purchase from “own this machine” to “request computing resources when needed.” NIST's definition describes on-demand network access to a shared pool of configurable resources that can be rapidly provisioned and released.
 
-## The computer behind the app moves away
+## Renting changed the pace of building
 
-The Web had already taught people to reach services through a browser. Cloud infrastructure made it easier for the companies behind those services to provision computing resources when needed. The National Institute of Standards and Technology describes cloud computing through traits such as on-demand access, shared resources, and rapid provisioning.
+Infrastructure-as-a-Service let teams rent virtual machines and storage. Platform-as-a-Service managed more of the underlying environment. Software-as-a-Service let customers use an application maintained by its provider. These are different layers of responsibility, not just different names for the same product.
 
-This made new business models practical. Software as a Service (SaaS) let customers use an application maintained by its provider, often through a subscription. Platform as a Service and Infrastructure as a Service offered developers and organizations different levels of control over the software and machines underneath.
+A small team could launch without first building a server room. A developer could provision a database or deploy a service in hours rather than waiting for hardware procurement. That lowered the cost of trying an idea, while making the application dependent on providers, networks, accounts, and recurring bills.
 
-## Build without owning the whole stack
+## The machine is hidden, not gone
 
-A small team could launch a website without first purchasing a room of servers. A company could handle sudden growth by adding capacity. Developers increasingly assembled products from managed databases, identity providers, payment services, messaging platforms, and APIs.
+When someone taps “pay” in a phone app, the request may travel through several services before a database records the result. The interface feels simple because other systems absorb the work. But teams still have to secure access, understand outages, control costs, and plan what happens when a provider is unavailable.
 
-This is a new kind of software story: the application is not one program on one computer. It is a service made from networks of services, teams, data, and contracts. A button on a phone may trigger code in a cloud region, call a payment provider, update a database, and send a notification.
-
-## Complexity did not vanish
-
-Cloud services reduce some kinds of work, but they do not remove responsibility. Teams still need to secure accounts, protect data, manage outages, control costs, and understand what happens when a provider fails. Renting a machine changes who operates it; it does not make the system's consequences disappear.
-
-## What changed for people?
-
-Software became something that could be continuously updated and reached from almost anywhere. Teams could build globally available products with less upfront infrastructure. The next change would reach beyond accessing software as a service: what if the software could create a first draft, image, answer, or plan on request?
+The cloud did not remove computers from software. It moved their operation and much of their complexity out of the user's room and into shared infrastructure. The next shift would change not only where software runs, but what a person can ask it to produce.
 
 ### Further reading
 

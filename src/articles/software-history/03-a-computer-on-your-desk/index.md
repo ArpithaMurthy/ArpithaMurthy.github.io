@@ -1,32 +1,20 @@
 # A Computer on Your Desk: Operating Systems and Desktop Apps
 
-For decades, computing meant going to the computer—or sending work to the people who operated it. Personal computers changed the direction of that relationship. The machine came to the user, and software became something people could buy, install, learn, and use for a task at home or work.
+In 1975, the Altair 8800 arrived as a kit. Its appeal was not that it was easy to use: owners assembled it, entered programs with switches, and often learned computing by experimenting. It made a small computer imaginable to individuals, but it was still a project for enthusiasts.
 
-## From hobbyist kit to household tool
+Machines such as the Apple II and TRS-80 helped turn that experiment into a product. The personal computer's breakthrough was not simply that it got smaller. It gave a person direct control over a machine that had once belonged to an institution.
 
-The Altair 8800, announced in 1975, arrived as a kit that appealed to hobbyists willing to assemble and program a computer. A few years later, machines such as the Apple II and TRS-80 arrived as more complete products. They could be connected to a television, used to learn programming, and adapted for tasks that had previously required specialized equipment.
+## The first killer tool was a spreadsheet
 
-Early personal computers often opened to a command prompt. Users typed commands and learned the machine's vocabulary. Applications such as spreadsheets showed why that effort could be worthwhile: a person could explore a budget, change assumptions, and immediately see the result. Software was not only for calculating what an organization already knew; it could become a tool for thinking.
+Early PCs often opened at a command prompt. A user had to learn commands and find useful software. VisiCalc, released for the Apple II in 1979, gave business users a compelling reason to do so: change a number in a spreadsheet and immediately see how the rest of a budget changed.
 
-## The operating system becomes the front door
+The spreadsheet turned the computer from a machine that produced answers into a surface for trying out ideas. Word processors, games, and drawing programs made the desktop useful in other ways.
 
-As computers gained more programs and users, the operating system became the layer that coordinated hardware and made applications possible. It managed files, memory, devices, and the running of programs. On early personal computers, that experience was often command-driven.
+## The operating system shapes the experience
 
-A graphical user interface offered a different invitation: windows, icons, menus, and a pointer. Research at Xerox PARC influenced later commercial systems; Apple's Macintosh brought a successful mouse-driven interface to a broad consumer audience in 1984. The operating system was no longer just an invisible manager. It shaped how a person understood the computer.
+An operating system coordinates memory, files, devices, and running programs. For the user, it also determines how applications are launched and how work is organized. The Macintosh's 1984 graphical interface made windows, icons, menus, and a pointer part of a widely sold personal computer—not a new invention, but a distinctive commercial experience.
 
-## A desktop becomes a place
-
-Word processors, drawing programs, games, and spreadsheets gave the computer recognizable jobs. Files and folders made digital work feel organized like a desk. Developers could create products for a growing installed base, while operating-system vendors controlled important rules about hardware support and application distribution.
-
-This arrangement also created friction: people installed and updated software on individual machines, compatibility varied, and work often stayed on the computer where it was created. Those limitations would make a networked alternative increasingly attractive.
-
-## What changed for people?
-
-The computer became a personal workspace. People no longer needed to ask a central operator to run every task; they could choose an application and act directly. That shift helped turn software from a specialist's tool into a product for millions of users.
-
-## The question that leads to the next episode
-
-What if the important thing on your computer were not only the programs installed on it, but the other computers it could reach?
+Personal computing moved work from a shared institution to a desk. Yet files and applications were still tied to individual machines. Once those computers could reach one another, software could escape the desktop without making it disappear.
 
 ### Further reading
 

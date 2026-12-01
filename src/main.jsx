@@ -5,7 +5,14 @@ import { marked } from "marked";
 import { siteConfig } from "./siteConfig";
 import "./styles.css";
 
-const navItems = ["About", "Notes", "History"];
+const navItems = [
+  { label: "About", id: "about" },
+  { label: "Notes", id: "notes" },
+  { label: "History", id: "history" },
+  { label: "Foundations", id: "foundations" },
+  { label: "AI", id: "ai" },
+  { label: "AI tools", id: "ai-tools" },
+];
 const featuredArticleSlugs = ["wellbeing", "software-history"];
 const articleFiles = import.meta.glob("./articles/**/*.md", { query: "?raw", import: "default", eager: true });
 
@@ -15,8 +22,8 @@ const articles = Object.entries(articleFiles)
     const pathParts = path.split("/");
     const filename = pathParts.pop().replace(".md", "");
     const sourceName = filename === "index" ? pathParts.pop() : filename;
-    const category = path.includes("/technical-notes/") ? "technical" : path.includes("/software-history/") ? "history" : "reflections";
-    const slug = category === "history"
+    const category = path.includes("/technical-notes/") ? "technical" : path.includes("/software-history/") ? "history" : path.includes("/software-foundations/") ? "foundations" : path.includes("/ai-tools/") ? "tools" : path.includes("/ai-series/") ? "ai" : "reflections";
+    const slug = ["history", "foundations", "tools", "ai"].includes(category)
       ? sourceName.replace(/^\d+-/, "")
       : sourceName.replace(/^\d{4}-\d{2}-\d{2}-/, "");
     const datePrefix = sourceName.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
@@ -27,6 +34,7 @@ const articles = Object.entries(articleFiles)
     return {
       slug,
       category,
+      sequence: Number(sourceName.match(/^\d+/)?.[0] || 0),
       title: heading?.text || sourceName,
       summary: paragraph?.text || "",
       date: datePrefix ? new Intl.DateTimeFormat("en", { dateStyle: "long" }).format(new Date(`${datePrefix}T00:00:00`)) : "",
@@ -75,7 +83,7 @@ function useCloudflareAnalytics(token) {
 function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || "light");
   const [articleSlug] = useState(getArticleSlug);
-  const [expandedGroups, setExpandedGroups] = useState({ technical: true, reflections: true, history: true });
+  const [expandedGroups, setExpandedGroups] = useState({ technical: true, reflections: true, history: true, foundations: true, ai: true, tools: true });
   useCloudflareAnalytics(siteConfig.cloudflareAnalyticsToken);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => {
@@ -88,17 +96,30 @@ function App() {
   const selectedArticle = articles.find((article) => article.slug === articleSlug);
   const historyArticles = articles.filter((article) => article.category === "history");
   const historyEpisodes = historyArticles.filter((article) => article.slug !== "software-history");
+  const foundationArticles = articles.filter((article) => article.category === "foundations");
+  const foundationEpisodes = foundationArticles.filter((article) => article.slug !== "software-foundations");
+  const toolArticles = articles.filter((article) => article.category === "tools");
+  const toolEpisodes = toolArticles.filter((article) => article.slug !== "ai-coding-tools");
+  const aiArticles = articles.filter((article) => article.category === "ai");
+  const aiEpisodes = aiArticles.filter((article) => article.slug !== "understanding-ai");
+  const isSeriesArticle = ["history", "foundations", "tools", "ai"].includes(selectedArticle?.category);
+  const seriesGuideSlug = {
+    history: "software-history",
+    foundations: "software-foundations",
+    tools: "ai-coding-tools",
+    ai: "understanding-ai",
+  }[selectedArticle?.category];
   const categoryArticles = selectedArticle
-    ? selectedArticle.category === "history"
-      ? historyEpisodes
+    ? isSeriesArticle
+      ? articles.filter((article) => article.category === selectedArticle.category && article.slug !== seriesGuideSlug).sort((first, second) => first.sequence - second.sequence)
       : articles.filter((article) => article.category === selectedArticle.category)
     : [];
   const selectedArticleIndex = categoryArticles.findIndex((article) => article.slug === articleSlug);
-  const previousArticle = selectedArticle?.category === "history"
-    ? selectedArticle.slug === "software-history" || selectedArticleIndex <= 0 ? null : categoryArticles[selectedArticleIndex - 1]
+  const previousArticle = isSeriesArticle
+    ? selectedArticle.slug === seriesGuideSlug || selectedArticleIndex <= 0 ? null : categoryArticles[selectedArticleIndex - 1]
     : categoryArticles.length > 1 ? categoryArticles[(selectedArticleIndex - 1 + categoryArticles.length) % categoryArticles.length] : null;
-  const nextArticle = selectedArticle?.category === "history"
-    ? selectedArticle.slug === "software-history" ? categoryArticles[0] : categoryArticles[selectedArticleIndex + 1] || null
+  const nextArticle = isSeriesArticle
+    ? selectedArticle.slug === seriesGuideSlug ? categoryArticles[0] || null : categoryArticles[selectedArticleIndex + 1] || null
     : categoryArticles.length > 1 ? categoryArticles[(selectedArticleIndex + 1) % categoryArticles.length] : null;
   const articleGroups = [
     {
@@ -115,16 +136,24 @@ function App() {
     },
   ];
   const historyGuide = historyArticles.find((article) => article.slug === "software-history");
-  const articleBackLink = selectedArticle?.category === "history" ? "/#history" : "/#notes";
+  const foundationsGuide = foundationArticles.find((article) => article.slug === "software-foundations");
+  const toolsGuide = toolArticles.find((article) => article.slug === "ai-coding-tools");
+  const aiGuide = aiArticles.find((article) => article.slug === "understanding-ai");
+  const articleBackLink = {
+    history: "/#history",
+    foundations: "/#foundations",
+    tools: "/#ai-tools",
+    ai: "/#ai",
+  }[selectedArticle?.category] || "/#notes";
 
   return <div className="site-shell">
     <header className="site-header">
       <a className="wordmark" href="/" aria-label="Arpitha Murthy home">AM<span>.</span></a>
-      <nav aria-label="Main navigation">{navItems.map((item) => <a key={item} href={`/#${item.toLowerCase()}`}>{item}</a>)}</nav>
+      <nav aria-label="Main navigation">{navItems.map((item) => <a key={item.id} href={`/#${item.id}`}>{item.label}</a>)}</nav>
       <button className="icon-button" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label="Toggle color theme">{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button>
     </header>
 
-    {selectedArticle ? <main id="top" className="article-page"><a className="back-link" href={articleBackLink}>← {selectedArticle.category === "history" ? "Software history" : "All notes"}</a><article className="article-shell">{selectedArticle.date && <p className="article-date">{selectedArticle.date}</p>}<div className="article-body" dangerouslySetInnerHTML={{ __html: renderArticle(selectedArticle.content) }} /><nav className="article-pagination" aria-label="Article navigation">{previousArticle ? <a className="article-pagination-link article-pagination-previous" href={`/articles/${previousArticle.slug}/`} aria-label={`Previous article: ${previousArticle.title}`}><ChevronLeft size={18} aria-hidden="true" /><span><small>Previous</small>{previousArticle.title}</span></a> : <span />}<a className="article-pagination-all" href={articleBackLink}>{selectedArticle.category === "history" ? "History" : "All notes"}</a>{nextArticle ? <a className="article-pagination-link article-pagination-next" href={`/articles/${nextArticle.slug}/`} aria-label={`Next article: ${nextArticle.title}`}><span><small>Next</small>{nextArticle.title}</span><ChevronRight size={18} aria-hidden="true" /></a> : <span />}</nav></article></main> : <main id="top">
+    {selectedArticle ? <main id="top" className="article-page"><a className="back-link" href={articleBackLink}>← {selectedArticle.category === "history" ? "Software history" : selectedArticle.category === "foundations" ? "Software foundations" : selectedArticle.category === "tools" ? "AI coding tools" : selectedArticle.category === "ai" ? "Understanding AI" : "All notes"}</a><article className="article-shell">{selectedArticle.date && <p className="article-date">{selectedArticle.date}</p>}<div className="article-body" dangerouslySetInnerHTML={{ __html: renderArticle(selectedArticle.content) }} /><nav className="article-pagination" aria-label="Article navigation">{previousArticle ? <a className="article-pagination-link article-pagination-previous" href={`/articles/${previousArticle.slug}/`} aria-label={`Previous article: ${previousArticle.title}`}><ChevronLeft size={18} aria-hidden="true" /><span><small>Previous</small>{previousArticle.title}</span></a> : <span />}<a className="article-pagination-all" href={articleBackLink}>{selectedArticle.category === "history" ? "History" : selectedArticle.category === "foundations" ? "Foundations" : selectedArticle.category === "tools" ? "AI tools" : selectedArticle.category === "ai" ? "AI" : "All notes"}</a>{nextArticle ? <a className="article-pagination-link article-pagination-next" href={`/articles/${nextArticle.slug}/`} aria-label={`Next article: ${nextArticle.title}`}><span><small>Next</small>{nextArticle.title}</span><ChevronRight size={18} aria-hidden="true" /></a> : <span />}</nav></article></main> : <main id="top">
       <section className="hero section-grid" aria-labelledby="hero-title">
         <div className="hero-copy"><h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1><p className="hero-intro">I’m a software engineer who enjoys understanding how things work, building along the way, and sharing what I learn.</p><div className="hero-actions"><a className="button button-primary" href={siteConfig.linkedin} target="_blank" rel="noreferrer">Let’s connect <ArrowUpRight size={17} /></a><a className="text-link" href="#notes">See what I’m learning <span>↓</span></a></div></div>
         <div className="hero-aside" aria-label="Personal principles"><div className="aside-index" aria-hidden="true">AM</div><div className="aside-card"><p className="card-label">I try to live by</p><ul className="card-values"><li>Stay curious.</li><li>Build with care.</li><li>Share what I learn.</li></ul></div></div>
@@ -140,6 +169,12 @@ function App() {
       })}</div></div></section>
 
       {historyGuide && <section id="history" className="software-history section-rule" aria-labelledby="history-title"><div className="history-content"><div className="history-intro"><p className="history-kicker">A story in episodes</p><h2 id="history-title"><button className="group-toggle" type="button" aria-expanded={expandedGroups.history} aria-controls="history-episodes" onClick={() => setExpandedGroups((current) => ({ ...current, history: !current.history }))}>The story of software<ChevronDown size={24} aria-hidden="true" /></button></h2><p>How did we go from mechanical instructions to software that can write, draw, and converse? Follow the people, machines, and ideas that changed what computers could do—and who could use them.</p><a className="history-guide-link" href={`/articles/${historyGuide.slug}/`}>Start with the series guide <ArrowUpRight size={17} aria-hidden="true" /></a></div><ol className="history-episodes" id="history-episodes" hidden={!expandedGroups.history}>{historyEpisodes.map((episode) => <li key={episode.slug}><a href={`/articles/${episode.slug}/`}><span>{episode.title}</span><ArrowUpRight size={17} aria-hidden="true" /></a></li>)}</ol></div></section>}
+
+      {foundationsGuide && <section id="foundations" className="software-history section-rule" aria-labelledby="foundations-title"><div className="history-content"><div className="history-intro"><p className="history-kicker">The hidden work beneath an app</p><h2 id="foundations-title"><button className="group-toggle" type="button" aria-expanded={expandedGroups.foundations} aria-controls="foundation-episodes" onClick={() => setExpandedGroups((current) => ({ ...current, foundations: !current.foundations }))}>How software learned to work<ChevronDown size={24} aria-hidden="true" /></button></h2><p>Follow three people-centered stories about the tools that let us express a task, share a computer, and ask new questions of stored information.</p><a className="history-guide-link" href={`/articles/${foundationsGuide.slug}/`}>Start with the series guide <ArrowUpRight size={17} aria-hidden="true" /></a></div><ol className="history-episodes" id="foundation-episodes" hidden={!expandedGroups.foundations}>{foundationEpisodes.sort((first, second) => first.sequence - second.sequence).map((episode) => <li key={episode.slug}><a href={`/articles/${episode.slug}/`}><span>{episode.title}</span><ArrowUpRight size={17} aria-hidden="true" /></a></li>)}</ol></div></section>}
+
+      {toolsGuide && <section id="ai-tools" className="software-history section-rule" aria-labelledby="ai-tools-title"><div className="history-content"><div className="history-intro"><p className="history-kicker">A practical field guide</p><h2 id="ai-tools-title"><button className="group-toggle" type="button" aria-expanded={expandedGroups.tools} aria-controls="ai-tool-episodes" onClick={() => setExpandedGroups((current) => ({ ...current, tools: !current.tools }))}>AI coding agents<ChevronDown size={24} aria-hidden="true" /></button></h2><p>Learn to work with Claude Code, GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity CLI—comparing workflows, account access, safety, and ways to build lasting skill.</p><a className="history-guide-link" href={`/articles/${toolsGuide.slug}/`}>Start with the field guide <ArrowUpRight size={17} aria-hidden="true" /></a></div><ol className="history-episodes" id="ai-tool-episodes" hidden={!expandedGroups.tools}>{toolEpisodes.sort((first, second) => first.sequence - second.sequence).map((episode) => <li key={episode.slug}><a href={`/articles/${episode.slug}/`}><span>{episode.title}</span><ArrowUpRight size={17} aria-hidden="true" /></a></li>)}</ol></div></section>}
+
+      {aiGuide && <section id="ai" className="software-history section-rule" aria-labelledby="ai-title"><div className="history-content"><div className="history-intro"><p className="history-kicker">A guide to enduring questions</p><h2 id="ai-title"><button className="group-toggle" type="button" aria-expanded={expandedGroups.ai} aria-controls="ai-episodes" onClick={() => setExpandedGroups((current) => ({ ...current, ai: !current.ai }))}>Understanding AI<ChevronDown size={24} aria-hidden="true" /></button></h2><p>What does it mean for a system to learn, generate, or make a recommendation? Explore how AI works, where it can help, why it fails, and what people remain responsible for.</p><a className="history-guide-link" href={`/articles/${aiGuide.slug}/`}>Start with the series guide <ArrowUpRight size={17} aria-hidden="true" /></a></div><ol className="history-episodes" id="ai-episodes" hidden={!expandedGroups.ai}>{aiEpisodes.sort((first, second) => first.sequence - second.sequence).map((episode) => <li key={episode.slug}><a href={`/articles/${episode.slug}/`}><span>{episode.title}</span><ArrowUpRight size={17} aria-hidden="true" /></a></li>)}</ol></div></section>}
 
       <section className="connect section-rule" aria-labelledby="connect-title"><p className="eyebrow">Have a thought to share?</p><h2 id="connect-title">Let’s learn something<br /><em>together.</em></h2><a className="button button-primary" href={siteConfig.linkedin} target="_blank" rel="noreferrer">Find me on LinkedIn <ArrowUpRight size={17} /></a></section>
     </main>}
