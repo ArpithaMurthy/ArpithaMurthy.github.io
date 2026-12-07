@@ -109,8 +109,8 @@ Run `npm run diagrams` to regenerate SVGs, or use `npm run dev` or `npm run buil
 
 ## Daily article queue
 
-The scheduled GitHub Actions workflow opens at most one article pull request per day, using the next complete Markdown draft in `.github/article-queue.json`. Drafts live under `article-queue/`, outside the published article tree. The workflow moves one draft into `src/articles/`, links its episode heading from the series guide, builds the site, and opens a pull request. Review and merge it before another queued article is proposed; an empty queue is a no-op.
+The scheduled GitHub Actions workflow publishes at most one article per day from `.github/article-queue.json`. Drafts live under `article-queue/`, outside the published article tree. The workflow moves one draft into `src/articles/`, links its episode heading from the series guide, builds the site, and commits directly to `main`. An empty queue is a no-op.
 
 Run `node scripts/prepare-daily-article.mjs --dry-run` to validate the queue and preview the next article without changing files. The daily schedule is 09:00 Asia/Singapore (01:00 UTC); GitHub Actions may start scheduled runs late during periods of high load.
 
-Repository settings must allow GitHub Actions to create pull requests using `GITHUB_TOKEN` (Settings → Actions → General → Workflow permissions). The workflow does not auto-merge articles.
+The workflow uses `GITHUB_TOKEN` with `contents: write` to commit and `actions: write` to dispatch the existing Pages deployment workflow. The repository must allow the workflow to push to `main`; no daily review or merge is required.
