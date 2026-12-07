@@ -47,7 +47,7 @@ function normalizeNode(node, layerIndex, nodeIndex, implementation) {
   return { id: `layer-${layerIndex}-node-${nodeIndex}`, label, technology, implementation };
 }
 
-function buildDiagram({ title, layers, concerns, implementation }) {
+function buildDiagram({ title, layers, concerns, implementation, animate = false }) {
   const normalizedLayers = layers.map((layer, layerIndex) =>
     layer.map((node, nodeIndex) => normalizeNode(node, layerIndex, nodeIndex, implementation)),
   );
@@ -80,7 +80,7 @@ function buildDiagram({ title, layers, concerns, implementation }) {
         const endX = to.x + to.width / 2;
         const endY = to.y;
         const middleY = startY + (endY - startY) / 2;
-        edges.push(`<path class="line" d="M${startX} ${startY} V${middleY} H${endX} V${endY - 8}"/>`);
+        edges.push(`<path class="line${animate ? " flow" : ""}" d="M${startX} ${startY} V${middleY} H${endX} V${endY - 8}"/>`);
       }
     }
   }
@@ -108,6 +108,11 @@ function buildDiagram({ title, layers, concerns, implementation }) {
        <text class="boundary-label" x="${WIDTH / 2}" y="${height - 58}">ACROSS EVERY LAYER</text>
        <text class="note" x="${WIDTH / 2}" y="${height - 32}">${escapeXml(concerns)}</text>`
     : "";
+  const animationStyles = animate
+    ? `      .line.flow { stroke-dasharray: 8 8; animation: flow 1.4s linear infinite; }
+      @keyframes flow { to { stroke-dashoffset: -32; } }
+      @media (prefers-reduced-motion: reduce) { .line.flow { animation: none; } }`
+    : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-labelledby="title description">
   <title id="title">${escapeXml(title)}</title>
@@ -118,7 +123,7 @@ function buildDiagram({ title, layers, concerns, implementation }) {
       .boundary { fill: none; stroke: #b9afa2; stroke-width: 2; stroke-dasharray: 7 7; }
       .node { fill: #fff; stroke: #83796b; stroke-width: 2; }
       .primary { fill: #fbf3f5; stroke: #b11f4b; }
-      .line { fill: none; stroke: #83796b; stroke-width: 2.5; marker-end: url(#arrow); }
+      .line { fill: none; stroke: #83796b; stroke-width: 2.5; marker-end: url(#arrow); }${animate ? `\n${animationStyles}` : ""}
       .step { fill: #242424; font: 600 18px Manrope, "Segoe UI", sans-serif; text-anchor: middle; }
       .tech { fill: #b11f4b; font: 500 14px Consolas, "Courier New", monospace; text-anchor: middle; }
       .note { fill: #5c5c5c; font: 500 14px Manrope, "Segoe UI", sans-serif; text-anchor: middle; }
@@ -141,7 +146,7 @@ for (const diagram of diagrams) {
   if (diagram.reference) {
     await writeFile(
       path.join(outputDirectory, `${diagram.slug}-reference.svg`),
-      buildDiagram({ title: diagram.title, layers: diagram.reference, concerns: diagram.concerns, implementation: false }),
+      buildDiagram({ title: diagram.title, layers: diagram.reference, concerns: diagram.concerns, implementation: false, animate: diagram.animate }),
     );
     generatedCount += 1;
   }
