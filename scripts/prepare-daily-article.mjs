@@ -49,8 +49,8 @@ async function readAndValidateItem(item) {
   const content = await readFile(source, "utf8");
   const guideContent = await readFile(guide, "utf8");
   const h1 = content.match(/^# (.+)$/m)?.[1];
-  if (h1 !== item.title || (content.match(/^# /gm) || []).length !== 1) {
-    throw new Error(`Article heading must be one H1 matching the queued title: ${item.source}`);
+  if (!h1 || (content.match(/^# /gm) || []).length !== 1) {
+    throw new Error(`Article must have exactly one H1 heading: ${item.source}`);
   }
 
   const episodeHeading = `### Episode ${item.episode} — ${episodeTitle}`;
@@ -61,7 +61,7 @@ async function readAndValidateItem(item) {
     throw new Error(`Article destination already exists: ${item.destination}`);
   }
 
-  return { source, destination, guide, content, guideContent, episodeHeading, episodeTitle, slug: path.basename(path.dirname(destination)).replace(/^\d+-/, "") };
+  return { source, destination, guide, content, guideContent, articleTitle: h1, episodeHeading, episodeTitle, slug: path.basename(path.dirname(destination)).replace(/^\d+-/, "") };
 }
 
 async function writeGitHubOutput(values) {
@@ -111,6 +111,6 @@ if (validated.length === 0) {
   await writeFile(article.guide, updatedGuide);
   await unlink(article.source);
   await writeFile(queueFile, `${JSON.stringify({ items: queue.items.slice(1) }, null, 2)}\n`);
-  await writeGitHubOutput({ title: item.title });
+  await writeGitHubOutput({ title: article.articleTitle });
   console.log(`Prepared "${item.title}" (${validated.length - 1} queued after this article).`);
 }
