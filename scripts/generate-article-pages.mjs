@@ -9,6 +9,13 @@ const authorLinks = [
   "https://www.linkedin.com/in/arpithadmurthy/",
   "https://x.com/Arpithadmurthy",
 ];
+const learningSeries = [
+  { directory: "software-engineering-systems", category: "Software Engineering & Systems", anchor: "systems-path" },
+  { directory: "ai-applications-engineering", category: "AI Applications Engineering", anchor: "ai-applications-path" },
+  { directory: "ai-foundations", category: "AI Foundations", anchor: "ai-foundations-path" },
+  { directory: "cybersecurity", category: "Cybersecurity", anchor: "cybersecurity-path" },
+  { directory: "cryptography", category: "Cryptography", anchor: "cryptography-path" },
+];
 const articlesDirectory = path.resolve("src/articles");
 const outputDirectory = path.resolve("dist");
 const template = await readFile(path.join(outputDirectory, "index.html"), "utf8");
@@ -81,11 +88,12 @@ function articleShell(article) {
   const isFoundation = article.category === "Software foundations";
   const isAiTools = article.category === "AI coding tools";
   const isAiGuide = article.category === "AI guide";
-  const backLink = isHistory ? "/#history" : isFoundation ? "/#foundations" : isAiTools ? "/#ai-tools" : isAiGuide ? "/#ai" : "/#notes";
-  const backLabel = isHistory ? "Software history" : isFoundation ? "Software foundations" : isAiTools ? "AI coding tools" : isAiGuide ? "Understanding AI" : "All notes";
+  const learningPath = learningSeries.find((series) => series.category === article.category);
+  const backLink = isHistory ? "/#history" : isFoundation ? "/#foundations" : isAiTools ? "/#ai-tools" : isAiGuide ? "/#ai" : learningPath ? `/#${learningPath.anchor}` : "/#notes";
+  const backLabel = isHistory ? "Software history" : isFoundation ? "Software foundations" : isAiTools ? "AI coding tools" : isAiGuide ? "Understanding AI" : learningPath?.category || "All notes";
 
   return `<div class="site-shell">
-    <header class="site-header"><a class="wordmark" href="/" aria-label="Arpitha Murthy home">AM<span>.</span></a><nav aria-label="Main navigation"><a href="/#about">About</a><a href="/#notes">Notes</a><a href="/#history">History</a><a href="/#foundations">Foundations</a><a href="/#ai">AI</a><a href="/#ai-tools">AI tools</a></nav></header>
+    <header class="site-header"><a class="wordmark" href="/" aria-label="Arpitha Murthy home">AM<span>.</span></a><nav aria-label="Main navigation"><a href="/#about">About</a><a href="/#notes">Notes</a><a href="/#paths">Learning paths</a><a href="/#history">History</a><a href="/#foundations">Foundations</a><a href="/#ai">AI</a><a href="/#ai-tools">AI tools</a></nav></header>
     <main id="top" class="article-page"><a class="back-link" href="${backLink}">← ${backLabel}</a><article class="article-shell"><div class="article-body">${article.html}</div></article></main>
     <footer><p class="footer-disclosure">I use AI tools to help explore, structure, and edit some notes.</p><div class="footer-links"><a href="${authorLinks[0]}">GitHub</a><a href="${authorLinks[1]}">LinkedIn</a><a href="${authorLinks[2]}">X</a></div></footer>
   </div>`;
@@ -101,7 +109,8 @@ for (const filename of articleFiles) {
   const isFoundation = filename.includes("software-foundations/");
   const isAiTools = filename.includes("ai-tools/");
   const isAiGuide = filename.includes("ai-series/");
-  const slug = isHistory || isFoundation || isAiTools || isAiGuide
+  const series = learningSeries.find((item) => filename.includes(`${item.directory}/`));
+  const slug = isHistory || isFoundation || isAiTools || isAiGuide || series
     ? sourceName.replace(/^\d+-/, "")
     : sourceName.replace(/^\d{4}-\d{2}-\d{2}-/, "");
   const tokens = marked.lexer(content);
@@ -111,7 +120,7 @@ for (const filename of articleFiles) {
     slug,
     title: plainText(heading?.text || sourceName),
     summary: plainText(paragraph?.text || "Notes by Arpitha Murthy.").slice(0, 300),
-    category: filename.includes("technical-notes") ? "Technical notes" : isHistory ? "Software history" : isFoundation ? "Software foundations" : isAiTools ? "AI coding tools" : isAiGuide ? "AI guide" : "Reflections",
+    category: filename.includes("technical-notes") ? "Technical notes" : isHistory ? "Software history" : isFoundation ? "Software foundations" : isAiTools ? "AI coding tools" : isAiGuide ? "AI guide" : series?.category || "Reflections",
     content,
     html: marked.parse(content),
   };
@@ -160,6 +169,8 @@ ${articles.filter((article) => article.category === "AI coding tools").map((arti
 ## Understanding AI
 
 ${articles.filter((article) => article.category === "AI guide").map((article) => `- [${article.title}](${siteUrl}/articles/${article.slug}/): ${article.summary}`).join("\n")}
+
+${learningSeries.map((series) => `## ${series.category}\n\n${articles.filter((article) => article.category === series.category).map((article) => `- [${article.title}](${siteUrl}/articles/${article.slug}/): ${article.summary}`).join("\n")}`).join("\n\n")}
 
 ## More
 

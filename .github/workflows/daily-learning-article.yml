@@ -1,0 +1,77 @@
+name: Daily learning article
+
+on:
+  schedule:
+    - cron: "0 1 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: daily-learning-article
+  cancel-in-progress: false
+
+jobs:
+  publish-next-article:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Wait for an existing article PR to be merged
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open_count="$(gh pr list --state open --base main --json headRefName --jq '[.[] | select(.headRefName | startswith("automation/daily-learning-article/"))] | length')"
+          if [ "$open_count" -gt 0 ]; then
+            echo "open=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "open=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prepare the next queued article
+        if: steps.existing.outputs.open == 'false'
+        id: article
+        run: node scripts/prepare-daily-article.mjs
+
+      - name: Build and verify the site
+        if: steps.existing.outputs.open == 'false' && steps.article.outputs.available == 'true'
+        run: npm run build
+
+      - name: Create a review branch and commit
+        if: steps.existing.outputs.open == 'false' && steps.article.outputs.available == 'true'
+        env:
+          ARTICLE_TITLE: ${{ steps.article.outputs.title }}
+          ARTICLE_BRANCH: automation/daily-learning-article/${{ github.run_id }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --create "$ARTICLE_BRANCH"
+          git add -A -- .github/article-queue.json article-queue src/articles
+          git commit -m "Add article: $ARTICLE_TITLE"
+          git push --set-upstream origin "$ARTICLE_BRANCH"
+
+      - name: Open a pull request
+        if: steps.existing.outputs.open == 'false' && steps.article.outputs.available == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTICLE_TITLE: ${{ steps.article.outputs.title }}
+          ARTICLE_BRANCH: automation/daily-learning-article/${{ github.run_id }}
+        run: |
+          gh pr create \
+            --base main \
+            --head "$ARTICLE_BRANCH" \
+            --title "Daily learning article: $ARTICLE_TITLE" \
+            --body "This scheduled PR publishes one reviewed article from the in-repository queue. Please review the explanation, references, and generated site before merging."

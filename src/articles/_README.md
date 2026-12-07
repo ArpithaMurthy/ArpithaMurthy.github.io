@@ -30,13 +30,38 @@ src/articles/
       index.md
     01-example-episode/
       index.md
+  software-engineering-systems/
+    software-engineering-and-systems/
+      index.md
+    01-example-episode/
+      index.md
+  ai-applications-engineering/
+    ai-applications-engineering/
+      index.md
+    01-example-episode/
+      index.md
+  ai-foundations/
+    ai-foundations/
+      index.md
+    01-example-episode/
+      index.md
+  cybersecurity/
+    cybersecurity/
+      index.md
+    01-example-episode/
+      index.md
+  cryptography/
+    cryptography/
+      index.md
+    01-example-episode/
+      index.md
 ```
 
 Templates remain at the category level and start with `_`, so the site does not publish them.
 
 ## Add an article
 
-1. For a standalone article, create a lowercase, hyphenated folder under `technical-notes` or `reflections`. For a series, use a guide folder and numbered episode folders under `software-history`, `software-foundations`, `ai-series`, or `ai-tools`.
+1. For a standalone article, create a lowercase, hyphenated folder under `technical-notes` or `reflections`. For a series, use a guide folder and numbered episode folders under `software-history`, `software-foundations`, `ai-series`, `ai-tools`, `software-engineering-systems`, `ai-applications-engineering`, `ai-foundations`, `cybersecurity`, or `cryptography`.
 2. Copy the category `_template.md` into that folder as `index.md`.
 3. Use one `#` heading and make the first paragraph a useful homepage summary.
 4. Run `npm run dev`. The article appears at `/articles/<folder-name>/`. Series episodes should use a numeric prefix in their folder names to preserve reading order; the prefix is omitted from the public URL.
@@ -61,10 +86,12 @@ export default {
     [["Application API", "Node.js"]],
     [["Records", "PostgreSQL"], ["Jobs", "Worker queue"]],
   ],
+  animate: true,
 };
 ```
 
 Reference nodes are capability strings. Implementation nodes are `[capability, technology]` pairs. Omit `reference` or `implementation` when the article needs only one diagram.
+Set `animate: true` for a subtle directional flow on reference diagrams. Generated diagrams disable that motion when the viewer prefers reduced motion.
 
 Reference generated files from `index.md`:
 
@@ -79,3 +106,11 @@ Reference generated files from `index.md`:
 ```
 
 Run `npm run diagrams` to regenerate SVGs, or use `npm run dev` or `npm run build`, which regenerate them automatically. Generated SVG files belong in `public/images/diagrams`; do not edit them by hand.
+
+## Daily article queue
+
+The scheduled GitHub Actions workflow opens at most one article pull request per day, using the next complete Markdown draft in `.github/article-queue.json`. Drafts live under `article-queue/`, outside the published article tree. The workflow moves one draft into `src/articles/`, links its episode heading from the series guide, builds the site, and opens a pull request. Review and merge it before another queued article is proposed; an empty queue is a no-op.
+
+Run `node scripts/prepare-daily-article.mjs --dry-run` to validate the queue and preview the next article without changing files. The daily schedule is 09:00 Asia/Singapore (01:00 UTC); GitHub Actions may start scheduled runs late during periods of high load.
+
+Repository settings must allow GitHub Actions to create pull requests using `GITHUB_TOKEN` (Settings → Actions → General → Workflow permissions). The workflow does not auto-merge articles.

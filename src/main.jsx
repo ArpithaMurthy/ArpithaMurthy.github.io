@@ -8,12 +8,60 @@ import "./styles.css";
 const navItems = [
   { label: "About", id: "about" },
   { label: "Notes", id: "notes" },
+  { label: "Learning paths", id: "paths" },
   { label: "History", id: "history" },
   { label: "Foundations", id: "foundations" },
   { label: "AI", id: "ai" },
   { label: "AI tools", id: "ai-tools" },
 ];
 const featuredArticleSlugs = ["wellbeing", "software-history"];
+const learningSeries = [
+  {
+    key: "systems",
+    category: "systems",
+    guideSlug: "software-engineering-and-systems",
+    anchor: "systems-path",
+    title: "Software Engineering & Systems",
+    kicker: "From code to dependable systems",
+    description: "Build a deep mental model of operating systems, databases, networks, distributed systems, software design, and the engineering practices that make services dependable.",
+  },
+  {
+    key: "aiApplications",
+    category: "aiApplications",
+    guideSlug: "ai-applications-engineering",
+    anchor: "ai-applications-path",
+    title: "AI Applications Engineering",
+    kicker: "From model capability to useful product",
+    description: "Learn to build AI features around models: data and retrieval, tool use, evaluation, safety, deployment, and the operations needed to keep behavior useful.",
+  },
+  {
+    key: "aiFoundations",
+    category: "aiFoundations",
+    guideSlug: "ai-foundations",
+    anchor: "ai-foundations-path",
+    title: "AI Foundations",
+    kicker: "The ideas behind learning systems",
+    description: "Progress from probability, statistics, and optimization to machine learning, neural networks, language models, reinforcement learning, and responsible evaluation.",
+  },
+  {
+    key: "cybersecurity",
+    category: "cybersecurity",
+    guideSlug: "cybersecurity",
+    anchor: "cybersecurity-path",
+    title: "Cybersecurity",
+    kicker: "Reason about risk; build defenses",
+    description: "Study security principles, threat modeling, identity, secure software, network and cloud defense, incident response, and governance through a defensive lens.",
+  },
+  {
+    key: "cryptography",
+    category: "cryptography",
+    guideSlug: "cryptography",
+    anchor: "cryptography-path",
+    title: "Cryptography",
+    kicker: "The science of security properties",
+    description: "Understand cryptographic goals, symmetric and public-key primitives, signatures, key management, secure protocols, and the transition to post-quantum cryptography.",
+  },
+];
 const articleFiles = import.meta.glob("./articles/**/*.md", { query: "?raw", import: "default", eager: true });
 
 const articles = Object.entries(articleFiles)
@@ -22,8 +70,17 @@ const articles = Object.entries(articleFiles)
     const pathParts = path.split("/");
     const filename = pathParts.pop().replace(".md", "");
     const sourceName = filename === "index" ? pathParts.pop() : filename;
-    const category = path.includes("/technical-notes/") ? "technical" : path.includes("/software-history/") ? "history" : path.includes("/software-foundations/") ? "foundations" : path.includes("/ai-tools/") ? "tools" : path.includes("/ai-series/") ? "ai" : "reflections";
-    const slug = ["history", "foundations", "tools", "ai"].includes(category)
+    const category = path.includes("/technical-notes/") ? "technical"
+      : path.includes("/software-history/") ? "history"
+        : path.includes("/software-foundations/") ? "foundations"
+          : path.includes("/ai-tools/") ? "tools"
+            : path.includes("/ai-series/") ? "ai"
+              : path.includes("/software-engineering-systems/") ? "systems"
+                : path.includes("/ai-applications-engineering/") ? "aiApplications"
+                  : path.includes("/ai-foundations/") ? "aiFoundations"
+                    : path.includes("/cybersecurity/") ? "cybersecurity"
+                      : path.includes("/cryptography/") ? "cryptography" : "reflections";
+    const slug = ["history", "foundations", "tools", "ai", ...learningSeries.map((series) => series.category)].includes(category)
       ? sourceName.replace(/^\d+-/, "")
       : sourceName.replace(/^\d{4}-\d{2}-\d{2}-/, "");
     const datePrefix = sourceName.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
@@ -83,7 +140,7 @@ function useCloudflareAnalytics(token) {
 function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || "light");
   const [articleSlug] = useState(getArticleSlug);
-  const [expandedGroups, setExpandedGroups] = useState({ technical: true, reflections: true, history: true, foundations: true, ai: true, tools: true });
+  const [expandedGroups, setExpandedGroups] = useState({ technical: true, reflections: true, history: true, foundations: true, ai: true, tools: true, ...Object.fromEntries(learningSeries.map((series) => [series.key, true])) });
   useCloudflareAnalytics(siteConfig.cloudflareAnalyticsToken);
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => {
@@ -102,13 +159,14 @@ function App() {
   const toolEpisodes = toolArticles.filter((article) => article.slug !== "ai-coding-tools");
   const aiArticles = articles.filter((article) => article.category === "ai");
   const aiEpisodes = aiArticles.filter((article) => article.slug !== "understanding-ai");
-  const isSeriesArticle = ["history", "foundations", "tools", "ai"].includes(selectedArticle?.category);
+  const learningSeriesForArticle = learningSeries.find((series) => series.category === selectedArticle?.category);
+  const isSeriesArticle = ["history", "foundations", "tools", "ai", ...learningSeries.map((series) => series.category)].includes(selectedArticle?.category);
   const seriesGuideSlug = {
     history: "software-history",
     foundations: "software-foundations",
     tools: "ai-coding-tools",
     ai: "understanding-ai",
-  }[selectedArticle?.category];
+  }[selectedArticle?.category] || learningSeriesForArticle?.guideSlug;
   const categoryArticles = selectedArticle
     ? isSeriesArticle
       ? articles.filter((article) => article.category === selectedArticle.category && article.slug !== seriesGuideSlug).sort((first, second) => first.sequence - second.sequence)
@@ -144,7 +202,13 @@ function App() {
     foundations: "/#foundations",
     tools: "/#ai-tools",
     ai: "/#ai",
-  }[selectedArticle?.category] || "/#notes";
+  }[selectedArticle?.category] || (learningSeriesForArticle ? `/#${learningSeriesForArticle.anchor}` : "/#notes");
+  const articleBackLabel = {
+    history: "Software history",
+    foundations: "Software foundations",
+    tools: "AI coding tools",
+    ai: "Understanding AI",
+  }[selectedArticle?.category] || learningSeriesForArticle?.title || "All notes";
 
   return <div className="site-shell">
     <header className="site-header">
@@ -153,7 +217,7 @@ function App() {
       <button className="icon-button" onClick={() => setTheme(theme === "light" ? "dark" : "light")} aria-label="Toggle color theme">{theme === "light" ? <Moon size={18} /> : <Sun size={18} />}</button>
     </header>
 
-    {selectedArticle ? <main id="top" className="article-page"><a className="back-link" href={articleBackLink}>← {selectedArticle.category === "history" ? "Software history" : selectedArticle.category === "foundations" ? "Software foundations" : selectedArticle.category === "tools" ? "AI coding tools" : selectedArticle.category === "ai" ? "Understanding AI" : "All notes"}</a><article className="article-shell">{selectedArticle.date && <p className="article-date">{selectedArticle.date}</p>}<div className="article-body" dangerouslySetInnerHTML={{ __html: renderArticle(selectedArticle.content) }} /><nav className="article-pagination" aria-label="Article navigation">{previousArticle ? <a className="article-pagination-link article-pagination-previous" href={`/articles/${previousArticle.slug}/`} aria-label={`Previous article: ${previousArticle.title}`}><ChevronLeft size={18} aria-hidden="true" /><span><small>Previous</small>{previousArticle.title}</span></a> : <span />}<a className="article-pagination-all" href={articleBackLink}>{selectedArticle.category === "history" ? "History" : selectedArticle.category === "foundations" ? "Foundations" : selectedArticle.category === "tools" ? "AI tools" : selectedArticle.category === "ai" ? "AI" : "All notes"}</a>{nextArticle ? <a className="article-pagination-link article-pagination-next" href={`/articles/${nextArticle.slug}/`} aria-label={`Next article: ${nextArticle.title}`}><span><small>Next</small>{nextArticle.title}</span><ChevronRight size={18} aria-hidden="true" /></a> : <span />}</nav></article></main> : <main id="top">
+    {selectedArticle ? <main id="top" className="article-page"><a className="back-link" href={articleBackLink}>← {articleBackLabel}</a><article className="article-shell">{selectedArticle.date && <p className="article-date">{selectedArticle.date}</p>}<div className="article-body" dangerouslySetInnerHTML={{ __html: renderArticle(selectedArticle.content) }} /><nav className="article-pagination" aria-label="Article navigation">{previousArticle ? <a className="article-pagination-link article-pagination-previous" href={`/articles/${previousArticle.slug}/`} aria-label={`Previous article: ${previousArticle.title}`}><ChevronLeft size={18} aria-hidden="true" /><span><small>Previous</small>{previousArticle.title}</span></a> : <span />}<a className="article-pagination-all" href={articleBackLink}>{learningSeriesForArticle?.title || articleBackLabel}</a>{nextArticle ? <a className="article-pagination-link article-pagination-next" href={`/articles/${nextArticle.slug}/`} aria-label={`Next article: ${nextArticle.title}`}><span><small>Next</small>{nextArticle.title}</span><ChevronRight size={18} aria-hidden="true" /></a> : <span />}</nav></article></main> : <main id="top">
       <section className="hero section-grid" aria-labelledby="hero-title">
         <div className="hero-copy"><h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1><p className="hero-intro">I’m a software engineer who enjoys understanding how things work, building along the way, and sharing what I learn.</p><div className="hero-actions"><a className="button button-primary" href={siteConfig.linkedin} target="_blank" rel="noreferrer">Let’s connect <ArrowUpRight size={17} /></a><a className="text-link" href="#notes">See what I’m learning <span>↓</span></a></div></div>
         <div className="hero-aside" aria-label="Personal principles"><div className="aside-index" aria-hidden="true">AM</div><div className="aside-card"><p className="card-label">I try to live by</p><ul className="card-values"><li>Stay curious.</li><li>Build with care.</li><li>Share what I learn.</li></ul></div></div>
@@ -167,6 +231,38 @@ function App() {
 
         return <section className="learning-group" key={group.key} aria-labelledby={`${group.key}-title`}><div className="group-heading"><h3 id={`${group.key}-title`}><button className="group-toggle" type="button" aria-expanded={isExpanded} aria-controls={listId} aria-label={`${isExpanded ? "Collapse" : "Expand"} ${group.title}`} onClick={() => setExpandedGroups((current) => ({ ...current, [group.key]: !current[group.key] }))}>{group.title}<ChevronDown size={20} aria-hidden="true" /></button></h3><p>{group.description}</p></div><div className="learning-list" id={listId} hidden={!isExpanded}>{group.articles.length > 0 ? group.articles.map((article) => <a className="learning-note" href={`/articles/${article.slug}/`} key={article.slug}><span>{article.title}</span><ArrowUpRight size={17} /></a>) : <div className="coming-soon"><span>Coming soon</span><Check size={16} /><p>The first note is taking shape.</p></div>}</div></section>;
       })}</div></div></section>
+
+      <section id="paths" className="learning-paths section-rule" aria-labelledby="paths-title">
+        <div className="history-content">
+          <div className="history-intro">
+            <p className="history-kicker">Long-form study, at your own pace</p>
+            <h2 id="paths-title">Learning paths</h2>
+            <p>Five connected curricula for building durable understanding. Each guide lays out a progression, practice, and classic references; the opening articles begin the journey.</p>
+          </div>
+          <div className="path-list">
+            {learningSeries.map((series) => {
+              const seriesArticles = articles.filter((article) => article.category === series.category);
+              const guide = seriesArticles.find((article) => article.slug === series.guideSlug);
+              const episodes = seriesArticles.filter((article) => article.slug !== series.guideSlug).sort((first, second) => first.sequence - second.sequence);
+              const isExpanded = expandedGroups[series.key];
+              const listId = `${series.key}-episodes`;
+
+              return <section className="path-group" id={series.anchor} key={series.key} aria-labelledby={`${series.key}-title`}>
+                <div className="path-heading">
+                  <p className="history-kicker">{series.kicker}</p>
+                  <h3 id={`${series.key}-title`}>{series.title}</h3>
+                  <p>{series.description}</p>
+                  {guide && <a className="history-guide-link" href={`/articles/${guide.slug}/`}>Open the complete roadmap <ArrowUpRight size={17} aria-hidden="true" /></a>}
+                </div>
+                <button className="path-toggle" type="button" aria-expanded={isExpanded} aria-controls={listId} onClick={() => setExpandedGroups((current) => ({ ...current, [series.key]: !current[series.key] }))}>
+                  {isExpanded ? "Hide opening article" : "Show opening article"}<ChevronDown size={18} aria-hidden="true" />
+                </button>
+                <ol className="history-episodes" id={listId} hidden={!isExpanded}>{episodes.map((episode) => <li key={episode.slug}><a href={`/articles/${episode.slug}/`}><span>{episode.title}</span><ArrowUpRight size={17} aria-hidden="true" /></a></li>)}</ol>
+              </section>;
+            })}
+          </div>
+        </div>
+      </section>
 
       {historyGuide && <section id="history" className="software-history section-rule" aria-labelledby="history-title"><div className="history-content"><div className="history-intro"><p className="history-kicker">A story in episodes</p><h2 id="history-title"><button className="group-toggle" type="button" aria-expanded={expandedGroups.history} aria-controls="history-episodes" onClick={() => setExpandedGroups((current) => ({ ...current, history: !current.history }))}>The story of software<ChevronDown size={24} aria-hidden="true" /></button></h2><p>How did we go from mechanical instructions to software that can write, draw, and converse? Follow the people, machines, and ideas that changed what computers could do—and who could use them.</p><a className="history-guide-link" href={`/articles/${historyGuide.slug}/`}>Start with the series guide <ArrowUpRight size={17} aria-hidden="true" /></a></div><ol className="history-episodes" id="history-episodes" hidden={!expandedGroups.history}>{historyEpisodes.map((episode) => <li key={episode.slug}><a href={`/articles/${episode.slug}/`}><span>{episode.title}</span><ArrowUpRight size={17} aria-hidden="true" /></a></li>)}</ol></div></section>}
 
