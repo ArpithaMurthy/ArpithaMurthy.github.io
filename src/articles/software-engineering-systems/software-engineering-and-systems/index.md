@@ -28,7 +28,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** Draw one system you know and mark its unknowns. The next episode descends from the whole request to the physical representation and execution of instructions.
 
-### Episode 02 — How a computer represents and executes work
+### Episode 02 — [How a computer represents and executes work](/articles/how-a-computer-represents-and-executes-work/)
 
 **Opening:** “How does a sentence in a program become a change in memory?” Define bits, bytes, integer representation, instructions, and the role of a compiler before following one simple expression.
 
