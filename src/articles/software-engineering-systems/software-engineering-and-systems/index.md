@@ -36,7 +36,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** Abstraction lets people reason at a useful level, while caches and memory layout still affect performance. Lead into the operating system that shares the machine among programs.
 
-### Episode 03 — Processes, threads, and scheduling
+### Episode 03 — [Processes, threads, and scheduling](/articles/processes-threads-and-scheduling/)
 
 **Opening:** “How can one computer appear to run many programs at once?” Define a process as an isolated execution environment and a thread as a path of execution sharing process resources.
 
