@@ -1,0 +1,694 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>How Does the Internet Find a Website?</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      button {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.6rem 0.9rem;
+        cursor: pointer;
+      }
+      button:hover, button:focus-visible { border-color: var(--accent); }
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand { color: var(--ink-muted); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.88rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.55rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.78rem; }
+      .edit-mode [data-editable="true"] { outline: 1px dashed rgb(255 194 122 / 55%); outline-offset: 0.18em; cursor: text; }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage {
+        width: min(100% - 2rem, 1120px);
+        min-height: 0;
+        margin: auto;
+        padding: 2rem 0;
+        display: grid;
+        align-items: center;
+      }
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 150px);
+        min-height: 430px;
+        padding: clamp(2rem, 6vw, 5rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        align-items: center;
+        gap: clamp(1.5rem, 4vw, 3.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 1.1rem; }
+      .eyebrow { color: var(--accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1.03; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(2rem, 4vw, 3.8rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 1rem;
+        min-height: 280px;
+        margin: 0;
+        padding: clamp(1rem, 2.5vw, 1.8rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 54%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 340px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.82rem; line-height: 1.4; text-align: center; }
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-answer { stroke: var(--cool); stroke-dasharray: 8 11; animation: wire-flow 2.4s linear infinite reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 3; }
+      .svg-detail { fill: none; stroke: #aab4c4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-accent { fill: #2a384d; stroke: var(--accent); stroke-width: 3; }
+      .svg-node { fill: #202d41; stroke: #8294ac; stroke-width: 3; }
+      .svg-node.hot { fill: var(--accent); stroke: #fff0d6; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .art-labels { display: flex; justify-content: space-around; gap: 0.5rem; color: var(--ink-muted); font-size: 0.72rem; }
+      .art-labels span { text-align: center; }
+      .address-pair, .lookup, .ingredients, .browser-build, .recap { display: grid; align-items: center; gap: 1rem; }
+      .address-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+      .info-card, .ingredient, .browser-window, .recap-step {
+        border: 1px solid var(--line);
+        border-radius: 0.9rem;
+        background: #1d293b;
+      }
+      .info-card { display: grid; gap: 0.55rem; min-height: 132px; padding: 1.1rem; align-content: center; }
+      .info-card small, .ingredient small { color: var(--ink-muted); }
+      .info-card strong { color: var(--accent); font-size: clamp(1rem, 2vw, 1.3rem); overflow-wrap: anywhere; }
+      .pair-arrow { color: var(--cool); font-size: 2rem; text-align: center; }
+      .lookup { grid-template-columns: 1fr auto 1fr; }
+      .lookup-question, .lookup-answer { padding: 0.55rem 0.7rem; border-radius: 0.7rem; font-size: 0.85rem; text-align: center; }
+      .lookup-question { color: var(--accent); background: rgb(255 194 122 / 9%); }
+      .lookup-answer { color: var(--cool); background: rgb(114 214 207 / 9%); }
+      .lookup-stack { display: grid; justify-items: center; gap: 0.7rem; }
+      .lookup-stack svg { width: min(100%, 240px); }
+      .ingredients { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+      .ingredient { display: grid; gap: 0.6rem; padding: 1rem; }
+      .ingredient strong { color: var(--accent); }
+      .ingredient-art { min-height: 76px; display: grid; align-content: center; gap: 0.45rem; }
+      .code-line { height: 7px; border-radius: 9px; background: #53627a; }
+      .code-line.short { width: 58%; }
+      .code-line.highlight { width: 76%; background: var(--cool); }
+      .browser-build { grid-template-columns: 0.85fr auto 1.15fr; }
+      .ingredient-stack { display: grid; gap: 0.55rem; }
+      .ingredient-layer { padding: 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #202d41; color: var(--ink-muted); font-size: 0.8rem; text-align: center; }
+      .ingredient-layer:first-child { border-color: var(--accent); color: var(--accent); }
+      .build-arrow { color: var(--cool); font-size: 1.8rem; animation: nudge 1.4s ease-in-out infinite alternate; }
+      .browser-window { overflow: hidden; min-height: 180px; }
+      .browser-top { padding: 0.55rem; border-bottom: 1px solid var(--line); color: var(--ink-muted); font-size: 0.65rem; }
+      .browser-page { display: grid; gap: 0.6rem; padding: 0.8rem; }
+      .page-title { width: 72%; height: 12px; border-radius: 8px; background: var(--accent); }
+      .page-image { height: 58px; border-radius: 0.45rem; background: linear-gradient(120deg, #294a58, #7d9d9b); }
+      .page-copy { width: 88%; height: 7px; border-radius: 8px; background: #667892; }
+      .page-copy.short { width: 58%; }
+      .recap { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .recap-step { min-height: 120px; display: grid; align-content: center; justify-items: center; gap: 0.55rem; padding: 0.8rem; text-align: center; }
+      .recap-step strong { color: var(--accent); font-size: 0.9rem; }
+      .recap-step span { color: var(--ink-muted); font-size: 0.76rem; }
+      .closing-note { color: var(--cool); font-weight: 650; line-height: 1.5; }
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes nudge { to { transform: translateX(5px); } }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 180px; color: var(--ink-muted); font-size: 0.82rem; }
+      progress { width: min(22vw, 220px); height: 0.5rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: 1rem;
+        bottom: 5.5rem;
+        width: min(440px, calc(100vw - 2rem));
+        padding: 1rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: #111827;
+        box-shadow: 0 18px 50px rgb(0 0 0 / 45%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.65rem; color: var(--accent); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.95rem; line-height: 1.6; }
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      @media (max-width: 760px) {
+        .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .illustration { min-height: 200px; padding: 1rem; }
+        .address-pair { gap: 0.55rem; }
+        .info-card { min-height: 110px; padding: 0.7rem; }
+        .lookup { gap: 0.55rem; }
+        .lookup-question, .lookup-answer { font-size: 0.72rem; }
+        .recap { grid-template-columns: 1fr; }
+        .recap-step { min-height: 0; grid-template-columns: 1fr 1.5fr; justify-items: start; text-align: left; }
+        .recap-step strong { text-align: left; }
+        .browser-build { grid-template-columns: 1fr auto 1fr; gap: 0.5rem; }
+        .topbar { align-items: flex-start; flex-direction: column; }
+        .topbar > div:first-child { width: 100%; }
+        .topbar .top-actions { width: 100%; gap: 0.4rem; }
+        .topbar .top-actions button { padding: 0.45rem 0.65rem; font-size: 0.78rem; }
+        .hint { display: none; }
+      }
+      @media (max-width: 480px) {
+        .brand { font-size: 0.62rem; }
+        .deck-title { font-size: 0.76rem; }
+        .progress-wrap { min-width: 110px; }
+        .address-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+        .address-pair .info-card strong { font-size: 0.92rem; }
+        .ingredients { gap: 0.5rem; }
+        .ingredient { padding: 0.65rem; font-size: 0.78rem; }
+        .art-labels { font-size: 0.62rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+      }
+      @media print {
+        :root { color-scheme: light; background: white; color: #111827; }
+        body { background: white; }
+        .deck { display: block; }
+        .topbar, .controls, .notes { display: none !important; }
+        .stage { display: block; width: 100%; padding: 0; }
+        .slide, .slide.active {
+          display: grid !important;
+          max-height: none;
+          min-height: 0;
+          aspect-ratio: 16 / 9;
+          break-after: page;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand">Tech, one story at a time</div>
+          <div class="deck-title">How Does the Internet Find a Website?</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready to tell the story · narration in Notes</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active visual-slide" data-title="You type a website. Where does it go?" data-notes="You type example.com and press Enter. Your browser has a few jobs before the page appears: find the website's network address, send a request, receive the page materials, and put them together. Let's follow one first visit. Some steps can be skipped later if your device already has a recent answer saved.">
+          <div class="slide-copy">
+            <div class="eyebrow">A website begins with a name</div>
+            <h1 data-editable>Where does a website go?</h1>
+            <p class="lede" data-editable>Follow one name from your browser to a page on your screen.</p>
+          </div>
+          <figure class="illustration" aria-label="The journey from a website name, through an address lookup and web server, to a page in the browser">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M75 150 H625"/>
+              <path class="svg-flow" d="M75 150 H625"/>
+              <circle class="svg-packet" r="7"><animateMotion dur="5s" repeatCount="indefinite" path="M75 150 H625"/></circle>
+              <rect class="svg-device" x="30" y="92" width="118" height="116" rx="12"/>
+              <path class="svg-detail" d="M30 120 H148"/>
+              <circle class="svg-node hot" cx="48" cy="106" r="4"/>
+              <circle class="svg-node" cx="63" cy="106" r="4"/>
+              <rect class="svg-detail" x="43" y="137" width="92" height="22" rx="6"/>
+              <path class="svg-detail" d="M52 148 H125 M47 176 H124 M47 190 H108"/>
+              <g transform="translate(0 65)">
+                <path class="svg-accent" d="M255 108 C242 108 235 99 235 87 C235 76 244 67 255 67 C260 49 273 42 289 47 C299 50 306 58 309 68 C322 68 331 76 331 88 C331 100 322 108 310 108 Z"/>
+                <circle class="svg-node hot" cx="270" cy="85" r="5"/>
+                <circle class="svg-node" cx="283" cy="85" r="5"/>
+                <circle class="svg-node" cx="296" cy="85" r="5"/>
+                <circle class="svg-node" cx="283" cy="99" r="5"/>
+                <path class="svg-detail" d="M270 85 L283 99 L296 85 M283 85 V99"/>
+              </g>
+              <rect class="svg-accent" x="405" y="80" width="92" height="138" rx="12"/>
+              <path class="svg-detail" d="M420 112 H482 M420 150 H482 M420 188 H482"/>
+              <circle class="svg-node hot" cx="429" cy="96" r="5"/>
+              <circle class="svg-node hot" cx="429" cy="134" r="5"/>
+              <circle class="svg-node hot" cx="429" cy="172" r="5"/>
+              <path class="svg-device" d="M558 75 H637 L660 98 V218 H558 Z"/>
+              <path class="svg-detail" d="M637 75 V98 H660 M578 123 H638 M578 146 H638 M578 169 H621 M578 195 H638"/>
+            </svg>
+            <div class="art-labels"><span>Website name</span><span>Find its address</span><span>Ask the website</span><span>Page appears</span></div>
+            <figcaption>First the browser finds where to ask. Then it brings the answer back to your screen.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="A website name is not its address" data-notes="A name such as example.com is easy for people to remember. Computers use an IP address to route information to the right place. Think of the name like a contact name and the IP address like the number stored for that contact. The number here is only an example address, not the live address for this website.">
+          <div class="slide-copy">
+            <div class="eyebrow">Names and addresses</div>
+            <h2>A website name is not its <span class="accent">address</span></h2>
+            <p class="lede">The name is for people. The network needs an IP address.</p>
+          </div>
+          <figure class="illustration" aria-label="A website name maps to an example IP address">
+            <div class="address-pair">
+              <div class="info-card">
+                <small>Easy for people to remember</small>
+                <strong data-editable>example.com</strong>
+              </div>
+              <div class="pair-arrow" aria-hidden="true">→</div>
+              <div class="info-card">
+                <small>A network address</small>
+                <strong data-editable>203.0.113.42</strong>
+              </div>
+            </div>
+            <figcaption>Like a contact name matched to a number. The address above is reserved for examples.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="DNS looks up the address" data-notes="DNS stands for Domain Name System. It helps look up the IP address associated with a website name. Your browser or network asks a DNS resolver, which is like a directory for names and addresses. If your device already has a recent answer saved, it may use that instead of asking again. DNS finds the address; it does not send the whole web page.">
+          <div class="slide-copy">
+            <div class="eyebrow">The internet's directory</div>
+            <h2>DNS looks up the <span class="accent">address</span></h2>
+            <p class="lede">It helps your browser find where the website lives.</p>
+          </div>
+          <figure class="illustration" aria-label="The browser asks DNS for a website address and gets an IP address in reply">
+            <div class="lookup">
+              <div class="lookup-question">“Where is example.com?”</div>
+              <div class="lookup-stack">
+                <svg viewBox="0 0 220 160" role="img" aria-hidden="true">
+                  <path class="svg-wire svg-flow" d="M15 42 H190"/>
+                  <path class="svg-wire svg-answer" d="M190 118 H15"/>
+                  <path class="svg-device" d="M74 50 H146 L167 71 V137 H74 Z"/>
+                  <path class="svg-detail" d="M146 50 V71 H167 M91 86 H149 M91 104 H149 M91 121 H135"/>
+                  <circle class="svg-packet" r="6"><animateMotion dur="2.8s" repeatCount="indefinite" path="M15 42 H190"/></circle>
+                  <circle class="svg-packet" r="6"><animateMotion dur="2.8s" begin="1.4s" repeatCount="indefinite" path="M190 118 H15"/></circle>
+                </svg>
+                <strong>DNS</strong>
+              </div>
+              <div class="lookup-answer">“Try this IP address.”</div>
+            </div>
+            <figcaption>DNS is a lookup step, not the route the page itself travels.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Routers carry the request" data-notes="Now the browser can send a request to the website's address. The data travels through networks, and routers pass it along one hop at a time. A large request or response may be split into packets. Routers help each packet continue toward its destination, and the exact route can vary. The drawing shows a simple route, not every device involved.">
+          <div class="slide-copy">
+            <div class="eyebrow">A trip across networks</div>
+            <h2>Routers carry the <span class="accent">request</span></h2>
+            <p class="lede">They pass data from one network to the next.</p>
+          </div>
+          <figure class="illustration" aria-label="A browser request passes through a home router and internet routers to a website server">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M74 150 H625"/>
+              <path class="svg-wire svg-flow" d="M74 150 H625"/>
+              <circle class="svg-packet" r="7"><animateMotion dur="4s" repeatCount="indefinite" path="M74 150 H625"/></circle>
+              <rect class="svg-device" x="30" y="102" width="88" height="96" rx="12"/>
+              <path class="svg-detail" d="M48 124 H100 M48 145 H100 M48 166 H88"/>
+              <path class="svg-device" d="M204 150 L239 111 L274 150 L239 189 Z"/>
+              <circle class="svg-node hot" cx="239" cy="150" r="7"/>
+              <path class="svg-device" d="M347 150 L382 111 L417 150 L382 189 Z"/>
+              <circle class="svg-node" cx="382" cy="150" r="7"/>
+              <rect class="svg-accent" x="519" y="104" width="68" height="92" rx="10"/>
+              <path class="svg-detail" d="M534 130 H572 M534 150 H572 M534 170 H572"/>
+              <circle class="svg-node hot" cx="529" cy="119" r="4"/>
+              <circle class="svg-node hot" cx="529" cy="139" r="4"/>
+              <circle class="svg-node hot" cx="529" cy="159" r="4"/>
+              <path class="svg-detail" d="M218 150 H260 M361 150 H403 M532 150 H574"/>
+            </svg>
+            <div class="art-labels"><span>Your browser</span><span>Home router</span><span>Internet routers</span><span>Website server</span></div>
+            <figcaption>The moving dot is your request taking a simplified path to the website.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="The website sends back its pieces" data-notes="A web server is software running on a computer that responds to requests. It sends back the information the browser needs, which can include page structure, style rules, images, and other data. Large websites often use many computers and services behind the scenes. For this introduction, think of the server as the place that answers your browser's request.">
+          <div class="slide-copy">
+            <div class="eyebrow">The reply arrives</div>
+            <h2>The website sends back its <span class="accent">pieces</span></h2>
+            <p class="lede">The browser receives the ingredients for the page.</p>
+          </div>
+          <figure class="illustration" aria-label="A server sends page structure, style, and images back to the browser">
+            <div class="ingredients">
+              <div class="ingredient">
+                <strong data-editable>Structure</strong>
+                <small>headings and content</small>
+                <div class="ingredient-art" aria-hidden="true"><div class="code-line highlight"></div><div class="code-line"></div><div class="code-line short"></div></div>
+              </div>
+              <div class="ingredient">
+                <strong data-editable>Style</strong>
+                <small>colors and layout</small>
+                <div class="ingredient-art" aria-hidden="true"><div class="code-line short highlight"></div><div class="code-line"></div><div class="code-line highlight"></div></div>
+              </div>
+              <div class="ingredient">
+                <strong data-editable>Images and data</strong>
+                <small>the details on the page</small>
+                <div class="ingredient-art" aria-hidden="true"><div class="page-image"></div></div>
+              </div>
+            </div>
+            <figcaption>HTML describes structure. CSS describes style. Pages may also need images and other data.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Your browser builds the page" data-notes="The browser is the app you use to visit websites. It reads the response, puts the content and styles together, fetches any other pieces it needs, and draws the result on your screen. This process is often called rendering. The page may continue loading more images or running code after the first part appears.">
+          <div class="slide-copy">
+            <div class="eyebrow">From ingredients to a page</div>
+            <h2>Your browser builds the <span class="accent">page</span></h2>
+            <p class="lede">It combines the pieces and draws what you see.</p>
+          </div>
+          <figure class="illustration" aria-label="The browser combines structure, style, and images to draw a web page">
+            <div class="browser-build">
+              <div class="ingredient-stack">
+                <div class="ingredient-layer">Structure</div>
+                <div class="ingredient-layer">Style</div>
+                <div class="ingredient-layer">Images and data</div>
+              </div>
+              <div class="build-arrow" aria-hidden="true">→</div>
+              <div class="browser-window">
+                <div class="browser-top">example.com</div>
+                <div class="browser-page">
+                  <div class="page-title"></div>
+                  <div class="page-image"></div>
+                  <div class="page-copy"></div>
+                  <div class="page-copy short"></div>
+                </div>
+              </div>
+            </div>
+            <figcaption>Your browser turns the response into the page you can read and use.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="One name, a whole journey" data-notes="Let's replay it. You type a website name. DNS can look up its network address. Your browser sends a request through routers to the website. The server sends back the pieces, and your browser builds the page. That is the basic journey. Real websites add details such as saved answers, secure connections, and many servers. Those are great stories for another day.">
+          <div class="slide-copy">
+            <div class="eyebrow">The journey in one frame</div>
+            <h2>One name. A whole <span class="accent">journey.</span></h2>
+            <p class="lede">Lookup. Request. Response. Page.</p>
+            <p class="closing-note">Next question: how do websites stay fast for millions of visitors?</p>
+          </div>
+          <figure class="illustration" aria-label="Five steps from website name to a page on screen">
+            <div class="recap">
+              <div class="recap-step"><strong data-editable>Name</strong><span>example.com</span></div>
+              <div class="recap-step"><strong data-editable>Address</strong><span>DNS lookup</span></div>
+              <div class="recap-step"><strong data-editable>Request</strong><span>routers carry it</span></div>
+              <div class="recap-step"><strong data-editable>Response</strong><span>server sends pieces</span></div>
+              <div class="recap-step"><strong data-editable>Page</strong><span>browser puts it together</span></div>
+            </div>
+            <figcaption>A simplified first visit. Saved answers can make the next visit faster.</figcaption>
+          </figure>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 7</span>
+          <progress id="progress" value="1" max="7" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const editableFields = [...document.querySelectorAll("[data-editable]")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-website-journey-edits-v1";
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      function setStatus(message) {
+        editorStatus.textContent = message;
+      }
+
+      function saveEdits() {
+        const saved = {
+          text: editableFields.map((field) => field.textContent),
+          notes: slides.map((slide) => slide.dataset.notes),
+        };
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(saved));
+          setStatus("Saved in this browser · download a copy to move or share your edits");
+        } catch (error) {
+          setStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        let saved;
+        try {
+          const serialized = localStorage.getItem(storageKey);
+          saved = serialized ? JSON.parse(serialized) : null;
+        } catch (error) {
+          setStatus(`Couldn't read saved edits: ${error.message}`);
+          return;
+        }
+
+        if (!saved) return;
+        if (typeof saved !== "object" || Array.isArray(saved)) {
+          setStatus("Saved edit data is invalid · reset edits to start fresh");
+          return;
+        }
+        if (Array.isArray(saved.text)) {
+          saved.text.slice(0, editableFields.length).forEach((value, index) => {
+            if (typeof value === "string") editableFields[index].textContent = value;
+          });
+        }
+        if (Array.isArray(saved.notes)) {
+          saved.notes.slice(0, slides.length).forEach((value, index) => {
+            if (typeof value === "string") slides[index].dataset.notes = value;
+          });
+        }
+        setStatus("Your saved edits are loaded · edit text to continue");
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((field) => {
+          field.contentEditable = String(enabled);
+          field.spellcheck = enabled;
+        });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setStatus(enabled ? "Editing · changes save in this browser as you type" : "Presenting · your edits are saved in this browser");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+          setStatus("Presentation mode · use arrows or click to move · Esc to exit");
+        } else {
+          setStatus("Presentation mode off");
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | How Does the Internet Find a Website?`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((field) => {
+          field.removeAttribute("contenteditable");
+          field.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "website-journey-edited.html";
+        document.body.append(link);
+        link.click();
+        const downloadUrl = link.href;
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        setStatus("Downloaded an editable HTML copy");
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((field, index) => {
+          field.textContent = originalText[index];
+        });
+        slides.forEach((slide, index) => {
+          slide.dataset.notes = originalNotes[index];
+        });
+        notesContent.textContent = slides[current].dataset.notes;
+        try {
+          localStorage.removeItem(storageKey);
+          setStatus("Edits reset to the original slides");
+        } catch (error) {
+          setStatus(`Slides reset, but saved edits couldn't be cleared: ${error.message}`);
+        }
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.matches("[data-editable]") || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") {
+          toggleNotes();
+        } else if (event.key.toLowerCase() === "f") {
+          toggleFullscreen();
+        } else if (event.key.toLowerCase() === "v") {
+          setPresentationMode(!presentationMode);
+        } else if (event.key.toLowerCase() === "p") {
+          window.print();
+        } else if (event.key === "Home") {
+          showSlide(0);
+        } else if (event.key === "End") {
+          showSlide(slides.length - 1);
+        }
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

@@ -221,6 +221,22 @@
       .notes h2 { margin-bottom: 0.65rem; color: var(--accent); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.95rem; line-height: 1.6; }
 
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
       @media (max-width: 760px) {
         .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
         .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
@@ -290,13 +306,14 @@
         <div class="top-actions">
           <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
           <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
           <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
           <button id="download-copy" type="button">Download copy</button>
           <button id="reset-edits" type="button">Reset edits</button>
         </div>
       </header>
 
-      <main class="stage" id="stage" aria-live="polite">
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <section class="slide active visual-slide" data-title="You tap Send. What happens next?" data-notes="Before we define computing, start with a tiny moment you know: you type “Hi,” tap Send, and expect the message to appear on someone else's screen. The messaging app sends it from your phone over Wi-Fi or mobile data to a messaging service running on computers elsewhere. The service then sends it over a network to your friend's phone. This is a simplified route used by many messaging apps; the exact path can vary. As we follow it, notice how the phone, software, computers, and networks each play a different part.">
           <div class="slide-copy">
             <div class="eyebrow">A message begins its journey</div>
@@ -442,10 +459,10 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Software learns to make a guess" data-notes="Now imagine the keyboard offers a suggested reply before you send anything. That is one familiar way machine learning can appear inside software. Instead of writing every possible reply as a hand-made rule, people train a model on examples; training adjusts its parameters to capture patterns. At use time, the model considers the current context and predicts likely text. It can be useful, but a prediction is not a fact. The model is still software, running on hardware. It may run on your phone or on a remote computer. AI is a capability inside the story, not a new foundation underneath it.">
+        <section class="slide visual-slide" data-title="Software learns to make a guess" data-notes="Now imagine the keyboard offers a suggested reply before you send anything. That is one familiar way machine learning can appear inside software. Instead of writing every possible reply as a hand-made rule, people train a model on examples; training adjusts its parameters to capture patterns. At use time, the model considers the current context and predicts likely text. It can be useful, but a prediction is not a fact. The model is still software, running on hardware. It may run on your phone or on a remote computer. AI is a capability inside the story.">
           <div class="slide-copy">
-            <div class="eyebrow">A moment of AI</div>
-            <h2>Sometimes, software <span class="accent">learns patterns</span></h2>
+            <div>What is <span class="accent">AI?</span></div>
+            <h2>Software <span class="accent">learns patterns</span></h2>
             <p class="lede">A suggested reply is software that makes a useful guess.</p>
           </div>
           <figure class="illustration" aria-label="An animated neural network with information flowing from input nodes through hidden layers to output">
@@ -492,12 +509,12 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="And that is what computing is" data-notes="Let's replay the journey. You tap Send. Software follows a plan. The words become a representation. Hardware carries out instructions, and networks move the data until another device turns it back into a message. A computer is a machine that processes information by following instructions. Hardware is its physical parts, and software is the programs and instructions it runs. That is computing: information being represented and transformed by software running on physical machines. And AI? It is one kind of software, often software that learns patterns. It is not a separate foundation beside hardware. The next time you tap a button, ask: what is the plan, where is the data, and which parts of the machine are doing the work?">
+        <section class="slide visual-slide" data-title="And that is what computing is" data-notes="Let's replay the journey. You tap Send. Software follows a plan. The words become a representation. Hardware carries out instructions, and networks move the data until another device turns it back into a message. A computer is a machine that processes information by following instructions. Hardware is its physical parts, and software is the programs and instructions it runs. That is computing: information being represented and transformed by software running on physical machines. And AI? It is one kind of software, often software that learns patterns. The next time you tap a button, ask: what is the plan, where is the data, and which parts of the machine are doing the work?">
           <div class="slide-copy">
             <div class="eyebrow">The journey, in one frame</div>
             <h2>Your message makes a <span class="accent">journey.</span></h2>
             <p class="lede">Software guides it. Hardware and networks carry it.</p>
-            <p class="closing-note">AI is one kind of software, not a separate foundation.</p>
+            <p class="closing-note">AI is one kind of software.</p>
           </div>
           <figure class="illustration" aria-label="A message and reply travel between two people through software, hardware, and a network">
             <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
@@ -543,7 +560,7 @@
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
           <button id="next" type="button" aria-label="Next slide">Next →</button>
         </div>
-        <div class="hint">← → navigate · N notes · F full screen · P print</div>
+        <div class="hint">← → or click to move · V present · Esc exit · N notes · F full screen</div>
       </footer>
     </div>
 
@@ -559,11 +576,14 @@
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
       const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
       const editToggle = document.querySelector("#edit-toggle");
       const editorStatus = document.querySelector("#editor-status");
       const storageKey = "arpitha-computing-slides-edits-v2";
       let current = 0;
       let editMode = false;
+      let presentationMode = false;
 
       const editableContainers = document.querySelectorAll([
         ".deck-title",
@@ -672,6 +692,22 @@
           : "Presenting · your edits are saved in this browser");
       }
 
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+          setEditorStatus("Presentation mode · use arrows or click to move · Esc to exit");
+        } else {
+          setEditorStatus("Presentation mode off");
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
       function showSlide(index) {
         current = Math.max(0, Math.min(index, slides.length - 1));
         slides.forEach((slide, slideIndex) => {
@@ -691,6 +727,7 @@
       }
 
       function toggleNotes() {
+        if (presentationMode) return;
         const open = notes.hidden;
         notes.hidden = !open;
         notesToggle.setAttribute("aria-expanded", String(open));
@@ -750,6 +787,7 @@
       document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
       notesToggle.addEventListener("click", toggleNotes);
       document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
       editToggle.addEventListener("click", () => setEditMode(!editMode));
       document.querySelector("#download-copy").addEventListener("click", downloadCopy);
       document.querySelector("#reset-edits").addEventListener("click", resetEdits);
@@ -763,7 +801,19 @@
       });
       loadEdits();
 
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
       document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
         if (event.altKey || event.ctrlKey || event.metaKey) return;
         if (event.target.isContentEditable) return;
         if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
@@ -776,6 +826,8 @@
           toggleNotes();
         } else if (event.key.toLowerCase() === "f") {
           toggleFullscreen();
+        } else if (event.key.toLowerCase() === "v") {
+          setPresentationMode(!presentationMode);
         } else if (event.key.toLowerCase() === "p") {
           window.print();
         } else if (event.key === "Home") {
