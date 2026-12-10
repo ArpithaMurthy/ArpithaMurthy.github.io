@@ -1,6 +1,7 @@
 export default {
   slug: "coding-agent-workflow",
   title: "A reviewable coding-agent workflow",
+  animate: true,
   concerns: "You own the goal, permissions, verification, and final decision",
   reference: [
     [["Define the task", "Goal and acceptance checks"]],

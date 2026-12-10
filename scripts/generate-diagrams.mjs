@@ -47,10 +47,12 @@ function normalizeNode(node, layerIndex, nodeIndex, implementation) {
   return { id: `layer-${layerIndex}-node-${nodeIndex}`, label, technology, implementation };
 }
 
-function buildDiagram({ title, layers, concerns, implementation, animate = false }) {
+function buildDiagram({ title, layers, concerns, implementation, animate = true }) {
   const normalizedLayers = layers.map((layer, layerIndex) =>
     layer.map((node, nodeIndex) => normalizeNode(node, layerIndex, nodeIndex, implementation)),
   );
+  const flowStepDuration = 0.9;
+  const flowCycleDuration = normalizedLayers.length * flowStepDuration;
   const legendHeight = implementation ? 46 : 0;
   const topPadding = 46 + legendHeight;
   const concernsHeight = concerns ? 84 : 30;
@@ -80,12 +82,21 @@ function buildDiagram({ title, layers, concerns, implementation, animate = false
         const endX = to.x + to.width / 2;
         const endY = to.y;
         const middleY = startY + (endY - startY) / 2;
-        edges.push(`<path class="line${animate ? " flow" : ""}" d="M${startX} ${startY} V${middleY} H${endX} V${endY - 8}"/>`);
+        const path = `M${startX} ${startY} V${middleY} H${endX} V${endY - 8}`;
+        const flowDelay = layerIndex * flowStepDuration;
+        edges.push(`<path class="line${animate ? " flow" : ""}"${animate ? ` style="--flow-delay: ${flowDelay}s"` : ""} d="${path}"/>`);
+        if (animate) {
+          const travelFraction = flowStepDuration / flowCycleDuration;
+          edges.push(`<circle class="packet" r="5">
+            <animateMotion dur="${flowCycleDuration}s" begin="${flowDelay}s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;${travelFraction};1" calcMode="linear" path="${path}"/>
+            <animate attributeName="opacity" dur="${flowCycleDuration}s" begin="${flowDelay}s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;${travelFraction * 0.9};${travelFraction};1"/>
+          </circle>`);
+        }
       }
     }
   }
 
-  const nodes = normalizedLayers.flatMap((layer) => layer.map((node) => {
+  const nodes = normalizedLayers.flatMap((layer, layerIndex) => layer.map((node) => {
     const position = positions.get(node.id);
     const labelLines = wrapText(node.label, Math.max(16, Math.floor(position.width / 10)));
     const labelStartY = position.y + (node.technology ? 34 : 50) - (labelLines.length - 1) * 11;
@@ -93,7 +104,10 @@ function buildDiagram({ title, layers, concerns, implementation, animate = false
     const technology = node.technology
       ? `<text class="tech" x="${position.x + position.width / 2}" y="${position.y + 77}">${escapeXml(node.technology)}</text>`
       : "";
-    return `<g>
+    const flow = animate
+      ? ` class="node-step" style="--flow-delay: ${layerIndex * flowStepDuration}s"`
+      : "";
+    return `<g${flow}>
       <rect class="node${node.implementation && normalizedLayers.indexOf(layer) === 1 ? " primary" : ""}" x="${position.x}" y="${position.y}" width="${position.width}" height="${NODE_HEIGHT}" rx="7"/>
       <text class="step" x="${position.x + position.width / 2}" y="${labelStartY}">${label}</text>
       ${technology}
@@ -109,9 +123,18 @@ function buildDiagram({ title, layers, concerns, implementation, animate = false
        <text class="note" x="${WIDTH / 2}" y="${height - 32}">${escapeXml(concerns)}</text>`
     : "";
   const animationStyles = animate
-    ? `      .line.flow { stroke-dasharray: 8 8; animation: flow 1.4s linear infinite; }
+    ? `      .line.flow { stroke-dasharray: 8 8; animation: flow ${flowCycleDuration}s linear infinite; animation-delay: var(--flow-delay); }
+      .packet { fill: #b11f4b; }
+      .node-step .node { animation: node-flow ${flowCycleDuration}s ease-in-out infinite; animation-delay: var(--flow-delay); }
       @keyframes flow { to { stroke-dashoffset: -32; } }
-      @media (prefers-reduced-motion: reduce) { .line.flow { animation: none; } }`
+      @keyframes node-flow {
+        0%, 17% { fill: #fbf3f5; stroke: #b11f4b; stroke-width: 4; }
+        18%, 100% { fill: #fff; stroke: #83796b; stroke-width: 2; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .line.flow, .node-step .node { animation: none; }
+        .packet { display: none; }
+      }`
     : "";
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${WIDTH} ${height}" role="img" aria-labelledby="title description">
@@ -153,10 +176,10 @@ for (const diagram of diagrams) {
   if (diagram.implementation) {
     await writeFile(
       path.join(outputDirectory, `${diagram.slug}-implementation.svg`),
-      buildDiagram({ title: diagram.title, layers: diagram.implementation, implementation: true }),
+      buildDiagram({ title: diagram.title, layers: diagram.implementation, implementation: true, animate: false }),
     );
     generatedCount += 1;
   }
 }
 
-console.log(`Generated ${generatedCount} static SVG diagrams.`);
+console.log(`Generated ${generatedCount} SVG diagrams.`);

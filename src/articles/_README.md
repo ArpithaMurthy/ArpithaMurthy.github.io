@@ -86,12 +86,11 @@ export default {
     [["Application API", "Node.js"]],
     [["Records", "PostgreSQL"], ["Jobs", "Worker queue"]],
   ],
-  animate: true,
 };
 ```
 
 Reference nodes are capability strings. Implementation nodes are `[capability, technology]` pairs. Omit `reference` or `implementation` when the article needs only one diagram.
-Set `animate: true` for a subtle directional flow on reference diagrams. Generated diagrams disable that motion when the viewer prefers reduced motion.
+Reference diagrams animate by default: data packets travel along the connectors and highlight each layer in sequence. Set `animate: false` to keep a reference diagram static. Motion is disabled when the viewer prefers reduced motion.
 
 Reference generated files from `index.md`:
 
