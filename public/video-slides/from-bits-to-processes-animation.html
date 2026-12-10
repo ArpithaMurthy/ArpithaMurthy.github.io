@@ -1,0 +1,1232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>What Happens When You Tap Send? | Animated version</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+
+      body { margin: 0; min-height: 100vh; }
+
+      button {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.6rem 0.9rem;
+        cursor: pointer;
+      }
+
+      button:hover, button:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem clamp(1rem, 3vw, 2.5rem);
+      }
+
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand { color: var(--ink-muted); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.88rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.55rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.78rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 0.2em;
+      }
+
+      .stage {
+        width: min(100% - 2rem, 1120px);
+        min-height: 0;
+        margin: auto;
+        padding: 2rem 0;
+        display: grid;
+        align-items: center;
+      }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 150px);
+        min-height: 430px;
+        padding: clamp(2rem, 6vw, 5rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        align-items: center;
+        gap: clamp(1.5rem, 4vw, 3.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 1.1rem; }
+      .eyebrow { color: var(--accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1.03; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(2rem, 4vw, 3.8rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .visual { margin-top: 0.35rem; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 1rem;
+        min-height: 280px;
+        margin: 0;
+        padding: clamp(1rem, 2.5vw, 1.8rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 54%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 340px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.82rem; line-height: 1.4; text-align: center; }
+      .art-labels { display: flex; justify-content: space-around; gap: 0.5rem; color: var(--ink-muted); font-size: 0.72rem; }
+      .art-labels span { text-align: center; }
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: clamp(0.7rem, 1.5vw, 1.2rem); }
+      .cinematic-heading { display: grid; gap: 0.45rem; }
+      .cinematic-heading h1 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+      .cinematic-sky { fill: url(#scene-sky); }
+      .cinematic-city { fill: #1c2a3c; }
+      .cinematic-ground { fill: #101827; }
+      .cinematic-route { fill: none; stroke: #476074; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 4 14; }
+      .cinematic-route-glow { fill: none; stroke: #ffc27a; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 17; filter: url(#scene-glow); animation: scene-flow 1.2s linear infinite; }
+      .scene-label { fill: #d7e1ed; font: 700 17px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 1.4px; }
+      .scene-caption { fill: #91a1b6; font: 500 14px Inter, ui-sans-serif, system-ui, sans-serif; }
+      .scene-line { fill: none; stroke: #c4d2e3; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .scene-skin { fill: #f0b78a; }
+      .scene-person { fill: #54718f; }
+      .scene-person.back { fill: #314760; }
+      .scene-phone { fill: #182235; stroke: #b6c4d6; stroke-width: 3; }
+      .scene-screen { fill: #dce8f4; }
+      .scene-chat { fill: #fff1d7; }
+      .scene-chat-text { fill: #27344a; font: 700 16px Inter, ui-sans-serif, system-ui, sans-serif; }
+      .scene-small-text { fill: #425269; font: 600 11px Inter, ui-sans-serif, system-ui, sans-serif; }
+      .scene-typing { clip-path: inset(0 100% 0 0); animation: scene-type 8s steps(16, end) infinite; }
+      .scene-cursor { animation: scene-blink 0.7s steps(2, start) infinite; }
+      .scene-tower { fill: none; stroke: #9bacbf; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+      .scene-antenna { fill: #26384d; stroke: #d0d9e3; stroke-width: 3; }
+      .scene-signal { fill: none; stroke: #72d6cf; stroke-width: 4; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: center; animation: scene-signal 2.4s ease-out infinite; }
+      .scene-signal.delay { animation-delay: 0.8s; }
+      .scene-building { fill: #223248; stroke: #72849a; stroke-width: 3; }
+      .scene-rack { fill: #121e2e; stroke: #8ca0b7; stroke-width: 2; }
+      .scene-light { fill: #72d6cf; filter: url(#scene-glow); animation: scene-light 1.8s ease-in-out infinite alternate; }
+      .scene-light.warm { fill: #ffc27a; animation-delay: 0.7s; }
+      .scene-window { fill: #24364b; stroke: #62768f; stroke-width: 2; }
+      .scene-packet { opacity: 0; animation: scene-packet-travel 8s linear infinite; }
+      .scene-packet-card { fill: #fff1d7; stroke: #ffc27a; stroke-width: 2; filter: url(#scene-glow); }
+      .scene-packet-text { fill: #263449; font: 800 17px Inter, ui-sans-serif, system-ui, sans-serif; }
+      .scene-thumbnail { fill: #72d6cf; }
+      .scene-delivery { opacity: 0; animation: scene-delivery 8s ease-in-out infinite; }
+      .scene-word { opacity: 0; animation: scene-word 8s ease-in-out infinite; }
+      @keyframes scene-flow { to { stroke-dashoffset: -38; } }
+      @keyframes scene-type {
+        0%, 7% { clip-path: inset(0 100% 0 0); }
+        28%, 100% { clip-path: inset(0 0 0 0); }
+      }
+      @keyframes scene-blink { to { opacity: 0; } }
+      @keyframes scene-signal {
+        0% { opacity: 0; transform: scale(0.88); }
+        35% { opacity: 0.7; }
+        100% { opacity: 0; transform: scale(1.12); }
+      }
+      @keyframes scene-light { to { opacity: 0.3; } }
+      @keyframes scene-packet-travel {
+        0%, 15%, 92%, 100% { opacity: 0; }
+        20%, 86% { opacity: 1; }
+      }
+      @keyframes scene-delivery {
+        0%, 85%, 100% { opacity: 0; }
+        89%, 98% { opacity: 1; }
+      }
+      @keyframes scene-word {
+        0%, 85%, 100% { opacity: 0; }
+        89%, 98% { opacity: 1; }
+      }
+      @keyframes scene-mobile-pan {
+        0%, 15% { transform: translateX(0); }
+        24%, 34% { transform: translateX(-22%); }
+        42%, 58% { transform: translateX(-48%); }
+        70%, 90% { transform: translateX(-69%); }
+        100% { transform: translateX(0); }
+      }
+      .message-route-labels { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35rem; font-size: clamp(0.58rem, 0.85vw, 0.72rem); line-height: 1.2; }
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.return-flow { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 3; }
+      .svg-detail { fill: none; stroke: #aab4c4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 3; }
+      .svg-neuron { fill: #202d41; stroke: #8294ac; stroke-width: 3; }
+      .svg-neuron.hot { fill: var(--accent); stroke: #fff0d6; }
+      .svg-neuron.pulse { animation: neuron-pulse 2.8s ease-in-out infinite; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.return { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+      .encoding-visual { display: grid; grid-template-columns: minmax(90px, 0.7fr) auto minmax(220px, 1.3fr); align-items: center; gap: 1rem; }
+      .message-card { display: grid; place-items: center; min-height: 120px; border: 1px solid #8092aa; border-radius: 1.1rem; background: #202d41; color: var(--accent); font-size: clamp(2.7rem, 6vw, 5rem); font-weight: 800; }
+      .encoding-arrow { position: relative; width: 55px; border-top: 3px dashed var(--accent); animation: wire-flow 1s linear infinite; }
+      .encoding-arrow::after { position: absolute; top: -0.3rem; right: -0.1rem; width: 0.55rem; height: 0.55rem; border-top: 2px solid var(--accent); border-right: 2px solid var(--accent); content: ""; transform: rotate(45deg); }
+      .byte-stack { display: grid; gap: 0.7rem; }
+      .byte-row { display: grid; grid-template-columns: 2rem 1fr; align-items: center; gap: 0.6rem; padding: 0.65rem; border: 1px solid var(--line); border-radius: 0.7rem; background: #1d293b; }
+      .encoding-visual .message-card { animation: encode-message 4s ease-in-out infinite; }
+      .encoding-visual .byte-row { animation: encode-byte 4s ease-in-out infinite; }
+      .encoding-visual .byte-row:nth-child(2) { animation-delay: 0.8s; }
+      @keyframes encode-message {
+        0%, 18%, 100% { border-color: #8092aa; box-shadow: none; transform: scale(1); }
+        30%, 52% { border-color: var(--accent); box-shadow: 0 0 32px rgb(255 194 122 / 28%); transform: scale(1.04); }
+      }
+      @keyframes encode-byte {
+        0%, 18%, 100% { border-color: var(--line); box-shadow: none; transform: translateX(-10px); opacity: 0.55; }
+        30%, 58% { border-color: var(--accent); box-shadow: 0 0 22px rgb(255 194 122 / 18%); transform: translateX(0); opacity: 1; }
+      }
+      .byte-label { color: var(--accent); font-weight: 750; }
+      .byte-value { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(0.85rem, 1.6vw, 1.15rem); letter-spacing: 0.08em; }
+      .byte-caption { grid-column: 1 / -1; color: var(--ink-muted); font-size: 0.75rem; text-align: center; }
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 24px rgb(255 194 122 / 18%); transform: translateY(-4px); }
+        25%, 100% { border-color: #53627a; box-shadow: none; transform: translateY(0); }
+      }
+      @keyframes neuron-pulse {
+        0%, 100% { fill: #202d41; stroke: #8294ac; }
+        35% { fill: var(--accent); stroke: #fff0d6; }
+      }
+
+      .flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: 1.35rem; }
+      .flow-step {
+        position: relative;
+        display: grid;
+        place-content: center;
+        min-height: 118px;
+        padding: 1rem;
+        border: 1px solid #53627a;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 68%);
+        text-align: center;
+        font-weight: 650;
+        animation: node-flow 4.5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(1) { animation-delay: 0s; }
+      .flow-step:nth-child(2) { animation-delay: 0.75s; }
+      .flow-step:nth-child(3) { animation-delay: 1.5s; }
+      .flow-step:nth-child(4) { animation-delay: 2.25s; }
+      .flow-step:nth-child(5) { animation-delay: 3s; }
+      .flow-step:not(:last-child)::after {
+        position: absolute;
+        top: 50%;
+        right: -1.05rem;
+        width: 0.55rem;
+        height: 0.55rem;
+        border-right: 2px solid var(--accent);
+        border-bottom: 2px solid var(--accent);
+        content: "";
+        transform: translate(50%, -50%) rotate(-45deg);
+      }
+      .flow-step span { display: block; margin-top: 0.4rem; color: var(--ink-muted); font-size: 0.78rem; font-weight: 450; }
+      .flow-step .flow-label { margin-top: 0; color: inherit; font-size: inherit; font-weight: 650; }
+      .visual-slide .flow { grid-template-columns: 1fr; gap: 0.4rem; align-self: center; }
+      .visual-slide .flow-step { min-height: 56px; padding: 0.55rem 0.9rem; }
+      .visual-slide .flow-step:not(:last-child)::after {
+        top: auto;
+        right: 50%;
+        bottom: -0.5rem;
+        transform: translate(50%, 50%) rotate(45deg);
+      }
+
+      .closing-note { color: var(--cool); font-size: 0.95rem; font-weight: 650; line-height: 1.45; }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.8rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.4rem;
+        width: min(470px, calc(100vw - 2rem));
+        max-height: min(46vh, 360px);
+        overflow: auto;
+        padding: 1.25rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 45%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.65rem; color: var(--accent); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.95rem; line-height: 1.6; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 760px) {
+        .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
+        .cinematic-slide.active { gap: 0.65rem; padding: 1rem; }
+        .cinematic-heading h1 { font-size: clamp(2rem, 8vw, 3rem); }
+        .cinematic-heading .lede { font-size: 0.95rem; }
+        .cinematic-scene { flex: 0 0 min(58vh, 500px); height: min(58vh, 500px); min-height: 0; padding: 0.2rem; }
+        .cinematic-scene svg {
+          justify-self: start;
+          width: auto;
+          height: 100%;
+          max-width: none;
+          animation: scene-mobile-pan 8s ease-in-out infinite;
+        }
+        .cinematic-scene figcaption { font-size: 0.68rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .illustration { min-height: 200px; padding: 1rem; }
+        .illustration svg { max-height: 250px; }
+        .flow { grid-template-columns: 1fr; gap: 0.65rem; }
+        .flow-step { min-height: 70px; }
+        .flow-step:not(:last-child)::after { top: auto; right: 50%; bottom: -0.8rem; transform: translate(50%, 50%) rotate(45deg); }
+        .encoding-visual { grid-template-columns: 1fr; justify-items: center; }
+        .message-card { width: 100%; min-height: 78px; }
+        .encoding-arrow { width: 3px; height: 28px; border-top: 0; border-left: 3px dashed var(--accent); }
+        .encoding-arrow::after { top: auto; right: -0.55rem; bottom: -0.6rem; transform: rotate(90deg); }
+        .byte-stack { width: 100%; }
+        .topbar { align-items: flex-start; }
+        .hint { display: none; }
+      }
+
+      @media (max-width: 480px) {
+        .brand { font-size: 0.62rem; }
+        .deck-title { font-size: 0.76rem; }
+        .progress-wrap { min-width: 110px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-flow, .flow-step { animation: none !important; }
+        .svg-neuron { animation: none !important; }
+        .svg-packet { display: none; }
+        .cinematic-route-glow, .scene-typing, .scene-cursor, .scene-signal,
+        .scene-light, .scene-packet, .scene-delivery, .scene-word,
+        .encoding-visual .message-card, .encoding-visual .byte-row { animation: none !important; }
+        .scene-typing { clip-path: none; }
+        .scene-delivery, .scene-word { opacity: 1; }
+        .cinematic-scene svg { animation: none !important; }
+      }
+
+      @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+        .cinematic-scene { height: auto; }
+        .cinematic-scene svg { justify-self: stretch; width: 100%; height: auto; }
+      }
+
+      @media print {
+        :root { color-scheme: light; background: white; color: #111827; }
+        body { background: white; }
+        .deck { display: block; }
+        .topbar, .controls, .notes { display: none !important; }
+        .stage { display: block; width: auto; padding: 0; }
+        .slide, .slide.active {
+          display: flex !important;
+          width: 100%;
+          height: 100vh;
+          max-height: none;
+          min-height: 0;
+          aspect-ratio: 16 / 9;
+          break-after: page;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand">Learning slides · Computer systems</div>
+          <div class="deck-title">What Happens When You Tap Send? · Animated version</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready to tell the story · narration in Notes</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active cinematic-slide" data-title="You tap Send. What happens next?" data-notes="Someone types a message and attaches a photo. When they tap Send, the phone sends data over a mobile connection to nearby cell equipment and through the carrier's network. A messaging service running in a data center receives it, then routes it toward the other person's phone. This is a simplified visual story: the real path can include many towers, routers, and data centers, and it can vary by network and location.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">A message begins its journey</div>
+            <h1>You tap <span class="accent">Send.</span></h1>
+            <p class="lede">A message and photo leave one phone, cross a network, and reach a friend.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="A person types a message and attaches a photo on a phone. The message travels through a nearby cell tower to a messaging data center, then arrives on a friend's phone.">
+            <svg viewBox="0 185 1000 370" role="img" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="scene-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#17283c"/>
+                  <stop offset="0.62" stop-color="#23364a"/>
+                  <stop offset="1" stop-color="#314155"/>
+                </linearGradient>
+                <filter id="scene-glow" x="-80%" y="-80%" width="260%" height="260%">
+                  <feGaussianBlur stdDeviation="4" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+              </defs>
+              <rect class="cinematic-sky" width="1000" height="560"/>
+              <circle cx="835" cy="108" r="68" fill="#c4d2e3" opacity="0.08"/>
+              <g fill="#e1eaf2" opacity="0.45">
+                <circle cx="94" cy="88" r="2"/><circle cx="230" cy="110" r="2"/>
+                <circle cx="472" cy="76" r="2"/><circle cx="694" cy="128" r="2"/>
+                <circle cx="930" cy="72" r="2"/>
+              </g>
+              <path class="cinematic-city" d="M0 405 V344 H45 V382 H78 V314 H121 V368 H158 V335 H199 V405 H245 V355 H282 V395 H320 V343 H364 V405 H416 V362 H460 V405 H507 V325 H550 V392 H594 V348 H636 V405 H682 V364 H718 V405 H756 V334 H798 V389 H836 V351 H879 V405 H926 V327 H968 V405 H1000 V560 H0 Z"/>
+              <path class="cinematic-ground" d="M0 455 Q260 432 500 456 T1000 450 V560 H0 Z"/>
+              <path class="cinematic-route" d="M206 385 C260 312 302 370 358 365 C438 358 500 318 612 365 C680 402 725 335 780 375"/>
+              <path class="cinematic-route-glow" d="M206 385 C260 312 302 370 358 365 C438 358 500 318 612 365 C680 402 725 335 780 375"/>
+
+              <g aria-hidden="true">
+                <ellipse cx="122" cy="472" rx="72" ry="12" fill="#0b1220" opacity="0.55"/>
+                <path class="scene-person" d="M72 465 Q73 412 103 395 L139 395 Q169 413 171 465 Z"/>
+                <circle class="scene-skin" cx="120" cy="351" r="29"/>
+                <path fill="#24364b" d="M91 349 Q91 318 121 318 Q151 320 150 350 L142 344 Q124 333 101 348 L98 359 Z"/>
+                <path class="scene-line" d="M142 407 Q159 399 174 414 L186 405"/>
+                <rect class="scene-phone" x="168" y="365" width="54" height="96" rx="11"/>
+                <rect class="scene-screen" x="174" y="374" width="42" height="75" rx="5"/>
+                <text class="scene-small-text" x="180" y="393">chat</text>
+                <path d="M180 402 H208 M180 411 H202" stroke="#71839a" stroke-width="2" stroke-linecap="round"/>
+                <circle cx="195" cy="454" r="2.5" fill="#b6c4d6"/>
+                <path class="scene-line" d="M103 411 Q128 421 164 423"/>
+                <g transform="translate(30 198)">
+                  <rect class="scene-chat" width="244" height="118" rx="18"/>
+                  <text class="scene-small-text" x="18" y="25">TYPING A MESSAGE</text>
+                  <g class="scene-typing">
+                    <text class="scene-chat-text" x="18" y="55">Hey! Dinner at 7?</text>
+                    <rect class="scene-thumbnail" x="18" y="70" width="42" height="31" rx="5"/>
+                    <circle cx="48" cy="78" r="5" fill="#ffc27a"/>
+                    <path d="M21 96 L33 83 L40 90 L46 85 L58 99 H21 Z" fill="#345467"/>
+                    <text class="scene-small-text" x="69" y="90">photo attached</text>
+                  </g>
+                  <rect class="scene-cursor" x="218" y="40" width="2.5" height="20" rx="1" fill="#27344a"/>
+                </g>
+                <text class="scene-label" x="119" y="510" text-anchor="middle">SENDER</text>
+                <text class="scene-caption" x="119" y="531" text-anchor="middle">typing on mobile</text>
+              </g>
+
+              <g aria-hidden="true">
+                <path class="scene-tower" d="M358 278 L310 467 M358 278 L406 467 M321 423 H395 M329 393 H387 M337 363 H379 M345 333 H371 M310 467 H406 M322 423 L393 393 M394 423 L323 393 M338 363 L378 333 M378 363 L338 333"/>
+                <rect class="scene-antenna" x="351" y="278" width="14" height="34" rx="4"/>
+                <path class="scene-antenna" d="M335 288 H381 M340 300 H376"/>
+                <circle cx="358" cy="275" r="5" fill="#ffc27a" filter="url(#scene-glow)"/>
+                <path class="scene-signal" d="M335 266 Q358 243 381 266"/>
+                <path class="scene-signal delay" d="M320 253 Q358 216 396 253"/>
+                <text class="scene-label" x="358" y="510" text-anchor="middle">CELL TOWER</text>
+                <text class="scene-caption" x="358" y="531" text-anchor="middle">mobile network access</text>
+              </g>
+
+              <g aria-hidden="true">
+                <rect class="scene-building" x="520" y="252" width="192" height="218" rx="9"/>
+                <path d="M520 277 H712" stroke="#8ca0b7" stroke-width="3"/>
+                <rect class="scene-window" x="535" y="263" width="162" height="12" rx="3"/>
+                <rect class="scene-rack" x="537" y="292" width="45" height="151" rx="4"/>
+                <rect class="scene-rack" x="593" y="292" width="45" height="151" rx="4"/>
+                <rect class="scene-rack" x="649" y="292" width="45" height="151" rx="4"/>
+                <g stroke="#647991" stroke-width="2">
+                  <path d="M544 316 H575 M544 340 H575 M544 364 H575 M544 388 H575 M544 412 H575"/>
+                  <path d="M600 316 H631 M600 340 H631 M600 364 H631 M600 388 H631 M600 412 H631"/>
+                  <path d="M656 316 H687 M656 340 H687 M656 364 H687 M656 388 H687 M656 412 H687"/>
+                </g>
+                <g>
+                  <circle class="scene-light" cx="574" cy="306" r="3"/>
+                  <circle class="scene-light warm" cx="630" cy="330" r="3"/>
+                  <circle class="scene-light" cx="686" cy="354" r="3"/>
+                  <circle class="scene-light warm" cx="574" cy="378" r="3"/>
+                  <circle class="scene-light" cx="630" cy="402" r="3"/>
+                  <circle class="scene-light warm" cx="686" cy="426" r="3"/>
+                </g>
+                <text class="scene-label" x="616" y="510" text-anchor="middle">DATA CENTER</text>
+                <text class="scene-caption" x="616" y="531" text-anchor="middle">messaging service</text>
+              </g>
+
+              <g aria-hidden="true" transform="translate(-55 0)">
+                <ellipse cx="882" cy="472" rx="73" ry="12" fill="#0b1220" opacity="0.55"/>
+                <path class="scene-person back" d="M837 465 Q838 412 868 395 L904 395 Q934 413 936 465 Z"/>
+                <circle class="scene-skin" cx="885" cy="351" r="29"/>
+                <path fill="#352f3f" d="M856 347 Q859 317 887 318 Q914 319 915 350 L907 344 Q888 332 865 349 L862 360 Z"/>
+                <path class="scene-line" d="M855 408 Q835 400 821 416 L811 406"/>
+                <rect class="scene-phone" x="781" y="366" width="54" height="96" rx="11"/>
+                <rect class="scene-screen" x="787" y="375" width="42" height="75" rx="5"/>
+                <g class="scene-delivery">
+                  <rect class="scene-chat" x="792" y="381" width="33" height="27" rx="7"/>
+                  <text class="scene-small-text" x="798" y="399">Hi!</text>
+                  <rect class="scene-thumbnail" x="792" y="414" width="30" height="25" rx="4"/>
+                  <path d="M794 435 L803 423 L809 429 L814 424 L820 435 Z" fill="#345467"/>
+                </g>
+                <path class="scene-line" d="M903 410 Q879 421 844 423"/>
+                <g class="scene-delivery" transform="translate(765 206)">
+                  <rect class="scene-chat" width="218" height="92" rx="17"/>
+                  <text class="scene-small-text" x="16" y="24">MESSAGE RECEIVED</text>
+                  <g class="scene-word">
+                    <text class="scene-chat-text" x="16" y="52">Hey! Dinner at 7?</text>
+                    <rect class="scene-thumbnail" x="16" y="63" width="25" height="18" rx="3"/>
+                    <path d="M18 79 L24 69 L29 74 L34 68 L39 79 Z" fill="#345467"/>
+                    <text class="scene-small-text" x="50" y="77">photo</text>
+                  </g>
+                </g>
+                <text class="scene-label" x="884" y="510" text-anchor="middle">FRIEND</text>
+                <text class="scene-caption" x="884" y="531" text-anchor="middle">message arrives</text>
+              </g>
+
+              <g class="scene-packet" aria-hidden="true">
+                <rect class="scene-packet-card" x="-59" y="-28" width="118" height="56" rx="16"/>
+                <text class="scene-packet-text" x="-45" y="-2">Hi!</text>
+                <rect class="scene-thumbnail" x="8" y="-18" width="37" height="36" rx="6"/>
+                <path d="M11 14 L22 -2 L29 6 L35 -1 L43 14 Z" fill="#345467"/>
+                <animateMotion begin="1.6s" dur="6.4s" repeatCount="indefinite" calcMode="linear"
+                  keyTimes="0;0.2;0.27;0.62;0.69;1" keyPoints="0;0.22;0.22;0.64;0.64;1"
+                  path="M206 385 C260 312 302 370 358 365 C438 358 500 318 612 365 C680 402 725 335 780 375"/>
+              </g>
+            </svg>
+            <figcaption>Message + photo → cell tower → messaging data center → friend</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="First, someone writes the plan" data-notes="That tap looks effortless, but the phone needs a plan. The app has to identify which conversation you mean, gather the message, and ask the operating system to send it. A carefully defined sequence like this is an algorithm. Computer science asks how to turn a goal into precise steps, how to represent the information those steps use, and how to tell whether the result is correct. The phone is following instructions; it isn't guessing what you meant.">
+          <div class="slide-copy">
+            <div class="eyebrow">First, the plan</div>
+            <h2>Someone has to write the <span class="accent">steps</span></h2>
+            <p class="lede">Computer science turns a goal into a precise recipe.</p>
+          </div>
+          <figure class="illustration" aria-label="A person turns the goal of sending Hi into a written checklist that a phone follows">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M140 166 C205 95 235 95 276 138 M438 138 C488 95 520 95 574 166"/>
+              <path class="svg-wire svg-flow" d="M140 166 C205 95 235 95 276 138 M438 138 C488 95 520 95 574 166"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="4.8s" repeatCount="indefinite" path="M140 166 C205 95 235 95 276 138 L438 138 C488 95 520 95 574 166"/>
+              </circle>
+              <g>
+                <rect class="svg-device" x="40" y="62" width="118" height="208" rx="22"/>
+                <rect class="svg-detail" x="51" y="79" width="96" height="166" rx="10"/>
+                <path class="svg-chip" d="M66 110 H132 V150 H66 Z"/>
+                <text x="77" y="137" fill="#fff1d7" font-size="21" font-weight="800">Hi!</text>
+                <path class="svg-detail" d="M66 176 H128 M66 190 H119"/>
+                <rect class="svg-chip" x="70" y="211" width="58" height="22" rx="11"/>
+                <text x="81" y="227" fill="#fff1d7" font-size="11" font-weight="700">SEND</text>
+                <circle class="svg-neuron hot" cx="99" cy="257" r="3"/>
+              </g>
+              <g>
+                <path class="svg-device" d="M276 50 Q276 38 289 38 H426 Q439 38 439 51 V246 Q439 258 426 258 H289 Q276 258 276 246 Z"/>
+                <path class="svg-detail" d="M299 83 H415"/>
+                <text x="300" y="70" fill="#ffc27a" font-size="13" font-weight="800" letter-spacing="2">THE PLAN</text>
+                <circle class="svg-neuron hot" cx="306" cy="112" r="11"/>
+                <path class="svg-detail" d="M302 112 L305 115 L311 108"/>
+                <text x="329" y="117" fill="#dce8f4" font-size="14">Find the chat</text>
+                <circle class="svg-neuron hot" cx="306" cy="153" r="11"/>
+                <path class="svg-detail" d="M302 153 L305 156 L311 149"/>
+                <text x="329" y="158" fill="#dce8f4" font-size="14">Prepare “Hi”</text>
+                <circle class="svg-neuron pulse" cx="306" cy="194" r="11"/>
+                <path class="svg-detail" d="M302 194 L305 197 L311 190"/>
+                <text x="329" y="199" fill="#dce8f4" font-size="14">Send it</text>
+                <path class="svg-detail" d="M299 226 H413"/>
+              </g>
+              <g>
+                <rect class="svg-device" x="543" y="62" width="118" height="208" rx="22"/>
+                <rect class="svg-detail" x="554" y="79" width="96" height="166" rx="10"/>
+                <circle class="svg-chip" cx="602" cy="126" r="22"/>
+                <path class="svg-detail" d="M591 126 L599 134 L614 116"/>
+                <text x="570" y="174" fill="#dce8f4" font-size="13">Sent to</text>
+                <text x="565" y="194" fill="#ffc27a" font-size="14" font-weight="750">the right chat</text>
+                <circle class="svg-neuron hot" cx="602" cy="257" r="3"/>
+              </g>
+              <path class="svg-detail" d="M481 222 L501 202 L515 216 L535 192"/>
+              <path class="svg-chip" d="M506 189 L520 187 L518 201 Z"/>
+            </svg>
+            <div class="art-labels"><span>Your goal</span><span>Written steps</span><span>Machine follows them</span><span>Result</span></div>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Inside your phone, a tiny workshop" data-notes="Our message has a plan, but instructions need somewhere to run. Here is our first definition: a computer is a machine that takes input, follows instructions to process information, and produces output. Your phone is a computer. Its physical parts are hardware: the processor executes instructions, memory holds what is active right now, storage keeps things for later, and a radio connects the device to a network. The processor isn't a lone brain doing everything. Circuits move signals and hold state together. Next, let's see how the words “Hi” become a form that machinery can carry.">
+          <div class="slide-copy">
+            <div class="eyebrow">Inside the phone</div>
+            <h2>A tiny <span class="accent">workshop</span> shares the job</h2>
+            <p class="lede">A computer works with information. Its physical parts are hardware.</p>
+          </div>
+          <figure class="illustration" aria-label="A phone cutaway shows its processor, memory, storage, and radio hardware working together">
+            <svg viewBox="0 0 700 360" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M228 176 C272 176 284 109 335 109 H534 M228 190 C280 190 288 270 340 270 H597"/>
+              <path class="svg-wire svg-flow" d="M228 176 C272 176 284 109 335 109 H534 M228 190 C280 190 288 270 340 270 H597"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="5s" repeatCount="indefinite" path="M228 176 C272 176 284 109 335 109 H534 L596 190 L597 270 L340 270 C288 270 280 190 228 190"/>
+              </circle>
+              <g>
+                <rect class="svg-device" x="32" y="25" width="220" height="310" rx="32"/>
+                <rect class="svg-detail" x="45" y="44" width="194" height="267" rx="19"/>
+                <rect class="svg-chip" x="63" y="73" width="158" height="72" rx="15"/>
+                <text x="81" y="103" fill="#ffc27a" font-size="13" font-weight="800" letter-spacing="1">MESSAGING APP</text>
+                <text x="81" y="128" fill="#dce8f4" font-size="19" font-weight="750">Hi!</text>
+                <path class="svg-detail" d="M67 176 H217 M67 193 H202 M67 210 H214"/>
+                <rect class="svg-device" x="63" y="235" width="158" height="54" rx="11"/>
+                <path class="svg-detail" d="M80 262 H204"/>
+                <circle class="svg-neuron hot" cx="142" cy="322" r="3"/>
+              </g>
+              <path class="svg-device" d="M304 61 L335 45 H642 L670 71 V295 L646 317 H329 L300 291 Z"/>
+              <path class="svg-wire" d="M335 109 H534 M400 109 V145 M548 109 V143 M400 230 V270 M548 222 V270 M455 185 H496"/>
+              <rect class="svg-chip" x="348" y="145" width="108" height="83" rx="12"/>
+              <path class="svg-detail" d="M364 164 H440 M364 180 H440 M364 196 H425"/>
+              <text x="367" y="219" fill="#fff1d7" font-size="12" font-weight="750">PROCESSOR</text>
+              <rect class="svg-device" x="492" y="77" width="103" height="65" rx="9"/>
+              <path class="svg-detail" d="M507 93 V126 M523 93 V126 M539 93 V126 M555 93 V126 M571 93 V126"/>
+              <text x="512" y="136" fill="#dce8f4" font-size="12" font-weight="700">MEMORY</text>
+              <rect class="svg-device" x="492" y="223" width="103" height="66" rx="9"/>
+              <path class="svg-detail" d="M508 250 H579 M508 263 H579"/>
+              <text x="513" y="282" fill="#dce8f4" font-size="12" font-weight="700">STORAGE</text>
+              <path class="svg-detail" d="M619 229 V174 M606 186 Q619 173 632 186 M598 177 Q619 156 640 177"/>
+              <circle class="svg-neuron hot" cx="619" cy="231" r="6"/>
+              <text x="602" y="258" fill="#dce8f4" font-size="11" font-weight="700">RADIO</text>
+              <circle class="svg-neuron pulse" cx="400" cy="109" r="5"/>
+              <circle class="svg-neuron pulse" cx="548" cy="109" r="5"/>
+              <circle class="svg-neuron pulse" cx="548" cy="270" r="5"/>
+            </svg>
+            <div class="art-labels"><span>Devices</span><span>Processor</span><span>Memory</span><span>Storage</span></div>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Your message becomes a pattern" data-notes="The phone cannot send the shape of the letters as they appear on your screen. It needs an agreed representation. For this simple example, UTF-8 encodes H as 01001000 and i as 01101001. Each character uses one byte. Those bits are not inherently letters; the encoding tells the software how to interpret them. Real messaging systems add structure, and modern AI applications may tokenize text differently. The key idea is that meaning travels through representations.">
+          <div class="slide-copy">
+            <div class="eyebrow">The letters change form</div>
+            <h2>Your message becomes a <span class="accent">pattern</span></h2>
+            <p class="lede">“Hi” is two bytes here. It is an agreed code, not magic.</p>
+          </div>
+          <figure class="illustration" aria-label="The text Hi is represented by two UTF-8 bytes">
+            <div class="encoding-visual">
+              <div class="message-card"><span>Hi</span></div>
+              <div class="encoding-arrow" aria-hidden="true"></div>
+              <div class="byte-stack">
+                <div class="byte-row"><span class="byte-label">H</span><span class="byte-value">01001000</span></div>
+                <div class="byte-row"><span class="byte-label">i</span><span class="byte-value">01101001</span></div>
+                <div class="byte-caption">UTF-8 bytes for these characters</div>
+              </div>
+            </div>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Software keeps the pieces in step" data-notes="Software is the set of programs and instructions that tell computer hardware what to do. Now our plan starts running. The messaging app knows what Send means. It prepares the message and asks the operating system to pass it to the network. The operating system manages shared resources; networking software and a device driver coordinate with the radio. The software doesn't float above the phone like magic. It directs the physical components we just saw. Watch the steps light up as the message moves down the chain.">
+          <div class="slide-copy">
+            <div class="eyebrow">The conductor</div>
+            <h2>Software keeps the pieces <span class="accent">in step</span></h2>
+            <p class="lede">Software is the programs and instructions that tell hardware what to do.</p>
+          </div>
+          <figure class="illustration" aria-label="A message moves from the messaging app through the operating system and networking software to the phone's radio">
+            <svg viewBox="0 0 700 340" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M183 170 C232 107 270 107 305 158 C352 225 390 225 437 170 C481 119 523 119 573 168"/>
+              <path class="svg-wire svg-flow" d="M183 170 C232 107 270 107 305 158 C352 225 390 225 437 170 C481 119 523 119 573 168"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="4.8s" repeatCount="indefinite" path="M183 170 C232 107 270 107 305 158 C352 225 390 225 437 170 C481 119 523 119 573 168"/>
+              </circle>
+              <g>
+                <rect class="svg-device" x="30" y="58" width="158" height="226" rx="24"/>
+                <rect class="svg-detail" x="42" y="75" width="134" height="190" rx="12"/>
+                <rect class="svg-chip" x="55" y="96" width="108" height="37" rx="10"/>
+                <text x="68" y="120" fill="#fff1d7" font-size="16" font-weight="750">Messaging app</text>
+                <path class="svg-detail" d="M57 154 H158 M57 169 H142"/>
+                <rect class="svg-device" x="57" y="188" width="104" height="52" rx="13"/>
+                <text x="75" y="220" fill="#ffc27a" font-size="18" font-weight="800">Hi!</text>
+                <circle class="svg-neuron hot" cx="109" cy="275" r="3"/>
+              </g>
+              <g>
+                <circle class="svg-device" cx="320" cy="170" r="58"/>
+                <circle class="svg-chip" cx="320" cy="170" r="34"/>
+                <path class="svg-detail" d="M320 148 V170 L337 180 M320 112 V125 M320 215 V228 M262 170 H275 M365 170 H378 M279 129 L289 139 M351 201 L361 211 M361 129 L351 139 M289 201 L279 211"/>
+                <text x="275" y="253" fill="#dce8f4" font-size="13" font-weight="750">OPERATING SYSTEM</text>
+              </g>
+              <g>
+                <circle class="svg-neuron hot pulse" cx="461" cy="170" r="25"/>
+                <circle class="svg-neuron" cx="514" cy="137" r="19"/>
+                <circle class="svg-neuron" cx="514" cy="203" r="19"/>
+                <path class="svg-wire" d="M482 159 L497 148 M482 181 L497 192 M533 137 H551 M533 203 H551"/>
+                <path class="svg-detail" d="M502 137 H526 M502 203 H526"/>
+                <text x="444" y="253" fill="#dce8f4" font-size="13" font-weight="750">NETWORK SOFTWARE</text>
+              </g>
+              <g>
+                <path class="svg-device" d="M594 214 L630 108 L666 214 Z"/>
+                <path class="svg-detail" d="M605 183 H655 M612 162 H648 M619 141 H641 M630 108 V214"/>
+                <path class="svg-detail" d="M600 111 Q630 83 660 111 M609 124 Q630 105 651 124"/>
+                <circle class="svg-neuron hot" cx="630" cy="105" r="4"/>
+                <text x="598" y="253" fill="#dce8f4" font-size="13" font-weight="750">RADIO HARDWARE</text>
+              </g>
+              <text x="350" y="310" text-anchor="middle" fill="#91a1b6" font-size="13">Software coordinates the physical parts. It does not replace them.</text>
+            </svg>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Then the message leaves your phone" data-notes="A radio signal reaches a nearby access point, and the message's data can travel through many networks before it reaches your friend's device. In practice, data is divided into packets and forwarded by routers. The exact route can change; our animation is a simple story map, not a promise that every message follows these same stops. Networks make distant computers feel close, but distance still brings delay and occasional failure. Imagine the route pausing for a moment. That is why real apps retry, wait, and tell you when delivery is uncertain.">
+          <div class="slide-copy">
+            <div class="eyebrow">Across the network</div>
+            <h2>Then the message leaves your <span class="accent">phone</span></h2>
+            <p class="lede">Packets cross links and routers you never see.</p>
+          </div>
+          <figure class="illustration" aria-label="A message packet travels across several routers on one of multiple possible network routes to a friend's phone">
+            <svg viewBox="0 0 700 340" role="img" aria-hidden="true">
+              <path d="M25 242 Q180 195 350 230 T675 218 V318 H25 Z" fill="#17283c"/>
+              <path class="svg-wire" d="M125 179 C214 87 279 102 350 177 C435 266 520 254 594 175"/>
+              <path class="svg-wire svg-flow" d="M125 179 C214 87 279 102 350 177 C435 266 520 254 594 175"/>
+              <path class="svg-wire svg-flow return-flow" d="M125 199 C222 295 288 264 350 197 C433 110 518 110 594 195"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="5s" repeatCount="indefinite" path="M125 179 C214 87 279 102 350 177 C435 266 520 254 594 175"/>
+              </circle>
+              <circle class="svg-packet return" r="6">
+                <animateMotion dur="5.6s" begin="2s" repeatCount="indefinite" path="M125 199 C222 295 288 264 350 197 C433 110 518 110 594 195"/>
+              </circle>
+              <g>
+                <rect class="svg-device" x="48" y="115" width="82" height="150" rx="17"/>
+                <rect class="svg-detail" x="57" y="128" width="64" height="120" rx="9"/>
+                <path class="svg-chip" d="M67 149 H111 V178 H67 Z"/>
+                <text x="77" y="169" fill="#fff1d7" font-size="12" font-weight="800">Hi!</text>
+                <circle class="svg-neuron hot" cx="89" cy="256" r="3"/>
+              </g>
+              <g>
+                <circle class="svg-device" cx="252" cy="137" r="32"/>
+                <path class="svg-detail" d="M239 137 H265 M252 124 V150 M237 165 H267"/>
+                <circle class="svg-neuron hot pulse" cx="252" cy="137" r="7"/>
+                <text x="228" y="190" fill="#dce8f4" font-size="12" font-weight="700">ROUTER</text>
+              </g>
+              <g>
+                <circle class="svg-device" cx="350" cy="187" r="32"/>
+                <path class="svg-detail" d="M337 187 H363 M350 174 V200 M335 215 H365"/>
+                <circle class="svg-neuron hot pulse" cx="350" cy="187" r="7"/>
+                <text x="326" y="240" fill="#dce8f4" font-size="12" font-weight="700">ROUTER</text>
+              </g>
+              <g>
+                <circle class="svg-device" cx="476" cy="230" r="32"/>
+                <path class="svg-detail" d="M463 230 H489 M476 217 V243 M461 258 H491"/>
+                <circle class="svg-neuron hot pulse" cx="476" cy="230" r="7"/>
+                <text x="452" y="283" fill="#dce8f4" font-size="12" font-weight="700">ROUTER</text>
+              </g>
+              <g>
+                <rect class="svg-device" x="570" y="115" width="82" height="150" rx="17"/>
+                <rect class="svg-detail" x="579" y="128" width="64" height="120" rx="9"/>
+                <path class="svg-detail" d="M592 151 H630 M592 165 H625"/>
+                <circle class="svg-neuron hot" cx="611" cy="256" r="3"/>
+              </g>
+              <text x="88" y="296" text-anchor="middle" fill="#dce8f4" font-size="13" font-weight="700">YOUR PHONE</text>
+              <text x="611" y="296" text-anchor="middle" fill="#dce8f4" font-size="13" font-weight="700">FRIEND'S PHONE</text>
+              <text x="350" y="326" text-anchor="middle" fill="#91a1b6" font-size="12">Packets hop between routers. The exact route can change.</text>
+            </svg>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Software learns to make a guess" data-notes="Now imagine the keyboard offers a suggested reply before you send anything. That is one familiar way machine learning can appear inside software. Instead of writing every possible reply as a hand-made rule, people train a model on examples; training adjusts its parameters to capture patterns. At use time, the model considers the current context and predicts likely text. It can be useful, but a prediction is not a fact. The model is still software, running on hardware. It may run on your phone or on a remote computer. AI is a capability inside the story.">
+          <div class="slide-copy">
+            <div>What is <span class="accent">AI?</span></div>
+            <h2>Software <span class="accent">learns patterns</span></h2>
+            <p class="lede">A suggested reply is software that makes a useful guess.</p>
+          </div>
+          <figure class="illustration" aria-label="A message gives an AI model context, the model activates patterns, and a suggested reply appears">
+            <svg viewBox="0 0 700 340" role="img" aria-hidden="true">
+              <rect class="svg-device" x="20" y="115" width="145" height="100" rx="18"/>
+              <text x="38" y="144" fill="#91a1b6" font-size="12" font-weight="700">MESSAGE CONTEXT</text>
+              <text x="38" y="177" fill="#dce8f4" font-size="17" font-weight="700">“Free at 7?”</text>
+              <path class="svg-wire svg-flow" d="M165 165 H202"/>
+              <g class="svg-wire">
+                <path d="M215 96 L322 76 M215 96 L322 170 M215 96 L322 264"/>
+                <path d="M215 170 L322 76 M215 170 L322 170 M215 170 L322 264"/>
+                <path d="M215 244 L322 76 M215 244 L322 170 M215 244 L322 264"/>
+                <path d="M322 76 L430 112 M322 76 L430 170 M322 76 L430 228"/>
+                <path d="M322 170 L430 112 M322 170 L430 170 M322 170 L430 228"/>
+                <path d="M322 264 L430 112 M322 264 L430 170 M322 264 L430 228"/>
+              </g>
+              <g>
+                <circle class="svg-neuron pulse" cx="215" cy="96" r="14"/>
+                <circle class="svg-neuron" cx="215" cy="170" r="14"/>
+                <circle class="svg-neuron pulse" cx="215" cy="244" r="14"/>
+                <circle class="svg-neuron" cx="322" cy="76" r="16"/>
+                <circle class="svg-neuron pulse" cx="322" cy="170" r="16"/>
+                <circle class="svg-neuron" cx="322" cy="264" r="16"/>
+                <circle class="svg-neuron pulse" cx="430" cy="112" r="14"/>
+                <circle class="svg-neuron" cx="430" cy="170" r="14"/>
+                <circle class="svg-neuron pulse" cx="430" cy="228" r="14"/>
+              </g>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="3.5s" repeatCount="indefinite" path="M165 165 L215 170 L322 170 L430 170 L500 170"/>
+              </circle>
+              <rect class="svg-chip" x="500" y="104" width="180" height="128" rx="18"/>
+              <text x="519" y="133" fill="#ffc27a" font-size="12" font-weight="800" letter-spacing="1">SUGGESTED REPLY</text>
+              <path d="M520 151 H660" stroke="#71839a" stroke-width="2"/>
+              <text x="519" y="183" fill="#fff1d7" font-size="17" font-weight="750">Sounds good!</text>
+              <text x="519" y="207" fill="#b8c5d5" font-size="12">A prediction, not a fact</text>
+              <text x="86" y="286" text-anchor="middle" fill="#91a1b6" font-size="12">context</text>
+              <text x="322" y="310" text-anchor="middle" fill="#91a1b6" font-size="12">patterns learned from examples</text>
+              <text x="590" y="263" text-anchor="middle" fill="#91a1b6" font-size="12">review before using</text>
+            </svg>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="A suggestion is not the whole story" data-notes="That suggested reply still needs a product around it. The app decides what context the model may use, asks for a prediction, and checks whether the result fits the feature. Then you choose whether to use it. If the suggestion is wrong, the app should make it easy to ignore or correct. This is the same software engineering story as before: define the job, manage data, coordinate components, handle uncertainty, and keep the person in control. The model is one component, not the entire experience.">
+          <div class="slide-copy">
+            <div class="eyebrow">The product around the model</div>
+            <h2>A suggestion is not the <span class="accent">whole story</span></h2>
+            <p class="lede">The app checks the output. You decide what to send.</p>
+          </div>
+          <figure class="illustration" aria-label="An app sends selected context to a model, checks the suggested reply, and lets the person send, edit, or ignore it">
+            <svg viewBox="0 0 700 340" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M170 166 C222 100 252 100 296 166 C350 247 401 231 448 166"/>
+              <path class="svg-wire svg-flow" d="M170 166 C222 100 252 100 296 166 C350 247 401 231 448 166"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="4.6s" repeatCount="indefinite" path="M170 166 C222 100 252 100 296 166 C350 247 401 231 448 166 L515 166"/>
+              </circle>
+              <g>
+                <rect class="svg-device" x="24" y="91" width="154" height="154" rx="20"/>
+                <text x="43" y="121" fill="#91a1b6" font-size="12" font-weight="750">YOUR CONTEXT</text>
+                <path class="svg-chip" d="M42 139 H153 V187 H42 Q34 187 34 179 V147 Q34 139 42 139 Z"/>
+                <text x="51" y="168" fill="#fff1d7" font-size="14" font-weight="700">“Free at 7?”</text>
+                <path class="svg-detail" d="M47 207 H140 M47 220 H113"/>
+              </g>
+              <g>
+                <circle class="svg-device" cx="300" cy="166" r="67"/>
+                <circle class="svg-chip" cx="300" cy="166" r="43"/>
+                <path class="svg-wire" d="M278 154 L298 143 L320 153 L322 176 L301 189 L280 179 Z"/>
+                <circle class="svg-neuron pulse" cx="278" cy="154" r="7"/>
+                <circle class="svg-neuron hot" cx="298" cy="143" r="7"/>
+                <circle class="svg-neuron" cx="320" cy="153" r="7"/>
+                <circle class="svg-neuron pulse" cx="322" cy="176" r="7"/>
+                <circle class="svg-neuron hot" cx="301" cy="189" r="7"/>
+                <circle class="svg-neuron" cx="280" cy="179" r="7"/>
+                <text x="300" y="259" text-anchor="middle" fill="#dce8f4" font-size="13" font-weight="750">MODEL SUGGESTS</text>
+              </g>
+              <g>
+                <circle class="svg-device" cx="474" cy="166" r="35"/>
+                <path class="svg-chip" d="M474 142 L494 150 V166 Q494 184 474 193 Q454 184 454 166 V150 Z"/>
+                <path class="svg-detail" d="M464 166 L471 173 L484 158"/>
+                <text x="474" y="222" text-anchor="middle" fill="#dce8f4" font-size="12" font-weight="750">APP CHECKS</text>
+              </g>
+              <g>
+                <rect class="svg-device" x="532" y="50" width="142" height="246" rx="22"/>
+                <rect class="svg-detail" x="543" y="65" width="120" height="208" rx="12"/>
+                <text x="558" y="91" fill="#91a1b6" font-size="11" font-weight="750">SUGGESTED REPLY</text>
+                <rect class="svg-chip" x="552" y="105" width="102" height="49" rx="13"/>
+                <text x="560" y="135" fill="#fff1d7" font-size="13" font-weight="700">Sounds good!</text>
+                <circle class="svg-neuron hot pulse" cx="569" cy="187" r="17"/>
+                <path class="svg-detail" d="M561 187 L567 193 L578 180"/>
+                <circle class="svg-neuron" cx="603" cy="187" r="17"/>
+                <path class="svg-detail" d="M596 187 H610 M603 180 V194"/>
+                <circle class="svg-neuron" cx="637" cy="187" r="17"/>
+                <path class="svg-detail" d="M632 182 L642 192 M642 182 L632 192"/>
+                <text x="569" y="222" text-anchor="middle" fill="#dce8f4" font-size="9">send</text>
+                <text x="603" y="222" text-anchor="middle" fill="#dce8f4" font-size="9">edit</text>
+                <text x="637" y="222" text-anchor="middle" fill="#dce8f4" font-size="9">ignore</text>
+              </g>
+              <text x="350" y="322" text-anchor="middle" fill="#91a1b6" font-size="12">The model suggests. The app checks. You choose.</text>
+            </svg>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="And that is what computing is" data-notes="Let's replay the journey. You tap Send. Software follows a plan. The words become a representation. Hardware carries out instructions, and networks move the data until another device turns it back into a message. A computer is a machine that processes information by following instructions. Hardware is its physical parts, and software is the programs and instructions it runs. That is computing: information being represented and transformed by software running on physical machines. And AI? It is one kind of software, often software that learns patterns. The next time you tap a button, ask: what is the plan, where is the data, and which parts of the machine are doing the work?">
+          <div class="slide-copy">
+            <div class="eyebrow">The journey, in one frame</div>
+            <h2>Your message makes a <span class="accent">journey.</span></h2>
+            <p class="lede">Software guides it. Hardware and networks carry it.</p>
+            <p class="closing-note">AI is one kind of software.</p>
+          </div>
+          <figure class="illustration" aria-label="A message and reply travel between two people through software, hardware, and a network">
+            <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M72 150 C140 70 200 70 245 150 S350 250 420 150 S540 70 628 150 M72 168 C140 248 200 248 245 168 S350 68 420 168 S540 248 628 168"/>
+              <path class="svg-wire svg-flow" d="M72 150 C140 70 200 70 245 150 S350 250 420 150 S540 70 628 150"/>
+              <path class="svg-wire svg-flow return-flow" d="M72 168 C140 248 200 248 245 168 S350 68 420 168 S540 248 628 168"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="5s" repeatCount="indefinite" path="M72 150 C140 70 200 70 245 150 S350 250 420 150 S540 70 628 150"/>
+              </circle>
+              <circle class="svg-packet return" r="6">
+                <animateMotion dur="5s" begin="2.5s" repeatCount="indefinite" path="M628 168 C540 248 450 248 420 168 S280 68 245 168 S140 248 72 168"/>
+              </circle>
+              <circle class="svg-device" cx="72" cy="150" r="34"/>
+              <circle class="svg-detail" cx="72" cy="139" r="8"/>
+              <path class="svg-detail" d="M54 170 Q72 146 90 170"/>
+              <rect class="svg-device" x="184" y="105" width="62" height="96" rx="12"/>
+              <path class="svg-detail" d="M195 120 H235 V182 H195 Z M207 191 H223"/>
+              <rect class="svg-chip" x="306" y="110" width="88" height="80" rx="12"/>
+              <path class="svg-detail" d="M324 132 H376 M324 149 H376 M324 167 H366"/>
+              <g class="svg-detail">
+                <path d="M462 150 H518 M490 122 V178 M470 130 L510 170 M510 130 L470 170"/>
+                <circle class="svg-neuron hot" cx="490" cy="150" r="8"/>
+                <circle class="svg-neuron" cx="462" cy="150" r="7"/>
+                <circle class="svg-neuron" cx="518" cy="150" r="7"/>
+                <circle class="svg-neuron" cx="490" cy="122" r="7"/>
+                <circle class="svg-neuron" cx="490" cy="178" r="7"/>
+              </g>
+              <circle class="svg-device" cx="628" cy="150" r="34"/>
+              <circle class="svg-detail" cx="628" cy="139" r="8"/>
+              <path class="svg-detail" d="M610 170 Q628 146 646 170"/>
+            </svg>
+            <div class="art-labels"><span>Person</span><span>Software</span><span>Hardware</span><span>Network</span><span>Person</span></div>
+          </figure>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 9</span>
+          <progress id="progress" value="1" max="9" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-computing-slides-animation-edits-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide strong",
+        ".slide .flow-step",
+        ".slide .art-labels span",
+        ".slide .message-card span",
+        ".slide .byte-label",
+        ".slide .byte-value",
+        ".slide .byte-caption",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        const flowStep = container.matches(".flow-step");
+        const editableChildren = flowStep
+          ? container.querySelectorAll(":scope > span")
+          : container.querySelectorAll(".accent");
+        for (const element of editableChildren) element.dataset.editable = "true";
+
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      editableFields.forEach((field, index) => {
+        field.dataset.editKey = String(index);
+      });
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) {
+        editorStatus.textContent = message;
+      }
+
+      function saveEdits() {
+        const saved = {
+          text: editableFields.map((field) => field.textContent),
+          notes: slides.map((slide) => slide.dataset.notes),
+        };
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(saved));
+          setEditorStatus("Saved in this browser · download a copy to move or share your edits");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        let saved;
+        try {
+          const serialized = localStorage.getItem(storageKey);
+          saved = serialized ? JSON.parse(serialized) : null;
+        } catch (error) {
+          setEditorStatus(`Couldn't read saved edits: ${error.message}`);
+          return;
+        }
+
+        if (!saved) return;
+        if (typeof saved !== "object" || Array.isArray(saved)) {
+          setEditorStatus("Saved edit data is invalid · reset edits to start fresh");
+          return;
+        }
+        if (Array.isArray(saved.text)) {
+          saved.text.slice(0, editableFields.length).forEach((value, index) => {
+            if (typeof value === "string") editableFields[index].textContent = value;
+          });
+        }
+        if (Array.isArray(saved.notes)) {
+          saved.notes.slice(0, slides.length).forEach((value, index) => {
+            if (typeof value === "string") slides[index].dataset.notes = value;
+          });
+        }
+        setEditorStatus("Your saved edits are loaded · edit text to continue");
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((field) => {
+          field.contentEditable = String(enabled);
+          field.spellcheck = enabled;
+        });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled
+          ? "Editing · changes save in this browser as you type"
+          : "Presenting · your edits are saved in this browser");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+          setEditorStatus("Presentation mode · use arrows or click to move · Esc to exit");
+        } else {
+          setEditorStatus("Presentation mode off");
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | Animated version`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((field) => {
+          field.removeAttribute("contenteditable");
+          field.removeAttribute("spellcheck");
+        });
+        copy.querySelectorAll("[data-editable], [data-edit-key]").forEach((field) => {
+          field.removeAttribute("data-editable");
+          field.removeAttribute("data-edit-key");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "what-happens-when-you-tap-send-animation-edited.html";
+        document.body.append(link);
+        link.click();
+        const downloadUrl = link.href;
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        setEditorStatus("Downloaded an editable HTML copy");
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((field, index) => {
+          field.textContent = originalText[index];
+        });
+        slides.forEach((slide, index) => {
+          slide.dataset.notes = originalNotes[index];
+        });
+        notesContent.textContent = slides[current].dataset.notes;
+        try {
+          localStorage.removeItem(storageKey);
+          setEditorStatus("Edits reset to the original slides");
+        } catch (error) {
+          setEditorStatus(`Slides reset, but saved edits couldn't be cleared: ${error.message}`);
+        }
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) {
+          slides[current].dataset.notes = notesContent.textContent;
+        }
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) {
+          saveEdits();
+        }
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") {
+          toggleNotes();
+        } else if (event.key.toLowerCase() === "f") {
+          toggleFullscreen();
+        } else if (event.key.toLowerCase() === "v") {
+          setPresentationMode(!presentationMode);
+        } else if (event.key.toLowerCase() === "p") {
+          window.print();
+        } else if (event.key === "Home") {
+          showSlide(0);
+        } else if (event.key === "End") {
+          showSlide(slides.length - 1);
+        }
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>
