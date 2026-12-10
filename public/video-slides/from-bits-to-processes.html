@@ -88,18 +88,66 @@
       }
 
       .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        align-items: center;
+        gap: clamp(1.5rem, 4vw, 3.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 1.1rem; }
       .eyebrow { color: var(--accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
       h1, h2, p { margin: 0; }
       h1, h2 { max-width: 900px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1.03; letter-spacing: -0.045em; }
-      h2 { font-size: clamp(2.15rem, 4.5vw, 4.3rem); }
-      .lede { max-width: 760px; color: var(--ink-muted); font-size: clamp(1.05rem, 1.8vw, 1.45rem); line-height: 1.55; }
+      h2 { font-size: clamp(2rem, 4vw, 3.8rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.5; }
       .accent { color: var(--accent); }
-      .visual { margin-top: 0.5rem; }
+      .visual { margin-top: 0.35rem; }
 
-      .number-visual { display: flex; align-items: center; gap: clamp(1.5rem, 7vw, 6rem); flex-wrap: wrap; }
-      .number-visual .decimal { color: var(--accent); font-size: clamp(6rem, 16vw, 13rem); font-weight: 800; line-height: 0.9; }
-      .number-visual .binary { color: #f9fafb; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(2.8rem, 7vw, 6rem); letter-spacing: 0.08em; }
-      .small-label { margin-top: 0.8rem; color: var(--ink-muted); font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.1em; }
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 1rem;
+        min-height: 280px;
+        margin: 0;
+        padding: clamp(1rem, 2.5vw, 1.8rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background:
+          radial-gradient(ellipse at 50% 50%, rgb(255 184 107 / 8%), transparent 62%),
+          rgb(11 18 32 / 54%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 340px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.82rem; line-height: 1.4; text-align: center; }
+      .art-labels { display: flex; justify-content: space-around; gap: 0.5rem; color: var(--ink-muted); font-size: 0.72rem; }
+      .art-labels span { text-align: center; }
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 3; }
+      .svg-detail { fill: none; stroke: #aab4c4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 3; }
+      .svg-neuron { fill: #202d41; stroke: #8294ac; stroke-width: 3; }
+      .svg-neuron.hot { fill: #ffb86b; stroke: #ffe0ad; }
+      .svg-neuron.pulse { animation: neuron-pulse 2.8s ease-in-out infinite; }
+      .svg-packet { fill: #ffcf8a; filter: drop-shadow(0 0 7px rgb(255 184 107 / 75%)); }
+      .encoding-visual { display: grid; grid-template-columns: minmax(90px, 0.7fr) auto minmax(220px, 1.3fr); align-items: center; gap: 1rem; }
+      .message-card { display: grid; place-items: center; min-height: 120px; border: 1px solid #8092aa; border-radius: 1.1rem; background: #202d41; color: var(--accent); font-size: clamp(2.7rem, 6vw, 5rem); font-weight: 800; }
+      .encoding-arrow { position: relative; width: 55px; border-top: 3px dashed var(--accent); animation: wire-flow 1s linear infinite; }
+      .encoding-arrow::after { position: absolute; top: -0.3rem; right: -0.1rem; width: 0.55rem; height: 0.55rem; border-top: 2px solid var(--accent); border-right: 2px solid var(--accent); content: ""; transform: rotate(45deg); }
+      .byte-stack { display: grid; gap: 0.7rem; }
+      .byte-row { display: grid; grid-template-columns: 2rem 1fr; align-items: center; gap: 0.6rem; padding: 0.65rem; border: 1px solid var(--line); border-radius: 0.7rem; background: #1d293b; }
+      .byte-label { color: var(--accent); font-weight: 750; }
+      .byte-value { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(0.85rem, 1.6vw, 1.15rem); letter-spacing: 0.08em; }
+      .byte-caption { grid-column: 1 / -1; color: var(--ink-muted); font-size: 0.75rem; text-align: center; }
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 24px rgb(255 184 107 / 18%); transform: translateY(-4px); }
+        25%, 100% { border-color: #53627a; box-shadow: none; transform: translateY(0); }
+      }
+      @keyframes neuron-pulse {
+        0%, 100% { fill: #202d41; stroke: #8294ac; }
+        35% { fill: #ffb86b; stroke: #ffe0ad; }
+      }
 
       .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
       .card { min-height: 130px; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: rgb(17 24 39 / 55%); }
@@ -119,36 +167,41 @@
         background: rgb(17 24 39 / 68%);
         text-align: center;
         font-weight: 650;
+        animation: node-flow 4.5s ease-in-out infinite;
       }
+      .flow-step:nth-child(1) { animation-delay: 0s; }
+      .flow-step:nth-child(2) { animation-delay: 0.75s; }
+      .flow-step:nth-child(3) { animation-delay: 1.5s; }
+      .flow-step:nth-child(4) { animation-delay: 2.25s; }
+      .flow-step:nth-child(5) { animation-delay: 3s; }
       .flow-step:not(:last-child)::after {
         position: absolute;
         top: 50%;
         right: -1.05rem;
-        color: var(--accent);
-        content: "→";
-        font-size: 1.4rem;
-        transform: translate(50%, -50%);
+        width: 0.55rem;
+        height: 0.55rem;
+        border-right: 2px solid var(--accent);
+        border-bottom: 2px solid var(--accent);
+        content: "";
+        transform: translate(50%, -50%) rotate(-45deg);
       }
       .flow-step span { display: block; margin-top: 0.4rem; color: var(--ink-muted); font-size: 0.78rem; font-weight: 450; }
       .flow-step .flow-label { margin-top: 0; color: inherit; font-size: inherit; font-weight: 650; }
+      .visual-slide .flow { grid-template-columns: 1fr; gap: 0.4rem; align-self: center; }
+      .visual-slide .flow-step { min-height: 56px; padding: 0.55rem 0.9rem; }
+      .visual-slide .flow-step:not(:last-child)::after {
+        top: auto;
+        right: 50%;
+        bottom: -0.5rem;
+        transform: translate(50%, 50%) rotate(45deg);
+      }
 
-      .timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
-      .timeline article { padding: 1rem; border-top: 3px solid var(--accent); background: rgb(17 24 39 / 58%); }
-      .timeline time { color: var(--accent); font-size: 0.82rem; font-weight: 750; }
-      .timeline h3 { margin: 0.6rem 0; font-size: 1rem; }
-      .timeline p { color: var(--ink-muted); font-size: 0.86rem; line-height: 1.45; }
-      .history-note { color: var(--ink-muted); font-size: 0.95rem; line-height: 1.5; }
-
-      .process-visual { display: grid; grid-template-columns: 1fr 1.5fr; gap: 1rem; align-items: stretch; }
-      .process-box, .shared-box { padding: 1.2rem; border: 1px solid var(--line); border-radius: 1rem; background: rgb(17 24 39 / 58%); }
-      .process-box h3, .shared-box h3 { margin: 0 0 0.8rem; color: var(--accent); }
-      .thread { margin-top: 0.5rem; padding: 0.6rem 0.8rem; border-radius: 0.6rem; background: #2a384d; }
-      .shared-box p { color: var(--ink-muted); line-height: 1.5; }
-
-      .race { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; align-items: center; }
-      .race-step { padding: 1.1rem 0.8rem; border: 1px solid var(--line); border-radius: 0.9rem; background: rgb(17 24 39 / 58%); text-align: center; }
-      .race-step strong { display: block; margin-bottom: 0.45rem; color: var(--accent); }
-      .race-result { grid-column: 1 / -1; color: #ff8e8e; font-size: clamp(1.4rem, 3vw, 2.4rem); font-weight: 750; text-align: center; }
+      .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+      .timeline article { padding: 0.9rem 1rem; border-left: 3px solid var(--accent); background: rgb(17 24 39 / 58%); }
+      .timeline time { color: var(--accent); font-size: 0.76rem; font-weight: 750; }
+      .timeline h3 { margin: 0.35rem 0 0; font-size: 0.95rem; }
+      .source-links { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.5; }
+      .source-links a { color: var(--accent); }
 
       .sources { display: grid; gap: 0.8rem; }
       .sources a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
@@ -180,24 +233,39 @@
       @media (max-width: 760px) {
         .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
         .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .illustration { min-height: 200px; padding: 1rem; }
+        .illustration svg { max-height: 250px; }
         .cards, .timeline { grid-template-columns: 1fr 1fr; }
         .flow { grid-template-columns: 1fr; gap: 0.65rem; }
         .flow-step { min-height: 70px; }
-        .flow-step:not(:last-child)::after { top: auto; right: 50%; bottom: -0.8rem; content: "↓"; transform: translate(50%, 50%); }
+        .flow-step:not(:last-child)::after { top: auto; right: 50%; bottom: -0.8rem; transform: translate(50%, 50%) rotate(45deg); }
+        .encoding-visual { grid-template-columns: 1fr; justify-items: center; }
+        .message-card { width: 100%; min-height: 78px; }
+        .encoding-arrow { width: 3px; height: 28px; border-top: 0; border-left: 3px dashed var(--accent); }
+        .encoding-arrow::after { top: auto; right: -0.55rem; bottom: -0.6rem; transform: rotate(90deg); }
+        .byte-stack { width: 100%; }
         .topbar { align-items: flex-start; }
         .hint { display: none; }
       }
 
       @media (max-width: 480px) {
-        .cards, .timeline, .process-visual, .race { grid-template-columns: 1fr; }
-        .race-result { grid-column: auto; }
+        .cards, .timeline { grid-template-columns: 1fr; }
         .brand { font-size: 0.62rem; }
         .deck-title { font-size: 0.76rem; }
         .progress-wrap { min-width: 110px; }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { scroll-behavior: auto !important; }
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-flow, .flow-step { animation: none !important; }
+        .svg-neuron { animation: none !important; }
+        .svg-packet { display: none; }
       }
 
       @media print {
@@ -240,128 +308,244 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite">
-        <section class="slide active" data-title="What is computing?" data-notes="Start with a question viewers already care about: when you ask an AI assistant something, what is happening behind the screen? We will follow that request through ideas from computer science, physical hardware, software, networks, data, and AI. The goal is one connected mental model, not a glossary of isolated terms.">
-          <div class="eyebrow">A connected story</div>
-          <h1>What is <span class="accent">computing?</span></h1>
-          <p class="lede">Follow one question from a person, through a physical machine and layers of software, to an AI-generated answer.</p>
-          <div class="cards visual">
-            <div class="card"><strong>Computer science</strong><p>How can information be represented and transformed?</p></div>
-            <div class="card"><strong>Hardware + software</strong><p>What carries out those transformations?</p></div>
-            <div class="card"><strong>AI</strong><p>How can a system produce a useful answer from learned patterns?</p></div>
+        <section class="slide active visual-slide" data-title="What is computing?" data-notes="Start with a question viewers already care about: when you ask an AI assistant something, what is happening behind the screen? We will follow that request through ideas from computer science, physical hardware, software, networks, data, and AI. The goal is one connected mental model, not a glossary of isolated terms.">
+          <div class="slide-copy">
+            <div class="eyebrow">A connected story</div>
+            <h1>What is <span class="accent">computing?</span></h1>
+            <p class="lede">Follow one question from a person to an AI-generated answer.</p>
           </div>
+          <figure class="illustration" aria-label="An animated question moving through an app, a computer chip, and an AI model to become an answer">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M66 150 H636"/>
+              <path class="svg-wire svg-flow" d="M66 150 H636"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="5s" repeatCount="indefinite" path="M66 150 H636"/>
+              </circle>
+              <circle class="svg-device" cx="70" cy="150" r="34"/>
+              <circle class="svg-detail" cx="70" cy="139" r="8"/>
+              <path class="svg-detail" d="M52 170 Q70 146 88 170"/>
+              <rect class="svg-device" x="170" y="106" width="92" height="70" rx="8"/>
+              <path class="svg-detail" d="M160 188 H272 L260 198 H172 Z M185 123 H247 M185 137 H235"/>
+              <rect class="svg-chip" x="326" y="104" width="88" height="92" rx="12"/>
+              <path class="svg-detail" d="M344 127 H396 M344 142 H396 M344 157 H381 M344 174 H389 M342 94 V104 M358 94 V104 M374 94 V104 M390 94 V104 M342 196 V206 M358 196 V206 M374 196 V206 M390 196 V206"/>
+              <g class="svg-detail">
+                <path d="M476 132 L500 116 L524 132 M476 132 L500 164 L524 132 M476 164 L500 180 L524 164"/>
+                <circle class="svg-neuron hot" cx="476" cy="132" r="7"/>
+                <circle class="svg-neuron" cx="476" cy="164" r="7"/>
+                <circle class="svg-neuron hot" cx="500" cy="116" r="7"/>
+                <circle class="svg-neuron" cx="500" cy="148" r="7"/>
+                <circle class="svg-neuron hot" cx="500" cy="180" r="7"/>
+                <circle class="svg-neuron" cx="524" cy="132" r="7"/>
+                <circle class="svg-neuron hot" cx="524" cy="164" r="7"/>
+              </g>
+              <path class="svg-device" d="M574 120 Q574 110 586 110 H652 Q664 110 664 122 V168 Q664 180 652 180 H616 L600 196 V180 H586 Q574 180 574 168 Z"/>
+              <path class="svg-detail" d="M591 133 H647 M591 150 H635"/>
+            </svg>
+            <div class="art-labels"><span>Question</span><span>App</span><span>Hardware</span><span>AI</span><span>Answer</span></div>
+          </figure>
         </section>
 
-        <section class="slide" data-title="Computer science studies computation" data-notes="Computer science is not simply the study of computers. It studies computation: how to describe problems, represent information, design algorithms, and reason about what can be done with limited time and memory. Hardware is one place computation runs; the ideas also apply to processes, networks, and information.">
-          <div class="eyebrow">The ideas</div>
-          <h2>Computer science studies <span class="accent">computation</span></h2>
-          <p class="lede">How do we describe a problem precisely, then transform information to solve it?</p>
-          <div class="cards visual">
-            <div class="card"><strong>Algorithms</strong><p>Clear steps for turning an input into a result.</p></div>
-            <div class="card"><strong>Representation</strong><p>Ways to encode numbers, text, images, and relationships.</p></div>
-            <div class="card"><strong>Trade-offs</strong><p>Time, memory, correctness, and the limits of a solution.</p></div>
+        <section class="slide visual-slide" data-title="Computer science studies computation" data-notes="Computer science is not simply the study of computers. It studies computation: how to describe problems, represent information, design algorithms, and reason about what can be done with limited time and memory. Hardware is one place computation runs; the ideas also apply to processes, networks, and information.">
+          <div class="slide-copy">
+            <div class="eyebrow">The ideas</div>
+            <h2>Computer science studies <span class="accent">computation</span></h2>
+            <p class="lede">Describe a problem. Transform information. Check the result.</p>
           </div>
+          <figure class="illustration" aria-label="Input information passes through algorithm steps and becomes an output">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <path class="svg-wire svg-flow" d="M72 150 H628"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="3.8s" repeatCount="indefinite" path="M72 150 H628"/>
+              </circle>
+              <circle class="svg-device" cx="88" cy="150" r="44"/>
+              <path class="svg-detail" d="M70 150 H106 M88 132 V168"/>
+              <path class="svg-device" d="M220 108 H286 L318 150 L286 192 H220 L188 150 Z"/>
+              <circle class="svg-neuron hot" cx="352" cy="128" r="12"/>
+              <circle class="svg-neuron" cx="352" cy="172" r="12"/>
+              <path class="svg-wire" d="M318 150 H340 M364 128 L414 150 M364 172 L414 150"/>
+              <rect class="svg-device" x="414" y="110" width="92" height="80" rx="16"/>
+              <path class="svg-detail" d="M438 150 H482 M460 132 V168"/>
+              <circle class="svg-device" cx="608" cy="150" r="44"/>
+              <path class="svg-detail" d="M590 150 L603 163 L628 136"/>
+            </svg>
+            <div class="art-labels"><span>Input</span><span>Algorithm</span><span>Operations</span><span>Output</span></div>
+          </figure>
         </section>
 
-        <section class="slide" data-title="Hardware is the physical machine" data-notes="Hardware is the physical equipment: processors, memory, storage, and devices that send or receive information. Transistors switch electrical signals and are combined into circuits that implement logic and store state. A processor executes instructions; memory holds values the running system needs; storage keeps information over time. These components work together, rather than a CPU doing everything alone.">
-          <div class="eyebrow">The physical machine</div>
-          <h2>Hardware gives computation a <span class="accent">place to run</span></h2>
-          <div class="cards visual">
-            <div class="card"><strong>Processor</strong><p>Executes instructions and performs operations.</p></div>
-            <div class="card"><strong>Memory</strong><p>Holds the values and instructions in active use.</p></div>
-            <div class="card"><strong>Storage + devices</strong><p>Keep data and connect the machine to its surroundings.</p></div>
+        <section class="slide visual-slide" data-title="Hardware is the physical machine" data-notes="Hardware is the physical equipment: processors, memory, storage, and devices that send or receive information. Transistors switch electrical signals and are combined into circuits that implement logic and store state. A processor executes instructions; memory holds values the running system needs; storage keeps information over time. These components work together, rather than a CPU doing everything alone.">
+          <div class="slide-copy">
+            <div class="eyebrow">The physical machine</div>
+            <h2>Hardware gives computation a <span class="accent">place to run</span></h2>
+            <p class="lede">Processor. Memory. Storage. Devices. One connected machine.</p>
           </div>
-          <p class="lede">Physical signals become useful only when circuits and software give them structure.</p>
+          <figure class="illustration" aria-label="A computer motherboard connects its processor with memory, storage, and input and output devices">
+            <svg viewBox="0 0 700 360" role="img" aria-hidden="true">
+              <rect class="svg-device" x="32" y="24" width="636" height="312" rx="22"/>
+              <path class="svg-wire" d="M92 180 H250 M450 180 H608 M350 93 V135 M350 225 V278 M250 180 H450"/>
+              <path class="svg-wire svg-flow" d="M92 180 H608"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="4.3s" repeatCount="indefinite" path="M92 180 H608"/>
+              </circle>
+              <rect class="svg-chip" x="250" y="135" width="200" height="90" rx="14"/>
+              <path class="svg-detail" d="M272 157 H428 M272 176 H428 M272 195 H405"/>
+              <path class="svg-detail" d="M274 119 V135 M300 119 V135 M326 119 V135 M352 119 V135 M378 119 V135 M404 119 V135 M430 119 V135 M274 225 V241 M300 225 V241 M326 225 V241 M352 225 V241 M378 225 V241 M404 225 V241 M430 225 V241"/>
+              <rect class="svg-device" x="276" y="48" width="148" height="44" rx="8"/>
+              <path class="svg-detail" d="M292 60 V80 M310 60 V80 M328 60 V80 M346 60 V80 M364 60 V80 M382 60 V80 M400 60 V80"/>
+              <rect class="svg-device" x="270" y="278" width="160" height="34" rx="7"/>
+              <path class="svg-detail" d="M289 295 H410"/>
+              <rect class="svg-device" x="64" y="150" width="62" height="60" rx="10"/>
+              <path class="svg-detail" d="M79 168 H111 M79 180 H111 M79 192 H104"/>
+              <rect class="svg-device" x="574" y="150" width="62" height="60" rx="10"/>
+              <path class="svg-detail" d="M590 168 H620 M590 180 H620 M590 192 H620"/>
+            </svg>
+            <div class="art-labels"><span>Devices</span><span>Processor</span><span>Memory</span><span>Storage</span></div>
+          </figure>
         </section>
 
-        <section class="slide" data-title="Bits are the bridge" data-notes="Take the number thirteen. In binary, it is 1101; in an 8-bit unsigned representation, it can be written 00001101. A bit pattern does not label itself as a number, a character, or a color. The program's type and encoding tell us how to interpret it. Fixed-width representations also have limits, which is why overflow behavior depends on the language and operation.">
-          <div class="eyebrow">Information becomes machine-readable</div>
-          <h2>Bits are the <span class="accent">bridge</span></h2>
-          <div class="number-visual visual">
-            <div><div class="decimal">13</div><div class="small-label">decimal</div></div>
-            <div><div class="binary">1101</div><div class="small-label">binary</div></div>
+        <section class="slide visual-slide" data-title="Bits are the bridge" data-notes="Use the word “Hi” as a concrete example. In UTF-8, these two ASCII characters are each one byte: H is 01001000 and i is 01101001. The same bits can have different meanings depending on their encoding and context. A modern AI application usually tokenizes or otherwise transforms text before it reaches a model, so this is a simple illustration of how text can be represented—not a claim that the model directly receives these exact bytes.">
+          <div class="slide-copy">
+            <div class="eyebrow">Information becomes machine-readable</div>
+            <h2>Bits are the <span class="accent">bridge</span></h2>
+            <p class="lede">“Hi” becomes a pattern that software can interpret.</p>
           </div>
-          <p class="lede">Bits carry patterns. Software supplies their interpretation.</p>
+          <figure class="illustration" aria-label="The text Hi is represented by two UTF-8 bytes">
+            <div class="encoding-visual">
+              <div class="message-card"><span>Hi</span></div>
+              <div class="encoding-arrow" aria-hidden="true"></div>
+              <div class="byte-stack">
+                <div class="byte-row"><span class="byte-label">H</span><span class="byte-value">01001000</span></div>
+                <div class="byte-row"><span class="byte-label">i</span><span class="byte-value">01101001</span></div>
+                <div class="byte-caption">UTF-8 bytes for these characters</div>
+              </div>
+            </div>
+          </figure>
         </section>
 
-        <section class="slide" data-title="Software is instructions and abstractions" data-notes="Software is the programs and data that tell hardware what work to perform. A programmer writes in a language with useful abstractions. A compiler or runtime translates or interprets that work; an operating system manages access to processor time, memory, files, and devices. The layers make systems easier to build, but they do not remove the underlying costs.">
-          <div class="eyebrow">Instructions meet hardware</div>
-          <h2>Software turns ideas into <span class="accent">operations</span></h2>
+        <section class="slide visual-slide" data-title="Software is instructions and abstractions" data-notes="Software is the programs and data that tell hardware what work to perform. A programmer writes in a language with useful abstractions. A compiler or runtime translates or interprets that work; an operating system manages access to processor time, memory, files, and devices. The layers make systems easier to build, but they do not remove the underlying costs.">
+          <div class="slide-copy">
+            <div class="eyebrow">Instructions meet hardware</div>
+            <h2>Software turns ideas into <span class="accent">operations</span></h2>
+            <p class="lede">Instructions move through layers until hardware can act on them.</p>
+          </div>
           <div class="flow visual">
-            <div class="flow-step"><span class="flow-label">Program</span><span>express an intention</span></div>
-            <div class="flow-step"><span class="flow-label">Compiler / runtime</span><span>translate or interpret</span></div>
-            <div class="flow-step"><span class="flow-label">Operating system</span><span>manage shared resources</span></div>
-            <div class="flow-step"><span class="flow-label">Processor + memory</span><span>execute and hold state</span></div>
+            <div class="flow-step"><span class="flow-label">Program</span><span>describe work</span></div>
+            <div class="flow-step"><span class="flow-label">Compiler / runtime</span><span>translate instructions</span></div>
+            <div class="flow-step"><span class="flow-label">Operating system</span><span>share resources</span></div>
+            <div class="flow-step"><span class="flow-label">Processor + memory</span><span>execute and store state</span></div>
           </div>
-          <p class="lede">Each layer hides detail and introduces its own responsibilities.</p>
         </section>
 
-        <section class="slide" data-title="Operating systems and networks connect the work" data-notes="An operating system gives programs a managed way to share the machine. Processes provide isolation; threads provide paths of execution within a process. A network lets one computer request work or data from another, but introduces latency and partial failure. MIT's CTSS, demonstrated in 1961 on a modified IBM 7090, is an early example of a system sharing one expensive computer among many users.">
-          <div class="eyebrow">The machine becomes a system</div>
-          <h2>Operating systems and networks <span class="accent">connect the work</span></h2>
+        <section class="slide visual-slide" data-title="Operating systems and networks connect the work" data-notes="An operating system gives programs a managed way to share the machine. Processes provide isolation; threads provide paths of execution within a process. A network lets one computer request work or data from another, but introduces latency and partial failure. MIT's CTSS, demonstrated in 1961 on a modified IBM 7090, is an early example of a system sharing one expensive computer among many users.">
+          <div class="slide-copy">
+            <div class="eyebrow">The machine becomes a system</div>
+            <h2>Operating systems and networks <span class="accent">connect the work</span></h2>
+            <p class="lede">One request can cross machines, networks, and ownership boundaries.</p>
+          </div>
           <div class="flow visual">
-            <div class="flow-step"><span class="flow-label">Person</span><span>asks a question</span></div>
-            <div class="flow-step"><span class="flow-label">Application</span><span>checks and coordinates</span></div>
-            <div class="flow-step"><span class="flow-label">Operating system</span><span>shares local resources</span></div>
-            <div class="flow-step"><span class="flow-label">Network</span><span>carries a request</span></div>
-            <div class="flow-step"><span class="flow-label">Service + data</span><span>respond from elsewhere</span></div>
+            <div class="flow-step"><span class="flow-label">Person</span><span>asks</span></div>
+            <div class="flow-step"><span class="flow-label">Application</span><span>coordinates</span></div>
+            <div class="flow-step"><span class="flow-label">Operating system</span><span>shares resources</span></div>
+            <div class="flow-step"><span class="flow-label">Network</span><span>carries the request</span></div>
+            <div class="flow-step"><span class="flow-label">Service + data</span><span>responds</span></div>
           </div>
-          <p class="lede">A remote service is a computer system on the other side of a contract.</p>
         </section>
 
-        <section class="slide" data-title="AI is software that learns patterns" data-notes="Artificial intelligence is a broad field. In a modern machine-learning system, training uses examples to adjust model parameters. At inference time, the model uses its learned parameters and current input to produce an output. This differs from writing every response as an explicit rule, but the model is still software running on hardware. It does not remove the need to check inputs, outputs, and context.">
-          <div class="eyebrow">A different way to produce outputs</div>
-          <h2>AI is software that <span class="accent">learns patterns</span></h2>
-          <div class="cards visual">
-            <div class="card"><strong>Traditional program</strong><p>People specify rules and operations directly.</p></div>
-            <div class="card"><strong>Training</strong><p>Examples adjust a model's parameters.</p></div>
-            <div class="card"><strong>Inference</strong><p>The model uses its parameters and an input to produce an output.</p></div>
+        <section class="slide visual-slide" data-title="AI is software that learns patterns" data-notes="Artificial intelligence is a broad field. In a modern machine-learning system, training uses examples to adjust model parameters. At inference time, the model uses its learned parameters and current input to produce an output. This differs from writing every response as an explicit rule, but the model is still software running on hardware. It does not remove the need to check inputs, outputs, and context.">
+          <div class="slide-copy">
+            <div class="eyebrow">A different way to produce outputs</div>
+            <h2>AI is software that <span class="accent">learns patterns</span></h2>
+            <p class="lede">Examples shape a model. A new input produces a prediction.</p>
           </div>
-          <p class="lede">AI changes how software produces some outputs—not the fact that it runs on computers.</p>
+          <figure class="illustration" aria-label="An animated neural network with information flowing from input nodes through hidden layers to output">
+            <svg viewBox="0 0 700 340" role="img" aria-hidden="true">
+              <g class="svg-wire">
+                <path d="M124 90 L300 68 M124 90 L300 170 M124 90 L300 272"/>
+                <path d="M124 170 L300 68 M124 170 L300 170 M124 170 L300 272"/>
+                <path d="M124 250 L300 68 M124 250 L300 170 M124 250 L300 272"/>
+                <path d="M300 68 L500 90 M300 68 L500 170 M300 68 L500 250"/>
+                <path d="M300 170 L500 90 M300 170 L500 170 M300 170 L500 250"/>
+                <path d="M300 272 L500 90 M300 272 L500 170 M300 272 L500 250"/>
+              </g>
+              <g>
+                <circle class="svg-neuron pulse" cx="124" cy="90" r="15"/>
+                <circle class="svg-neuron" cx="124" cy="170" r="15"/>
+                <circle class="svg-neuron pulse" cx="124" cy="250" r="15"/>
+                <circle class="svg-neuron" cx="300" cy="68" r="17"/>
+                <circle class="svg-neuron pulse" cx="300" cy="170" r="17"/>
+                <circle class="svg-neuron" cx="300" cy="272" r="17"/>
+                <circle class="svg-neuron pulse" cx="500" cy="90" r="15"/>
+                <circle class="svg-neuron" cx="500" cy="170" r="15"/>
+                <circle class="svg-neuron pulse" cx="500" cy="250" r="15"/>
+              </g>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="3.5s" repeatCount="indefinite" path="M124 170 L300 170 L500 170"/>
+              </circle>
+            </svg>
+            <div class="art-labels"><span>Input</span><span>Learned parameters</span><span>Output</span></div>
+          </figure>
         </section>
 
-        <section class="slide" data-title="An AI feature is a whole system" data-notes="A useful AI product is not just a model call. The application authenticates the user, checks permissions, chooses what evidence or tools are allowed, formats a request, and handles an uncertain result. It should validate output, decide when to ask a person for review, and provide a safe fallback. This connects familiar software engineering to AI instead of treating AI as an isolated box.">
-          <div class="eyebrow">From model to product</div>
-          <h2>An AI feature is a <span class="accent">whole system</span></h2>
+        <section class="slide visual-slide" data-title="An AI feature is a whole system" data-notes="A useful AI product is not just a model call. The application authenticates the user, checks permissions, chooses what evidence or tools are allowed, formats a request, and handles an uncertain result. It should validate output, decide when to ask a person for review, and provide a safe fallback. This connects familiar software engineering to AI instead of treating AI as an isolated box.">
+          <div class="slide-copy">
+            <div class="eyebrow">From model to product</div>
+            <h2>An AI feature is a <span class="accent">whole system</span></h2>
+            <p class="lede">The model is one step. The product owns the safeguards.</p>
+          </div>
           <div class="flow visual">
-            <div class="flow-step"><span class="flow-label">User request</span><span>goal and limits</span></div>
-            <div class="flow-step"><span class="flow-label">Trusted app</span><span>identity and permissions</span></div>
-            <div class="flow-step"><span class="flow-label">Evidence + tools</span><span>approved context and actions</span></div>
-            <div class="flow-step"><span class="flow-label">Model</span><span>structured, uncertain output</span></div>
-            <div class="flow-step"><span class="flow-label">Validate + respond</span><span>review, fallback, outcome</span></div>
+            <div class="flow-step"><span class="flow-label">User request</span><span>goal + limits</span></div>
+            <div class="flow-step"><span class="flow-label">Trusted app</span><span>identity + permissions</span></div>
+            <div class="flow-step"><span class="flow-label">Evidence + tools</span><span>approved context</span></div>
+            <div class="flow-step"><span class="flow-label">Model</span><span>uncertain output</span></div>
+            <div class="flow-step"><span class="flow-label">Validate + respond</span><span>review or fallback</span></div>
           </div>
-          <p class="lede">The model is one component; the product owns the user experience and safeguards.</p>
         </section>
 
-        <section class="slide" data-title="The history has many centers" data-notes="History is not a single-company story. Bell Labs researchers Bardeen, Brattain, and Shockley were recognized for transistor research; Bell Labs programmers Thompson and Ritchie developed UNIX, and C followed. IBM's Backus-led team developed FORTRAN, and IBM researcher Edgar F. Codd proposed the relational model; System R helped explore it. MIT developed CTSS on modified IBM hardware. These examples show different kinds of contribution—research, hardware, languages, and systems—across institutions.">
-          <div class="eyebrow">People and institutions</div>
-          <h2>Computing history has <span class="accent">many centers</span></h2>
+        <section class="slide visual-slide" data-title="The history has many centers" data-notes="History is not a single-company story. Bell Labs researchers Bardeen, Brattain, and Shockley were recognized for transistor research; Bell Labs programmers Thompson and Ritchie developed UNIX, and C followed. IBM's Backus-led team developed FORTRAN, and IBM researcher Edgar F. Codd proposed the relational model; System R helped explore it. MIT developed CTSS on modified IBM hardware. These examples show different kinds of contribution—research, hardware, languages, and systems—across institutions.">
+          <div class="slide-copy">
+            <div class="eyebrow">People and institutions</div>
+            <h2>Computing history has <span class="accent">many centers</span></h2>
+            <p class="lede">Different teams built different foundations.</p>
+          </div>
           <div class="timeline visual">
-            <article><time>Bell Labs</time><h3>Transistor · UNIX · C</h3><p>Research and software foundations shaped later computing.</p></article>
-            <article><time>IBM</time><h3>FORTRAN · relational work</h3><p>Teams made scientific programming and data models practical.</p></article>
-            <article><time>MIT</time><h3>CTSS · time-sharing</h3><p>Many users shared one computer through system software.</p></article>
-            <article><time>Many others</time><h3>Universities · industry · communities</h3><p>Computing grew through shared ideas and independent work.</p></article>
+            <article><time>Bell Labs</time><h3>Transistor · UNIX · C</h3></article>
+            <article><time>IBM</time><h3>FORTRAN · relational model</h3></article>
+            <article><time>MIT</time><h3>CTSS · time-sharing</h3></article>
+            <article><time>Many others</time><h3>Universities · industry · communities</h3></article>
           </div>
-          <p class="history-note">No single lab or company explains the whole field.</p>
         </section>
 
-        <section class="slide" data-title="Keep the whole stack in view" data-notes="Bring the story back to the opening question. Computer science gives us ways to reason about information and computation. Hardware physically carries out operations. Software expresses and coordinates them. Networks connect separate systems. AI models can produce outputs from learned patterns, but an application still needs evidence, evaluation, permissions, and a plan for uncertainty. Invite viewers to choose one familiar app and trace its path through these layers.">
-          <div class="eyebrow">One connected mental model</div>
-          <h2>Keep the <span class="accent">whole stack</span> in view</h2>
-          <div class="cards visual">
-            <div class="card"><strong>Computer science</strong><p>Reason about information, algorithms, and limits.</p></div>
-            <div class="card"><strong>Hardware + software</strong><p>Represent, execute, and coordinate work.</p></div>
-            <div class="card"><strong>AI in a product</strong><p>Use learned models with evidence and human control.</p></div>
+        <section class="slide visual-slide" data-title="Keep the whole stack in view" data-notes="Bring the story back to the opening question. Computer science gives us ways to reason about information and computation. Hardware physically carries out operations. Software expresses and coordinates them. Networks connect separate systems. AI models can produce outputs from learned patterns, but an application still needs evidence, evaluation, permissions, and a plan for uncertainty. Invite viewers to choose one familiar app and trace its path through these layers. Sources: IBM FORTRAN history (https://www.ibm.com/history/fortran); Nobel Prize 1956 Physics (https://www.nobelprize.org/prizes/physics/1956/summary/); Computer History Museum timelines for CTSS (https://www.computerhistory.org/timeline/1961/), UNIX (https://www.computerhistory.org/timeline/1969/), C (https://www.computerhistory.org/timeline/1972/), and software languages (https://www.computerhistory.org/timeline/software-languages/).">
+          <div class="slide-copy">
+            <div class="eyebrow">One connected mental model</div>
+            <h2>Keep the <span class="accent">whole stack</span> in view</h2>
+            <p class="lede">Start with one question. Trace the data, the instructions, the machine, and the outcome.</p>
+            <p class="source-links">Sources: <a href="https://www.ibm.com/history/fortran" target="_blank" rel="noreferrer">IBM</a> · <a href="https://www.nobelprize.org/prizes/physics/1956/summary/" target="_blank" rel="noreferrer">Nobel Prize</a> · <a href="https://www.computerhistory.org/timeline/" target="_blank" rel="noreferrer">Computer History Museum</a></p>
           </div>
-          <p class="lede">Start with one question. Trace the data, the instructions, the machine, and the outcome.</p>
-          <h3 class="eyebrow visual">Sources to explore</h3>
-          <ul class="sources visual">
-            <li><a href="https://www.ibm.com/history/fortran" target="_blank" rel="noreferrer">IBM: FORTRAN history</a> — Backus and the compiler team's work.</li>
-            <li><a href="https://www.nobelprize.org/prizes/physics/1956/summary/" target="_blank" rel="noreferrer">Nobel Prize: Physics 1956</a> — Bardeen, Brattain, and Shockley; transistor effect.</li>
-            <li><a href="https://www.computerhistory.org/timeline/1961/" target="_blank" rel="noreferrer">Computer History Museum: CTSS, 1961</a> — MIT time-sharing on modified IBM hardware.</li>
-            <li><a href="https://www.computerhistory.org/timeline/1969/" target="_blank" rel="noreferrer">Computer History Museum: UNIX, 1969</a> — Thompson and Ritchie at Bell Labs.</li>
-            <li><a href="https://www.computerhistory.org/timeline/1972/" target="_blank" rel="noreferrer">Computer History Museum: C, 1972</a> — C and its relationship to UNIX.</li>
-            <li><a href="https://www.computerhistory.org/timeline/software-languages/" target="_blank" rel="noreferrer">Computer History Museum: software languages</a> — A broader timeline beyond any one organization.</li>
-          </ul>
+          <figure class="illustration" aria-label="The complete computing path from an idea through information, hardware, software, and AI to a result">
+            <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
+              <path class="svg-wire svg-flow" d="M92 160 H608"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="4.5s" repeatCount="indefinite" path="M92 160 H608"/>
+              </circle>
+              <circle class="svg-neuron" cx="92" cy="160" r="44"/>
+              <path class="svg-detail" d="M72 160 H112 M92 140 V180"/>
+              <rect class="svg-device" x="202" y="116" width="88" height="88" rx="18"/>
+              <path class="svg-detail" d="M222 143 H270 M222 160 H270 M222 177 H255"/>
+              <rect class="svg-chip" x="348" y="116" width="88" height="88" rx="18"/>
+              <path class="svg-detail" d="M366 142 H418 M366 160 H418 M366 178 H404"/>
+              <g class="svg-wire">
+                <path d="M500 132 L528 150 L500 188 M500 132 L552 132 M500 188 L552 188 M528 150 L552 132 M528 150 L552 188"/>
+              </g>
+              <circle class="svg-neuron hot" cx="500" cy="132" r="8"/>
+              <circle class="svg-neuron" cx="500" cy="188" r="8"/>
+              <circle class="svg-neuron" cx="528" cy="150" r="8"/>
+              <circle class="svg-neuron hot" cx="552" cy="132" r="8"/>
+              <circle class="svg-neuron hot" cx="552" cy="188" r="8"/>
+              <circle class="svg-device" cx="608" cy="160" r="44"/>
+              <path class="svg-detail" d="M590 160 L603 173 L628 146"/>
+            </svg>
+            <div class="art-labels"><span>Idea</span><span>Information</span><span>Machine</span><span>AI</span><span>Outcome</span></div>
+          </figure>
         </section>
       </main>
 
@@ -411,9 +595,18 @@
         ".slide .history-note",
         ".slide .sources a",
         ".slide .flow-step",
+        ".slide .art-labels span",
+        ".slide .message-card span",
+        ".slide .byte-label",
+        ".slide .byte-value",
+        ".slide .byte-caption",
       ].join(", "));
 
       function markEditable(container) {
+        if (container.matches("span")) {
+          container.dataset.editable = "true";
+          return;
+        }
         const flowStep = container.matches(".flow-step");
         const editableChildren = flowStep
           ? container.querySelectorAll(":scope > span")
