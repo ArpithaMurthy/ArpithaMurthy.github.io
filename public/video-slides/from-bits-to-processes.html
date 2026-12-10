@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111827">
-    <title>What Is Computing? From Hardware to AI</title>
+    <title>What Is Computing? A Message's Journey</title>
     <style>
       :root {
         color-scheme: dark;
@@ -14,7 +14,8 @@
         font-synthesis: none;
         text-rendering: optimizeLegibility;
         --ink-muted: #aab4c4;
-        --accent: #ffb86b;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
         --panel: #1d293b;
         --line: #39465a;
       }
@@ -52,7 +53,7 @@
       .top-actions { flex-wrap: wrap; }
       .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.78rem; }
       .edit-mode [data-editable="true"] {
-        outline: 1px dashed rgb(255 184 107 / 55%);
+        outline: 1px dashed rgb(255 194 122 / 55%);
         outline-offset: 0.18em;
         border-radius: 0.15em;
         cursor: text;
@@ -82,7 +83,8 @@
         border: 1px solid var(--line);
         border-radius: 1.4rem;
         background:
-          radial-gradient(ellipse at 87% 14%, rgb(255 184 107 / 11%), transparent 34%),
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
           linear-gradient(145deg, #1d293b, #151e2c 72%);
         box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
       }
@@ -114,7 +116,8 @@
         border: 1px solid var(--line);
         border-radius: 1.15rem;
         background:
-          radial-gradient(ellipse at 50% 50%, rgb(255 184 107 / 8%), transparent 62%),
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
           rgb(11 18 32 / 54%);
       }
       .illustration svg { display: block; width: 100%; max-height: 340px; margin: auto; overflow: visible; }
@@ -123,13 +126,15 @@
       .art-labels span { text-align: center; }
       .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
       .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.return-flow { stroke: var(--cool); animation-direction: reverse; }
       .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 3; }
       .svg-detail { fill: none; stroke: #aab4c4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
       .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 3; }
       .svg-neuron { fill: #202d41; stroke: #8294ac; stroke-width: 3; }
-      .svg-neuron.hot { fill: #ffb86b; stroke: #ffe0ad; }
+      .svg-neuron.hot { fill: var(--accent); stroke: #fff0d6; }
       .svg-neuron.pulse { animation: neuron-pulse 2.8s ease-in-out infinite; }
-      .svg-packet { fill: #ffcf8a; filter: drop-shadow(0 0 7px rgb(255 184 107 / 75%)); }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.return { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
       .encoding-visual { display: grid; grid-template-columns: minmax(90px, 0.7fr) auto minmax(220px, 1.3fr); align-items: center; gap: 1rem; }
       .message-card { display: grid; place-items: center; min-height: 120px; border: 1px solid #8092aa; border-radius: 1.1rem; background: #202d41; color: var(--accent); font-size: clamp(2.7rem, 6vw, 5rem); font-weight: 800; }
       .encoding-arrow { position: relative; width: 55px; border-top: 3px dashed var(--accent); animation: wire-flow 1s linear infinite; }
@@ -141,19 +146,13 @@
       .byte-caption { grid-column: 1 / -1; color: var(--ink-muted); font-size: 0.75rem; text-align: center; }
       @keyframes wire-flow { to { stroke-dashoffset: -42; } }
       @keyframes node-flow {
-        0%, 15% { border-color: var(--accent); box-shadow: 0 0 24px rgb(255 184 107 / 18%); transform: translateY(-4px); }
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 24px rgb(255 194 122 / 18%); transform: translateY(-4px); }
         25%, 100% { border-color: #53627a; box-shadow: none; transform: translateY(0); }
       }
       @keyframes neuron-pulse {
         0%, 100% { fill: #202d41; stroke: #8294ac; }
-        35% { fill: #ffb86b; stroke: #ffe0ad; }
+        35% { fill: var(--accent); stroke: #fff0d6; }
       }
-
-      .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
-      .card { min-height: 130px; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: rgb(17 24 39 / 55%); }
-      .card strong { display: block; margin-bottom: 0.55rem; color: var(--accent); font-size: 1.05rem; }
-      .card p, .card li { color: var(--ink-muted); line-height: 1.5; }
-      .card ul { margin: 0.55rem 0 0; padding-left: 1.15rem; }
 
       .flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: 1.35rem; }
       .flow-step {
@@ -196,16 +195,7 @@
         transform: translate(50%, 50%) rotate(45deg);
       }
 
-      .timeline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-      .timeline article { padding: 0.9rem 1rem; border-left: 3px solid var(--accent); background: rgb(17 24 39 / 58%); }
-      .timeline time { color: var(--accent); font-size: 0.76rem; font-weight: 750; }
-      .timeline h3 { margin: 0.35rem 0 0; font-size: 0.95rem; }
-      .source-links { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.5; }
-      .source-links a { color: var(--accent); }
-
-      .sources { display: grid; gap: 0.8rem; }
-      .sources a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
-      .sources li { margin: 0.35rem 0; color: var(--ink-muted); line-height: 1.45; }
+      .closing-note { color: var(--cool); font-size: 0.95rem; font-weight: 650; line-height: 1.45; }
 
       .controls { border-top: 1px solid var(--line); }
       .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
@@ -236,7 +226,6 @@
         .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
         .illustration { min-height: 200px; padding: 1rem; }
         .illustration svg { max-height: 250px; }
-        .cards, .timeline { grid-template-columns: 1fr 1fr; }
         .flow { grid-template-columns: 1fr; gap: 0.65rem; }
         .flow-step { min-height: 70px; }
         .flow-step:not(:last-child)::after { top: auto; right: 50%; bottom: -0.8rem; transform: translate(50%, 50%) rotate(45deg); }
@@ -250,7 +239,6 @@
       }
 
       @media (max-width: 480px) {
-        .cards, .timeline { grid-template-columns: 1fr; }
         .brand { font-size: 0.62rem; }
         .deck-title { font-size: 0.76rem; }
         .progress-wrap { min-width: 110px; }
@@ -295,11 +283,11 @@
       <header class="topbar">
         <div>
           <div class="brand">Learning slides · Computer systems</div>
-          <div class="deck-title">What Is Computing? From Hardware to AI</div>
-          <div class="editor-status" id="editor-status" aria-live="polite">Ready to present · edit text to customize</div>
+          <div class="deck-title">What Is Computing? A Message's Journey</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready to tell the story · narration in Notes</div>
         </div>
         <div class="top-actions">
-          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Notes (N)</button>
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
           <button id="fullscreen-toggle" type="button">Full screen (F)</button>
           <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
           <button id="download-copy" type="button">Download copy</button>
@@ -308,13 +296,13 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite">
-        <section class="slide active visual-slide" data-title="What is computing?" data-notes="Start with a question viewers already care about: when you ask an AI assistant something, what is happening behind the screen? We will follow that request through ideas from computer science, physical hardware, software, networks, data, and AI. The goal is one connected mental model, not a glossary of isolated terms.">
+        <section class="slide active visual-slide" data-title="You tap Send. What happens next?" data-notes="Before we define computing, start with a tiny moment you know: you type “Hi,” tap Send, and expect the message to appear on someone else's screen. Let's follow that message. What has to happen for two letters on your glass to become meaning on another person's phone? As we go, keep one question in mind: where is the message, and what is changing it, at each step?">
           <div class="slide-copy">
-            <div class="eyebrow">A connected story</div>
-            <h1>What is <span class="accent">computing?</span></h1>
-            <p class="lede">Follow one question from a person to an AI-generated answer.</p>
+            <div class="eyebrow">A message begins its journey</div>
+            <h1>You tap <span class="accent">Send.</span></h1>
+            <p class="lede">Where does “Hi” go next? Let's follow it to another person's screen.</p>
           </div>
-          <figure class="illustration" aria-label="An animated question moving through an app, a computer chip, and an AI model to become an answer">
+          <figure class="illustration" aria-label="A message travels from one person through a phone, computer hardware, and a network to a friend">
             <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
               <path class="svg-wire" d="M66 150 H636"/>
               <path class="svg-wire svg-flow" d="M66 150 H636"/>
@@ -324,32 +312,33 @@
               <circle class="svg-device" cx="70" cy="150" r="34"/>
               <circle class="svg-detail" cx="70" cy="139" r="8"/>
               <path class="svg-detail" d="M52 170 Q70 146 88 170"/>
-              <rect class="svg-device" x="170" y="106" width="92" height="70" rx="8"/>
-              <path class="svg-detail" d="M160 188 H272 L260 198 H172 Z M185 123 H247 M185 137 H235"/>
+              <rect class="svg-device" x="190" y="104" width="60" height="100" rx="12"/>
+              <rect class="svg-detail" x="199" y="117" width="42" height="67" rx="4"/>
+              <path class="svg-detail" d="M210 194 H230"/>
               <rect class="svg-chip" x="326" y="104" width="88" height="92" rx="12"/>
               <path class="svg-detail" d="M344 127 H396 M344 142 H396 M344 157 H381 M344 174 H389 M342 94 V104 M358 94 V104 M374 94 V104 M390 94 V104 M342 196 V206 M358 196 V206 M374 196 V206 M390 196 V206"/>
               <g class="svg-detail">
-                <path d="M476 132 L500 116 L524 132 M476 132 L500 164 L524 132 M476 164 L500 180 L524 164"/>
-                <circle class="svg-neuron hot" cx="476" cy="132" r="7"/>
-                <circle class="svg-neuron" cx="476" cy="164" r="7"/>
-                <circle class="svg-neuron hot" cx="500" cy="116" r="7"/>
-                <circle class="svg-neuron" cx="500" cy="148" r="7"/>
-                <circle class="svg-neuron hot" cx="500" cy="180" r="7"/>
-                <circle class="svg-neuron" cx="524" cy="132" r="7"/>
-                <circle class="svg-neuron hot" cx="524" cy="164" r="7"/>
+                <path d="M474 150 H526 M500 124 V176 M482 132 L518 168 M518 132 L482 168"/>
+                <circle class="svg-neuron hot" cx="500" cy="150" r="8"/>
+                <circle class="svg-neuron" cx="474" cy="150" r="7"/>
+                <circle class="svg-neuron" cx="526" cy="150" r="7"/>
+                <circle class="svg-neuron" cx="500" cy="124" r="7"/>
+                <circle class="svg-neuron" cx="500" cy="176" r="7"/>
+                <circle class="svg-neuron" cx="482" cy="132" r="7"/>
+                <circle class="svg-neuron" cx="518" cy="168" r="7"/>
               </g>
               <path class="svg-device" d="M574 120 Q574 110 586 110 H652 Q664 110 664 122 V168 Q664 180 652 180 H616 L600 196 V180 H586 Q574 180 574 168 Z"/>
               <path class="svg-detail" d="M591 133 H647 M591 150 H635"/>
             </svg>
-            <div class="art-labels"><span>Question</span><span>App</span><span>Hardware</span><span>AI</span><span>Answer</span></div>
+            <div class="art-labels"><span>You</span><span>Your phone</span><span>Computer</span><span>Network</span><span>Your friend</span></div>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Computer science studies computation" data-notes="Computer science is not simply the study of computers. It studies computation: how to describe problems, represent information, design algorithms, and reason about what can be done with limited time and memory. Hardware is one place computation runs; the ideas also apply to processes, networks, and information.">
+        <section class="slide visual-slide" data-title="First, someone writes the plan" data-notes="That tap looks effortless, but the phone needs a plan. The app has to identify which conversation you mean, gather the message, and ask the operating system to send it. A carefully defined sequence like this is an algorithm. Computer science asks how to turn a goal into precise steps, how to represent the information those steps use, and how to tell whether the result is correct. The phone is following instructions; it isn't guessing what you meant.">
           <div class="slide-copy">
-            <div class="eyebrow">The ideas</div>
-            <h2>Computer science studies <span class="accent">computation</span></h2>
-            <p class="lede">Describe a problem. Transform information. Check the result.</p>
+            <div class="eyebrow">First, the plan</div>
+            <h2>Someone has to write the <span class="accent">steps</span></h2>
+            <p class="lede">Computer science turns a goal into a precise recipe.</p>
           </div>
           <figure class="illustration" aria-label="Input information passes through algorithm steps and becomes an output">
             <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
@@ -368,15 +357,15 @@
               <circle class="svg-device" cx="608" cy="150" r="44"/>
               <path class="svg-detail" d="M590 150 L603 163 L628 136"/>
             </svg>
-            <div class="art-labels"><span>Input</span><span>Algorithm</span><span>Operations</span><span>Output</span></div>
+            <div class="art-labels"><span>Your goal</span><span>Ordered steps</span><span>Machine work</span><span>Result</span></div>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Hardware is the physical machine" data-notes="Hardware is the physical equipment: processors, memory, storage, and devices that send or receive information. Transistors switch electrical signals and are combined into circuits that implement logic and store state. A processor executes instructions; memory holds values the running system needs; storage keeps information over time. These components work together, rather than a CPU doing everything alone.">
+        <section class="slide visual-slide" data-title="Inside your phone, a tiny workshop" data-notes="Our message has a plan, but instructions need somewhere to run. Inside a phone, different physical parts share the work: the processor executes instructions, memory holds what is active right now, storage keeps things for later, and a radio connects the device to a network. The processor isn't a lone brain doing everything. Circuits move signals and hold state together. This physical machinery is hardware. Next, let's see how the words “Hi” become a form that machinery can carry.">
           <div class="slide-copy">
-            <div class="eyebrow">The physical machine</div>
-            <h2>Hardware gives computation a <span class="accent">place to run</span></h2>
-            <p class="lede">Processor. Memory. Storage. Devices. One connected machine.</p>
+            <div class="eyebrow">Inside the phone</div>
+            <h2>A tiny <span class="accent">workshop</span> shares the job</h2>
+            <p class="lede">Processor, memory, storage, and radio—each has a different role.</p>
           </div>
           <figure class="illustration" aria-label="A computer motherboard connects its processor with memory, storage, and input and output devices">
             <svg viewBox="0 0 700 360" role="img" aria-hidden="true">
@@ -402,11 +391,11 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Bits are the bridge" data-notes="Use the word “Hi” as a concrete example. In UTF-8, these two ASCII characters are each one byte: H is 01001000 and i is 01101001. The same bits can have different meanings depending on their encoding and context. A modern AI application usually tokenizes or otherwise transforms text before it reaches a model, so this is a simple illustration of how text can be represented—not a claim that the model directly receives these exact bytes.">
+        <section class="slide visual-slide" data-title="Your message becomes a pattern" data-notes="The phone cannot send the shape of the letters as they appear on your screen. It needs an agreed representation. For this simple example, UTF-8 encodes H as 01001000 and i as 01101001—one byte per character. Those bits are not inherently letters; the encoding tells the software how to interpret them. Real messaging systems add structure, and modern AI applications may tokenize text differently. The key idea is that meaning travels through representations.">
           <div class="slide-copy">
-            <div class="eyebrow">Information becomes machine-readable</div>
-            <h2>Bits are the <span class="accent">bridge</span></h2>
-            <p class="lede">“Hi” becomes a pattern that software can interpret.</p>
+            <div class="eyebrow">The letters change form</div>
+            <h2>Your message becomes a <span class="accent">pattern</span></h2>
+            <p class="lede">“Hi” is two bytes here—not magic, just an agreed code.</p>
           </div>
           <figure class="illustration" aria-label="The text Hi is represented by two UTF-8 bytes">
             <div class="encoding-visual">
@@ -421,40 +410,40 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Software is instructions and abstractions" data-notes="Software is the programs and data that tell hardware what work to perform. A programmer writes in a language with useful abstractions. A compiler or runtime translates or interprets that work; an operating system manages access to processor time, memory, files, and devices. The layers make systems easier to build, but they do not remove the underlying costs.">
+        <section class="slide visual-slide" data-title="Software keeps the pieces in step" data-notes="Now the plan starts running. The messaging app knows what Send means. It prepares the message and asks the operating system to pass it to the network. The operating system manages shared resources; networking software and a device driver coordinate with the radio. These are instructions and layers of software working together. The software doesn't float above the phone like magic—it directs the physical components we just saw. Watch the steps light up as the message moves down the chain.">
           <div class="slide-copy">
-            <div class="eyebrow">Instructions meet hardware</div>
-            <h2>Software turns ideas into <span class="accent">operations</span></h2>
-            <p class="lede">Instructions move through layers until hardware can act on them.</p>
+            <div class="eyebrow">The conductor</div>
+            <h2>Software keeps the pieces <span class="accent">in step</span></h2>
+            <p class="lede">Apps and operating systems turn your tap into coordinated work.</p>
           </div>
           <div class="flow visual">
-            <div class="flow-step"><span class="flow-label">Program</span><span>describe work</span></div>
-            <div class="flow-step"><span class="flow-label">Compiler / runtime</span><span>translate instructions</span></div>
-            <div class="flow-step"><span class="flow-label">Operating system</span><span>share resources</span></div>
-            <div class="flow-step"><span class="flow-label">Processor + memory</span><span>execute and store state</span></div>
+            <div class="flow-step"><span class="flow-label">Messaging app</span><span>prepares “Hi”</span></div>
+            <div class="flow-step"><span class="flow-label">Operating system</span><span>manages the handoff</span></div>
+            <div class="flow-step"><span class="flow-label">Network software</span><span>packages the data</span></div>
+            <div class="flow-step"><span class="flow-label">Radio hardware</span><span>sends the signal</span></div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Operating systems and networks connect the work" data-notes="An operating system gives programs a managed way to share the machine. Processes provide isolation; threads provide paths of execution within a process. A network lets one computer request work or data from another, but introduces latency and partial failure. MIT's CTSS, demonstrated in 1961 on a modified IBM 7090, is an early example of a system sharing one expensive computer among many users.">
+        <section class="slide visual-slide" data-title="Then the message leaves your phone" data-notes="A radio signal reaches a nearby access point, and the message's data can travel through many networks before it reaches your friend's device. In practice, data is divided into packets and forwarded by routers. The exact route can change; our animation is a simple story map, not a promise that every message follows these same stops. Networks make distant computers feel close, but distance still brings delay and occasional failure. Imagine the route pausing for a moment—that is why real apps retry, wait, and tell you when delivery is uncertain.">
           <div class="slide-copy">
-            <div class="eyebrow">The machine becomes a system</div>
-            <h2>Operating systems and networks <span class="accent">connect the work</span></h2>
-            <p class="lede">One request can cross machines, networks, and ownership boundaries.</p>
+            <div class="eyebrow">Across the network</div>
+            <h2>Then the message leaves your <span class="accent">phone</span></h2>
+            <p class="lede">Packets cross links and routers you never see.</p>
           </div>
           <div class="flow visual">
-            <div class="flow-step"><span class="flow-label">Person</span><span>asks</span></div>
-            <div class="flow-step"><span class="flow-label">Application</span><span>coordinates</span></div>
-            <div class="flow-step"><span class="flow-label">Operating system</span><span>shares resources</span></div>
-            <div class="flow-step"><span class="flow-label">Network</span><span>carries the request</span></div>
-            <div class="flow-step"><span class="flow-label">Service + data</span><span>responds</span></div>
+            <div class="flow-step"><span class="flow-label">Your phone</span><span>hands off the packet</span></div>
+            <div class="flow-step"><span class="flow-label">Wi-Fi / mobile link</span><span>connects nearby</span></div>
+            <div class="flow-step"><span class="flow-label">Routers</span><span>forward the data</span></div>
+            <div class="flow-step"><span class="flow-label">Their network</span><span>finds the destination</span></div>
+            <div class="flow-step"><span class="flow-label">Friend's phone</span><span>reassembles the message</span></div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="AI is software that learns patterns" data-notes="Artificial intelligence is a broad field. In a modern machine-learning system, training uses examples to adjust model parameters. At inference time, the model uses its learned parameters and current input to produce an output. This differs from writing every response as an explicit rule, but the model is still software running on hardware. It does not remove the need to check inputs, outputs, and context.">
+        <section class="slide visual-slide" data-title="Sometimes, software learns to make a guess" data-notes="Now imagine the keyboard offers a suggested reply before you send anything. That is one familiar way machine learning can appear inside software. Instead of writing every possible reply as a hand-made rule, people train a model on examples; training adjusts its parameters to capture patterns. At use time, the model considers the current context and predicts likely text. It can be useful, but a prediction is not a fact. The model is still software, running on hardware—possibly on your phone or on a remote computer. AI is a capability inside the story, not a new foundation underneath it.">
           <div class="slide-copy">
-            <div class="eyebrow">A different way to produce outputs</div>
-            <h2>AI is software that <span class="accent">learns patterns</span></h2>
-            <p class="lede">Examples shape a model. A new input produces a prediction.</p>
+            <div class="eyebrow">A moment of AI</div>
+            <h2>Sometimes, software <span class="accent">learns patterns</span></h2>
+            <p class="lede">A suggested reply is still software—making a useful guess.</p>
           </div>
           <figure class="illustration" aria-label="An animated neural network with information flowing from input nodes through hidden layers to output">
             <svg viewBox="0 0 700 340" role="img" aria-hidden="true">
@@ -485,74 +474,67 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="An AI feature is a whole system" data-notes="A useful AI product is not just a model call. The application authenticates the user, checks permissions, chooses what evidence or tools are allowed, formats a request, and handles an uncertain result. It should validate output, decide when to ask a person for review, and provide a safe fallback. This connects familiar software engineering to AI instead of treating AI as an isolated box.">
+        <section class="slide visual-slide" data-title="A suggestion is not the whole story" data-notes="That suggested reply still needs a product around it. The app decides what context the model may use, asks for a prediction, and checks whether the result fits the feature. Then you choose whether to use it. If the suggestion is wrong, the app should make it easy to ignore or correct. This is the same software engineering story as before: define the job, manage data, coordinate components, handle uncertainty, and keep the person in control. The model is one component, not the entire experience.">
           <div class="slide-copy">
-            <div class="eyebrow">From model to product</div>
-            <h2>An AI feature is a <span class="accent">whole system</span></h2>
-            <p class="lede">The model is one step. The product owns the safeguards.</p>
+            <div class="eyebrow">The product around the model</div>
+            <h2>A suggestion is not the <span class="accent">whole story</span></h2>
+            <p class="lede">The app checks the output. You decide what to send.</p>
           </div>
           <div class="flow visual">
-            <div class="flow-step"><span class="flow-label">User request</span><span>goal + limits</span></div>
-            <div class="flow-step"><span class="flow-label">Trusted app</span><span>identity + permissions</span></div>
-            <div class="flow-step"><span class="flow-label">Evidence + tools</span><span>approved context</span></div>
-            <div class="flow-step"><span class="flow-label">Model</span><span>uncertain output</span></div>
-            <div class="flow-step"><span class="flow-label">Validate + respond</span><span>review or fallback</span></div>
+            <div class="flow-step"><span class="flow-label">Your context</span><span>what did you mean?</span></div>
+            <div class="flow-step"><span class="flow-label">The app</span><span>chooses what to share</span></div>
+            <div class="flow-step"><span class="flow-label">The model</span><span>suggests a reply</span></div>
+            <div class="flow-step"><span class="flow-label">The app</span><span>checks the result</span></div>
+            <div class="flow-step"><span class="flow-label">You decide</span><span>send, change, or ignore</span></div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="The history has many centers" data-notes="History is not a single-company story. Bell Labs researchers Bardeen, Brattain, and Shockley were recognized for transistor research; Bell Labs programmers Thompson and Ritchie developed UNIX, and C followed. IBM's Backus-led team developed FORTRAN, and IBM researcher Edgar F. Codd proposed the relational model; System R helped explore it. MIT developed CTSS on modified IBM hardware. These examples show different kinds of contribution—research, hardware, languages, and systems—across institutions.">
+        <section class="slide visual-slide" data-title="And that is what computing is" data-notes="Let's replay the journey. You tap Send. Software follows a plan. The words become a representation. Hardware carries out instructions, and networks move the data until another device turns it back into a message. That is computing: information being represented and transformed by software running on physical machines. And AI? It is one kind of software—often software that learns patterns—not a separate foundation beside hardware. The next time you tap a button, ask: what is the plan, where is the data, and which parts of the machine are doing the work?">
           <div class="slide-copy">
-            <div class="eyebrow">People and institutions</div>
-            <h2>Computing history has <span class="accent">many centers</span></h2>
-            <p class="lede">Different teams built different foundations.</p>
+            <div class="eyebrow">The journey, in one frame</div>
+            <h2>Your message makes a <span class="accent">journey.</span></h2>
+            <p class="lede">Software guides it. Hardware and networks carry it.</p>
+            <p class="closing-note">AI is one kind of software—not a separate foundation.</p>
           </div>
-          <div class="timeline visual">
-            <article><time>Bell Labs</time><h3>Transistor · UNIX · C</h3></article>
-            <article><time>IBM</time><h3>FORTRAN · relational model</h3></article>
-            <article><time>MIT</time><h3>CTSS · time-sharing</h3></article>
-            <article><time>Many others</time><h3>Universities · industry · communities</h3></article>
-          </div>
-        </section>
-
-        <section class="slide visual-slide" data-title="Keep the whole stack in view" data-notes="Bring the story back to the opening question. Computer science gives us ways to reason about information and computation. Hardware physically carries out operations. Software expresses and coordinates them. Networks connect separate systems. AI models can produce outputs from learned patterns, but an application still needs evidence, evaluation, permissions, and a plan for uncertainty. Invite viewers to choose one familiar app and trace its path through these layers. Sources: IBM FORTRAN history (https://www.ibm.com/history/fortran); Nobel Prize 1956 Physics (https://www.nobelprize.org/prizes/physics/1956/summary/); Computer History Museum timelines for CTSS (https://www.computerhistory.org/timeline/1961/), UNIX (https://www.computerhistory.org/timeline/1969/), C (https://www.computerhistory.org/timeline/1972/), and software languages (https://www.computerhistory.org/timeline/software-languages/).">
-          <div class="slide-copy">
-            <div class="eyebrow">One connected mental model</div>
-            <h2>Keep the <span class="accent">whole stack</span> in view</h2>
-            <p class="lede">Start with one question. Trace the data, the instructions, the machine, and the outcome.</p>
-            <p class="source-links">Sources: <a href="https://www.ibm.com/history/fortran" target="_blank" rel="noreferrer">IBM</a> · <a href="https://www.nobelprize.org/prizes/physics/1956/summary/" target="_blank" rel="noreferrer">Nobel Prize</a> · <a href="https://www.computerhistory.org/timeline/" target="_blank" rel="noreferrer">Computer History Museum</a></p>
-          </div>
-          <figure class="illustration" aria-label="The complete computing path from an idea through information, hardware, software, and AI to a result">
+          <figure class="illustration" aria-label="A message and reply travel between two people through software, hardware, and a network">
             <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
-              <path class="svg-wire svg-flow" d="M92 160 H608"/>
+              <path class="svg-wire" d="M72 150 H628 M72 168 H628"/>
+              <path class="svg-wire svg-flow" d="M72 150 H628"/>
+              <path class="svg-wire svg-flow return-flow" d="M72 168 H628"/>
               <circle class="svg-packet" r="7">
-                <animateMotion dur="4.5s" repeatCount="indefinite" path="M92 160 H608"/>
+                <animateMotion dur="5s" repeatCount="indefinite" path="M72 150 H628"/>
               </circle>
-              <circle class="svg-neuron" cx="92" cy="160" r="44"/>
-              <path class="svg-detail" d="M72 160 H112 M92 140 V180"/>
-              <rect class="svg-device" x="202" y="116" width="88" height="88" rx="18"/>
-              <path class="svg-detail" d="M222 143 H270 M222 160 H270 M222 177 H255"/>
-              <rect class="svg-chip" x="348" y="116" width="88" height="88" rx="18"/>
-              <path class="svg-detail" d="M366 142 H418 M366 160 H418 M366 178 H404"/>
-              <g class="svg-wire">
-                <path d="M500 132 L528 150 L500 188 M500 132 L552 132 M500 188 L552 188 M528 150 L552 132 M528 150 L552 188"/>
+              <circle class="svg-packet return" r="6">
+                <animateMotion dur="5s" begin="2.5s" repeatCount="indefinite" path="M628 168 H72"/>
+              </circle>
+              <circle class="svg-device" cx="72" cy="150" r="34"/>
+              <circle class="svg-detail" cx="72" cy="139" r="8"/>
+              <path class="svg-detail" d="M54 170 Q72 146 90 170"/>
+              <rect class="svg-device" x="184" y="105" width="62" height="96" rx="12"/>
+              <path class="svg-detail" d="M195 120 H235 V182 H195 Z M207 191 H223"/>
+              <rect class="svg-chip" x="306" y="110" width="88" height="80" rx="12"/>
+              <path class="svg-detail" d="M324 132 H376 M324 149 H376 M324 167 H366"/>
+              <g class="svg-detail">
+                <path d="M462 150 H518 M490 122 V178 M470 130 L510 170 M510 130 L470 170"/>
+                <circle class="svg-neuron hot" cx="490" cy="150" r="8"/>
+                <circle class="svg-neuron" cx="462" cy="150" r="7"/>
+                <circle class="svg-neuron" cx="518" cy="150" r="7"/>
+                <circle class="svg-neuron" cx="490" cy="122" r="7"/>
+                <circle class="svg-neuron" cx="490" cy="178" r="7"/>
               </g>
-              <circle class="svg-neuron hot" cx="500" cy="132" r="8"/>
-              <circle class="svg-neuron" cx="500" cy="188" r="8"/>
-              <circle class="svg-neuron" cx="528" cy="150" r="8"/>
-              <circle class="svg-neuron hot" cx="552" cy="132" r="8"/>
-              <circle class="svg-neuron hot" cx="552" cy="188" r="8"/>
-              <circle class="svg-device" cx="608" cy="160" r="44"/>
-              <path class="svg-detail" d="M590 160 L603 173 L628 146"/>
+              <circle class="svg-device" cx="628" cy="150" r="34"/>
+              <circle class="svg-detail" cx="628" cy="139" r="8"/>
+              <path class="svg-detail" d="M610 170 Q628 146 646 170"/>
             </svg>
-            <div class="art-labels"><span>Idea</span><span>Information</span><span>Machine</span><span>AI</span><span>Outcome</span></div>
+            <div class="art-labels"><span>Person</span><span>Software</span><span>Hardware</span><span>Network</span><span>Person</span></div>
           </figure>
         </section>
       </main>
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 10</span>
-          <progress id="progress" value="1" max="10" aria-label="Slide progress"></progress>
+          <span id="counter">1 / 9</span>
+          <progress id="progress" value="1" max="9" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
@@ -563,7 +545,7 @@
     </div>
 
     <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Speaker notes</h2>
+      <h2>Spoken narration</h2>
       <p id="notes-content"></p>
     </aside>
 
@@ -576,7 +558,7 @@
       const notesToggle = document.querySelector("#notes-toggle");
       const editToggle = document.querySelector("#edit-toggle");
       const editorStatus = document.querySelector("#editor-status");
-      const storageKey = "arpitha-computing-slides-edits-v1";
+      const storageKey = "arpitha-computing-slides-edits-v2";
       let current = 0;
       let editMode = false;
 
@@ -588,12 +570,6 @@
         ".slide h3",
         ".slide p",
         ".slide strong",
-        ".slide .decimal",
-        ".slide .binary",
-        ".slide .small-label",
-        ".slide time",
-        ".slide .history-note",
-        ".slide .sources a",
         ".slide .flow-step",
         ".slide .art-labels span",
         ".slide .message-card span",
