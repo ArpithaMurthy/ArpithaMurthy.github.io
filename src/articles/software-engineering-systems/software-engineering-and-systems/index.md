@@ -44,7 +44,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** Concurrency is about overlapping work; parallelism is simultaneous execution. A lock can protect shared state but may introduce waiting or deadlock. Next ask how each process gets an address space and persistent files.
 
-### Episode 04 — Virtual memory and filesystems
+### Episode 04 — [Virtual memory and filesystems](/articles/virtual-memory-and-filesystems/)
 
 **Opening:** “Why does a program use addresses that are not direct locations on a memory chip?” Explain virtual address spaces, pages, translation, and isolation at a conceptual level.
 
@@ -52,7 +52,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** Virtualization gives useful boundaries but does not erase resource limits. A successful write call may not mean the bytes are safely on durable media. Bridge to data moving between machines.
 
-### Episode 05 — How networks move information
+### Episode 05 — [How networks move information](/articles/how-networks-move-information/)
 
 **Opening:** “What does a browser need before it can request a page?” Define naming, addressing, routing, transport, and application protocols as distinct jobs.
 
@@ -60,7 +60,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** TLS protects a communication channel under identity and configuration assumptions. Do not equate retries with guaranteed success. Next follow the request to the database that stores its state.
 
-### Episode 06 — How relational databases answer questions
+### Episode 06 — [How relational databases answer questions](/articles/how-relational-databases-answer-questions/)
 
 **Opening:** “Why can a query describe what data is wanted without specifying every disk location?” Introduce relations, rows, columns, keys, constraints, and SQL.
 
@@ -68,7 +68,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** A relational schema encodes assumptions and constraints. A query plan is evidence about one execution, not a promise about every dataset. Next ask how simultaneous changes preserve invariants.
 
-### Episode 07 — Transactions, concurrency, and recovery
+### Episode 07 — [Transactions, concurrency, and recovery](/articles/transactions-concurrency-and-recovery/)
 
 **Opening:** “If two people update the same balance at once, which result is correct?” Define a transaction as a group of operations expected to preserve specified invariants.
 
@@ -76,7 +76,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** A committed transaction has a meaning defined by the database and configuration. Practice stating invariants and failure assumptions. Next widen the boundary from one database to multiple machines.
 
-### Episode 08 — Distributed systems and consistency
+### Episode 08 — [Distributed systems and consistency](/articles/distributed-systems-and-consistency/)
 
 **Opening:** “What if the server completed your request but the reply disappeared?” Use that ambiguity to introduce partial failure, retries, idempotency, and duplicate effects.
 
@@ -84,7 +84,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** There is no general guarantee of exactly-once effects from a network retry alone. Design around explicit state, idempotency, and recovery. Next decide where service boundaries are worth their coordination cost.
 
-### Episode 09 — Designing services and APIs
+### Episode 09 — [Designing services and APIs](/articles/designing-services-and-apis/)
 
 **Opening:** “When should one codebase become several services?” Start from ownership, change rate, scaling needs, team boundaries, and failure isolation—not from a diagram style.
 
@@ -92,7 +92,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** A service boundary can enable independent change, but it costs communication and operations. Keep the simplest architecture that meets real constraints. Next measure whether the system is actually meeting its reliability goals.
 
-### Episode 10 — Reliability, performance, and observability
+### Episode 10 — [Reliability, performance, and observability](/articles/reliability-performance-and-observability/)
 
 **Opening:** “Is the service healthy if its average latency looks good?” Define a user-centered service-level indicator and distinguish it from a target or SLO.
 
@@ -100,7 +100,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** Observability helps answer questions about behavior; it does not prevent failure on its own. Tie a reliability target to user impact, then move to how changes can be tested and safely delivered.
 
-### Episode 11 — Testing and changing production systems
+### Episode 11 — [Testing and changing production systems](/articles/testing-and-changing-production-systems/)
 
 **Opening:** “How do we change a system without losing the behavior people rely on?” Distinguish unit, integration, and end-to-end tests by the boundary each exercises.
 
@@ -108,7 +108,7 @@ Each episode restates its problem and vocabulary, so it works when found on its 
 
 **Close:** Tests reduce uncertainty but cannot prove every future behavior. Combine automated checks, reviews, operational monitoring, and incident learning. Next apply the entire reasoning loop in a capstone.
 
-### Episode 12 — Capstone: a small dependable service
+### Episode 12 — [Capstone: a small dependable service](/articles/capstone-a-small-dependable-service/)
 
 **Opening:** “Can we design a modest service and explain how it behaves when one dependency fails?” State a simple user requirement and success measures.
 

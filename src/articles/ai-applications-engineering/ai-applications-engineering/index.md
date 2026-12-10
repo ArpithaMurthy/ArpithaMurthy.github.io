@@ -22,7 +22,7 @@ Each episode begins with a product problem and names the user and stakes before 
 
 **Close:** Specify one measurable user outcome and one unacceptable failure. The next episode treats the model boundary like any other unreliable external interface.
 
-### Episode 02 — Model interfaces and structured outputs
+### Episode 02 — [Model interfaces and structured outputs](/articles/model-interfaces-and-structured-outputs/)
 
 **Opening:** “What should the application do when the model returns text that almost matches the requested format?” Explain prompts as part of a versioned application interface, not as a security boundary or a guarantee.
 
@@ -30,7 +30,7 @@ Each episode begins with a product problem and names the user and stakes before 
 
 **Close:** Treat every output as untrusted data; deadlines, retries, and versions need explicit policies. Next add external evidence without confusing retrieved text with instructions.
 
-### Episode 03 — Data, retrieval, and grounding
+### Episode 03 — [Data, retrieval, and grounding](/articles/data-retrieval-and-grounding/)
 
 **Opening:** “How can an answer point to the material it was based on?” Introduce ingestion, indexing, retrieval, ranking, context construction, and source display as separate stages.
 
@@ -38,7 +38,7 @@ Each episode begins with a product problem and names the user and stakes before 
 
 **Close:** Retrieval can improve evidence access but cannot guarantee correctness. Permissions and freshness must be enforced by trusted code. Next decide whether the workflow needs a tool call or just a deterministic function.
 
-### Episode 04 — Tools, state machines, and bounded agents
+### Episode 04 — [Tools, state machines, and bounded agents](/articles/tools-state-machines-and-bounded-agents/)
 
 **Opening:** “Should a model be allowed to take an action, or should the application call a function?” Compare a deterministic workflow with a model-selected tool and a bounded multi-step loop.
 
@@ -46,7 +46,7 @@ Each episode begins with a product problem and names the user and stakes before 
 
 **Close:** Give a model the least authority necessary, cap steps and time, and make consequential actions reviewable. Next ask how to tell whether this workflow performs well.
 
-### Episode 05 — Evaluation before launch
+### Episode 05 — [Evaluation before launch](/articles/evaluation-before-launch/)
 
 **Opening:** “What evidence would convince you this feature is better than a simple baseline?” Define a representative evaluation set and distinguish correctness, usefulness, safety, latency, and cost.
 
@@ -54,7 +54,7 @@ Each episode begins with a product problem and names the user and stakes before 
 
 **Close:** Report uncertainty and failure examples, not just one aggregate score. Evaluation is an ongoing measurement system. Next model adversarial and accidental misuse at trust boundaries.
 
-### Episode 06 — Safety and security for AI features
+### Episode 06 — [Safety and security for AI features](/articles/safety-and-security-for-ai-features/)
 
 **Opening:** “Can text inside a document change what the application is authorized to do?” Explain that user content, retrieved documents, and model output are all untrusted inputs.
 
@@ -62,7 +62,7 @@ Each episode begins with a product problem and names the user and stakes before 
 
 **Close:** Prompt wording alone is not a security control. Enforce access and action policy outside the model, minimize data, and test the complete workflow in an authorized environment. Next design the interface around uncertainty.
 
-### Episode 07 — User experience for uncertain outputs
+### Episode 07 — [User experience for uncertain outputs](/articles/user-experience-for-uncertain-outputs/)
 
 **Opening:** “How should an interface behave when an answer is useful but not certain?” Discuss disclosure, source visibility, editing, correction, abstention, accessibility, and escalation.
 
@@ -70,7 +70,7 @@ Each episode begins with a product problem and names the user and stakes before 
 
 **Close:** Keep user agency visible and do not imply confidence that has not been measured. Next examine the operational budget behind each interaction.
 
-### Episode 08 — Latency, cost, and reliability
+### Episode 08 — [Latency, cost, and reliability](/articles/latency-cost-and-reliability/)
 
 **Opening:** “What happens to the product when the model is slow, expensive, or unavailable?” Introduce latency budgets, concurrency limits, quotas, and fallback paths.
 
@@ -78,7 +78,7 @@ Each episode begins with a product problem and names the user and stakes before 
 
 **Close:** Optimize the whole task, not just token speed. Measure quality alongside cost so a cheaper system does not silently become less useful. Next make the deployed system observable and changeable.
 
-### Episode 09 — Deployment and operations
+### Episode 09 — [Deployment and operations](/articles/deployment-and-operations/)
 
 **Opening:** “How would you know the model changed behavior after a provider or data update?” Define safe telemetry for errors, task outcomes, latency, cost, user corrections, and drift.
 
@@ -86,7 +86,7 @@ Each episode begins with a product problem and names the user and stakes before 
 
 **Close:** Protect logs as sensitive data and define ownership before an incident. Observability supports investigation; it is not proof of quality. Finish by combining the lifecycle in a capstone.
 
-### Episode 10 — Capstone: a grounded assistant with evidence
+### Episode 10 — [Capstone: a grounded assistant with evidence](/articles/capstone-a-grounded-assistant-with-evidence/)
 
 **Opening:** “Can we build an assistant that knows when its sources do not answer the question?” Restate the task, intended users, allowed data, and unacceptable outcomes.
 

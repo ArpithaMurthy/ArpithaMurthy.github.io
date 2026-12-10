@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>From Bits to Processes — Video Slides</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffb86b;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+
+      body { margin: 0; min-height: 100vh; }
+
+      button {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.6rem 0.9rem;
+        cursor: pointer;
+      }
+
+      button:hover, button:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem clamp(1rem, 3vw, 2.5rem);
+      }
+
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand { color: var(--ink-muted); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.88rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.55rem; }
+
+      .stage {
+        width: min(100% - 2rem, 1120px);
+        min-height: 0;
+        margin: auto;
+        padding: 2rem 0;
+        display: grid;
+        align-items: center;
+      }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 150px);
+        min-height: 430px;
+        padding: clamp(2rem, 6vw, 5rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 184 107 / 11%), transparent 34%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
+      .eyebrow { color: var(--accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1.03; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(2.15rem, 4.5vw, 4.3rem); }
+      .lede { max-width: 760px; color: var(--ink-muted); font-size: clamp(1.05rem, 1.8vw, 1.45rem); line-height: 1.55; }
+      .accent { color: var(--accent); }
+      .visual { margin-top: 0.5rem; }
+
+      .number-visual { display: flex; align-items: center; gap: clamp(1.5rem, 7vw, 6rem); flex-wrap: wrap; }
+      .number-visual .decimal { color: var(--accent); font-size: clamp(6rem, 16vw, 13rem); font-weight: 800; line-height: 0.9; }
+      .number-visual .binary { color: #f9fafb; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: clamp(2.8rem, 7vw, 6rem); letter-spacing: 0.08em; }
+      .small-label { margin-top: 0.8rem; color: var(--ink-muted); font-size: 0.88rem; text-transform: uppercase; letter-spacing: 0.1em; }
+
+      .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+      .card { min-height: 130px; padding: 1.25rem; border: 1px solid var(--line); border-radius: 1rem; background: rgb(17 24 39 / 55%); }
+      .card strong { display: block; margin-bottom: 0.55rem; color: var(--accent); font-size: 1.05rem; }
+      .card p, .card li { color: var(--ink-muted); line-height: 1.5; }
+      .card ul { margin: 0.55rem 0 0; padding-left: 1.15rem; }
+
+      .flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: stretch; gap: 1.35rem; }
+      .flow-step {
+        position: relative;
+        display: grid;
+        place-content: center;
+        min-height: 118px;
+        padding: 1rem;
+        border: 1px solid #53627a;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 68%);
+        text-align: center;
+        font-weight: 650;
+      }
+      .flow-step:not(:last-child)::after {
+        position: absolute;
+        top: 50%;
+        right: -1.05rem;
+        color: var(--accent);
+        content: "→";
+        font-size: 1.4rem;
+        transform: translate(50%, -50%);
+      }
+      .flow-step span { display: block; margin-top: 0.4rem; color: var(--ink-muted); font-size: 0.78rem; font-weight: 450; }
+
+      .timeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+      .timeline article { padding: 1rem; border-top: 3px solid var(--accent); background: rgb(17 24 39 / 58%); }
+      .timeline time { color: var(--accent); font-size: 0.82rem; font-weight: 750; }
+      .timeline h3 { margin: 0.6rem 0; font-size: 1rem; }
+      .timeline p { color: var(--ink-muted); font-size: 0.86rem; line-height: 1.45; }
+      .history-note { color: var(--ink-muted); font-size: 0.95rem; line-height: 1.5; }
+
+      .process-visual { display: grid; grid-template-columns: 1fr 1.5fr; gap: 1rem; align-items: stretch; }
+      .process-box, .shared-box { padding: 1.2rem; border: 1px solid var(--line); border-radius: 1rem; background: rgb(17 24 39 / 58%); }
+      .process-box h3, .shared-box h3 { margin: 0 0 0.8rem; color: var(--accent); }
+      .thread { margin-top: 0.5rem; padding: 0.6rem 0.8rem; border-radius: 0.6rem; background: #2a384d; }
+      .shared-box p { color: var(--ink-muted); line-height: 1.5; }
+
+      .race { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; align-items: center; }
+      .race-step { padding: 1.1rem 0.8rem; border: 1px solid var(--line); border-radius: 0.9rem; background: rgb(17 24 39 / 58%); text-align: center; }
+      .race-step strong { display: block; margin-bottom: 0.45rem; color: var(--accent); }
+      .race-result { grid-column: 1 / -1; color: #ff8e8e; font-size: clamp(1.4rem, 3vw, 2.4rem); font-weight: 750; text-align: center; }
+
+      .sources { display: grid; gap: 0.8rem; }
+      .sources a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.22em; }
+      .sources li { margin: 0.35rem 0; color: var(--ink-muted); line-height: 1.45; }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.8rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.4rem;
+        width: min(470px, calc(100vw - 2rem));
+        max-height: min(46vh, 360px);
+        overflow: auto;
+        padding: 1.25rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 45%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.65rem; color: var(--accent); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.95rem; line-height: 1.6; }
+
+      @media (max-width: 760px) {
+        .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
+        .cards, .timeline { grid-template-columns: 1fr 1fr; }
+        .flow { grid-template-columns: 1fr; gap: 0.65rem; }
+        .flow-step { min-height: 70px; }
+        .flow-step:not(:last-child)::after { top: auto; right: 50%; bottom: -0.8rem; content: "↓"; transform: translate(50%, 50%); }
+        .topbar { align-items: flex-start; }
+        .hint { display: none; }
+      }
+
+      @media (max-width: 480px) {
+        .cards, .timeline, .process-visual, .race { grid-template-columns: 1fr; }
+        .race-result { grid-column: auto; }
+        .brand { font-size: 0.62rem; }
+        .deck-title { font-size: 0.76rem; }
+        .progress-wrap { min-width: 110px; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; }
+      }
+
+      @media print {
+        :root { color-scheme: light; background: white; color: #111827; }
+        body { background: white; }
+        .deck { display: block; }
+        .topbar, .controls, .notes { display: none !important; }
+        .stage { display: block; width: auto; padding: 0; }
+        .slide, .slide.active {
+          display: flex !important;
+          width: 100%;
+          height: 100vh;
+          max-height: none;
+          min-height: 0;
+          aspect-ratio: 16 / 9;
+          break-after: page;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand">Video field notes · Computer systems</div>
+          <div class="deck-title">From Bits to Processes</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Notes (N)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite">
+        <section class="slide active" data-title="From Bits to Processes" data-notes="This deck is designed as two short videos. Video one starts with a value and follows it toward machine execution. Video two asks what happens when several lines of work share a computer. The bridge is that both stories are about how a computer represents and coordinates work.">
+          <div class="eyebrow">Two short videos · One connected story</div>
+          <h1>From <span class="accent">bits</span> to processes</h1>
+          <p class="lede">How does a computer turn a human idea into machine work—and how does one machine share that work?</p>
+          <div class="cards visual">
+            <div class="card"><strong>Video 1</strong><p>What does the number 13 look like to a computer?</p></div>
+            <div class="card"><strong>Video 2</strong><p>How can many programs make progress at once?</p></div>
+            <div class="card"><strong>Historical lens</strong><p>IBM mattered. Bell Labs and many other teams mattered too.</p></div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="Your computer does not see 13" data-notes="Open with a question: if you type 13, what does the computer actually receive? A computer does not see the decimal symbols as meaning by themselves. It stores and processes bit patterns; the software and data type determine how we interpret them. In ordinary unsigned binary, decimal thirteen is 1101.">
+          <div class="eyebrow">Video 1 · Representation</div>
+          <h2>Your computer does not see <span class="accent">13</span></h2>
+          <div class="number-visual visual">
+            <div><div class="decimal">13</div><div class="small-label">what we mean</div></div>
+            <div><div class="binary">1101</div><div class="small-label">one binary form</div></div>
+          </div>
+          <p class="lede">The bits are real. Their meaning comes from the program interpreting them.</p>
+        </section>
+
+        <section class="slide" data-title="Bits need an interpretation" data-notes="A fixed-width unsigned 8-bit value can represent 13 as 00001101. But bits do not carry labels saying integer, character, color, or instruction. The type, encoding, and context provide the interpretation. Width matters too: an unsigned eight-bit integer can represent 0 through 255, so adding one to 255 cannot produce 256 in that representation. Avoid presenting overflow as a universal wraparound rule; language and operation semantics matter.">
+          <div class="eyebrow">Video 1 · Representation</div>
+          <h2>Bits need an <span class="accent">interpretation</span></h2>
+          <p class="lede">The same pattern can mean different things depending on the type and context.</p>
+          <div class="cards visual">
+            <div class="card"><strong>Integer</strong><p>00001101 → thirteen in an 8-bit unsigned value</p></div>
+            <div class="card"><strong>Text</strong><p>Bytes are decoded using a character encoding</p></div>
+            <div class="card"><strong>Instruction</strong><p>The processor interprets bits using its architecture</p></div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="From source code to processor work" data-notes="Trace one small expression from a programming language. A compiler translates source into a representation and machine instructions, often optimizing along the way. A processor fetches instructions, operates on values in registers, and reads or writes memory. This is a useful mental model, not a claim that every architecture or compiler follows one identical path.">
+          <div class="eyebrow">Video 1 · Execution</div>
+          <h2>From source code to <span class="accent">machine work</span></h2>
+          <div class="flow visual">
+            <div class="flow-step">Source<span>human-facing instructions</span></div>
+            <div class="flow-step">Compiler<span>translate and optimize</span></div>
+            <div class="flow-step">Instructions<span>machine-level operations</span></div>
+            <div class="flow-step">Registers<span>values close to the CPU</span></div>
+            <div class="flow-step">Memory<span>data has to be found</span></div>
+          </div>
+          <p class="lede">Readable code is an abstraction—not a picture of every operation.</p>
+        </section>
+
+        <section class="slide" data-title="Where the data lives matters" data-notes="Registers, caches, main memory, and storage differ in capacity and access time. A loop that walks contiguous array values can benefit from spatial locality: nearby values are likely to be used soon. A pattern that jumps around a large data structure may behave differently, even when the Big-O complexity looks similar. Invite viewers to measure rather than assume; compiler behavior, machine, and runtime noise all matter.">
+          <div class="eyebrow">Video 1 · Performance</div>
+          <h2>Where the data lives <span class="accent">matters</span></h2>
+          <div class="cards visual">
+            <div class="card"><strong>Close</strong><p>Registers → caches → main memory</p></div>
+            <div class="card"><strong>Farther</strong><p>Storage offers capacity, not the same access speed</p></div>
+            <div class="card"><strong>Try it</strong><p>Compare a sequential array walk with scattered accesses; measure both.</p></div>
+          </div>
+          <p class="lede">Locality can change real performance. Measure before concluding.</p>
+        </section>
+
+        <section class="slide" data-title="Computing history is not just IBM" data-notes="This is a balancing slide, not a contest between companies. IBM is prominent in this set of articles because specific episodes concern FORTRAN and the relational-database work around System R. Bell Labs is equally important to other parts of the story: researchers there developed the transistor effect (the 1956 Nobel Prize recognized Bardeen, Brattain, and Shockley), and Bell Labs programmers Thompson and Ritchie developed UNIX; C followed in 1972. MIT's CTSS was developed by the MIT Computation Center on a modified IBM 7090, showing how hardware and institutional research intersect. Many other people and organizations shaped computing; no single company explains its history.">
+          <div class="eyebrow">Historical context · Many teams, many turning points</div>
+          <h2>Computing history is <span class="accent">not just IBM</span></h2>
+          <div class="timeline visual">
+            <article><time>1947 / 1956</time><h3>Bell Labs · transistor</h3><p>Bardeen, Brattain, and Shockley; Nobel recognition in 1956.</p></article>
+            <article><time>1957</time><h3>IBM · FORTRAN</h3><p>Backus and a team made compiled scientific programming practical.</p></article>
+            <article><time>1961</time><h3>MIT · CTSS</h3><p>Time-sharing on a modified IBM 7090; a system effort, not a company story alone.</p></article>
+            <article><time>1969 / 1972</time><h3>Bell Labs · UNIX and C</h3><p>Thompson and Ritchie helped shape portable software foundations.</p></article>
+          </div>
+          <p class="history-note">Also in the wider story: universities, standards groups, government research, and many independent teams.</p>
+        </section>
+
+        <section class="slide" data-title="One computer, many users" data-notes="In the early 1960s, computing was expensive and many users waited for machine time. MIT's Compatible Time-Sharing System, demonstrated in 1961, let multiple users work through terminals while the system rapidly shared processor time. The machine was a modified IBM 7090, but CTSS was developed by the MIT Computation Center under Fernando Corbató. The lesson: hardware, operating systems, and research teams combine to create the experience.">
+          <div class="eyebrow">Video 2 · The operating system's role</div>
+          <h2>One computer. <span class="accent">Many users.</span></h2>
+          <div class="flow visual">
+            <div class="flow-step">User A<span>interactive job</span></div>
+            <div class="flow-step">Operating system<span>schedule and isolate</span></div>
+            <div class="flow-step">Shared CPU<span>time slices</span></div>
+            <div class="flow-step">Operating system<span>switch to next job</span></div>
+            <div class="flow-step">User B<span>interactive job</span></div>
+          </div>
+          <p class="lede">The computer shares scarce hardware; the system makes it feel responsive.</p>
+        </section>
+
+        <section class="slide" data-title="Process and thread are different boundaries" data-notes="A process is an operating-system-managed program instance with its own address space and resources. A thread is an execution path inside a process. Threads in the same process can share memory, which makes communication fast but creates coordination obligations. The scheduler chooses which runnable thread receives processor time. On one core work is interleaved; on multiple cores, some threads may genuinely run in parallel.">
+          <div class="eyebrow">Video 2 · Concurrency</div>
+          <h2>Process and thread are <span class="accent">different boundaries</span></h2>
+          <div class="process-visual visual">
+            <div class="process-box">
+              <h3>Process A · its own address space</h3>
+              <div class="thread">Thread 1 · execution path</div>
+              <div class="thread">Thread 2 · execution path</div>
+            </div>
+            <div class="shared-box">
+              <h3>Inside one process</h3>
+              <p>Threads can share memory and resources. That makes communication convenient—and shared updates something we must coordinate.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="A race can lose an update" data-notes="Use a counter initially set to seven. Two threads both increment it. If each increment is implemented as read, add, write, both threads might read seven, both calculate eight, and both write eight. The expected result was nine, but the final value can be eight. Timing makes the bug intermittent, and a debugger can change timing. One successful test run does not prove a concurrent program is correct.">
+          <div class="eyebrow">Video 2 · A concrete race</div>
+          <h2>A race can <span class="accent">lose an update</span></h2>
+          <div class="race visual">
+            <div class="race-step"><strong>Thread A</strong>reads 7 → computes 8</div>
+            <div class="race-step"><strong>Thread B</strong>reads 7 → computes 8</div>
+            <div class="race-step"><strong>Both write</strong>the value 8</div>
+            <div class="race-result">Expected 9 · possible result 8</div>
+          </div>
+          <p class="lede">The timing is the bug's hiding place.</p>
+        </section>
+
+        <section class="slide" data-title="Choose how work is coordinated" data-notes="Coordination options include locks, atomic operations, message passing, and immutable data. Each has trade-offs: locks can serialize work or deadlock; atomics can be difficult to reason about; message passing requires clear ownership and queue limits. The point is not to prescribe one primitive everywhere, but to make ownership and coordination explicit, then test and measure under realistic scheduling.">
+          <div class="eyebrow">Video 2 · Design choices</div>
+          <h2>Make coordination <span class="accent">intentional</span></h2>
+          <div class="cards visual">
+            <div class="card"><strong>Locks</strong><p>Protect shared state; avoid deadlocks and unnecessary serialization.</p></div>
+            <div class="card"><strong>Atomics</strong><p>Useful for simple operations; reason carefully about ordering.</p></div>
+            <div class="card"><strong>Message passing</strong><p>Make ownership clearer; define queue limits and failure behavior.</p></div>
+          </div>
+          <p class="lede">Concurrency means overlapping work. Parallelism means work at the same instant.</p>
+        </section>
+
+        <section class="slide" data-title="The through-line" data-notes="Close by connecting the two videos. Representation answers what the bits mean and what work the processor performs. Operating systems answer how work is managed and shared. Together these abstractions let us build useful software without forgetting the machine underneath. Suggested closing question: what does your own program assume about its data, memory, or shared state?">
+          <div class="eyebrow">Wrap-up</div>
+          <h2>Abstractions hide detail.<br><span class="accent">They do not erase it.</span></h2>
+          <div class="cards visual">
+            <div class="card"><strong>Representation</strong><p>What do these bits mean?</p></div>
+            <div class="card"><strong>Execution</strong><p>What work reaches the processor?</p></div>
+            <div class="card"><strong>Coordination</strong><p>Who owns shared state?</p></div>
+          </div>
+          <p class="lede">Next: memory, filesystems, networks, and the systems built on them.</p>
+        </section>
+
+        <section class="slide" data-title="Sources and next reading" data-notes="These sources support the historical context and are good starting points for further research. The slide notes throughout are original, spoken-word prompts derived from the two published learning articles; they are not intended as a verbatim script.">
+          <div class="eyebrow">Sources · Read further</div>
+          <h2>Follow the <span class="accent">evidence</span></h2>
+          <ul class="sources visual">
+            <li><a href="https://www.ibm.com/history/fortran" target="_blank" rel="noreferrer">IBM: FORTRAN history</a> — Backus and the compiler team's work.</li>
+            <li><a href="https://www.nobelprize.org/prizes/physics/1956/summary/" target="_blank" rel="noreferrer">Nobel Prize: Physics 1956</a> — Bardeen, Brattain, and Shockley; transistor effect.</li>
+            <li><a href="https://www.computerhistory.org/timeline/1961/" target="_blank" rel="noreferrer">Computer History Museum: CTSS, 1961</a> — MIT time-sharing on modified IBM hardware.</li>
+            <li><a href="https://www.computerhistory.org/timeline/1969/" target="_blank" rel="noreferrer">Computer History Museum: UNIX, 1969</a> — Thompson and Ritchie at Bell Labs.</li>
+            <li><a href="https://www.computerhistory.org/timeline/1972/" target="_blank" rel="noreferrer">Computer History Museum: C, 1972</a> — C and its relationship to UNIX.</li>
+            <li><a href="https://www.computerhistory.org/timeline/software-languages/" target="_blank" rel="noreferrer">Computer History Museum: software languages</a> — A broader timeline beyond any one organization.</li>
+          </ul>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 12</span>
+          <progress id="progress" value="1" max="12" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → navigate · N notes · F full screen · P print</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Speaker notes</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      let current = 0;
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        document.title = `${slide.dataset.title} — Video Slides`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") {
+          toggleNotes();
+        } else if (event.key.toLowerCase() === "f") {
+          toggleFullscreen();
+        } else if (event.key.toLowerCase() === "p") {
+          window.print();
+        } else if (event.key === "Home") {
+          showSlide(0);
+        } else if (event.key === "End") {
+          showSlide(slides.length - 1);
+        }
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>
