@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>How Does the Internet Find a Website? | Animated version</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+      button {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.6rem 0.9rem;
+        cursor: pointer;
+      }
+      button:hover, button:focus-visible { border-color: var(--accent); }
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand { color: var(--ink-muted); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.88rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.55rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.78rem; }
+      .edit-mode [data-editable="true"] { outline: 1px dashed rgb(255 194 122 / 55%); outline-offset: 0.18em; cursor: text; }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage {
+        width: min(100% - 2rem, 1120px);
+        min-height: 0;
+        margin: auto;
+        padding: 2rem 0;
+        display: grid;
+        align-items: center;
+      }
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 150px);
+        min-height: 430px;
+        padding: clamp(2rem, 6vw, 5rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        align-items: center;
+        gap: clamp(1.5rem, 4vw, 3.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 1.1rem; }
+      .eyebrow { color: var(--accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1.03; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(2rem, 4vw, 3.8rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 1rem;
+        min-height: 280px;
+        margin: 0;
+        padding: clamp(1rem, 2.5vw, 1.8rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 54%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 340px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.82rem; line-height: 1.4; text-align: center; }
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-answer { stroke: var(--cool); stroke-dasharray: 8 11; animation: wire-flow 2.4s linear infinite reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 3; }
+      .svg-detail { fill: none; stroke: #aab4c4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-accent { fill: #2a384d; stroke: var(--accent); stroke-width: 3; }
+      .svg-node { fill: #202d41; stroke: #8294ac; stroke-width: 3; }
+      .svg-node.hot { fill: var(--accent); stroke: #fff0d6; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .art-labels { display: flex; justify-content: space-around; gap: 0.5rem; color: var(--ink-muted); font-size: 0.72rem; }
+      .art-labels span { text-align: center; }
+      .address-pair, .lookup, .ingredients, .browser-build, .recap { display: grid; align-items: center; gap: 1rem; }
+      .address-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+      .info-card, .ingredient, .browser-window, .recap-step {
+        border: 1px solid var(--line);
+        border-radius: 0.9rem;
+        background: #1d293b;
+      }
+      .info-card { display: grid; gap: 0.55rem; min-height: 132px; padding: 1.1rem; align-content: center; }
+      .info-card small, .ingredient small { color: var(--ink-muted); }
+      .info-card strong { color: var(--accent); font-size: clamp(1rem, 2vw, 1.3rem); overflow-wrap: anywhere; }
+      .pair-arrow { color: var(--cool); font-size: 2rem; text-align: center; }
+      .lookup { grid-template-columns: 1fr auto 1fr; }
+      .lookup-question, .lookup-answer { padding: 0.55rem 0.7rem; border-radius: 0.7rem; font-size: 0.85rem; text-align: center; }
+      .lookup-question { color: var(--accent); background: rgb(255 194 122 / 9%); }
+      .lookup-answer { color: var(--cool); background: rgb(114 214 207 / 9%); }
+      .lookup-stack { display: grid; justify-items: center; gap: 0.7rem; }
+      .lookup-stack svg { width: min(100%, 240px); }
+      .ingredients { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+      .ingredient { display: grid; gap: 0.6rem; padding: 1rem; }
+      .ingredient strong { color: var(--accent); }
+      .ingredient-art { min-height: 76px; display: grid; align-content: center; gap: 0.45rem; }
+      .code-line { height: 7px; border-radius: 9px; background: #53627a; }
+      .code-line.short { width: 58%; }
+      .code-line.highlight { width: 76%; background: var(--cool); }
+      .browser-build { grid-template-columns: 0.85fr auto 1.15fr; }
+      .ingredient-stack { display: grid; gap: 0.55rem; }
+      .ingredient-layer { padding: 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #202d41; color: var(--ink-muted); font-size: 0.8rem; text-align: center; }
+      .ingredient-layer:first-child { border-color: var(--accent); color: var(--accent); }
+      .build-arrow { color: var(--cool); font-size: 1.8rem; animation: nudge 1.4s ease-in-out infinite alternate; }
+      .browser-window { overflow: hidden; min-height: 180px; }
+      .browser-top { padding: 0.55rem; border-bottom: 1px solid var(--line); color: var(--ink-muted); font-size: 0.65rem; }
+      .browser-page { display: grid; gap: 0.6rem; padding: 0.8rem; }
+      .page-title { width: 72%; height: 12px; border-radius: 8px; background: var(--accent); }
+      .page-image { height: 58px; border-radius: 0.45rem; background: linear-gradient(120deg, #294a58, #7d9d9b); }
+      .page-copy { width: 88%; height: 7px; border-radius: 8px; background: #667892; }
+      .page-copy.short { width: 58%; }
+      .recap { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      .recap-step { min-height: 120px; display: grid; align-content: center; justify-items: center; gap: 0.55rem; padding: 0.8rem; text-align: center; }
+      .recap-step strong { color: var(--accent); font-size: 0.9rem; }
+      .recap-step span { color: var(--ink-muted); font-size: 0.76rem; }
+      .closing-note { color: var(--cool); font-weight: 650; line-height: 1.5; }
+      .quiz-prompt { color: var(--cool); font-size: 0.88rem; font-weight: 700; line-height: 1.35; text-align: center; }
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: clamp(0.7rem, 1.5vw, 1.2rem); }
+      .cinematic-heading { display: grid; gap: 0.45rem; }
+      .cinematic-heading h1 { font-size: clamp(2.3rem, 4.8vw, 4.6rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .website-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background: #101827;
+      }
+      .website-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .website-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+      .journey-sky { fill: url(#journey-sky); }
+      .journey-route { fill: none; stroke: #476074; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 4 14; }
+      .journey-route.request { stroke: #ffc27a; stroke-width: 3; stroke-dasharray: 2 17; filter: url(#journey-glow); animation: journey-flow 1.2s linear infinite; }
+      .journey-route.response { stroke: #72d6cf; stroke-width: 3; stroke-dasharray: 2 17; filter: url(#journey-glow); animation: journey-flow 1.2s linear infinite reverse; }
+      .journey-label { fill: #d7e1ed; font: 700 15px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 1.1px; }
+      .journey-detail { fill: none; stroke: #c4d2e3; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .journey-person { fill: #54718f; }
+      .journey-skin { fill: #f0b78a; }
+      .journey-laptop { fill: #182235; stroke: #b6c4d6; stroke-width: 3; }
+      .journey-screen { fill: #dce8f4; }
+      .journey-type { clip-path: inset(0 100% 0 0); animation: journey-type 10s steps(12, end) infinite; }
+      .journey-cursor { animation: journey-blink 0.7s steps(2, start) infinite; }
+      .journey-node { fill: #202d41; stroke: #8294ac; stroke-width: 3; }
+      .journey-node.hot { fill: #ffc27a; stroke: #fff0d6; }
+      .journey-rack { fill: #121e2e; stroke: #8ca0b7; stroke-width: 2; }
+      .journey-light { fill: #72d6cf; filter: url(#journey-glow); animation: journey-light 1.8s ease-in-out infinite alternate; }
+      .journey-light.warm { fill: #ffc27a; animation-delay: 0.7s; }
+      .journey-page-loaded { opacity: 0; animation: journey-page 10s ease-in-out infinite; }
+      .journey-packet { opacity: 0; fill: #ffe0ad; filter: url(#journey-glow); }
+      .journey-packet.query { animation: journey-query 10s linear infinite; }
+      .journey-packet.dns-answer { fill: #72d6cf; animation: journey-dns-answer 10s linear infinite; }
+      .journey-packet.request { animation: journey-request 10s linear infinite; }
+      .journey-packet.response { fill: #72d6cf; animation: journey-response 10s linear infinite; }
+      .journey-labels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; color: #d7e1ed; font-size: clamp(0.58rem, 0.85vw, 0.72rem); line-height: 1.2; text-align: center; }
+      .address-pair .info-card { animation: address-pulse 4.8s ease-in-out infinite; }
+      .address-pair .info-card:last-child { animation-delay: 0.8s; }
+      .lookup-stack strong { animation: dns-pulse 2.8s ease-in-out infinite; }
+      .router-illustration .svg-node { animation: router-pulse 2s ease-in-out infinite alternate; }
+      .router-illustration .svg-node:nth-of-type(even) { animation-delay: 0.55s; }
+      .ingredients .ingredient { animation: ingredient-pulse 5s ease-in-out infinite; }
+      .ingredients .ingredient:nth-child(2) { animation-delay: 0.65s; }
+      .ingredients .ingredient:nth-child(3) { animation-delay: 1.3s; }
+      .browser-build .ingredient-layer { animation: layer-pulse 4.2s ease-in-out infinite; }
+      .browser-build .ingredient-layer:nth-child(2) { animation-delay: 0.45s; }
+      .browser-build .ingredient-layer:nth-child(3) { animation-delay: 0.9s; }
+      .browser-page > * { animation: page-part 4.2s ease-in-out infinite; }
+      .browser-page .page-image { animation-delay: 0.55s; }
+      .browser-page .page-copy { animation-delay: 1s; }
+      .browser-page .page-copy.short { animation-delay: 1.25s; }
+      .recap-step { animation: recap-pulse 5s ease-in-out infinite; }
+      .recap-step:nth-child(2) { animation-delay: 0.6s; }
+      .recap-step:nth-child(3) { animation-delay: 1.2s; }
+      .recap-step:nth-child(4) { animation-delay: 1.8s; }
+      .recap-step:nth-child(5) { animation-delay: 2.4s; }
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes nudge { to { transform: translateX(5px); } }
+      @keyframes journey-flow { to { stroke-dashoffset: -38; } }
+      @keyframes journey-type {
+        0%, 4% { clip-path: inset(0 100% 0 0); }
+        16%, 100% { clip-path: inset(0 0 0 0); }
+      }
+      @keyframes journey-blink { to { opacity: 0; } }
+      @keyframes journey-light { to { opacity: 0.3; } }
+      @keyframes journey-page {
+        0%, 82%, 100% { opacity: 0; }
+        88%, 98% { opacity: 1; }
+      }
+      @keyframes journey-query {
+        0%, 4%, 17%, 100% { opacity: 0; }
+        6%, 15% { opacity: 1; }
+      }
+      @keyframes journey-dns-answer {
+        0%, 20%, 33%, 100% { opacity: 0; }
+        22%, 31% { opacity: 1; }
+      }
+      @keyframes journey-request {
+        0%, 39%, 68%, 100% { opacity: 0; }
+        42%, 65% { opacity: 1; }
+      }
+      @keyframes journey-response {
+        0%, 71%, 96%, 100% { opacity: 0; }
+        74%, 93% { opacity: 1; }
+      }
+      @keyframes address-pulse {
+        0%, 100% { border-color: var(--line); box-shadow: 0 0 0 transparent; }
+        45% { border-color: var(--accent); box-shadow: 0 0 24px rgb(255 194 122 / 12%); }
+      }
+      @keyframes dns-pulse {
+        0%, 100% { color: var(--ink-muted); }
+        50% { color: var(--accent); }
+      }
+      @keyframes router-pulse {
+        to { fill: var(--accent); filter: drop-shadow(0 0 7px rgb(255 194 122 / 65%)); }
+      }
+      @keyframes ingredient-pulse {
+        0%, 100% { border-color: var(--line); transform: translateY(0); }
+        45% { border-color: var(--accent); transform: translateY(-4px); }
+      }
+      @keyframes layer-pulse {
+        0%, 100% { border-color: var(--line); color: var(--ink-muted); }
+        45% { border-color: var(--accent); color: var(--accent); }
+      }
+      @keyframes page-part {
+        0%, 100% { transform: scale(1); filter: brightness(0.75); }
+        48% { transform: scale(1.02); filter: brightness(1.2); }
+      }
+      @keyframes recap-pulse {
+        0%, 100% { border-color: var(--line); transform: translateY(0); }
+        40% { border-color: var(--cool); transform: translateY(-4px); }
+      }
+      @keyframes journey-mobile-pan {
+        0%, 12% { transform: translateX(0); }
+        25%, 36% { transform: translateX(-25%); }
+        49%, 62% { transform: translateX(-43%); }
+        76%, 90% { transform: translateX(-66%); }
+        100% { transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 180px; color: var(--ink-muted); font-size: 0.82rem; }
+      progress { width: min(22vw, 220px); height: 0.5rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: 1rem;
+        bottom: 5.5rem;
+        width: min(440px, calc(100vw - 2rem));
+        padding: 1rem;
+        border: 1px solid var(--line);
+        border-radius: 1rem;
+        background: #111827;
+        box-shadow: 0 18px 50px rgb(0 0 0 / 45%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.65rem; color: var(--accent); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.95rem; line-height: 1.6; }
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      .title-slide.active {
+        align-items: flex-start;
+        justify-content: center;
+        gap: 1.25rem;
+      }
+      .title-slide h1 { max-width: 15ch; }
+      .title-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        margin-top: 0.5rem;
+        color: var(--cool);
+        font-size: 0.95rem;
+        font-weight: 650;
+      }
+      @media (max-width: 760px) {
+        .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
+        .cinematic-slide.active { gap: 0.65rem; padding: 1rem; }
+        .cinematic-heading h1 { font-size: clamp(2rem, 8vw, 3rem); }
+        .cinematic-heading .lede { font-size: 0.95rem; }
+        .website-scene { flex: 0 0 min(48vh, 420px); height: min(48vh, 420px); min-height: 0; padding: 0.2rem; }
+        .website-scene svg {
+          justify-self: start;
+          width: auto;
+          height: 100%;
+          max-width: none;
+          animation: journey-mobile-pan 10s ease-in-out infinite;
+        }
+        .website-scene figcaption { font-size: 0.68rem; }
+        .journey-labels { font-size: 0.61rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .illustration { min-height: 200px; padding: 1rem; }
+        .address-pair { gap: 0.55rem; }
+        .info-card { min-height: 110px; padding: 0.7rem; }
+        .lookup { gap: 0.55rem; }
+        .lookup-question, .lookup-answer { font-size: 0.72rem; }
+        .recap { grid-template-columns: 1fr; }
+        .recap-slide .slide-copy { gap: 0.65rem; }
+        .recap-slide .recap { gap: 0.45rem; }
+        .recap-slide .recap-step { padding: 0.45rem; }
+        .recap-slide .illustration { gap: 0.65rem; }
+        .recap-slide .illustration figcaption { font-size: 0.72rem; }
+        .recap-step { min-height: 0; grid-template-columns: 1fr 1.5fr; justify-items: start; text-align: left; }
+        .recap-step strong { text-align: left; }
+        .browser-build { grid-template-columns: 1fr auto 1fr; gap: 0.5rem; }
+        .topbar { align-items: flex-start; flex-direction: column; }
+        .topbar > div:first-child { width: 100%; }
+        .topbar .top-actions { width: 100%; gap: 0.4rem; }
+        .topbar .top-actions button { padding: 0.45rem 0.65rem; font-size: 0.78rem; }
+        .hint { display: none; }
+      }
+      @media (max-width: 480px) {
+        .brand { font-size: 0.62rem; }
+        .deck-title { font-size: 0.76rem; }
+        .progress-wrap { min-width: 110px; }
+      }
+
+      @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+        .website-scene { height: auto; }
+        .website-scene svg { justify-self: stretch; width: 100%; height: auto; }
+      }
+
+      @media (max-width: 760px) {
+        .brand { font-size: 0.62rem; }
+        .deck-title { font-size: 0.76rem; }
+        .progress-wrap { min-width: 110px; }
+        .address-pair { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+        .address-pair .info-card strong { font-size: 0.92rem; }
+        .ingredients { gap: 0.5rem; }
+        .ingredient { padding: 0.65rem; font-size: 0.78rem; }
+        .art-labels { font-size: 0.62rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+        .website-scene svg { animation: none !important; }
+        .journey-packet { display: none; }
+        .journey-page-loaded { opacity: 1; animation: none; }
+        .journey-type { clip-path: none; animation: none; }
+      }
+      @media print {
+        :root { color-scheme: light; background: white; color: #111827; }
+        body { background: white; }
+        .deck { display: block; }
+        .topbar, .controls, .notes { display: none !important; }
+        .stage { display: block; width: 100%; padding: 0; }
+        .slide, .slide.active {
+          display: grid !important;
+          max-height: none;
+          min-height: 0;
+          aspect-ratio: 16 / 9;
+          break-after: page;
+          border: 0;
+          border-radius: 0;
+          box-shadow: none;
+          print-color-adjust: exact;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand">Tech, one story at a time</div>
+          <div class="deck-title">How Does the Internet Find a Website? · Animated version</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready to tell the story · narration in Notes</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Intro: How Does the Internet Find a Website?" data-notes="Last time, we saw how a message leaves your phone. Today: how does the internet actually know where to find a website when you type its name? Let’s follow one visit from your browser to a web page on your screen.">
+          <div class="eyebrow" data-editable>Tech, one story at a time · Episode 2</div>
+          <h1 data-editable>How Does the Internet Find a <span class="accent">Website?</span></h1>
+          <p class="lede" data-editable>From typing a name in your browser to seeing a page on your screen.</p>
+          <p class="title-meta" data-editable>With Arpitha Murthy</p>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="You type a website. Where does it go?" data-notes="You type example.com and press Enter. First, your browser asks DNS to look up the website's address. Then it sends a request across networks to that server, receives the page's building blocks back, and draws the page on your screen. (If your device already saved a recent answer, it can skip the lookup!)">
+          <div class="cinematic-heading">
+            <div class="eyebrow">A website begins with a name</div>
+            <h1 data-editable>You type a name. <span class="accent">It finds a page.</span></h1>
+            <p class="lede" data-editable>Browser → DNS → website → your screen.</p>
+          </div>
+          <figure class="website-scene" aria-label="A person types a website name. A query travels up to DNS, the browser sends a request through routers to a website server, and the reply appears as a page on the person's screen.">
+            <svg viewBox="0 0 1100 410" role="img" aria-hidden="true" focusable="false">
+              <defs>
+                <linearGradient id="journey-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#17283c"/>
+                  <stop offset="1" stop-color="#101827"/>
+                </linearGradient>
+                <filter id="journey-glow" x="-80%" y="-80%" width="260%" height="260%">
+                  <feGaussianBlur stdDeviation="4" result="blur"/>
+                  <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+                </filter>
+                <clipPath id="journey-screen">
+                  <rect x="61" y="183" width="133" height="91" rx="5"/>
+                </clipPath>
+              </defs>
+              <rect class="journey-sky" width="1100" height="410"/>
+              <circle cx="980" cy="63" r="92" fill="#c4d2e3" opacity="0.04"/>
+              <path d="M0 347 Q270 326 526 350 T1100 344 V410 H0 Z" fill="#0b1220" opacity="0.7"/>
+              <path class="journey-route" d="M198 250 C228 178 274 158 320 158"/>
+              <path class="journey-route request" d="M198 250 C228 178 274 158 320 158"/>
+              <path class="journey-route response" d="M320 172 C278 172 232 192 198 264"/>
+              <path class="journey-route" d="M198 270 C310 318 440 310 550 270 C610 242 660 242 714 270 C766 296 810 284 850 270"/>
+              <path class="journey-route request" d="M198 270 C310 318 440 310 550 270 C610 242 660 242 714 270 C766 296 810 284 850 270"/>
+              <path class="journey-route response" d="M850 288 C810 302 766 314 714 288 C660 260 610 260 550 288 C440 328 310 336 198 288"/>
+
+              <g aria-hidden="true">
+                <circle class="journey-skin" cx="107" cy="150" r="27"/>
+                <path fill="#24364b" d="M80 149 Q82 120 108 120 Q133 122 135 151 L126 143 Q106 134 88 151 L87 160 Z"/>
+                <path class="journey-person" d="M60 228 Q65 178 98 174 L119 174 Q151 180 157 228 Z"/>
+                <path class="journey-detail" d="M122 196 Q148 197 164 214"/>
+                <rect class="journey-laptop" x="46" y="183" width="164" height="111" rx="10"/>
+                <rect class="journey-screen" x="57" y="194" width="142" height="89" rx="5"/>
+                <g clip-path="url(#journey-screen)">
+                  <rect x="61" y="183" width="133" height="17" fill="#24364b"/>
+                  <circle cx="70" cy="191" r="2" fill="#ffc27a"/>
+                  <text x="78" y="194" fill="#dce8f4" font-size="8" font-family="system-ui, sans-serif">Browser</text>
+                  <rect x="69" y="211" width="116" height="18" rx="5" fill="#fff1d7"/>
+                  <text class="journey-type" x="76" y="223" fill="#27344a" font-size="10" font-family="system-ui, sans-serif">example.com</text>
+                  <rect class="journey-cursor" x="158" y="214" width="2" height="12" rx="1" fill="#27344a"/>
+                  <g class="journey-page-loaded">
+                    <rect x="68" y="236" width="116" height="43" rx="4" fill="#f3f6fa"/>
+                    <rect x="76" y="243" width="65" height="5" rx="2" fill="#ffc27a"/>
+                    <rect x="76" y="253" width="98" height="3" rx="2" fill="#7b8ba0"/>
+                    <rect x="76" y="261" width="75" height="3" rx="2" fill="#7b8ba0"/>
+                    <rect x="154" y="242" width="22" height="22" rx="3" fill="#72d6cf"/>
+                  </g>
+                </g>
+                <path class="journey-laptop" d="M36 296 H220 L204 307 H52 Z"/>
+                <text class="journey-label" x="126" y="337" text-anchor="middle">YOUR BROWSER</text>
+              </g>
+
+              <g aria-hidden="true">
+                <path d="M315 166 C315 150 328 139 344 139 C350 120 366 111 384 117 C396 121 403 131 406 143 C421 143 432 153 432 167 C432 181 421 190 407 190 H339 C325 190 315 180 315 166 Z" fill="#24364b" stroke="#8294ac" stroke-width="3"/>
+                <circle class="journey-node hot" cx="351" cy="158" r="5"/>
+                <circle class="journey-node" cx="372" cy="158" r="5"/>
+                <circle class="journey-node" cx="393" cy="158" r="5"/>
+                <path class="journey-detail" d="M351 158 H393"/>
+                <text class="journey-label" x="373" y="221" text-anchor="middle">DNS DIRECTORY</text>
+              </g>
+
+              <g aria-hidden="true">
+                <path class="journey-node" d="M512 270 L550 229 L588 270 L550 311 Z"/>
+                <circle class="journey-node hot" cx="550" cy="270" r="7"/>
+                <path class="journey-detail" d="M532 270 H568 M550 252 V288"/>
+                <path class="journey-node" d="M676 270 L714 229 L752 270 L714 311 Z"/>
+                <circle class="journey-node" cx="714" cy="270" r="7"/>
+                <path class="journey-detail" d="M696 270 H732 M714 252 V288"/>
+                <text class="journey-label" x="632" y="337" text-anchor="middle">NETWORK ROUTERS</text>
+              </g>
+
+              <g aria-hidden="true">
+                <rect x="846" y="158" width="126" height="150" rx="9" fill="#223248" stroke="#72849a" stroke-width="3"/>
+                <path d="M846 181 H972" stroke="#8ca0b7" stroke-width="3"/>
+                <rect class="journey-rack" x="860" y="194" width="29" height="94" rx="4"/>
+                <rect class="journey-rack" x="895" y="194" width="29" height="94" rx="4"/>
+                <rect class="journey-rack" x="930" y="194" width="29" height="94" rx="4"/>
+                <g stroke="#647991" stroke-width="2">
+                  <path d="M866 210 H883 M866 228 H883 M866 246 H883 M866 264 H883 M901 210 H918 M901 228 H918 M901 246 H918 M901 264 H918 M936 210 H953 M936 228 H953 M936 246 H953 M936 264 H953"/>
+                </g>
+                <circle class="journey-light" cx="882" cy="204" r="3"/>
+                <circle class="journey-light warm" cx="917" cy="222" r="3"/>
+                <circle class="journey-light" cx="952" cy="240" r="3"/>
+                <text class="journey-label" x="909" y="337" text-anchor="middle">WEBSITE SERVER</text>
+              </g>
+
+              <circle class="journey-packet query" r="7">
+                <animateMotion dur="10s" repeatCount="indefinite" keyTimes="0;0.05;0.17;1" keyPoints="0;0;1;1" path="M198 250 C228 178 274 158 320 158"/>
+              </circle>
+              <circle class="journey-packet dns-answer" r="7">
+                <animateMotion dur="10s" repeatCount="indefinite" keyTimes="0;0.2;0.33;1" keyPoints="0;0;1;1" path="M320 172 C278 172 232 192 198 264"/>
+              </circle>
+              <circle class="journey-packet request" r="7">
+                <animateMotion dur="10s" repeatCount="indefinite" keyTimes="0;0.39;0.68;1" keyPoints="0;0;1;1" path="M198 270 C310 318 440 310 550 270 C610 242 660 242 714 270 C766 296 810 284 850 270"/>
+              </circle>
+              <circle class="journey-packet response" r="7">
+                <animateMotion dur="10s" repeatCount="indefinite" keyTimes="0;0.71;0.96;1" keyPoints="0;0;1;1" path="M850 288 C810 302 766 314 714 288 C660 260 610 260 550 288 C440 328 310 336 198 288"/>
+              </circle>
+            </svg>
+            <div class="journey-labels"><span>Type a name</span><span>Look up its address</span><span>Send a request</span><span>Build the page</span></div>
+            <figcaption>DNS finds the address; the request and reply travel between browser and website.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="A website name is not its address" data-notes="A name such as example.com is easy for people to remember. Computers use an IP address to route information to the right place. Think of the name like a contact name and the IP address like the number stored for that contact. The number here is only an example address, not the live address for this website. Before the next slide, ask: which finds the address, DNS or a router? Pause briefly, then reveal the answer.">
+          <div class="slide-copy">
+            <div class="eyebrow">Names and addresses</div>
+            <h2>A website name is not its <span class="accent">address</span></h2>
+            <p class="lede">The name is for people. The network needs an IP address.</p>
+          </div>
+          <figure class="illustration" aria-label="A website name maps to an example IP address">
+            <div class="address-pair">
+              <div class="info-card">
+                <small>Easy for people to remember</small>
+                <strong data-editable>example.com</strong>
+              </div>
+              <div class="pair-arrow" aria-hidden="true">→</div>
+              <div class="info-card">
+                <small>A network address</small>
+                <strong data-editable>203.0.113.42</strong>
+              </div>
+            </div>
+            <figcaption>Like a contact name matched to a number. The address above is reserved for examples.</figcaption>
+            <p class="quiz-prompt">Quick guess: who finds the address, DNS or a router?</p>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="DNS looks up the address" data-notes="DNS stands for Domain Name System. It helps look up the IP address associated with a website name. Your browser or network asks a DNS resolver, which is like a directory for names and addresses. If your device already has a recent answer saved, it may use that instead of asking again. DNS finds the address; it does not send the whole web page.">
+          <div class="slide-copy">
+            <div class="eyebrow">The internet's directory</div>
+            <h2>DNS looks up the <span class="accent">address</span></h2>
+            <p class="lede">It helps your browser find where the website lives.</p>
+          </div>
+          <figure class="illustration" aria-label="The browser asks DNS for a website address and gets an IP address in reply">
+            <div class="lookup">
+              <div class="lookup-question">“Where is example.com?”</div>
+              <div class="lookup-stack">
+                <svg viewBox="0 0 220 160" role="img" aria-hidden="true">
+                  <path class="svg-wire svg-flow" d="M15 42 H190"/>
+                  <path class="svg-wire svg-answer" d="M190 118 H15"/>
+                  <path class="svg-device" d="M74 50 H146 L167 71 V137 H74 Z"/>
+                  <path class="svg-detail" d="M146 50 V71 H167 M91 86 H149 M91 104 H149 M91 121 H135"/>
+                  <circle class="svg-packet" r="6"><animateMotion dur="2.8s" repeatCount="indefinite" path="M15 42 H190"/></circle>
+                  <circle class="svg-packet" r="6"><animateMotion dur="2.8s" begin="1.4s" repeatCount="indefinite" path="M190 118 H15"/></circle>
+                </svg>
+                <strong>DNS</strong>
+              </div>
+              <div class="lookup-answer">“Try this IP address.”</div>
+            </div>
+            <figcaption>DNS is a lookup step, not the route the page itself travels.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Routers carry the request" data-notes="Now the browser can send a request to the website's address. The data travels through networks, and routers pass it along one hop at a time. A large request or response may be split into packets. Routers help each packet continue toward its destination, and the exact route can vary. The drawing shows a simple route, not every device involved.">
+          <div class="slide-copy">
+            <div class="eyebrow">A trip across networks</div>
+            <h2>Routers carry the <span class="accent">request</span></h2>
+            <p class="lede">They pass data from one network to the next.</p>
+          </div>
+          <figure class="illustration router-illustration" aria-label="A browser request passes through a home router and internet routers to a website server">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M74 150 H625"/>
+              <path class="svg-wire svg-flow" d="M74 150 H625"/>
+              <circle class="svg-packet" r="7"><animateMotion dur="4s" repeatCount="indefinite" path="M74 150 H625"/></circle>
+              <rect class="svg-device" x="30" y="102" width="88" height="96" rx="12"/>
+              <path class="svg-detail" d="M48 124 H100 M48 145 H100 M48 166 H88"/>
+              <path class="svg-device" d="M204 150 L239 111 L274 150 L239 189 Z"/>
+              <circle class="svg-node hot" cx="239" cy="150" r="7"/>
+              <path class="svg-device" d="M347 150 L382 111 L417 150 L382 189 Z"/>
+              <circle class="svg-node" cx="382" cy="150" r="7"/>
+              <rect class="svg-accent" x="519" y="104" width="68" height="92" rx="10"/>
+              <path class="svg-detail" d="M534 130 H572 M534 150 H572 M534 170 H572"/>
+              <circle class="svg-node hot" cx="529" cy="119" r="4"/>
+              <circle class="svg-node hot" cx="529" cy="139" r="4"/>
+              <circle class="svg-node hot" cx="529" cy="159" r="4"/>
+              <path class="svg-detail" d="M218 150 H260 M361 150 H403 M532 150 H574"/>
+            </svg>
+            <div class="art-labels"><span>Your browser</span><span>Home router</span><span>Internet routers</span><span>Website server</span></div>
+            <figcaption>The moving dot is your request taking a simplified path to the website.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="The website sends back its pieces" data-notes="A web server is software running on a computer that responds to requests. It sends back the building blocks your browser needs: HTML for structure, CSS for style, plus images, data, and scripts for interactive features. Large sites often rely on many servers behind the scenes, but the idea is the same.">
+          <div class="slide-copy">
+            <div class="eyebrow">The reply arrives</div>
+            <h2>The website sends back its <span class="accent">pieces</span></h2>
+            <p class="lede">The browser receives the ingredients for the page.</p>
+          </div>
+          <figure class="illustration" aria-label="A server sends page structure, style, and images back to the browser">
+            <div class="ingredients">
+              <div class="ingredient">
+                <strong data-editable>Structure</strong>
+                <small>headings and content</small>
+                <div class="ingredient-art" aria-hidden="true"><div class="code-line highlight"></div><div class="code-line"></div><div class="code-line short"></div></div>
+              </div>
+              <div class="ingredient">
+                <strong data-editable>Style</strong>
+                <small>colors and layout</small>
+                <div class="ingredient-art" aria-hidden="true"><div class="code-line short highlight"></div><div class="code-line"></div><div class="code-line highlight"></div></div>
+              </div>
+              <div class="ingredient">
+                <strong data-editable>Images and data</strong>
+                <small>the details on the page</small>
+                <div class="ingredient-art" aria-hidden="true"><div class="page-image"></div></div>
+              </div>
+            </div>
+            <figcaption>HTML describes structure. CSS describes style. Pages may also include images, data, and scripts.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Your browser builds the page" data-notes="The browser is the app you use to visit websites. It reads the response, puts the content and styles together, fetches any other pieces it needs, and draws the result on your screen. This process is often called rendering. The page may continue loading more images or running code after the first part appears.">
+          <div class="slide-copy">
+            <div class="eyebrow">From ingredients to a page</div>
+            <h2>Your browser builds the <span class="accent">page</span></h2>
+            <p class="lede">It combines the pieces and draws what you see.</p>
+          </div>
+          <figure class="illustration" aria-label="The browser combines structure, style, and images to draw a web page">
+            <div class="browser-build">
+              <div class="ingredient-stack">
+                <div class="ingredient-layer">Structure</div>
+                <div class="ingredient-layer">Style</div>
+                <div class="ingredient-layer">Images and data</div>
+              </div>
+              <div class="build-arrow" aria-hidden="true">→</div>
+              <div class="browser-window">
+                <div class="browser-top">example.com</div>
+                <div class="browser-page">
+                  <div class="page-title"></div>
+                  <div class="page-image"></div>
+                  <div class="page-copy"></div>
+                  <div class="page-copy short"></div>
+                </div>
+              </div>
+            </div>
+            <figcaption>Your browser turns the response into the page you can read and use.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide recap-slide" data-title="One name, a whole journey" data-notes="Let's replay it. You type a website name. DNS can look up its network address. Your browser sends a request through routers to the website. The server sends back the pieces, and your browser builds the page. That is the basic journey. Real websites add details such as saved answers, secure connections, and many servers.">
+          <div class="slide-copy">
+            <div class="eyebrow">The journey in one frame</div>
+            <h2>One name. A whole <span class="accent">journey.</span></h2>
+            <p class="lede">Lookup. Request. Response. Page.</p>
+            <p class="closing-note">What would you like to learn next? Tell me in the comments.</p>
+          </div>
+          <figure class="illustration" aria-label="Five steps from website name to a page on screen">
+            <div class="recap">
+              <div class="recap-step"><strong data-editable>Name</strong><span>example.com</span></div>
+              <div class="recap-step"><strong data-editable>Address</strong><span>DNS lookup</span></div>
+              <div class="recap-step"><strong data-editable>Request</strong><span>routers carry it</span></div>
+              <div class="recap-step"><strong data-editable>Response</strong><span>server sends pieces</span></div>
+              <div class="recap-step"><strong data-editable>Page</strong><span>browser puts it together</span></div>
+            </div>
+            <figcaption>A simplified first visit. Saved answers can make the next visit faster.</figcaption>
+          </figure>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 8</span>
+          <progress id="progress" value="1" max="8" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const editableFields = [...document.querySelectorAll("[data-editable]")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-website-journey-animation-edits-v2";
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      function setStatus(message) {
+        editorStatus.textContent = message;
+      }
+
+      function saveEdits() {
+        const saved = {
+          text: editableFields.map((field) => field.textContent),
+          notes: slides.map((slide) => slide.dataset.notes),
+        };
+        try {
+          localStorage.setItem(storageKey, JSON.stringify(saved));
+          setStatus("Saved in this browser · download a copy to move or share your edits");
+        } catch (error) {
+          setStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        let saved;
+        try {
+          const serialized = localStorage.getItem(storageKey);
+          saved = serialized ? JSON.parse(serialized) : null;
+        } catch (error) {
+          setStatus(`Couldn't read saved edits: ${error.message}`);
+          return;
+        }
+
+        if (!saved) return;
+        if (typeof saved !== "object" || Array.isArray(saved)) {
+          setStatus("Saved edit data is invalid · reset edits to start fresh");
+          return;
+        }
+        if (Array.isArray(saved.text)) {
+          saved.text.slice(0, editableFields.length).forEach((value, index) => {
+            if (typeof value === "string") editableFields[index].textContent = value;
+          });
+        }
+        if (Array.isArray(saved.notes)) {
+          saved.notes.slice(0, slides.length).forEach((value, index) => {
+            if (typeof value === "string") slides[index].dataset.notes = value;
+          });
+        }
+        setStatus("Your saved edits are loaded · edit text to continue");
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((field) => {
+          field.contentEditable = String(enabled);
+          field.spellcheck = enabled;
+        });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setStatus(enabled ? "Editing · changes save in this browser as you type" : "Presenting · your edits are saved in this browser");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+          setStatus("Presentation mode · use arrows or click to move · Esc to exit");
+        } else {
+          setStatus("Presentation mode off");
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | How Does the Internet Find a Website? | Animated version`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((field) => {
+          field.removeAttribute("contenteditable");
+          field.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "website-journey-animation-edited.html";
+        document.body.append(link);
+        link.click();
+        const downloadUrl = link.href;
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+        setStatus("Downloaded an editable HTML copy");
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((field, index) => {
+          field.textContent = originalText[index];
+        });
+        slides.forEach((slide, index) => {
+          slide.dataset.notes = originalNotes[index];
+        });
+        notesContent.textContent = slides[current].dataset.notes;
+        try {
+          localStorage.removeItem(storageKey);
+          setStatus("Edits reset to the original slides");
+        } catch (error) {
+          setStatus(`Slides reset, but saved edits couldn't be cleared: ${error.message}`);
+        }
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.matches("[data-editable]") || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") {
+          toggleNotes();
+        } else if (event.key.toLowerCase() === "r") {
+          restartSlideAnimations(slides[current]);
+        } else if (event.key.toLowerCase() === "f") {
+          toggleFullscreen();
+        } else if (event.key.toLowerCase() === "v") {
+          setPresentationMode(!presentationMode);
+        } else if (event.key.toLowerCase() === "p") {
+          window.print();
+        } else if (event.key === "Home") {
+          showSlide(0);
+        } else if (event.key === "End") {
+          showSlide(slides.length - 1);
+        }
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

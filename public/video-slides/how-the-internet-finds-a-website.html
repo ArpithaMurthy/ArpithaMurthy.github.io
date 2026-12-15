@@ -156,6 +156,7 @@
       .recap-step strong { color: var(--accent); font-size: 0.9rem; }
       .recap-step span { color: var(--ink-muted); font-size: 0.76rem; }
       .closing-note { color: var(--cool); font-weight: 650; line-height: 1.5; }
+      .quiz-prompt { color: var(--cool); font-size: 0.88rem; font-weight: 700; line-height: 1.35; text-align: center; }
       @keyframes wire-flow { to { stroke-dashoffset: -42; } }
       @keyframes nudge { to { transform: translateX(5px); } }
 
@@ -189,9 +190,26 @@
         max-height: 100vh;
         min-height: 100vh;
         aspect-ratio: auto;
+        overflow: hidden;
         border: 0;
         border-radius: 0;
         box-shadow: none;
+      }
+
+      .title-slide.active {
+        align-items: flex-start;
+        justify-content: center;
+        gap: 1.25rem;
+      }
+      .title-slide h1 { max-width: 15ch; }
+      .title-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        margin-top: 0.5rem;
+        color: var(--cool);
+        font-size: 0.95rem;
+        font-weight: 650;
       }
       @media (max-width: 760px) {
         .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
@@ -203,6 +221,11 @@
         .lookup { gap: 0.55rem; }
         .lookup-question, .lookup-answer { font-size: 0.72rem; }
         .recap { grid-template-columns: 1fr; }
+        .recap-slide .slide-copy { gap: 0.65rem; }
+        .recap-slide .recap { gap: 0.45rem; }
+        .recap-slide .recap-step { padding: 0.45rem; }
+        .recap-slide .illustration { gap: 0.65rem; }
+        .recap-slide .illustration figcaption { font-size: 0.72rem; }
         .recap-step { min-height: 0; grid-template-columns: 1fr 1.5fr; justify-items: start; text-align: left; }
         .recap-step strong { text-align: left; }
         .browser-build { grid-template-columns: 1fr auto 1fr; gap: 0.5rem; }
@@ -255,6 +278,7 @@
         </div>
         <div class="top-actions">
           <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
           <button id="fullscreen-toggle" type="button">Full screen (F)</button>
           <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
           <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
@@ -264,7 +288,14 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active visual-slide" data-title="You type a website. Where does it go?" data-notes="You type example.com and press Enter. Your browser has a few jobs before the page appears: find the website's network address, send a request, receive the page materials, and put them together. Let's follow one first visit. Some steps can be skipped later if your device already has a recent answer saved.">
+        <section class="slide active title-slide" data-title="Intro: How Does the Internet Find a Website?" data-notes="Last time, we saw how a message leaves your phone. Today: how does the internet actually know where to find a website when you type its name? Let’s follow one visit from your browser to a web page on your screen.">
+          <div class="eyebrow" data-editable>Tech, one story at a time · Episode 2</div>
+          <h1 data-editable>How Does the Internet Find a <span class="accent">Website?</span></h1>
+          <p class="lede" data-editable>From typing a name in your browser to seeing a page on your screen.</p>
+          <p class="title-meta" data-editable>With Arpitha Murthy</p>
+        </section>
+
+        <section class="slide visual-slide" data-title="You type a website. Where does it go?" data-notes="You type example.com and press Enter. First, your browser asks DNS to look up the website's address. Then it sends a request across networks to that server, receives the page's building blocks back, and draws the page on your screen. (If your device already saved a recent answer, it can skip the lookup!)">
           <div class="slide-copy">
             <div class="eyebrow">A website begins with a name</div>
             <h1 data-editable>Where does a website go?</h1>
@@ -302,7 +333,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="A website name is not its address" data-notes="A name such as example.com is easy for people to remember. Computers use an IP address to route information to the right place. Think of the name like a contact name and the IP address like the number stored for that contact. The number here is only an example address, not the live address for this website.">
+        <section class="slide visual-slide" data-title="A website name is not its address" data-notes="A name such as example.com is easy for people to remember. Computers use an IP address to route information to the right place. Think of the name like a contact name and the IP address like the number stored for that contact. The number here is only an example address, not the live address for this website. Before the next slide, ask: which finds the address, DNS or a router? Pause briefly, then reveal the answer.">
           <div class="slide-copy">
             <div class="eyebrow">Names and addresses</div>
             <h2>A website name is not its <span class="accent">address</span></h2>
@@ -321,6 +352,7 @@
               </div>
             </div>
             <figcaption>Like a contact name matched to a number. The address above is reserved for examples.</figcaption>
+            <p class="quiz-prompt">Quick guess: who finds the address, DNS or a router?</p>
           </figure>
         </section>
 
@@ -379,7 +411,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="The website sends back its pieces" data-notes="A web server is software running on a computer that responds to requests. It sends back the information the browser needs, which can include page structure, style rules, images, and other data. Large websites often use many computers and services behind the scenes. For this introduction, think of the server as the place that answers your browser's request.">
+        <section class="slide visual-slide" data-title="The website sends back its pieces" data-notes="A web server is software running on a computer that responds to requests. It sends back the building blocks your browser needs: HTML for structure, CSS for style, plus images, data, and scripts for interactive features. Large sites often rely on many servers behind the scenes, but the idea is the same.">
           <div class="slide-copy">
             <div class="eyebrow">The reply arrives</div>
             <h2>The website sends back its <span class="accent">pieces</span></h2>
@@ -403,7 +435,7 @@
                 <div class="ingredient-art" aria-hidden="true"><div class="page-image"></div></div>
               </div>
             </div>
-            <figcaption>HTML describes structure. CSS describes style. Pages may also need images and other data.</figcaption>
+            <figcaption>HTML describes structure. CSS describes style. Pages may also include images, data, and scripts.</figcaption>
           </figure>
         </section>
 
@@ -435,12 +467,12 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="One name, a whole journey" data-notes="Let's replay it. You type a website name. DNS can look up its network address. Your browser sends a request through routers to the website. The server sends back the pieces, and your browser builds the page. That is the basic journey. Real websites add details such as saved answers, secure connections, and many servers. Those are great stories for another day.">
+        <section class="slide visual-slide recap-slide" data-title="One name, a whole journey" data-notes="Let's replay it. You type a website name. DNS can look up its network address. Your browser sends a request through routers to the website. The server sends back the pieces, and your browser builds the page. That is the basic journey. Real websites add details such as saved answers, secure connections, and many servers.">
           <div class="slide-copy">
             <div class="eyebrow">The journey in one frame</div>
             <h2>One name. A whole <span class="accent">journey.</span></h2>
             <p class="lede">Lookup. Request. Response. Page.</p>
-            <p class="closing-note">Next question: how do websites stay fast for millions of visitors?</p>
+            <p class="closing-note">What would you like to learn next? Tell me in the comments.</p>
           </div>
           <figure class="illustration" aria-label="Five steps from website name to a page on screen">
             <div class="recap">
@@ -457,14 +489,14 @@
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 7</span>
-          <progress id="progress" value="1" max="7" aria-label="Slide progress"></progress>
+          <span id="counter">1 / 8</span>
+          <progress id="progress" value="1" max="8" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
           <button id="next" type="button" aria-label="Next slide">Next →</button>
         </div>
-        <div class="hint">← → or click to move · V present · Esc exit · N notes · F full screen</div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
       </footer>
     </div>
 
@@ -485,7 +517,7 @@
       const stage = document.querySelector("#stage");
       const editToggle = document.querySelector("#edit-toggle");
       const editorStatus = document.querySelector("#editor-status");
-      const storageKey = "arpitha-website-journey-edits-v1";
+      const storageKey = "arpitha-website-journey-edits-v2";
       const originalText = editableFields.map((field) => field.textContent);
       const originalNotes = slides.map((slide) => slide.dataset.notes);
       let current = 0;
@@ -567,6 +599,16 @@
         }
       }
 
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
       function showSlide(index) {
         current = Math.max(0, Math.min(index, slides.length - 1));
         slides.forEach((slide, slideIndex) => {
@@ -574,6 +616,7 @@
           slide.setAttribute("aria-hidden", String(slideIndex !== current));
         });
         const slide = slides[current];
+        restartSlideAnimations(slide);
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
@@ -641,6 +684,7 @@
       document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
       document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
       notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
       document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
       presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
       editToggle.addEventListener("click", () => setEditMode(!editMode));
@@ -674,6 +718,8 @@
           showSlide(current - 1);
         } else if (event.key.toLowerCase() === "n") {
           toggleNotes();
+        } else if (event.key.toLowerCase() === "r") {
+          restartSlideAnimations(slides[current]);
         } else if (event.key.toLowerCase() === "f") {
           toggleFullscreen();
         } else if (event.key.toLowerCase() === "v") {
