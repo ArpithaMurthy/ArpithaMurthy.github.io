@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>YouTube Thumbnail Builder · Tech, one story at a time</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0b1220;
+        color: #f9fafb;
+        --bg: #0b1220;
+        --panel: #151e2c;
+        --card: #1d293b;
+        --line: #39465a;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; background: var(--bg); color: #f9fafb; }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem clamp(1rem, 3vw, 2rem);
+        border-bottom: 1px solid var(--line);
+        background: #111827;
+      }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .page-title { font-size: 1rem; font-weight: 700; margin-top: 0.15rem; }
+      .top-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; align-items: center; }
+
+      button, select, input[type="text"], input[type="number"] {
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--line);
+        border-radius: 0.65rem;
+        background: var(--card);
+      }
+
+      button {
+        border-radius: 999px;
+        padding: 0.55rem 1rem;
+        cursor: pointer;
+        font-size: 0.86rem;
+        font-weight: 600;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+      button:hover, button:focus-visible { border-color: var(--accent); outline: none; }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #111827;
+        font-weight: 750;
+      }
+      button.primary:hover, button.primary:focus-visible {
+        background: #ffd39b;
+        border-color: #ffd39b;
+      }
+      button.chip-active {
+        border-color: var(--accent);
+        background: rgb(255 194 122 / 14%);
+        color: var(--accent);
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(310px, 380px) minmax(0, 1fr);
+        gap: 1.5rem;
+        padding: 1.5rem clamp(1rem, 3vw, 2rem);
+        max-width: 1520px;
+        margin: 0 auto;
+        align-items: start;
+      }
+
+      .controls-panel {
+        display: grid;
+        gap: 1.15rem;
+        padding: 1.25rem;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: var(--panel);
+      }
+
+      .group { display: grid; gap: 0.55rem; }
+      .group-title {
+        color: var(--accent);
+        font-size: 0.74rem;
+        font-weight: 750;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .preset-row { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+      .preset-row button { padding: 0.42rem 0.78rem; font-size: 0.78rem; }
+
+      label.field { display: grid; gap: 0.3rem; font-size: 0.82rem; color: var(--ink-muted); }
+      input[type="text"], select {
+        width: 100%;
+        padding: 0.55rem 0.75rem;
+        font-size: 0.9rem;
+        color: #f9fafb;
+      }
+      input[type="text"]:focus, select:focus { border-color: var(--accent); outline: none; }
+
+      .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.65rem; }
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        font-size: 0.84rem;
+        color: #d7e1ed;
+      }
+      .toggle-row input[type="checkbox"] { accent-color: var(--accent); width: 1rem; height: 1rem; cursor: pointer; }
+      input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+      .portrait-controls {
+        display: grid;
+        gap: 0.55rem;
+        padding: 0.75rem;
+        border: 1px dashed var(--line);
+        border-radius: 0.8rem;
+        background: rgb(11 18 32 / 45%);
+      }
+      .file-input-wrap { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+      input[type="file"] { font-size: 0.78rem; color: var(--ink-muted); max-width: 100%; }
+
+      .preview-column { display: grid; gap: 1.25rem; }
+      .canvas-card {
+        display: grid;
+        gap: 0.8rem;
+        padding: 1.15rem;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background: var(--panel);
+      }
+      .canvas-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.6rem;
+        font-size: 0.82rem;
+        color: var(--ink-muted);
+      }
+      .canvas-stage {
+        position: relative;
+        width: 100%;
+        border-radius: 0.85rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        box-shadow: 0 20px 60px rgb(0 0 0 / 40%);
+      }
+      #thumb-canvas {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+      }
+
+      .feed-check {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 1.25rem;
+        align-items: center;
+        padding: 1.1rem 1.25rem;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: var(--panel);
+      }
+      .feed-thumb-wrap {
+        position: relative;
+        width: 184px;
+        border-radius: 0.55rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: #111827;
+      }
+      #feed-canvas { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; }
+      .feed-duration {
+        position: absolute;
+        right: 6px;
+        bottom: 6px;
+        padding: 1px 5px;
+        border-radius: 4px;
+        background: rgb(0 0 0 / 82%);
+        color: #fff;
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+      .feed-meta { display: grid; gap: 0.35rem; }
+      .feed-label { color: var(--cool); font-size: 0.72rem; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; }
+      .feed-video-title { font-size: 1rem; font-weight: 700; line-height: 1.3; }
+      .feed-channel { color: var(--ink-muted); font-size: 0.8rem; }
+      .status { color: var(--ink-muted); font-size: 0.8rem; min-height: 1.2em; }
+
+      @media (max-width: 980px) {
+        .workspace { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 560px) {
+        .feed-check { grid-template-columns: 1fr; }
+        .feed-thumb-wrap { width: 100%; max-width: 240px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <div class="brand">Tech, one story at a time</div>
+        <div class="page-title">YouTube Thumbnail Builder (1280 × 720)</div>
+      </div>
+      <div class="top-actions">
+        <span class="status" id="status" aria-live="polite">Ready · changes save in browser</span>
+        <button id="reset-preset" type="button">Reset preset</button>
+        <button id="download-hd" type="button">Export 1920×1080</button>
+        <button id="download-png" class="primary" type="button">Download 1280×720 PNG</button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="controls-panel" aria-label="Thumbnail controls">
+        <div class="group">
+          <div class="group-title">Topic presets</div>
+          <div class="preset-row" id="preset-buttons">
+            <button type="button" data-preset="tap-send" class="chip-active">Tap Send</button>
+            <button type="button" data-preset="website-dns">Website / DNS</button>
+            <button type="button" data-preset="prompt-ai">Prompt an AI</button>
+            <button type="button" data-preset="ai-agent">AI Agent</button>
+            <button type="button" data-preset="ai-rag">Memory &amp; RAG</button>
+            <button type="button" data-preset="custom">Custom</button>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Text</div>
+          <div class="toggle-row">
+            <label for="show-badge">Show top badge</label>
+            <input id="show-badge" type="checkbox">
+          </div>
+          <label class="field">
+            Badge text
+            <input id="badge-text" type="text" maxlength="36">
+          </label>
+          <label class="field">
+            Headline line 1 (white)
+            <input id="line1" type="text" maxlength="24">
+          </label>
+          <label class="field">
+            Headline line 2 (accent)
+            <input id="line2" type="text" maxlength="24">
+          </label>
+          <label class="field">
+            Subtitle / pill (optional)
+            <input id="subtitle" type="text" maxlength="44">
+          </label>
+          <div class="row-2">
+            <label class="field">
+              Accent color
+              <select id="accent-color">
+                <option value="#ffc27a">Warm Amber</option>
+                <option value="#72d6cf">Cool Teal</option>
+              </select>
+            </label>
+            <label class="field">
+              Headline size
+              <input id="font-scale" type="range" min="80" max="120" value="100">
+            </label>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Visual diagram</div>
+          <label class="field">
+            Right-side illustration
+            <select id="visual-type">
+              <option value="tap-send">Phone "Hi!" → Binary 01001000</option>
+              <option value="dns-lookup">example.com → DNS → Web Page</option>
+              <option value="ai-patterns">Message → Neural Net → Reply</option>
+              <option value="none">Text &amp; Portrait Only</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="group">
+          <div class="group-title">Optional speaker photo</div>
+          <div class="portrait-controls">
+            <div class="file-input-wrap">
+              <input id="portrait-upload" type="file" accept="image/*">
+              <button id="clear-portrait" type="button" hidden>Remove photo</button>
+            </div>
+            <label class="field">
+              Photo placement
+              <select id="portrait-pos">
+                <option value="off">Off (graphic only)</option>
+                <option value="bottom-right">Bottom-right circle</option>
+                <option value="right-card">Right-side frame</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="group">
+          <div class="group-title">YouTube feed check</div>
+          <label class="field">
+            Mock video title (preview only)
+            <input id="mock-title" type="text" maxlength="80">
+          </label>
+          <div class="toggle-row">
+            <label for="safe-zones">Show YouTube timestamp safe zone</label>
+            <input id="safe-zones" type="checkbox" checked>
+          </div>
+        </div>
+      </section>
+
+      <section class="preview-column">
+        <div class="canvas-card">
+          <div class="canvas-header">
+            <span>Full canvas preview (1280 × 720 · 16:9)</span>
+            <span id="preset-hint">Keep thumbnail text ≤ 4 words so it doesn't repeat the title</span>
+          </div>
+          <div class="canvas-stage">
+            <canvas id="thumb-canvas" width="1280" height="720" aria-label="YouTube thumbnail preview"></canvas>
+          </div>
+        </div>
+
+        <div class="feed-check">
+          <div class="feed-thumb-wrap">
+            <canvas id="feed-canvas" width="368" height="207" aria-label="Small mobile feed preview"></canvas>
+            <span class="feed-duration">3:12</span>
+          </div>
+          <div class="feed-meta">
+            <span class="feed-label">Mobile feed readability check (actual feed scale)</span>
+            <div class="feed-video-title" id="feed-title-preview">What Actually Happens When You Tap "Send"?</div>
+            <div class="feed-channel">Arpitha Murthy · Tech, one story at a time</div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const PRESETS = {
+        "tap-send": {
+          showBadge: false,
+          badgeText: "COMPUTING BASICS",
+          line1: "1 TAP →",
+          line2: "01001000",
+          subtitle: "From “Hi!” to AI",
+          accentColor: "#ffc27a",
+          fontScale: 100,
+          visualType: "tap-send",
+          mockTitle: "What Actually Happens When You Tap \"Send\"?",
+        },
+        "website-dns": {
+          showBadge: false,
+          badgeText: "HOW THE WEB WORKS",
+          line1: "DNS",
+          line2: "EXPLAINED",
+          subtitle: "example.com → Web Page",
+          accentColor: "#ffc27a",
+          fontScale: 104,
+          visualType: "dns-lookup",
+          mockTitle: "How Does the Internet Find Any Website?",
+        },
+        "prompt-ai": {
+          showBadge: false,
+          badgeText: "HOW AI WORKS",
+          line1: "IT JUST",
+          line2: "GUESSES?",
+          subtitle: "Tokens → Attention → Next Word",
+          accentColor: "#ffc27a",
+          fontScale: 100,
+          visualType: "ai-patterns",
+          mockTitle: "What Actually Happens When You Prompt an AI?",
+        },
+        "ai-agent": {
+          showBadge: false,
+          badgeText: "AI AGENTS",
+          line1: "CHATBOT vs",
+          line2: "AI AGENT",
+          subtitle: "Tools + Loop + Guardrails",
+          accentColor: "#72d6cf",
+          fontScale: 96,
+          visualType: "ai-patterns",
+          mockTitle: "What Is an AI Agent? (And How It Actually Works)",
+        },
+        "ai-rag": {
+          showBadge: false,
+          badgeText: "CONTEXT & RAG",
+          line1: "WHY AI",
+          line2: "FORGETS",
+          subtitle: "Context Window + Open-Book Search",
+          accentColor: "#ffc27a",
+          fontScale: 102,
+          visualType: "dns-lookup",
+          mockTitle: "Why AI Forgets — And How It Reads Your Files",
+        },
+        custom: {
+          showBadge: true,
+          badgeText: "TECH, ONE STORY AT A TIME",
+          line1: "HOW DOES",
+          line2: "IT WORK?",
+          subtitle: "Simple stories from computing basics to AI",
+          accentColor: "#ffc27a",
+          fontScale: 98,
+          visualType: "tap-send",
+          mockTitle: "How Computers Actually Work (No Jargon)",
+        },
+      };
+
+      const STORAGE_KEY = "arpitha-thumbnail-builder-v2";
+      let activePreset = "tap-send";
+      let state = { ...PRESETS["tap-send"], portraitPos: "off", safeZones: true };
+      let portraitImage = null;
+      let portraitDataUrl = "";
+
+      const canvas = document.querySelector("#thumb-canvas");
+      const ctx = canvas.getContext("2d");
+      const feedCanvas = document.querySelector("#feed-canvas");
+      const feedCtx = feedCanvas.getContext("2d");
+      const statusEl = document.querySelector("#status");
+
+      const els = {
+        showBadge: document.querySelector("#show-badge"),
+        badgeText: document.querySelector("#badge-text"),
+        line1: document.querySelector("#line1"),
+        line2: document.querySelector("#line2"),
+        subtitle: document.querySelector("#subtitle"),
+        accentColor: document.querySelector("#accent-color"),
+        fontScale: document.querySelector("#font-scale"),
+        visualType: document.querySelector("#visual-type"),
+        portraitUpload: document.querySelector("#portrait-upload"),
+        clearPortrait: document.querySelector("#clear-portrait"),
+        portraitPos: document.querySelector("#portrait-pos"),
+        mockTitle: document.querySelector("#mock-title"),
+        safeZones: document.querySelector("#safe-zones"),
+        feedTitlePreview: document.querySelector("#feed-title-preview"),
+      };
+
+      function roundRectPath(c, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        c.beginPath();
+        c.moveTo(x + radius, y);
+        c.arcTo(x + w, y, x + w, y + h, radius);
+        c.arcTo(x + w, y + h, x, y + h, radius);
+        c.arcTo(x, y + h, x, y, radius);
+        c.arcTo(x, y, x + w, y, radius);
+        c.closePath();
+      }
+
+      function drawBackground(c, W, H, accent) {
+        const bg = c.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, "#1d293b");
+        bg.addColorStop(0.68, "#151e2c");
+        bg.addColorStop(1, "#0f1726");
+        c.fillStyle = bg;
+        c.fillRect(0, 0, W, H);
+
+        // Subtle glow top-right
+        const g1 = c.createRadialGradient(W * 0.82, H * 0.18, 20, W * 0.82, H * 0.18, W * 0.48);
+        g1.addColorStop(0, accent === "#72d6cf" ? "rgba(114, 214, 207, 0.22)" : "rgba(255, 194, 122, 0.22)");
+        g1.addColorStop(1, "rgba(17, 24, 39, 0)");
+        c.fillStyle = g1;
+        c.fillRect(0, 0, W, H);
+
+        // Subtle cool glow bottom-left
+        const g2 = c.createRadialGradient(W * 0.12, H * 0.88, 10, W * 0.12, H * 0.88, W * 0.42);
+        g2.addColorStop(0, "rgba(114, 214, 207, 0.13)");
+        g2.addColorStop(1, "rgba(17, 24, 39, 0)");
+        c.fillStyle = g2;
+        c.fillRect(0, 0, W, H);
+
+        // Faint grid dots
+        c.fillStyle = "rgba(170, 180, 196, 0.08)";
+        for (let x = 44; x < W; x += 48) {
+          for (let y = 44; y < H; y += 48) {
+            c.beginPath();
+            c.arc(x, y, 1.5, 0, Math.PI * 2);
+            c.fill();
+          }
+        }
+      }
+
+      function drawTapSendGraphic(c, accent) {
+        c.save();
+        // Card container
+        roundRectPath(c, 690, 96, 520, 528, 34);
+        c.fillStyle = "rgba(11, 18, 32, 0.68)";
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = "#39465a";
+        c.stroke();
+
+        // Phone on left of graphic
+        roundRectPath(c, 738, 165, 178, 336, 28);
+        c.fillStyle = "#202d41";
+        c.fill();
+        c.lineWidth = 4;
+        c.strokeStyle = "#8092aa";
+        c.stroke();
+
+        roundRectPath(c, 754, 188, 146, 268, 16);
+        c.fillStyle = "#141f30";
+        c.fill();
+
+        // Hi! chat bubble inside phone
+        roundRectPath(c, 770, 224, 114, 72, 16);
+        c.fillStyle = "#fff1d7";
+        c.fill();
+        c.fillStyle = "#1d293b";
+        c.font = "800 42px Inter, system-ui, sans-serif";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText("Hi!", 827, 261);
+
+        // SEND button
+        roundRectPath(c, 774, 384, 106, 44, 22);
+        c.fillStyle = accent;
+        c.fill();
+        c.fillStyle = "#111827";
+        c.font = "800 20px Inter, system-ui, sans-serif";
+        c.fillText("SEND", 827, 407);
+
+        // Glowing dashed arrow
+        c.save();
+        c.strokeStyle = accent;
+        c.lineWidth = 6;
+        c.setLineDash([14, 12]);
+        c.shadowColor = accent;
+        c.shadowBlur = 14;
+        c.beginPath();
+        c.moveTo(932, 330);
+        c.lineTo(976, 330);
+        c.stroke();
+        c.restore();
+
+        c.fillStyle = accent;
+        c.beginPath();
+        c.moveTo(990, 330);
+        c.lineTo(968, 315);
+        c.lineTo(968, 345);
+        c.closePath();
+        c.fill();
+
+        // Binary byte cards on right
+        const rows = [
+          { ch: "H", bits: "01001000", y: 205 },
+          { ch: "i", bits: "01101001", y: 342 },
+        ];
+        rows.forEach((r) => {
+          roundRectPath(c, 998, r.y, 182, 112, 18);
+          c.fillStyle = "#1d293b";
+          c.fill();
+          c.lineWidth = 3;
+          c.strokeStyle = accent;
+          c.stroke();
+
+          c.fillStyle = accent;
+          c.font = "800 26px Inter, system-ui, sans-serif";
+          c.textAlign = "left";
+          c.fillText(r.ch, 1018, r.y + 38);
+
+          c.fillStyle = "#f9fafb";
+          c.font = "700 25px ui-monospace, SFMono-Regular, Menlo, monospace";
+          c.fillText(r.bits, 1018, r.y + 80);
+        });
+
+        // Bottom caption
+        c.fillStyle = "#aab4c4";
+        c.font = "600 20px Inter, system-ui, sans-serif";
+        c.textAlign = "center";
+        c.fillText("UTF-8 BYTES · HARDWARE · NETWORK", 950, 568);
+        c.restore();
+      }
+
+      function drawDnsGraphic(c, accent) {
+        c.save();
+        roundRectPath(c, 690, 96, 520, 528, 34);
+        c.fillStyle = "rgba(11, 18, 32, 0.68)";
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = "#39465a";
+        c.stroke();
+
+        // Top URL card
+        roundRectPath(c, 742, 146, 416, 86, 18);
+        c.fillStyle = "#202d41";
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = "#8092aa";
+        c.stroke();
+        c.fillStyle = "#fff1d7";
+        c.font = "700 32px ui-monospace, SFMono-Regular, Menlo, monospace";
+        c.textAlign = "center";
+        c.textBaseline = "middle";
+        c.fillText("example.com", 950, 190);
+
+        // Down arrow 1
+        c.strokeStyle = accent;
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(950, 240);
+        c.lineTo(950, 274);
+        c.stroke();
+
+        // DNS Pill
+        roundRectPath(c, 774, 282, 352, 92, 22);
+        c.fillStyle = "#1d293b";
+        c.fill();
+        c.lineWidth = 3.5;
+        c.strokeStyle = accent;
+        c.stroke();
+        c.fillStyle = accent;
+        c.font = "800 26px Inter, system-ui, sans-serif";
+        c.fillText("DNS LOOKUP", 950, 314);
+        c.fillStyle = "#72d6cf";
+        c.font = "700 24px ui-monospace, SFMono-Regular, Menlo, monospace";
+        c.fillText("203.0.113.42", 950, 350);
+
+        // Down arrow 2
+        c.strokeStyle = "#72d6cf";
+        c.lineWidth = 5;
+        c.beginPath();
+        c.moveTo(950, 382);
+        c.lineTo(950, 416);
+        c.stroke();
+
+        // Mini rendered webpage
+        roundRectPath(c, 742, 424, 416, 158, 18);
+        c.fillStyle = "#1d293b";
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = "#72d6cf";
+        c.stroke();
+        roundRectPath(c, 768, 450, 190, 22, 10);
+        c.fillStyle = accent;
+        c.fill();
+        roundRectPath(c, 768, 488, 220, 68, 12);
+        c.fillStyle = "#294a58";
+        c.fill();
+        roundRectPath(c, 1006, 488, 126, 18, 9);
+        c.fillStyle = "#667892";
+        c.fill();
+        roundRectPath(c, 1006, 520, 96, 18, 9);
+        c.fillStyle = "#4c5d75";
+        c.fill();
+        c.restore();
+      }
+
+      function drawAiGraphic(c, accent) {
+        c.save();
+        roundRectPath(c, 690, 96, 520, 528, 34);
+        c.fillStyle = "rgba(11, 18, 32, 0.68)";
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = "#39465a";
+        c.stroke();
+
+        const cols = [
+          { x: 780, ys: [220, 335, 450] },
+          { x: 950, ys: [185, 285, 385, 485] },
+          { x: 1120, ys: [255, 415] },
+        ];
+
+        // Connections
+        c.lineWidth = 3;
+        c.strokeStyle = "#53627a";
+        cols[0].ys.forEach((y1) => {
+          cols[1].ys.forEach((y2) => {
+            c.beginPath();
+            c.moveTo(cols[0].x, y1);
+            c.lineTo(cols[1].x, y2);
+            c.stroke();
+          });
+        });
+        cols[1].ys.forEach((y1) => {
+          cols[2].ys.forEach((y2) => {
+            c.beginPath();
+            c.moveTo(cols[1].x, y1);
+            c.lineTo(cols[2].x, y2);
+            c.stroke();
+          });
+        });
+
+        // Nodes
+        cols.forEach((col, ci) => {
+          col.ys.forEach((y, yi) => {
+            const hot = (ci + yi) % 2 === 0;
+            c.beginPath();
+            c.arc(col.x, y, 22, 0, Math.PI * 2);
+            c.fillStyle = hot ? accent : "#202d41";
+            c.fill();
+            c.lineWidth = 4;
+            c.strokeStyle = hot ? "#fff0d6" : "#8294ac";
+            c.stroke();
+          });
+        });
+
+        c.fillStyle = "#aab4c4";
+        c.font = "600 20px Inter, system-ui, sans-serif";
+        c.textAlign = "center";
+        c.fillText("LEARNED PARAMETERS · PREDICTION", 950, 568);
+        c.restore();
+      }
+
+      function drawPortrait(c, img, mode, accent) {
+        if (!img || mode === "off") return;
+        c.save();
+        if (mode === "bottom-right") {
+          const cx = 1140, cy = 540, r = 110;
+          c.beginPath();
+          c.arc(cx, cy, r + 5, 0, Math.PI * 2);
+          c.fillStyle = accent;
+          c.fill();
+          c.beginPath();
+          c.arc(cx, cy, r, 0, Math.PI * 2);
+          c.clip();
+          const scale = Math.max((r * 2) / img.width, (r * 2) / img.height);
+          const w = img.width * scale;
+          const h = img.height * scale;
+          c.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+        } else if (mode === "right-card") {
+          const x = 760, y = 110, w = 430, h = 500;
+          roundRectPath(c, x, y, w, h, 34);
+          c.save();
+          c.clip();
+          const scale = Math.max(w / img.width, h / img.height);
+          const dw = img.width * scale;
+          const dh = img.height * scale;
+          c.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+          c.restore();
+          roundRectPath(c, x, y, w, h, 34);
+          c.lineWidth = 5;
+          c.strokeStyle = accent;
+          c.stroke();
+        }
+        c.restore();
+      }
+
+      function renderToCanvas(targetCtx, W, H, showSafeZoneOverlay) {
+        targetCtx.save();
+        targetCtx.scale(W / 1280, H / 720);
+
+        drawBackground(targetCtx, 1280, 720, state.accentColor);
+
+        // Right-side visual (unless replaced by full right-card portrait)
+        if (state.portraitPos !== "right-card" || !portraitImage) {
+          if (state.visualType === "tap-send") drawTapSendGraphic(targetCtx, state.accentColor);
+          else if (state.visualType === "dns-lookup") drawDnsGraphic(targetCtx, state.accentColor);
+          else if (state.visualType === "ai-patterns") drawAiGraphic(targetCtx, state.accentColor);
+        }
+        drawPortrait(targetCtx, portraitImage, state.portraitPos, state.accentColor);
+
+        // Left-side typography
+        const leftX = 78;
+        let topY = 148;
+        if (state.showBadge && state.badgeText.trim()) {
+          targetCtx.save();
+          targetCtx.font = "800 22px Inter, system-ui, sans-serif";
+          const badgeW = Math.min(560, targetCtx.measureText(state.badgeText.toUpperCase()).width + 44);
+          roundRectPath(targetCtx, leftX, 92, badgeW, 46, 23);
+          targetCtx.fillStyle = "rgba(255, 194, 122, 0.14)";
+          targetCtx.fill();
+          targetCtx.lineWidth = 2;
+          targetCtx.strokeStyle = state.accentColor;
+          targetCtx.stroke();
+
+          targetCtx.fillStyle = state.accentColor;
+          targetCtx.textAlign = "left";
+          targetCtx.textBaseline = "middle";
+          targetCtx.fillText(state.badgeText.toUpperCase(), leftX + 22, 116);
+          targetCtx.restore();
+          topY = 190;
+        }
+
+        const scale = Number(state.fontScale) / 100;
+        const size = Math.round(108 * scale);
+        const maxWidth = (state.visualType === "none" && (!portraitImage || state.portraitPos === "off")) ? 1120 : 570;
+
+        targetCtx.textAlign = "left";
+        targetCtx.textBaseline = "top";
+        targetCtx.font = `900 ${size}px Inter, system-ui, sans-serif`;
+
+        // Headline line 1
+        targetCtx.fillStyle = "#f9fafb";
+        targetCtx.fillText(state.line1, leftX, topY, maxWidth);
+
+        // Headline line 2 (accent)
+        targetCtx.fillStyle = state.accentColor;
+        targetCtx.fillText(state.line2, leftX, topY + size * 1.08, maxWidth);
+
+        // Subtitle pill
+        if (state.subtitle.trim()) {
+          const subY = topY + size * 2.38;
+          targetCtx.font = "700 30px Inter, system-ui, sans-serif";
+          const subText = state.subtitle.trim();
+          const pillW = Math.min(maxWidth, targetCtx.measureText(subText).width + 48);
+          roundRectPath(targetCtx, leftX, subY, pillW, 62, 16);
+          targetCtx.fillStyle = "#1d293b";
+          targetCtx.fill();
+          targetCtx.lineWidth = 2.5;
+          targetCtx.strokeStyle = "#39465a";
+          targetCtx.stroke();
+
+          targetCtx.fillStyle = "#72d6cf";
+          targetCtx.textBaseline = "middle";
+          targetCtx.fillText(subText, leftX + 24, subY + 32, maxWidth - 48);
+        }
+
+        // Safe zone overlay (only on main editor preview when enabled)
+        if (showSafeZoneOverlay && state.safeZones) {
+          targetCtx.save();
+          targetCtx.strokeStyle = "rgba(255, 194, 122, 0.55)";
+          targetCtx.lineWidth = 2;
+          targetCtx.setLineDash([8, 6]);
+          roundRectPath(targetCtx, 1085, 626, 165, 66, 12);
+          targetCtx.stroke();
+          targetCtx.fillStyle = "rgba(255, 194, 122, 0.78)";
+          targetCtx.font = "700 18px Inter, system-ui, sans-serif";
+          targetCtx.textAlign = "center";
+          targetCtx.textBaseline = "middle";
+          targetCtx.fillText("YT TIME BADGE", 1167, 659);
+          targetCtx.restore();
+        }
+
+        targetCtx.restore();
+      }
+
+      function drawAll() {
+        renderToCanvas(ctx, 1280, 720, true);
+        renderToCanvas(feedCtx, 368, 207, false);
+        els.feedTitlePreview.textContent = state.mockTitle || "Untitled Video";
+      }
+
+      function syncInputs() {
+        els.showBadge.checked = state.showBadge;
+        els.badgeText.value = state.badgeText;
+        els.line1.value = state.line1;
+        els.line2.value = state.line2;
+        els.subtitle.value = state.subtitle;
+        els.accentColor.value = state.accentColor;
+        els.fontScale.value = state.fontScale;
+        els.visualType.value = state.visualType;
+        els.portraitPos.value = state.portraitPos;
+        els.mockTitle.value = state.mockTitle;
+        els.safeZones.checked = state.safeZones;
+        els.clearPortrait.hidden = !portraitImage;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ activePreset, state, portraitDataUrl }));
+          statusEl.textContent = "Saved in browser";
+        } catch {
+          statusEl.textContent = "Ready";
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.state) {
+            activePreset = PRESETS[parsed.activePreset] ? parsed.activePreset : "tap-send";
+            state = { ...PRESETS["tap-send"], ...parsed.state };
+            updatePresetButtons();
+            if (parsed.portraitDataUrl) {
+              portraitDataUrl = parsed.portraitDataUrl;
+              const img = new Image();
+              img.onload = () => { portraitImage = img; syncInputs(); drawAll(); };
+              img.src = portraitDataUrl;
+            }
+          }
+        } catch { /* ignore invalid cache */ }
+      }
+
+      function updatePresetButtons() {
+        document.querySelectorAll("#preset-buttons button").forEach((btn) => {
+          btn.classList.toggle("chip-active", btn.dataset.preset === activePreset);
+        });
+      }
+
+      function exportPng(width, height) {
+        const out = document.createElement("canvas");
+        out.width = width;
+        out.height = height;
+        renderToCanvas(out.getContext("2d"), width, height, false);
+        out.toBlob((blob) => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `thumbnail-${activePreset}-${width}x${height}.png`;
+          document.body.append(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          statusEl.textContent = `Downloaded ${width}×${height} PNG`;
+        }, "image/png");
+      }
+
+      document.querySelectorAll("#preset-buttons button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activePreset = btn.dataset.preset;
+          state = { ...state, ...PRESETS[activePreset] };
+          updatePresetButtons();
+          syncInputs();
+          drawAll();
+          saveState();
+        });
+      });
+
+      const bindField = (el, key, prop = "value") => {
+        el.addEventListener("input", () => {
+          state[key] = el[prop];
+          drawAll();
+          saveState();
+        });
+      };
+
+      bindField(els.showBadge, "showBadge", "checked");
+      bindField(els.badgeText, "badgeText");
+      bindField(els.line1, "line1");
+      bindField(els.line2, "line2");
+      bindField(els.subtitle, "subtitle");
+      bindField(els.accentColor, "accentColor");
+      bindField(els.fontScale, "fontScale");
+      bindField(els.visualType, "visualType");
+      bindField(els.portraitPos, "portraitPos");
+      bindField(els.mockTitle, "mockTitle");
+      bindField(els.safeZones, "safeZones", "checked");
+
+      els.portraitUpload.addEventListener("change", (event) => {
+        const file = event.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          portraitDataUrl = String(reader.result);
+          const img = new Image();
+          img.onload = () => {
+            portraitImage = img;
+            if (state.portraitPos === "off") state.portraitPos = "bottom-right";
+            syncInputs();
+            drawAll();
+            saveState();
+          };
+          img.src = portraitDataUrl;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      els.clearPortrait.addEventListener("click", () => {
+        portraitImage = null;
+        portraitDataUrl = "";
+        els.portraitUpload.value = "";
+        state.portraitPos = "off";
+        syncInputs();
+        drawAll();
+        saveState();
+      });
+
+      document.querySelector("#reset-preset").addEventListener("click", () => {
+        state = { ...PRESETS[activePreset], portraitPos: portraitImage ? state.portraitPos : "off", safeZones: true };
+        syncInputs();
+        drawAll();
+        saveState();
+      });
+
+      document.querySelector("#download-png").addEventListener("click", () => exportPng(1280, 720));
+      document.querySelector("#download-hd").addEventListener("click", () => exportPng(1920, 1080));
+
+      loadState();
+      syncInputs();
+      drawAll();
+    </script>
+  </body>
+</html>

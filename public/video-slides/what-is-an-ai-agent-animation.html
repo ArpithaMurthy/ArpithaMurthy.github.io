@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>What Is an AI Agent? | Animated slides</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.6rem 0.9rem;
+        cursor: pointer;
+      }
+      button:hover, button:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand { color: var(--ink-muted); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.88rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.55rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.78rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 0.2em;
+      }
+
+      .stage {
+        width: min(100% - 2rem, 1120px);
+        min-height: 0;
+        margin: auto;
+        padding: 2rem 0;
+        display: grid;
+        align-items: center;
+      }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 150px);
+        min-height: 430px;
+        padding: clamp(2rem, 6vw, 5rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.25rem; }
+      .title-slide h1 { max-width: 15ch; }
+      .title-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        margin-top: 0.5rem;
+        color: var(--cool);
+        font-size: 0.95rem;
+        font-weight: 650;
+      }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        align-items: center;
+        gap: clamp(1.5rem, 4vw, 3.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 1.1rem; }
+      .eyebrow { color: var(--accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1.03; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(2rem, 4vw, 3.8rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .closing-note { color: var(--cool); font-size: 0.95rem; font-weight: 650; line-height: 1.45; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 1rem;
+        min-height: 280px;
+        margin: 0;
+        padding: clamp(1rem, 2.5vw, 1.8rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 54%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 340px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.82rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: clamp(0.7rem, 1.5vw, 1.2rem); }
+      .cinematic-heading { display: grid; gap: 0.45rem; }
+      .cinematic-heading h1 { font-size: clamp(2.1rem, 4.4vw, 4.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 3; }
+      .svg-detail { fill: none; stroke: #aab4c4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 3; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 3; }
+      .svg-neuron { fill: #202d41; stroke: #8294ac; stroke-width: 3; }
+      .svg-neuron.hot { fill: var(--accent); stroke: #fff0d6; }
+      .svg-neuron.pulse { animation: neuron-pulse 2.8s ease-in-out infinite; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .agent-done { opacity: 0; animation: agent-done 9s ease-in-out infinite; }
+      .flow-vertical { display: grid; gap: 0.55rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid #53627a;
+        border-radius: 0.85rem;
+        background: rgb(17 24 39 / 72%);
+        animation: node-flow 4.5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.75s; }
+      .flow-step:nth-child(3) { animation-delay: 1.5s; }
+      .flow-step:nth-child(4) { animation-delay: 2.25s; }
+      .flow-step strong { color: var(--accent); font-size: 0.95rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.84rem; text-align: right; }
+
+      .guard-pulse { animation: guard-pulse 3.2s ease-in-out infinite; }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes neuron-pulse {
+        0%, 100% { fill: #202d41; stroke: #8294ac; }
+        35% { fill: var(--accent); stroke: #fff0d6; }
+      }
+      @keyframes agent-done {
+        0%, 66%, 100% { opacity: 0; }
+        74%, 96% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 22px rgb(255 194 122 / 18%); transform: translateX(4px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+      @keyframes guard-pulse {
+        0%, 100% { stroke: var(--accent); }
+        50% { stroke: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 60%)); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.8rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.4rem;
+        width: min(470px, calc(100vw - 2rem));
+        max-height: min(46vh, 360px);
+        overflow: auto;
+        padding: 1.25rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 45%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.65rem; color: var(--accent); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.95rem; line-height: 1.6; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 760px) {
+        .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+        .agent-done { opacity: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand">Tech, one story at a time</div>
+          <div class="deck-title">What Is an AI Agent?</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready to tell the story · narration in Notes</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Intro: What Is an AI Agent?" data-notes="Everyone is talking about AI agents—AI that doesn't just answer a question, but checks your calendar, searches files, or writes and tests code. What actually turns a chatbot into an agent? I’m Arpitha, and after over a decade building software, I want to show you how agents work in one simple story.">
+          <div class="eyebrow">Tech, one story at a time</div>
+          <h1>What Is an <span class="accent">AI Agent?</span></h1>
+          <p class="lede">How an AI stops just talking — and starts using tools to finish a job.</p>
+          <p class="title-meta">With Arpitha Murthy</p>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="You give a goal. It takes steps." data-notes="Suppose you ask for a rainy-day plan for Saturday. A normal chatbot guesses an answer from memory. An agent checks your calendar, checks the weather forecast, finds an indoor museum nearby, and hands you a finished plan.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">From answering to acting</div>
+            <h1>You give a goal. It <span class="accent">takes steps.</span></h1>
+            <p class="lede">Instead of one reply, an agent plans, calls tools, checks results, and puts the pieces together.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="An AI agent receives a goal, checks Calendar, Weather, and Maps tools, and returns a final plan">
+            <svg viewBox="0 0 1000 360" role="img" aria-hidden="true">
+              <defs>
+                <linearGradient id="agent-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#17283c"/>
+                  <stop offset="1" stop-color="#101827"/>
+                </linearGradient>
+              </defs>
+              <rect width="1000" height="360" fill="url(#agent-sky)"/>
+              <path d="M0 304 Q260 282 500 306 T1000 300 V360 H0 Z" fill="#0b1220" opacity="0.72"/>
+
+              <path class="svg-wire svg-flow" d="M235 180 H385"/>
+              <path class="svg-wire svg-flow" d="M510 140 L635 84 M510 180 H635 M510 220 L635 274"/>
+              <path class="svg-wire svg-flow cool" d="M540 180 H765"/>
+
+              <g>
+                <rect class="svg-device" x="45" y="102" width="190" height="156" rx="16"/>
+                <text x="64" y="132" fill="#91a1b6" font-size="11" font-weight="800">YOUR GOAL</text>
+                <rect class="svg-chip" x="62" y="148" width="156" height="86" rx="12"/>
+                <text x="76" y="178" fill="#fff1d7" font-size="13" font-weight="700">“Plan my rainy</text>
+                <text x="76" y="198" fill="#fff1d7" font-size="13" font-weight="700">Saturday.”</text>
+                <text x="140" y="318" text-anchor="middle" fill="#d7e1ed" font-size="14" font-weight="750">GOAL</text>
+              </g>
+
+              <g>
+                <circle class="svg-device" cx="445" cy="180" r="70"/>
+                <circle class="svg-chip" cx="445" cy="180" r="46"/>
+                <text x="445" y="175" text-anchor="middle" fill="#fff1d7" font-size="15" font-weight="800">AI</text>
+                <text x="445" y="196" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="750">AGENT</text>
+                <text x="445" y="318" text-anchor="middle" fill="#d7e1ed" font-size="14" font-weight="750">PLAN &amp; LOOP</text>
+              </g>
+
+              <g>
+                <rect class="svg-device" x="635" y="54" width="116" height="58" rx="12"/>
+                <text x="693" y="88" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="750">CALENDAR</text>
+                <rect class="svg-device" x="635" y="151" width="116" height="58" rx="12"/>
+                <text x="693" y="185" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="750">WEATHER</text>
+                <rect class="svg-device" x="635" y="246" width="116" height="58" rx="12"/>
+                <text x="693" y="280" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="750">MAPS</text>
+              </g>
+
+              <g class="agent-done">
+                <rect class="svg-cool-box" x="786" y="102" width="176" height="156" rx="16"/>
+                <text x="806" y="136" fill="#72d6cf" font-size="12" font-weight="800">READY PLAN</text>
+                <text x="806" y="170" fill="#f9fafb" font-size="14" font-weight="700">✓ Sat 2:00 PM</text>
+                <text x="806" y="196" fill="#f9fafb" font-size="14" font-weight="700">✓ Rain expected</text>
+                <text x="806" y="222" fill="#ffc27a" font-size="14" font-weight="700">✓ Art Museum</text>
+              </g>
+
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="4.5s" repeatCount="indefinite" path="M235 180 H385"/>
+              </circle>
+              <circle class="svg-packet" r="6">
+                <animateMotion dur="3.6s" repeatCount="indefinite" path="M510 140 L635 84"/>
+              </circle>
+              <circle class="svg-packet cool" r="6">
+                <animateMotion dur="3.6s" begin="1.2s" repeatCount="indefinite" path="M635 180 H510"/>
+              </circle>
+              <circle class="svg-packet" r="6">
+                <animateMotion dur="3.6s" begin="2.4s" repeatCount="indefinite" path="M510 220 L635 274"/>
+              </circle>
+            </svg>
+            <figcaption>An agent uses real tools before giving you an answer.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="A chatbot replies. An agent loops." data-notes="Here is the key difference. In a normal chatbot, you send one prompt, the model runs once, and it stops. In an agent, the model sits inside a software loop. After each step, software checks: are we done yet? If not, it takes another turn.">
+          <div class="slide-copy">
+            <div class="eyebrow">The big difference</div>
+            <h2>A chatbot <span class="accent">replies.</span> An agent <span class="accent">loops.</span></h2>
+            <p class="lede">One-shot text generation vs. a software loop that keeps working until the goal is met.</p>
+          </div>
+          <figure class="illustration" aria-label="Comparison between a single-turn chatbot and a multi-step agent loop">
+            <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
+              <text x="36" y="42" fill="#91a1b6" font-size="13" font-weight="800" letter-spacing="1.5">CHATBOT (ONE TURN)</text>
+              <path class="svg-wire svg-flow" d="M160 88 H540"/>
+              <rect class="svg-device" x="36" y="60" width="130" height="56" rx="12"/>
+              <text x="101" y="93" text-anchor="middle" fill="#f9fafb" font-size="14" font-weight="700">Prompt</text>
+              <rect class="svg-device" x="275" y="60" width="150" height="56" rx="12"/>
+              <text x="350" y="93" text-anchor="middle" fill="#d7e1ed" font-size="14" font-weight="700">AI Model</text>
+              <rect class="svg-device" x="520" y="60" width="144" height="56" rx="12"/>
+              <text x="592" y="93" text-anchor="middle" fill="#aab4c4" font-size="14" font-weight="700">Reply (Done)</text>
+
+              <line x1="36" y1="148" x2="664" y2="148" stroke="#39465a" stroke-width="2" stroke-dasharray="6 6"/>
+
+              <text x="36" y="182" fill="#ffc27a" font-size="13" font-weight="800" letter-spacing="1.5">AI AGENT (SOFTWARE LOOP)</text>
+              <path class="svg-wire svg-flow" d="M150 232 H540"/>
+              <path class="svg-wire svg-flow cool" d="M560 264 C560 310 280 310 280 264"/>
+              <circle class="svg-packet" r="6">
+                <animateMotion dur="4s" repeatCount="indefinite" path="M150 232 H540 C560 308 280 308 280 232"/>
+              </circle>
+              <rect class="svg-device" x="36" y="204" width="114" height="56" rx="12"/>
+              <text x="93" y="237" text-anchor="middle" fill="#f9fafb" font-size="14" font-weight="700">Goal</text>
+              <rect class="svg-chip" x="215" y="204" width="132" height="56" rx="12"/>
+              <text x="281" y="237" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">Model</text>
+              <rect class="svg-cool-box" x="415" y="204" width="136" height="56" rx="12"/>
+              <text x="483" y="237" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="750">Run Tool</text>
+              <circle class="svg-neuron hot" cx="622" cy="232" r="28"/>
+              <text x="622" y="237" text-anchor="middle" fill="#111827" font-size="13" font-weight="800">Done?</text>
+            </svg>
+            <figcaption>Looping lets the model react to real results instead of guessing everything upfront.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Think, act, observe, repeat" data-notes="Inside that loop, four beats keep repeating. First, the model thinks about the goal and picks a next step. Second, it asks to use a tool. Third, it observes what the tool actually returned. Fourth, it decides whether to take another step or deliver the final answer.">
+          <div class="slide-copy">
+            <div class="eyebrow">Inside the loop</div>
+            <h2>Think, act, <span class="accent">observe,</span> repeat</h2>
+            <p class="lede">Each tool result feeds straight back into the model's next decision.</p>
+          </div>
+          <figure class="illustration" aria-label="A four-step cycle of Think, Act, Observe, and Decide">
+            <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
+              <circle class="svg-wire svg-flow" cx="350" cy="160" r="108"/>
+              <circle class="svg-packet" r="8">
+                <animateMotion dur="5.2s" repeatCount="indefinite" path="M350 52 A108 108 0 1 1 349.9 52"/>
+              </circle>
+
+              <rect class="svg-chip" x="275" y="18" width="150" height="58" rx="14"/>
+              <text x="350" y="52" text-anchor="middle" fill="#fff1d7" font-size="15" font-weight="800">1. THINK</text>
+
+              <rect class="svg-cool-box" x="448" y="131" width="160" height="58" rx="14"/>
+              <text x="528" y="165" text-anchor="middle" fill="#72d6cf" font-size="15" font-weight="800">2. ACT (TOOL)</text>
+
+              <rect class="svg-device" x="275" y="244" width="150" height="58" rx="14"/>
+              <text x="350" y="278" text-anchor="middle" fill="#f9fafb" font-size="15" font-weight="800">3. OBSERVE</text>
+
+              <rect class="svg-device" x="92" y="131" width="160" height="58" rx="14"/>
+              <text x="172" y="165" text-anchor="middle" fill="#ffc27a" font-size="15" font-weight="800">4. DECIDE</text>
+            </svg>
+            <figcaption>If a search turns up empty or a test fails, the agent sees the error and adjusts.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Tools are just software the AI can call" data-notes="Wait—can an AI model actually open your calendar or read the web by itself? No! The model still only outputs text. Software around it teaches the model a format for asking: for example, “check_weather for Saturday.” Regular code intercepts that request, calls the real weather app, and hands the result back.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands for the model</div>
+            <h2>Tools are just <span class="accent">software</span> the AI can call</h2>
+            <p class="lede">The model outputs a structured request; normal code runs it and sends back data.</p>
+          </div>
+          <figure class="illustration" aria-label="An AI model asks to check weather, tool runner code executes it, and returns rain data">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <path class="svg-wire svg-flow" d="M180 120 H515"/>
+              <path class="svg-wire svg-flow cool" d="M515 190 H180"/>
+              <circle class="svg-packet" r="7"><animateMotion dur="3.8s" repeatCount="indefinite" path="M180 120 H515"/></circle>
+              <circle class="svg-packet cool" r="7"><animateMotion dur="3.8s" begin="1.9s" repeatCount="indefinite" path="M515 190 H180"/></circle>
+
+              <rect class="svg-chip" x="30" y="75" width="160" height="150" rx="16"/>
+              <text x="110" y="130" text-anchor="middle" fill="#fff1d7" font-size="15" font-weight="800">AI MODEL</text>
+              <text x="110" y="156" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">outputs text request</text>
+
+              <rect class="svg-device" x="262" y="88" width="176" height="124" rx="16"/>
+              <text x="350" y="128" text-anchor="middle" fill="#f9fafb" font-size="13" font-weight="800">TOOL RUNNER</text>
+              <text x="350" y="154" text-anchor="middle" fill="#aab4c4" font-size="11.5">check_weather("Sat")</text>
+              <text x="350" y="182" text-anchor="middle" fill="#72d6cf" font-size="11.5">{"rain": true}</text>
+
+              <rect class="svg-cool-box" x="510" y="75" width="160" height="150" rx="16"/>
+              <text x="590" y="136" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">REAL APPS</text>
+              <text x="590" y="162" text-anchor="middle" fill="#d7e1ed" font-size="12">API · Files · Code</text>
+            </svg>
+            <figcaption>The model never touches your files directly—software acts as the translator and gatekeeper.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Why agents need guardrails" data-notes="Because tools can change real things—send emails, delete files, or spend money—mistakes matter more than a typo in a chat reply. That's why well-built agents put a permission gate in front of risky actions and pause to ask you before clicking send or buy.">
+          <div class="slide-copy">
+            <div class="eyebrow">When tools touch the real world</div>
+            <h2>Why agents need <span class="accent">guardrails</span></h2>
+            <p class="lede">Reading is safe. Spending money, deleting files, or sending emails needs a pause.</p>
+          </div>
+          <figure class="illustration" aria-label="An agent proposes an action, stops at a shield gate, and asks a human to approve">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <path class="svg-wire svg-flow" d="M180 150 H315"/>
+              <path class="svg-wire" stroke-dasharray="6 8" d="M395 150 H520"/>
+              <rect class="svg-device" x="30" y="88" width="170" height="124" rx="16"/>
+              <text x="115" y="136" text-anchor="middle" fill="#fff1d7" font-size="13" font-weight="800">AGENT ASKS</text>
+              <text x="115" y="164" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">“Buy $40 ticket?”</text>
+
+              <path class="svg-chip guard-pulse" d="M355 82 L412 106 V152 Q412 204 355 228 Q298 204 298 152 V106 Z"/>
+              <text x="355" y="146" text-anchor="middle" fill="#fff1d7" font-size="13" font-weight="800">SAFETY</text>
+              <text x="355" y="166" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="750">GATE</text>
+
+              <rect class="svg-cool-box" x="495" y="88" width="175" height="124" rx="16"/>
+              <text x="582" y="132" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">YOU DECIDE</text>
+              <rect x="520" y="152" width="58" height="28" rx="8" fill="#72d6cf"/>
+              <text x="549" y="170" text-anchor="middle" fill="#111827" font-size="11" font-weight="800">Approve</text>
+              <rect x="588" y="152" width="58" height="28" rx="8" fill="#202d41" stroke="#667892"/>
+              <text x="617" y="170" text-anchor="middle" fill="#d7e1ed" font-size="11" font-weight="700">Stop</text>
+            </svg>
+            <figcaption>Good agent design limits what tools can run automatically—and keeps you in control.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="An agent isn't a new brain. It's a harness." data-notes="So an AI agent isn't a mysterious new kind of mind. It's the same prediction model wrapped in four classic software engineering pieces: a loop that tracks progress, tools that act in the world, working memory, and guardrails that keep actions safe.">
+          <div class="slide-copy">
+            <div class="eyebrow">It's still software</div>
+            <h2>Not a new brain. A <span class="accent">software harness.</span></h2>
+            <p class="lede">The same prediction model, surrounded by classic software engineering.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Model</strong><span>reasons and picks the next step</span></div>
+            <div class="flow-step"><strong>Loop</strong><span>keeps going until the goal is done</span></div>
+            <div class="flow-step"><strong>Tools</strong><span>read data and take safe actions</span></div>
+            <div class="flow-step"><strong>Guardrails</strong><span>check limits and ask for approval</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Goal. Loop. Tools. You in control." data-notes="That's the whole idea behind AI agents. You give a goal. A software loop lets the model think, call tools, observe real results, and adjust until the job is done—while guardrails keep you in control. What AI topic should we unpack next? Tell me in the comments.">
+          <div class="slide-copy">
+            <div class="eyebrow">The whole picture</div>
+            <h2>Goal. Loop. Tools. <span class="accent">You in control.</span></h2>
+            <p class="lede">Smart predictions inside a software loop—that's what turns chat into action.</p>
+            <p class="closing-note">What AI topic should we unpack next? Tell me in the comments.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Give a goal</strong><span>not just a single question</span></div>
+            <div class="flow-step"><strong>2. Run the loop</strong><span>think → call tool → observe result</span></div>
+            <div class="flow-step"><strong>3. Check permissions</strong><span>pause before risky actions</span></div>
+            <div class="flow-step"><strong>4. Deliver result</strong><span>backed by real tool outputs</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 8</span>
+          <progress id="progress" value="1" max="8" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-ai-agent-slides-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide p",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | What Is an AI Agent?`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "what-is-an-ai-agent-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

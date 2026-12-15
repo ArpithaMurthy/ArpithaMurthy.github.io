@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>What Actually Happens When You Prompt an AI? | Animated slides</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.6rem 0.9rem;
+        cursor: pointer;
+      }
+      button:hover, button:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand { color: var(--ink-muted); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.88rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.55rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.78rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 0.2em;
+      }
+
+      .stage {
+        width: min(100% - 2rem, 1120px);
+        min-height: 0;
+        margin: auto;
+        padding: 2rem 0;
+        display: grid;
+        align-items: center;
+      }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 150px);
+        min-height: 430px;
+        padding: clamp(2rem, 6vw, 5rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.25rem; }
+      .title-slide h1 { max-width: 15ch; }
+      .title-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        margin-top: 0.5rem;
+        color: var(--cool);
+        font-size: 0.95rem;
+        font-weight: 650;
+      }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        align-items: center;
+        gap: clamp(1.5rem, 4vw, 3.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 1.1rem; }
+      .eyebrow { color: var(--accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2.4rem, 5.2vw, 5rem); line-height: 1.03; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(2rem, 4vw, 3.8rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .closing-note { color: var(--cool); font-size: 0.95rem; font-weight: 650; line-height: 1.45; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 1rem;
+        min-height: 280px;
+        margin: 0;
+        padding: clamp(1rem, 2.5vw, 1.8rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 54%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 340px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.82rem; line-height: 1.4; text-align: center; }
+      .art-labels { display: flex; justify-content: space-around; gap: 0.5rem; color: var(--ink-muted); font-size: 0.72rem; }
+      .art-labels span { text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: clamp(0.7rem, 1.5vw, 1.2rem); }
+      .cinematic-heading { display: grid; gap: 0.45rem; }
+      .cinematic-heading h1 { font-size: clamp(2.1rem, 4.4vw, 4.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 3; }
+      .svg-detail { fill: none; stroke: #aab4c4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 3; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 3; }
+      .svg-neuron { fill: #202d41; stroke: #8294ac; stroke-width: 3; }
+      .svg-neuron.hot { fill: var(--accent); stroke: #fff0d6; }
+      .svg-neuron.pulse { animation: neuron-pulse 2.8s ease-in-out infinite; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .scene-type { clip-path: inset(0 100% 0 0); animation: scene-type 9s steps(20, end) infinite; }
+      .scene-reply { opacity: 0; animation: scene-reply 9s ease-in-out infinite; }
+      .scene-packet-out { opacity: 0; animation: p-out 9s linear infinite; }
+      .scene-packet-back1 { opacity: 0; animation: p-back1 9s linear infinite; }
+      .scene-packet-back2 { opacity: 0; animation: p-back2 9s linear infinite; }
+
+      .token-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
+      .token-chip {
+        display: grid;
+        gap: 0.25rem;
+        padding: 0.65rem 0.9rem;
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        background: #1d293b;
+        text-align: center;
+        animation: token-pop 4.8s ease-in-out infinite;
+      }
+      .token-chip:nth-child(2) { animation-delay: 0.35s; }
+      .token-chip:nth-child(3) { animation-delay: 0.7s; }
+      .token-chip:nth-child(4) { animation-delay: 1.05s; }
+      .token-chip:nth-child(5) { animation-delay: 1.4s; }
+      .token-chip:nth-child(6) { animation-delay: 1.75s; }
+      .token-word { color: #f9fafb; font-weight: 750; font-size: 1rem; }
+      .token-id { color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.76rem; }
+      .prompt-banner {
+        padding: 0.75rem 1rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: #141f30;
+        text-align: center;
+        font-weight: 650;
+        color: #dce8f4;
+      }
+
+      .prob-bar { transform-box: fill-box; transform-origin: left center; animation: bar-fill 4.5s ease-in-out infinite; }
+      .prob-bar.b2 { animation-delay: 0.2s; }
+      .prob-bar.b3 { animation-delay: 0.4s; }
+      .prob-bar.b4 { animation-delay: 0.6s; }
+
+      .flow-vertical { display: grid; gap: 0.55rem; }
+      .flow-step {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid #53627a;
+        border-radius: 0.85rem;
+        background: rgb(17 24 39 / 72%);
+        animation: node-flow 4.5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.95rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.84rem; text-align: right; }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes neuron-pulse {
+        0%, 100% { fill: #202d41; stroke: #8294ac; }
+        35% { fill: var(--accent); stroke: #fff0d6; }
+      }
+      @keyframes scene-type {
+        0%, 4% { clip-path: inset(0 100% 0 0); }
+        22%, 100% { clip-path: inset(0 0 0 0); }
+      }
+      @keyframes scene-reply {
+        0%, 62%, 100% { opacity: 0; }
+        70%, 96% { opacity: 1; }
+      }
+      @keyframes p-out {
+        0%, 20%, 45%, 100% { opacity: 0; }
+        23%, 42% { opacity: 1; }
+      }
+      @keyframes p-back1 {
+        0%, 54%, 76%, 100% { opacity: 0; }
+        57%, 73% { opacity: 1; }
+      }
+      @keyframes p-back2 {
+        0%, 64%, 88%, 100% { opacity: 0; }
+        67%, 85% { opacity: 1; }
+      }
+      @keyframes token-pop {
+        0%, 100% { border-color: var(--line); transform: translateY(0); }
+        35% { border-color: var(--accent); transform: translateY(-4px); box-shadow: 0 8px 20px rgb(255 194 122 / 15%); }
+      }
+      @keyframes bar-fill {
+        0%, 10% { transform: scaleX(0.15); }
+        35%, 90% { transform: scaleX(1); }
+        100% { transform: scaleX(0.15); }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 22px rgb(255 194 122 / 18%); transform: translateX(4px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.8rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.4rem;
+        width: min(470px, calc(100vw - 2rem));
+        max-height: min(46vh, 360px);
+        overflow: auto;
+        padding: 1.25rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 45%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.65rem; color: var(--accent); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.95rem; line-height: 1.6; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 760px) {
+        .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet, .scene-packet-out, .scene-packet-back1, .scene-packet-back2 { display: none; }
+        .scene-type { clip-path: none; }
+        .scene-reply { opacity: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand">Tech, one story at a time</div>
+          <div class="deck-title">What Actually Happens When You Prompt an AI?</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready to tell the story · narration in Notes</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Intro: What Happens When You Prompt an AI?" data-notes="You type one question into an AI chat, hit Enter, and words stream back like someone is typing on the other side. What is actually happening behind that screen? I’m Arpitha. After more than a decade building software, including at Microsoft, I love breaking complex tech down into simple stories. Let’s follow one prompt from your keyboard to the reply.">
+          <div class="eyebrow">Tech, one story at a time</div>
+          <h1>What Happens When You <span class="accent">Prompt an AI?</span></h1>
+          <p class="lede">How a few typed words turn into a streaming reply — and why AI sometimes makes things up.</p>
+          <p class="title-meta">With Arpitha Murthy</p>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="You ask a question. Words stream back." data-notes="Suppose you ask, “Why is the sky blue?” Your app sends that text over the internet to an AI model running on powerful servers in a data center. Instead of returning one finished page like a normal website, the model sends its answer back piece by piece, word after word.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">From prompt to streaming reply</div>
+            <h1>You ask a question. <span class="accent">Words stream back.</span></h1>
+            <p class="lede">Your prompt crosses a network, wakes up a model, and streams back one piece at a time.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="A prompt travels from a laptop to an AI data center and streams back piece by piece">
+            <svg viewBox="0 0 1000 360" role="img" aria-hidden="true">
+              <defs>
+                <linearGradient id="ai-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#17283c"/>
+                  <stop offset="1" stop-color="#101827"/>
+                </linearGradient>
+              </defs>
+              <rect width="1000" height="360" fill="url(#ai-sky)"/>
+              <path d="M0 300 Q260 278 500 302 T1000 296 V360 H0 Z" fill="#0b1220" opacity="0.72"/>
+
+              <path class="svg-wire" d="M235 190 C360 135 540 135 675 182"/>
+              <path class="svg-wire svg-flow" d="M235 190 C360 135 540 135 675 182"/>
+              <path class="svg-wire" d="M675 215 C540 265 360 265 235 218"/>
+              <path class="svg-wire svg-flow cool" d="M675 215 C540 265 360 265 235 218"/>
+
+              <g>
+                <rect class="svg-device" x="48" y="88" width="194" height="170" rx="14"/>
+                <rect x="60" y="102" width="170" height="134" rx="8" fill="#121d2d"/>
+                <rect x="70" y="114" width="150" height="34" rx="8" fill="#fff1d7"/>
+                <text class="scene-type" x="80" y="136" fill="#1e293b" font-size="13" font-weight="750">Why is the sky blue?</text>
+                <g class="scene-reply">
+                  <rect x="70" y="160" width="150" height="62" rx="8" fill="#1e3545" stroke="#72d6cf" stroke-width="1.5"/>
+                  <text x="80" y="182" fill="#d7e1ed" font-size="12" font-weight="650">Sunlight scatters</text>
+                  <text x="80" y="202" fill="#72d6cf" font-size="12" font-weight="650">short blue waves...</text>
+                </g>
+                <path class="svg-device" d="M36 258 H254 L238 272 H52 Z"/>
+                <text x="145" y="318" text-anchor="middle" fill="#d7e1ed" font-size="15" font-weight="700" letter-spacing="1.2">YOUR PROMPT</text>
+              </g>
+
+              <g>
+                <rect class="svg-device" x="678" y="76" width="234" height="202" rx="14"/>
+                <rect class="svg-chip" x="700" y="96" width="190" height="40" rx="10"/>
+                <text x="795" y="121" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800" letter-spacing="1.2">AI MODEL</text>
+                <g class="svg-wire" stroke-width="2.5">
+                  <path d="M735 168 L795 156 M735 168 L795 204 M735 168 L795 248"/>
+                  <path d="M735 232 L795 156 M735 232 L795 204 M735 232 L795 248"/>
+                  <path d="M795 156 L855 186 M795 204 L855 186 M795 248 L855 224"/>
+                </g>
+                <circle class="svg-neuron pulse" cx="735" cy="168" r="10"/>
+                <circle class="svg-neuron hot" cx="735" cy="232" r="10"/>
+                <circle class="svg-neuron hot" cx="795" cy="156" r="11"/>
+                <circle class="svg-neuron pulse" cx="795" cy="204" r="11"/>
+                <circle class="svg-neuron" cx="795" cy="248" r="11"/>
+                <circle class="svg-neuron pulse" cx="855" cy="186" r="10"/>
+                <circle class="svg-neuron hot" cx="855" cy="224" r="10"/>
+                <text x="795" y="318" text-anchor="middle" fill="#d7e1ed" font-size="15" font-weight="700" letter-spacing="1.2">DATA CENTER</text>
+              </g>
+
+              <g class="scene-packet-out">
+                <rect x="-36" y="-14" width="72" height="28" rx="9" fill="#fff1d7" stroke="#ffc27a" stroke-width="2"/>
+                <text x="0" y="5" text-anchor="middle" fill="#1e293b" font-size="11" font-weight="800">PROMPT</text>
+                <animateMotion dur="9s" repeatCount="indefinite" keyTimes="0;0.2;0.45;1" keyPoints="0;0;1;1" path="M235 190 C360 135 540 135 675 182"/>
+              </g>
+              <g class="scene-packet-back1">
+                <rect x="-38" y="-13" width="76" height="26" rx="9" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>
+                <text x="0" y="4" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="750">Sunlight</text>
+                <animateMotion dur="9s" repeatCount="indefinite" keyTimes="0;0.54;0.76;1" keyPoints="0;0;1;1" path="M675 215 C540 265 360 265 235 218"/>
+              </g>
+              <g class="scene-packet-back2">
+                <rect x="-38" y="-13" width="76" height="26" rx="9" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>
+                <text x="0" y="4" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="750">scatters</text>
+                <animateMotion dur="9s" repeatCount="indefinite" keyTimes="0;0.64;0.88;1" keyPoints="0;0;1;1" path="M675 215 C540 265 360 265 235 218"/>
+              </g>
+            </svg>
+            <figcaption>Your prompt goes in once. The answer streams back token by token.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="AI reads tokens, not words" data-notes="First surprise: an AI model doesn't read letters or whole words the way you do. Software slices your sentence into small chunks called tokens—often common words, word pieces, or punctuation—and maps each chunk to a number ID. Every prompt you send and every reply you get is counted in tokens.">
+          <div class="slide-copy">
+            <div class="eyebrow">Step 1 · Cutting text into pieces</div>
+            <h2>AI doesn't read words. It reads <span class="accent">tokens.</span></h2>
+            <p class="lede">Your sentence is sliced into numbered chunks before any math begins.</p>
+          </div>
+          <figure class="illustration" aria-label="The sentence Why is the sky blue? splits into six numbered tokens">
+            <div class="prompt-banner">“Why is the sky blue?”</div>
+            <div class="token-grid">
+              <div class="token-chip"><span class="token-word">Why</span><span class="token-id">#3841</span></div>
+              <div class="token-chip"><span class="token-word">is</span><span class="token-id">#318</span></div>
+              <div class="token-chip"><span class="token-word">the</span><span class="token-id">#262</span></div>
+              <div class="token-chip"><span class="token-word">sky</span><span class="token-id">#6766</span></div>
+              <div class="token-chip"><span class="token-word">blue</span><span class="token-id">#4171</span></div>
+              <div class="token-chip"><span class="token-word">?</span><span class="token-id">#30</span></div>
+            </div>
+            <figcaption>Tokens can be full words, parts of words, or punctuation—each turned into a number.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Tokens look at each other for clues" data-notes="Next, those numbers enter a neural network called a transformer. Inside it, a step called attention lets every token look at the other tokens around it. That's how the model figures out that “blue” here connects to “sky”—meaning a color, not a sad mood. Context turns separate numbers into meaning.">
+          <div class="slide-copy">
+            <div class="eyebrow">Step 2 · Finding what matters</div>
+            <h2>Tokens look at <span class="accent">each other</span> for clues</h2>
+            <p class="lede">Attention connects related pieces so “blue” links to “sky,” not “sad.”</p>
+          </div>
+          <figure class="illustration" aria-label="Attention arcs connect sky to blue and Why to the question mark">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <path class="svg-wire svg-flow" stroke-width="5" d="M405 185 C405 70 525 70 525 185"/>
+              <path class="svg-wire svg-flow cool" d="M85 185 C85 40 620 40 620 185"/>
+              <path class="svg-wire" d="M295 185 C295 115 405 115 405 185"/>
+              <g>
+                <rect class="svg-device" x="42" y="185" width="86" height="48" rx="10"/>
+                <text x="85" y="214" text-anchor="middle" fill="#72d6cf" font-size="16" font-weight="750">Why</text>
+                <rect class="svg-device" x="148" y="185" width="70" height="48" rx="10"/>
+                <text x="183" y="214" text-anchor="middle" fill="#aab4c4" font-size="16" font-weight="700">is</text>
+                <rect class="svg-device" x="242" y="185" width="84" height="48" rx="10"/>
+                <text x="284" y="214" text-anchor="middle" fill="#aab4c4" font-size="16" font-weight="700">the</text>
+                <rect class="svg-chip" x="352" y="185" width="98" height="48" rx="10"/>
+                <text x="401" y="214" text-anchor="middle" fill="#fff1d7" font-size="16" font-weight="800">sky</text>
+                <rect class="svg-chip" x="472" y="185" width="98" height="48" rx="10"/>
+                <text x="521" y="214" text-anchor="middle" fill="#fff1d7" font-size="16" font-weight="800">blue</text>
+                <rect class="svg-device" x="590" y="185" width="60" height="48" rx="10"/>
+                <text x="620" y="214" text-anchor="middle" fill="#72d6cf" font-size="18" font-weight="800">?</text>
+              </g>
+              <text x="462" y="88" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="750">strong link: color, not mood</text>
+            </svg>
+            <figcaption>Attention layers weigh how strongly each token relates to every other token.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="It predicts what comes next" data-notes="Here is the secret behind both why AI sounds so fluent—and why it sometimes makes things up. The model is not looking up a verified answer in a database. Instead, it scores thousands of candidate next tokens and picks a likely continuation. That's why a prediction can sound 100% confident even when it's wrong.">
+          <div class="slide-copy">
+            <div class="eyebrow">Step 3 · The big secret</div>
+            <h2>It doesn't look up facts. It <span class="accent">guesses next.</span></h2>
+            <p class="lede">The model scores likely next tokens—which is why wrong answers still sound confident.</p>
+          </div>
+          <figure class="illustration" aria-label="Probability bars for the next token after Sunlight scatters">
+            <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
+              <rect class="svg-device" x="36" y="24" width="628" height="58" rx="12"/>
+              <text x="58" y="59" fill="#dce8f4" font-size="18" font-weight="700">“Sunlight scatters <tspan fill="#ffc27a">_____</tspan>”</text>
+
+              <text x="44" y="128" fill="#fff1d7" font-size="17" font-weight="800">short</text>
+              <rect x="145" y="106" width="440" height="30" rx="8" fill="#141f30" stroke="#39465a"/>
+              <rect class="prob-bar" x="145" y="106" width="326" height="30" rx="8" fill="#ffc27a"/>
+              <text x="605" y="127" fill="#ffc27a" font-size="16" font-weight="800">74%</text>
+
+              <text x="44" y="178" fill="#d7e1ed" font-size="17" font-weight="700">blue</text>
+              <rect x="145" y="156" width="440" height="30" rx="8" fill="#141f30" stroke="#39465a"/>
+              <rect class="prob-bar b2" x="145" y="156" width="110" height="30" rx="8" fill="#72d6cf"/>
+              <text x="605" y="177" fill="#72d6cf" font-size="16" font-weight="750">18%</text>
+
+              <text x="44" y="228" fill="#aab4c4" font-size="17" font-weight="650">easily</text>
+              <rect x="145" y="206" width="440" height="30" rx="8" fill="#141f30" stroke="#39465a"/>
+              <rect class="prob-bar b3" x="145" y="206" width="40" height="30" rx="8" fill="#667892"/>
+              <text x="605" y="227" fill="#aab4c4" font-size="16" font-weight="700">5%</text>
+
+              <text x="44" y="278" fill="#aab4c4" font-size="17" font-weight="650">into</text>
+              <rect x="145" y="256" width="440" height="30" rx="8" fill="#141f30" stroke="#39465a"/>
+              <rect class="prob-bar b4" x="145" y="256" width="24" height="30" rx="8" fill="#53627a"/>
+              <text x="605" y="277" fill="#aab4c4" font-size="16" font-weight="700">3%</text>
+            </svg>
+            <figcaption>Next-token prediction optimizes for what sounds likely—not a built-in fact check.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Every new token feeds back in" data-notes="Even more surprising: the model generates just one token at a time. As soon as it picks “Sunlight,” software tacks that word onto the end of your prompt and runs the model again to predict “scatters,” then again for “short.” That loop is why you see the answer appear word by word.">
+          <div class="slide-copy">
+            <div class="eyebrow">Step 4 · One piece at a time</div>
+            <h2>Every new token becomes the <span class="accent">next input</span></h2>
+            <p class="lede">To write one sentence, the model runs this prediction loop over and over.</p>
+          </div>
+          <figure class="illustration" aria-label="A generated token loops back into the prompt to predict the next token">
+            <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
+              <path class="svg-wire" d="M225 140 H315 M455 140 H535"/>
+              <path class="svg-wire svg-flow" d="M225 140 H315 M455 140 H535"/>
+              <path class="svg-wire" d="M585 180 C585 275 130 275 130 185"/>
+              <path class="svg-wire svg-flow cool" d="M585 180 C585 275 130 275 130 185"/>
+              <circle class="svg-packet" r="7">
+                <animateMotion dur="4.2s" repeatCount="indefinite" path="M225 140 H535"/>
+              </circle>
+              <circle class="svg-packet cool" r="7">
+                <animateMotion dur="4.2s" begin="2.1s" repeatCount="indefinite" path="M585 180 C585 275 130 275 130 185"/>
+              </circle>
+              <rect class="svg-device" x="34" y="92" width="194" height="96" rx="14"/>
+              <text x="131" y="128" text-anchor="middle" fill="#91a1b6" font-size="12" font-weight="750">INPUT SO FAR</text>
+              <text x="131" y="158" text-anchor="middle" fill="#f9fafb" font-size="15" font-weight="750">...blue? Sunlight</text>
+
+              <rect class="svg-chip" x="315" y="92" width="140" height="96" rx="14"/>
+              <text x="385" y="136" text-anchor="middle" fill="#fff1d7" font-size="16" font-weight="800">AI MODEL</text>
+              <text x="385" y="160" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">predict next</text>
+
+              <rect class="svg-cool-box" x="535" y="92" width="132" height="96" rx="14"/>
+              <text x="601" y="128" text-anchor="middle" fill="#91a1b6" font-size="12" font-weight="750">NEXT TOKEN</text>
+              <text x="601" y="158" text-anchor="middle" fill="#72d6cf" font-size="18" font-weight="800">scatters</text>
+
+              <text x="358" y="294" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="750">append token → run again until stop</text>
+            </svg>
+            <figcaption>One pass = one token. Streaming shows you each piece as soon as it's picked.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Software wraps the model into a product" data-notes="Just like any feature, the model doesn't work alone. Regular software wraps around it—adding hidden system instructions, checking responses for safety, and rendering clean formatting or code blocks on your screen. The model supplies predictions; software turns them into a usable app.">
+          <div class="slide-copy">
+            <div class="eyebrow">Step 5 · Around the model</div>
+            <h2>Software wraps the guess in a <span class="accent">product</span></h2>
+            <p class="lede">System rules, safety checks, and formatting surround the raw prediction.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. App adds instructions</strong><span>tone, rules, and context</span></div>
+            <div class="flow-step"><strong>2. Model generates tokens</strong><span>predicts one piece at a time</span></div>
+            <div class="flow-step"><strong>3. Filters check output</strong><span>safety and format guards</span></div>
+            <div class="flow-step"><strong>4. Browser renders reply</strong><span>streams text onto your screen</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Prompt. Tokens. Guess. Loop." data-notes="Let's replay the whole story. You type a prompt. Software slices it into numbered tokens. Attention connects the clues. The model predicts one likely next token at a time, loops until it finishes, and regular software streams the reply cleanly to you. AI isn't magic—it's pattern prediction running inside software. What AI topic should we unpack next? Tell me in the comments.">
+          <div class="slide-copy">
+            <div class="eyebrow">The journey, in one frame</div>
+            <h2>Prompt. Tokens. <span class="accent">Next guess.</span> Loop.</h2>
+            <p class="lede">AI isn't magic—it's pattern prediction running inside software.</p>
+            <p class="closing-note">What AI topic should we unpack next? Tell me in the comments.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Prompt</strong><span>your question leaves your device</span></div>
+            <div class="flow-step"><strong>Tokens</strong><span>text becomes numbered chunks</span></div>
+            <div class="flow-step"><strong>Attention</strong><span>words share context clues</span></div>
+            <div class="flow-step"><strong>Next-token guess</strong><span>scores likely continuations</span></div>
+            <div class="flow-step"><strong>Loop &amp; stream</strong><span>repeats piece by piece back to you</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 8</span>
+          <progress id="progress" value="1" max="8" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-prompt-ai-slides-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide p",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+        ".slide .prompt-banner",
+        ".slide .token-word",
+        ".slide .token-id",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | What Actually Happens When You Prompt an AI?`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "what-happens-when-you-prompt-ai-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

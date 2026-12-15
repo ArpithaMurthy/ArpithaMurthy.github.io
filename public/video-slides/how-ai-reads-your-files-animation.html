@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Why AI Forgets — And How It Reads Your Files | Animated slides</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.6rem 0.9rem;
+        cursor: pointer;
+      }
+      button:hover, button:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand { color: var(--ink-muted); font-size: 0.74rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.88rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.55rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.78rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus {
+        outline: 2px solid var(--accent);
+        outline-offset: 0.2em;
+      }
+
+      .stage {
+        width: min(100% - 2rem, 1120px);
+        min-height: 0;
+        margin: auto;
+        padding: 2rem 0;
+        display: grid;
+        align-items: center;
+      }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 150px);
+        min-height: 430px;
+        padding: clamp(2rem, 6vw, 5rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.5rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.25rem; }
+      .title-slide h1 { max-width: 16ch; }
+      .title-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem 1.25rem;
+        margin-top: 0.5rem;
+        color: var(--cool);
+        font-size: 0.95rem;
+        font-weight: 650;
+      }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+        align-items: center;
+        gap: clamp(1.5rem, 4vw, 3.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 1.1rem; }
+      .eyebrow { color: var(--accent); font-size: 0.8rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2.2rem, 4.8vw, 4.6rem); line-height: 1.03; letter-spacing: -0.045em; }
+      h2 { font-size: clamp(1.9rem, 3.8vw, 3.6rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .closing-note { color: var(--cool); font-size: 0.95rem; font-weight: 650; line-height: 1.45; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 1rem;
+        min-height: 280px;
+        margin: 0;
+        padding: clamp(1rem, 2.5vw, 1.8rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 54%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 340px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.82rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: clamp(0.7rem, 1.5vw, 1.2rem); }
+      .cinematic-heading { display: grid; gap: 0.45rem; }
+      .cinematic-heading h1 { font-size: clamp(2rem, 4.2vw, 4rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 3; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 3; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 3; }
+      .svg-neuron { fill: #202d41; stroke: #8294ac; stroke-width: 3; }
+      .svg-neuron.hot { fill: var(--accent); stroke: #fff0d6; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .fade-old { animation: fade-old 4.8s ease-in-out infinite; }
+      .slide-in-new { animation: slide-in-new 4.8s ease-in-out infinite; }
+      .cluster-ring { animation: cluster-pulse 3.2s ease-in-out infinite; }
+
+      .flow-vertical { display: grid; gap: 0.55rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid #53627a;
+        border-radius: 0.85rem;
+        background: rgb(17 24 39 / 72%);
+        animation: node-flow 4.5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.75s; }
+      .flow-step:nth-child(3) { animation-delay: 1.5s; }
+      .flow-step:nth-child(4) { animation-delay: 2.25s; }
+      .flow-step strong { color: var(--accent); font-size: 0.95rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.84rem; text-align: right; }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes fade-old {
+        0%, 25% { opacity: 0.95; transform: translateX(0); }
+        55%, 85% { opacity: 0.18; transform: translateX(-22px); }
+        100% { opacity: 0.95; transform: translateX(0); }
+      }
+      @keyframes slide-in-new {
+        0%, 25% { opacity: 0.5; transform: translateX(18px); }
+        55%, 85% { opacity: 1; transform: translateX(0); }
+        100% { opacity: 0.5; transform: translateX(18px); }
+      }
+      @keyframes cluster-pulse {
+        0%, 100% { stroke-opacity: 0.45; transform: scale(0.98); transform-box: fill-box; transform-origin: center; }
+        50% { stroke-opacity: 1; transform: scale(1.04); }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 22px rgb(255 194 122 / 18%); transform: translateX(4px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.8rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.4rem;
+        width: min(470px, calc(100vw - 2rem));
+        max-height: min(46vh, 360px);
+        overflow: auto;
+        padding: 1.25rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 45%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.65rem; color: var(--accent); font-size: 0.9rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.95rem; line-height: 1.6; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 760px) {
+        .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand">Tech, one story at a time</div>
+          <div class="deck-title">Why AI Forgets — And How It Reads Your Files</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready to tell the story · narration in Notes</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Intro: Why AI Forgets — And How It Reads Your Files" data-notes="AI models can write poetry and explain quantum physics—yet 20 messages into a chat, they forget a simple rule you gave them at the start. And at the same time, you can drop in a 100-page PDF and ask detailed questions about it. How do both happen? I’m Arpitha, and let’s unpack how AI memory and file search actually work.">
+          <div class="eyebrow">Tech, one story at a time</div>
+          <h1>Why AI Forgets — And How It <span class="accent">Reads Your Files</span></h1>
+          <p class="lede">Context windows, meaning search, and “open-book” AI explained without math.</p>
+          <p class="title-meta">With Arpitha Murthy</p>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Two everyday AI mysteries" data-notes="Two things feel contradictory when you use AI. First, why does a long conversation eventually lose your early instructions? Second, how can you upload a big manual or contract the AI has never seen before and get exact answers from page 42? Both come down to how software feeds information to the model.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Two everyday mysteries</div>
+            <h1>It knows the internet, yet <span class="accent">forgets your chat</span></h1>
+            <p class="lede">Long chats push old messages out—while smart search pulls exact pages in.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Left side shows old chat messages fading off a context window, right side shows a PDF snippet pulled into an answer">
+            <svg viewBox="0 0 1000 360" role="img" aria-hidden="true">
+              <rect width="1000" height="360" fill="#101827"/>
+              <line x1="500" y1="36" x2="500" y2="324" stroke="#39465a" stroke-width="2" stroke-dasharray="6 6"/>
+
+              <text x="250" y="54" text-anchor="middle" fill="#ffc27a" font-size="14" font-weight="800" letter-spacing="1.2">MYSTERY 1 · FORGETTING</text>
+              <rect class="svg-device" x="64" y="80" width="372" height="200" rx="16"/>
+              <text x="250" y="108" text-anchor="middle" fill="#91a1b6" font-size="12" font-weight="750">WORKING MEMORY (CONTEXT)</text>
+              <g class="fade-old">
+                <rect x="86" y="128" width="110" height="46" rx="10" fill="#2a384d" stroke="#667892"/>
+                <text x="141" y="156" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">Msg 1 (Lost)</text>
+              </g>
+              <g class="slide-in-new">
+                <rect x="208" y="128" width="98" height="46" rx="10" fill="#202d41" stroke="#8092aa"/>
+                <text x="257" y="156" text-anchor="middle" fill="#f9fafb" font-size="12" font-weight="700">Msg 18</text>
+                <rect x="318" y="128" width="98" height="46" rx="10" fill="#2a384d" stroke="#ffc27a" stroke-width="2"/>
+                <text x="367" y="156" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">Msg 19</text>
+              </g>
+              <text x="250" y="232" text-anchor="middle" fill="#d7e1ed" font-size="13">New messages push early ones off the desk</text>
+
+              <text x="750" y="54" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800" letter-spacing="1.2">MYSTERY 2 · READING FILES</text>
+              <rect class="svg-device" x="556" y="96" width="128" height="168" rx="14"/>
+              <text x="620" y="146" text-anchor="middle" fill="#f9fafb" font-size="15" font-weight="800">100-PAGE</text>
+              <text x="620" y="168" text-anchor="middle" fill="#ffc27a" font-size="15" font-weight="800">PDF</text>
+              <rect x="576" y="192" width="88" height="30" rx="6" fill="#1b2f3c" stroke="#72d6cf"/>
+              <text x="620" y="211" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="750">Page 42</text>
+
+              <path class="svg-wire svg-flow cool" d="M684 207 H786"/>
+              <circle class="svg-packet cool" r="6">
+                <animateMotion dur="3.4s" repeatCount="indefinite" path="M684 207 H786"/>
+              </circle>
+
+              <rect class="svg-cool-box" x="786" y="118" width="160" height="136" rx="16"/>
+              <text x="866" y="158" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">CHEAT SHEET</text>
+              <text x="866" y="186" text-anchor="middle" fill="#f9fafb" font-size="13" font-weight="700">Only relevant</text>
+              <text x="866" y="206" text-anchor="middle" fill="#f9fafb" font-size="13" font-weight="700">snippet pasted</text>
+            </svg>
+            <figcaption>Understanding both secrets turns confusing AI behavior into predictable software.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Every turn, AI re-reads the whole chat" data-notes="First secret: a language model has zero permanent memory of your chat. Between turns, it forgets everything. So every time you send a new message, the chat app secretly bundles up the entire conversation so far and sends it all over again.">
+          <div class="slide-copy">
+            <div class="eyebrow">Mystery 1 · No permanent memory</div>
+            <h2>Every turn, AI re-reads the <span class="accent">whole chat</span></h2>
+            <p class="lede">The model doesn't remember turn 1—your app sends the transcript again every single time.</p>
+          </div>
+          <figure class="illustration" aria-label="Each new turn sends a taller stack of previous messages back to the model">
+            <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
+              <text x="105" y="42" text-anchor="middle" fill="#aab4c4" font-size="13" font-weight="750">TURN 1</text>
+              <rect class="svg-chip" x="45" y="210" width="120" height="44" rx="10"/>
+              <text x="105" y="237" text-anchor="middle" fill="#fff1d7" font-size="13" font-weight="750">Msg 1</text>
+
+              <text x="335" y="42" text-anchor="middle" fill="#aab4c4" font-size="13" font-weight="750">TURN 2</text>
+              <rect class="svg-device" x="275" y="156" width="120" height="44" rx="10"/>
+              <text x="335" y="183" text-anchor="middle" fill="#d7e1ed" font-size="12">Msg 1 + Reply 1</text>
+              <rect class="svg-chip" x="275" y="210" width="120" height="44" rx="10"/>
+              <text x="335" y="237" text-anchor="middle" fill="#fff1d7" font-size="13" font-weight="750">+ Msg 2</text>
+
+              <text x="575" y="42" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">TURN 3</text>
+              <rect class="svg-device" x="505" y="102" width="140" height="44" rx="10"/>
+              <text x="575" y="129" text-anchor="middle" fill="#aab4c4" font-size="12">Msg 1 + Reply 1</text>
+              <rect class="svg-device" x="505" y="156" width="140" height="44" rx="10"/>
+              <text x="575" y="183" text-anchor="middle" fill="#d7e1ed" font-size="12">Msg 2 + Reply 2</text>
+              <rect class="svg-chip" x="505" y="210" width="140" height="44" rx="10"/>
+              <text x="575" y="237" text-anchor="middle" fill="#fff1d7" font-size="13" font-weight="750">+ Msg 3</text>
+
+              <path class="svg-wire svg-flow" d="M165 232 H275 M395 232 H505"/>
+              <text x="350" y="294" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="700">The transcript grows with every message</text>
+            </svg>
+            <figcaption>That is also why very long chats start costing more tokens and feeling slower.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="The context window is its working desk" data-notes="There's a limit to how much text a model can hold at once, called its context window. Think of it as the size of the model's working desk. Once that desk is full, older messages get trimmed or summarized away to make room for new ones—so the AI literally can't see your earliest rule anymore.">
+          <div class="slide-copy">
+            <div class="eyebrow">The desk size limit</div>
+            <h2>The <span class="accent">context window</span> is its working desk</h2>
+            <p class="lede">When the desk fills up, the oldest messages get pushed off the edge.</p>
+          </div>
+          <figure class="illustration" aria-label="New tokens slide onto a fixed-width context window desk, pushing old tokens off">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <rect x="130" y="70" width="440" height="150" rx="18" fill="#141f30" stroke="#ffc27a" stroke-width="3"/>
+              <text x="350" y="50" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800" letter-spacing="1.5">CONTEXT WINDOW (FIXED SIZE)</text>
+
+              <g class="fade-old">
+                <rect x="34" y="112" width="110" height="66" rx="12" fill="#202d41" stroke="#667892" stroke-width="2" stroke-dasharray="5 5"/>
+                <text x="89" y="150" text-anchor="middle" fill="#aab4c4" font-size="13" font-weight="700">Dropped</text>
+              </g>
+
+              <rect class="svg-device" x="154" y="112" width="118" height="66" rx="12"/>
+              <text x="213" y="150" text-anchor="middle" fill="#d7e1ed" font-size="13" font-weight="700">Earlier chat</text>
+
+              <rect class="svg-device" x="288" y="112" width="124" height="66" rx="12"/>
+              <text x="350" y="150" text-anchor="middle" fill="#f9fafb" font-size="13" font-weight="700">Recent reply</text>
+
+              <g class="slide-in-new">
+                <rect class="svg-cool-box" x="428" y="112" width="124" height="66" rx="12"/>
+                <text x="490" y="150" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">New prompt</text>
+              </g>
+
+              <path class="svg-wire svg-flow cool" d="M645 145 H578"/>
+              <text x="350" y="264" text-anchor="middle" fill="#91a1b6" font-size="13">Only what fits on the desk is visible to the model right now.</text>
+            </svg>
+            <figcaption>Once a message leaves the context window, the model cannot see it.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="A 100-page PDF won't fit on the desk" data-notes="Now what about your own files? You can't just paste a 100-page handbook or 500 emails onto that desk every time you ask a question—it either won't fit, or the important sentence gets buried in noise. Instead, software searches first and reads second.">
+          <div class="slide-copy">
+            <div class="eyebrow">Mystery 2 · Your private files</div>
+            <h2>You don't paste a <span class="accent">100-page file</span> on the desk</h2>
+            <p class="lede">Even on huge desks, dumping everything slows replies down and hides the answer in noise.</p>
+          </div>
+          <figure class="illustration" aria-label="A tall stack of 100 pages compared against a smaller focused selection">
+            <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
+              <rect class="svg-device" x="55" y="42" width="180" height="216" rx="14"/>
+              <rect class="svg-device" x="67" y="54" width="180" height="216" rx="14"/>
+              <rect class="svg-device" x="79" y="66" width="180" height="216" rx="14"/>
+              <text x="169" y="148" text-anchor="middle" fill="#f9fafb" font-size="18" font-weight="800">100 PAGES</text>
+              <text x="169" y="176" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="700">Too bulky + noisy</text>
+
+              <path class="svg-wire svg-flow" d="M275 160 H425"/>
+              <circle class="svg-packet" r="7"><animateMotion dur="3s" repeatCount="indefinite" path="M275 160 H425"/></circle>
+              <text x="350" y="136" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">PICK BEST 3</text>
+
+              <rect class="svg-cool-box" x="440" y="92" width="206" height="136" rx="16"/>
+              <text x="543" y="144" text-anchor="middle" fill="#72d6cf" font-size="16" font-weight="800">3 PARAGRAPHS</text>
+              <text x="543" y="172" text-anchor="middle" fill="#d7e1ed" font-size="13">Fast · Focused · Exact</text>
+            </svg>
+            <figcaption>Find the few relevant paragraphs first—then hand only those to the model.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Search by meaning, not exact words" data-notes="How does software find the right paragraph if you use different words than the PDF? It turns each chunk of text into a coordinate on a meaning map—called an embedding. Sentences with similar meanings land near each other, so asking “How do I get my money back?” finds the section titled “Refund Policy.”">
+          <div class="slide-copy">
+            <div class="eyebrow">The trick · Embeddings</div>
+            <h2>Search by <span class="accent">meaning,</span> not exact words</h2>
+            <p class="lede">Software maps text chunks by topic so similar ideas sit close together.</p>
+          </div>
+          <figure class="illustration" aria-label="A 2D meaning map places Refund Policy and Money back? inside the same cluster, far from Office hours">
+            <svg viewBox="0 0 700 320" role="img" aria-hidden="true">
+              <rect x="34" y="24" width="632" height="272" rx="18" fill="#141f30" stroke="#39465a" stroke-width="2"/>
+              <circle class="cluster-ring" cx="220" cy="146" r="102" fill="rgba(114, 214, 207, 0.08)" stroke="#72d6cf" stroke-width="2" stroke-dasharray="6 6"/>
+              <circle class="svg-neuron hot" cx="176" cy="118" r="10"/>
+              <text x="194" y="123" fill="#fff1d7" font-size="14" font-weight="750">“Refund Policy”</text>
+              <circle class="svg-neuron" cx="152" cy="178" r="10" style="fill:#72d6cf;stroke:#fff"/>
+              <text x="170" y="183" fill="#72d6cf" font-size="14" font-weight="800">“Money back?”</text>
+              <path class="svg-wire svg-flow cool" stroke-width="3" d="M176 118 L152 178"/>
+
+              <circle class="svg-neuron" cx="502" cy="222" r="9"/>
+              <text x="502" y="252" text-anchor="middle" fill="#aab4c4" font-size="13" font-weight="700">“Office hours”</text>
+
+              <circle class="svg-neuron" cx="515" cy="84" r="9"/>
+              <text x="515" y="114" text-anchor="middle" fill="#aab4c4" font-size="13" font-weight="700">“Shipping fees”</text>
+            </svg>
+            <figcaption>Embeddings let search match intent even when keywords don't match word-for-word.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="An open-book exam (RAG)" data-notes="This whole pattern has a famous name: RAG, or Retrieval-Augmented Generation. First, software retrieves the best matching snippets from your file or the web. Second, it pastes them onto the model's working desk next to your question. Now the model isn't guessing from distant training memory—it's taking an open-book exam.">
+          <div class="slide-copy">
+            <div class="eyebrow">Open-book exam · RAG</div>
+            <h2>Find the right pages. <span class="accent">Paste them in.</span></h2>
+            <p class="lede">Retrieval-Augmented Generation turns guesswork into an open-book answer.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. You ask</strong><span>“Can I return this after 14 days?”</span></div>
+            <div class="flow-step"><strong>2. Software searches</strong><span>pulls Page 42 from your PDF</span></div>
+            <div class="flow-step"><strong>3. Context desk combines</strong><span>your question + Page 42 snippet</span></div>
+            <div class="flow-step"><strong>4. Model answers</strong><span>grounded in your actual file</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Closed-book memory vs. open-book search" data-notes="So next time AI forgets an early chat instruction or reads a giant file in seconds, you know why. Training gives the model general skill. Your context window is its short-term desk. And retrieval search lets it take an open-book exam on your own data. What AI topic should we unpack next? Tell me in the comments.">
+          <div class="slide-copy">
+            <div class="eyebrow">Memory, demystified</div>
+            <h2>Closed-book skill. <span class="accent">Open-book facts.</span></h2>
+            <p class="lede">Training teaches patterns. Context and retrieval bring your live facts.</p>
+            <p class="closing-note">What AI topic should we unpack next? Tell me in the comments.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Training weights</strong><span>general language &amp; reasoning skill</span></div>
+            <div class="flow-step"><strong>Context window</strong><span>short-term working desk for this chat</span></div>
+            <div class="flow-step"><strong>Embeddings &amp; RAG</strong><span>meaning search into your files or web</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 8</span>
+          <progress id="progress" value="1" max="8" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-ai-memory-rag-slides-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide p",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | Why AI Forgets — And How It Reads Your Files`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "how-ai-reads-your-files-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>
