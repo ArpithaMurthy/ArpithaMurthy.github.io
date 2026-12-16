@@ -1,0 +1,33 @@
+name: Daily AI release digest
+
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-ai-release-digest
+  cancel-in-progress: false
+
+jobs:
+  scan-official-sources:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Restore duplicate-detection state
+        uses: actions/cache@v4
+        with:
+          path: .cache/ai-release-state.json
+          key: ai-release-state-${{ github.run_id }}
+          restore-keys: ai-release-state-
+
+      - name: Scan official AI release sources
+        run: node scripts/check-ai-releases.mjs
+        env:
+          AI_RELEASE_STATE_FILE: .cache/ai-release-state.json
+          GITHUB_STEP_SUMMARY: ${{ github.step_summary }}
