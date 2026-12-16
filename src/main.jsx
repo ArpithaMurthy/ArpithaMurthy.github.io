@@ -7,12 +7,40 @@ import "./styles.css";
 
 const navItems = [
   { label: "About", id: "about" },
+  { label: "Videos", id: "videos" },
   { label: "Notes", id: "notes" },
   { label: "Learning paths", id: "paths" },
   { label: "History", id: "history" },
   { label: "Foundations", id: "foundations" },
   { label: "AI", id: "ai" },
   { label: "AI tools", id: "ai-tools" },
+];
+const videoStories = [
+  {
+    title: "What Happens When You Tap Send?",
+    description: "Follow a simple “Hi” from your phone through software, hardware, and networks.",
+    file: "from-bits-to-processes-animation.html",
+  },
+  {
+    title: "How Does the Internet Find a Website?",
+    description: "See how DNS, routers, and your browser work together to find and load a page.",
+    file: "how-the-internet-finds-a-website-animation.html",
+  },
+  {
+    title: "What Happens When You Prompt an AI?",
+    description: "Follow a prompt as it becomes tokens, a prediction, and a response.",
+    file: "what-happens-when-you-prompt-ai-animation.html",
+  },
+  {
+    title: "What Is an AI Agent?",
+    description: "Explore how an AI agent uses a goal, tools, and feedback to take steps.",
+    file: "what-is-an-ai-agent-animation.html",
+  },
+  {
+    title: "Why AI Forgets — And How It Reads Your Files",
+    description: "Understand context limits, file search, and how retrieved information helps AI answer.",
+    file: "how-ai-reads-your-files-animation.html",
+  },
 ];
 const featuredArticleSlugs = ["wellbeing", "software-history"];
 const learningSeries = [
@@ -219,11 +247,29 @@ function App() {
 
     {selectedArticle ? <main id="top" className="article-page"><a className="back-link" href={articleBackLink}>← {articleBackLabel}</a><article className="article-shell">{selectedArticle.date && <p className="article-date">{selectedArticle.date}</p>}<div className="article-body" dangerouslySetInnerHTML={{ __html: renderArticle(selectedArticle.content) }} /><nav className="article-pagination" aria-label="Article navigation">{previousArticle ? <a className="article-pagination-link article-pagination-previous" href={`/articles/${previousArticle.slug}/`} aria-label={`Previous article: ${previousArticle.title}`}><ChevronLeft size={18} aria-hidden="true" /><span><small>Previous</small>{previousArticle.title}</span></a> : <span />}<a className="article-pagination-all" href={articleBackLink}>{learningSeriesForArticle?.title || articleBackLabel}</a>{nextArticle ? <a className="article-pagination-link article-pagination-next" href={`/articles/${nextArticle.slug}/`} aria-label={`Next article: ${nextArticle.title}`}><span><small>Next</small>{nextArticle.title}</span><ChevronRight size={18} aria-hidden="true" /></a> : <span />}</nav></article></main> : <main id="top">
       <section className="hero section-grid" aria-labelledby="hero-title">
-        <div className="hero-copy"><h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1><p className="hero-intro">I’m a software engineer who enjoys understanding how things work, building along the way, and sharing what I learn.</p><div className="hero-actions"><a className="button button-primary" href={siteConfig.linkedin} target="_blank" rel="noreferrer">Let’s connect <ArrowUpRight size={17} /></a><a className="text-link" href="#notes">See what I’m learning <span>↓</span></a></div></div>
+        <div className="hero-copy"><h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1><p className="hero-intro">I’m a software engineer who enjoys understanding how things work, building along the way, and sharing what I learn.</p><div className="hero-actions"><a className="button button-primary" href={siteConfig.linkedin} target="_blank" rel="noreferrer">Let’s connect <ArrowUpRight size={17} /></a><a className="text-link" href="#videos">Explore animated stories <span>↓</span></a></div></div>
         <div className="hero-aside" aria-label="Personal principles"><div className="aside-index" aria-hidden="true">AM</div><div className="aside-card"><p className="card-label">I try to live by</p><ul className="card-values"><li>Stay curious.</li><li>Build with care.</li><li>Share what I learn.</li></ul></div></div>
       </section>
 
       <section id="about" className="about section-rule" aria-labelledby="about-title"><div className="about-content"><h2 id="about-title">I’m interested in the space between <span>people, ideas,</span> and <span>technology.</span></h2><div className="about-columns"><p>I like working through unclear problems until I can explain them simply and build something useful from them. Perpetually learning how to do it better.</p><p>Outside work, I’m usually reading a book, listening to a podcast, watching a series, or spending time with family. I also tend to notice the small details that make products easier to use.</p></div></div></section>
+
+      <section id="videos" className="video-stories section-rule" aria-labelledby="videos-title">
+        <div className="video-stories-content">
+          <div className="video-stories-intro">
+            <p className="history-kicker">Watch and explore</p>
+            <h2 id="videos-title">Animated stories</h2>
+            <p>Short, visual explanations of what happens behind everyday technology. Choose a story to open its interactive presentation.</p>
+          </div>
+          <div className="video-story-grid">
+            {videoStories.map((story, index) => <a className="video-story-card" href={`${import.meta.env.BASE_URL}video-slides/${story.file}`} key={story.file}>
+              <span className="video-story-number">STORY {String(index + 1).padStart(2, "0")}</span>
+              <span className="video-story-title">{story.title}</span>
+              <span className="video-story-description">{story.description}</span>
+              <span className="video-story-link">Open presentation <ArrowUpRight size={16} aria-hidden="true" /></span>
+            </a>)}
+          </div>
+        </div>
+      </section>
 
       <section id="notes" className="notes section-rule" aria-labelledby="notes-title"><div className="notes-content"><div className="notes-intro"><BookOpen size={21} /><h2 id="notes-title">Learnings</h2><p>I’m making room here for the things I’m figuring out. These are practical notes, useful rabbit holes, and lessons I’d like to remember.</p></div><div className="learning-groups">{articleGroups.map((group) => {
         const isExpanded = expandedGroups[group.key];
