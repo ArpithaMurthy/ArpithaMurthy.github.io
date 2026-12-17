@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Frontier Model Families, Reasoning Models &amp; Multi-Model Routing | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Frontier Model Families, Reasoning Models &amp; Multi-Model Routing</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Frontier Models &amp; Routing" data-notes="Picture waking up to a $14,000 monthly AI bill—and finding in the logs that your app fired its slowest, most expensive deep-thinking model just to classify one-line 'Where is my package?' tickets. Meanwhile, users complain your chat feels sluggish because they wait twelve seconds for a simple 'Yes' or 'No'. That happens when teams treat every prompt like it needs the same brain. Today, we solve that with one story-driven mental model: knowing when to call a fast sprinter, when to call a chess player with scratch paper, and how to route traffic across OpenAI, Anthropic Claude, Google Gemini, Cohere, and Mistral without locking your code to one vendor. Quick grounding if you are new: an LLM reads and generates text in tokens (roughly three-quarters of a word each) inside a temporary working memory called the context window.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>Frontier Model Families, <span class="accent">Reasoning Models</span> &amp; Routing</h1>
+          <p class="lede">How to choose among OpenAI, Claude, Gemini, Cohere, and Mistral—and route traffic across mini, flagship, and thinking tiers.</p>
+          <div class="title-meta">
+            <span>5 Frontier Families</span><span>·</span><span>Test-Time Compute</span><span>·</span><span>5-Axis Selection</span><span>·</span><span>Tiered Routing</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Why One Model Never Fits Every Endpoint" data-notes="Think of production AI traffic like a busy hospital emergency room rather than a single line. If you forced a specialist brain surgeon to check in every sprained ankle and refill every prescription, the waiting room would back up for hours and the hospital would go broke. Roughly eighty percent of product requests—routing, extraction, boilerplate summaries, simple Q&amp;A—belong with fast triage nurses: sub-second mini or flash models costing fractions of a cent. Around fifteen percent need an attending flagship chat model for nuanced synthesis or multi-tool orchestration. Only the hardest five percent—complex code migrations, multi-constraint planning, or deep debugging—justify calling the specialist surgeon: a reasoning model spending thirty seconds of test-time compute. Treating every request identically destroys both unit economics and user-perceived latency.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Architecture Thesis</div>
+            <h1>One model is a bottleneck. <span class="accent">Three lanes</span> scale cleanly.</h1>
+            <p class="lede">Like ER triage nurses vs. specialist surgeons: cheap mini models handle the 80% routine flow, flagships handle nuance, and reasoning models tackle the hardest 5%.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Traffic router splitting incoming prompts into Fast Mini, Flagship Chat, and Deep Reasoning model lanes">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M180 170 H350"/>
+              <path class="svg-wire svg-flow cool" d="M510 140 C600 140, 610 70, 710 70"/>
+              <path class="svg-wire svg-flow" d="M510 170 H710"/>
+              <path class="svg-wire svg-flow" d="M510 200 C600 200, 610 270, 710 270"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.6s" repeatCount="indefinite" path="M180 170 H350"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2.2s" repeatCount="indefinite" path="M510 140 C600 140, 610 70, 710 70"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="3.0s" begin="0.5s" repeatCount="indefinite" path="M510 170 H710"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="4.2s" begin="1.1s" repeatCount="indefinite" path="M510 200 C600 200, 610 270, 710 270"/></circle>
+
+              <rect class="svg-device" x="35" y="105" width="150" height="130" rx="14"/>
+              <text x="110" y="148" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">APP TRAFFIC</text>
+              <text x="110" y="176" text-anchor="middle" fill="#d7e1ed" font-size="12">100% of Requests</text>
+              <text x="110" y="200" text-anchor="middle" fill="#72d6cf" font-size="11">Classified by risk</text>
+
+              <rect class="svg-chip" x="350" y="105" width="160" height="130" rx="16"/>
+              <text x="430" y="148" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">TIER ROUTER</text>
+              <text x="430" y="175" text-anchor="middle" fill="#ffc27a" font-size="11.5">Rules + Classifier</text>
+              <text x="430" y="198" text-anchor="middle" fill="#aab4c4" font-size="11">Confidence Escalation</text>
+
+              <rect class="svg-cool-box" x="710" y="24" width="255" height="86" rx="12"/>
+              <text x="837" y="54" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">80% · FAST MINI / FLASH</text>
+              <text x="837" y="78" text-anchor="middle" fill="#d7e1ed" font-size="11.5">~250ms TTFT · 10x–25x cheaper</text>
+
+              <rect class="svg-device" x="710" y="127" width="255" height="86" rx="12"/>
+              <text x="837" y="157" text-anchor="middle" fill="#f9fafb" font-size="13" font-weight="800">15% · FLAGSHIP CHAT</text>
+              <text x="837" y="181" text-anchor="middle" fill="#d7e1ed" font-size="11.5">High fluency, tools &amp; synthesis</text>
+
+              <rect class="svg-chip" x="710" y="230" width="255" height="86" rx="12"/>
+              <text x="837" y="260" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">5% · REASONING TIER</text>
+              <text x="837" y="284" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Test-time compute for hard logic</text>
+            </svg>
+            <figcaption>Like triage nurses keeping an ER moving while specialist surgeons tackle critical cases, difficulty-based routing protects latency and budget.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Overview of the Five Major Frontier Families" data-notes="Let's survey the five major API model families you will encounter in production. OpenAI splits into the GPT series for fast multimodal instruction following and strict JSON outputs, and the o-series reasoning models tuned with reinforcement learning to think before answering. Anthropic Claude stands out for disciplined long-horizon coding, nuanced instruction adherence, and agentic tool calling, with Haiku, Sonnet, and Opus tiers plus optional extended thinking. Google Gemini pairs native multimodality—video, audio, PDFs—with massive context windows and ultra-low-cost Flash variants. Cohere specializes in enterprise RAG, built-in citation grounding, and multilingual reranking models. Mistral delivers European data-residency options alongside strong small and code-specialized models you can run either via API or self-host.">
+          <div class="slide-copy">
+            <div class="eyebrow">Provider Landscape</div>
+            <h2>The 5 major <span class="accent">frontier model families</span></h2>
+            <p class="lede">Each provider optimizes different trade-offs across reasoning, multimodality, enterprise RAG, and deployment flexibility.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">GPT + o-series</span>
+              <h3>OpenAI</h3>
+              <p><strong>Strengths:</strong> Strict JSON schemas, broad tool ecosystem, dedicated reasoning line (<code>o-series</code>) &amp; fast <code>mini</code> tiers.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Haiku · Sonnet · Opus</span>
+              <h3>Anthropic Claude</h3>
+              <p><strong>Strengths:</strong> Software engineering, nuanced tone, agentic computer/tool use, hybrid extended thinking budgets.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Flash · Pro</span>
+              <h3>Google Gemini</h3>
+              <p><strong>Strengths:</strong> Native audio/video/PDF ingestion, 1M+ token context windows, high-throughput Flash pricing.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Command · Rerank</span>
+              <h3>Cohere</h3>
+              <p><strong>Strengths:</strong> Enterprise RAG, native grounded citations, top-tier multilingual embeddings &amp; cross-encoder Rerank.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">API + Open Weights</span>
+              <h3>Mistral</h3>
+              <p><strong>Strengths:</strong> EU/VPC compliance, strong compact &amp; coding checkpoints, clean path from API to self-hosted weights.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Standard Chat vs. Reasoning Models" data-notes="What actually changes under the hood between a standard instruction chat model and a reasoning or 'thinking' model? A standard model acts like a fast intuitive sprinter: it generates each visible token in a single forward pass—roughly constant compute per token—so its first word arrives in 200 to 600 milliseconds. Great for speed, yet if the sprinter guesses wrong on word one, it keeps running down the wrong path. A reasoning model acts like a chess player pausing to sketch candidate moves on scratch paper before touching a piece. Trained with reinforcement learning, it allocates variable test-time compute inside a hidden reasoning block: exploring hypotheses, catching arithmetic or logic slips, and backtracking. Critically, every hidden scratch-paper token is still generated autoregressively and billed at output-token rates—trading upfront latency and output budget for major accuracy jumps on multi-step logic, code, and constraint satisfaction.">
+          <div class="slide-copy">
+            <div class="eyebrow">Test-Time Compute</div>
+            <h2>Standard chat vs. <span class="accent">reasoning models</span></h2>
+            <p class="lede">A standard model is a fast intuitive sprinter; a reasoning model is a chess player pausing to sketch moves on scratch paper before speaking.</p>
+            <ul class="takeaway-list">
+              <li>Standard LLM (Sprinter): fixed compute per token, fast TTFT (&lt;500ms)</li>
+              <li>Reasoning LLM (Chess player): scratch-paper thinking, self-corrects mid-thought</li>
+              <li>Hidden reasoning tokens are billed as <strong>output tokens</strong></li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Comparison of single-pass standard LLM generation versus multi-step hidden reasoning generation">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-cool-box" x="24" y="22" width="632" height="110" rx="14"/>
+              <text x="48" y="52" fill="#72d6cf" font-size="13" font-weight="800">STANDARD INSTRUCTION MODEL (Fixed Compute / Token)</text>
+              <rect x="48" y="70" width="120" height="42" rx="8" fill="#141f30" stroke="#72d6cf" stroke-width="1.5"/>
+              <text x="108" y="96" text-anchor="middle" fill="#f9fafb" font-size="12">Prompt</text>
+              <path class="svg-wire svg-flow cool" d="M168 91 H258"/>
+              <rect x="258" y="70" width="140" height="42" rx="8" fill="#141f30" stroke="#72d6cf" stroke-width="1.5"/>
+              <text x="328" y="96" text-anchor="middle" fill="#72d6cf" font-size="12">1 Forward Pass</text>
+              <path class="svg-wire svg-flow cool" d="M398 91 H470"/>
+              <rect x="470" y="70" width="162" height="42" rx="8" fill="#141f30" stroke="#72d6cf" stroke-width="1.5"/>
+              <text x="551" y="96" text-anchor="middle" fill="#f9fafb" font-size="12">Visible Answer (~0.4s)</text>
+
+              <rect class="svg-chip" x="24" y="156" width="632" height="132" rx="14"/>
+              <text x="48" y="186" fill="#ffc27a" font-size="13" font-weight="800">REASONING MODEL (Variable Test-Time Compute)</text>
+              <rect x="48" y="206" width="96" height="58" rx="8" fill="#141f30" stroke="#ffc27a" stroke-width="1.5"/>
+              <text x="96" y="240" text-anchor="middle" fill="#f9fafb" font-size="12">Prompt</text>
+              <path class="svg-wire svg-flow" d="M144 235 H192"/>
+              <rect x="192" y="202" width="248" height="66" rx="10" fill="#141f30" stroke="#ffc27a" stroke-width="2" stroke-dasharray="6 4"/>
+              <text x="316" y="228" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="750">Hidden Reasoning Tokens</text>
+              <text x="316" y="248" text-anchor="middle" fill="#aab4c4" font-size="11">Plan → Test → Backtrack (billed as output!)</text>
+              <path class="svg-wire svg-flow" d="M440 235 H486"/>
+              <rect x="486" y="206" width="146" height="58" rx="8" fill="#141f30" stroke="#ffc27a" stroke-width="1.5"/>
+              <text x="559" y="232" text-anchor="middle" fill="#f9fafb" font-size="12">Verified Answer</text>
+              <text x="559" y="250" text-anchor="middle" fill="#aab4c4" font-size="10.5">(5s – 60s TTFT)</text>
+            </svg>
+            <figcaption>Hidden thinking boosts logic accuracy, but every thought token burns wall-clock time and output budget.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Prompting Differences: Standard vs. Reasoning" data-notes="Teams porting prompts directly onto reasoning models often accidentally make them perform worse. Standard chat models—our fast sprinters—benefit from explicit step-by-step scaffolding, telling them to extract facts first, list edge cases second, and check constraints third, because they otherwise commit to an answer on token one. By contrast, you don't stand behind a chess player dictating how to scribble on their scratch paper. Reasoning models already run internal search and verification during test-time compute. Forcing a rigid micromanaged chain-of-thought checklist onto a reasoning model wastes tokens and constrains its internal exploration. Instead, give reasoning models crisp goals, exact input context, hard constraints, acceptance criteria, and a strict output schema—and use the reasoning_effort or thinking budget knob to dial compute up or down.">
+          <div class="slide-copy">
+            <div class="eyebrow">Prompting Shift</div>
+            <h2>Why reasoning models hate <span class="accent">micromanaged CoT</span></h2>
+            <p class="lede">Stop scripting how to think step by step; specify the exact goal, invariants, and output contract instead.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Standard Chat Models</span>
+              <h3>Scaffold the Process</h3>
+              <p><strong>Works well:</strong> Few-shot examples, explicit step-by-step checklists (&quot;1. Identify entities, 2. Check rules, 3. Output JSON&quot;).<br><br><strong>Why:</strong> Gives the model intermediate scratchpad tokens before committing to the final label.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Reasoning Models</span>
+              <h3>Specify Goal &amp; Constraints</h3>
+              <p><strong>Works well:</strong> Concise task goal, hard invariants, edge-case rules, and target schema + <code>reasoning_effort</code>.<br><br><strong>Why:</strong> Micromanaged CoT instructions fight the model's learned internal search and inflate latency.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="The Hidden Token Budget Trap" data-notes="Here is a production bug that catches almost everyone the first time they ship a reasoning model. Suppose you set `max_completion_tokens=1000` on an API call, thinking your JSON summary only needs 300 tokens. It's like giving our chess player a single small notepad for both scratch work and the final answer: on a tricky puzzle, the model burns all 1,000 tokens inside its hidden scratch-paper thinking phase before emitting a single visible character! The API returns `finish_reason=&quot;length&quot;` with an empty string `content=&quot;&quot;`, and your parser crashes—while you still paid for 1,000 output tokens. Always allocate generous headroom for `max_completion_tokens`, cap `reasoning_effort` for bounded tasks, and inspect `usage.completion_tokens_details.reasoning_tokens` in your logs.">
+          <div class="slide-copy">
+            <div class="eyebrow">Cost &amp; Budget Gotcha</div>
+            <h2>The <span class="accent">empty-output</span> token budget trap</h2>
+            <p class="lede"><code>max_completion_tokens</code> caps hidden thinking plus visible output combined—starving the cap produces zero visible text.</p>
+            <ul class="takeaway-list">
+              <li>Track <code>reasoning_tokens</code> separately in telemetry</li>
+              <li>Dial <code>reasoning_effort</code> (low/medium/high) per route</li>
+              <li>Set headroom (e.g., 4k–16k) when using deep thinking</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Anti-pattern: small cap starves visible answer</span>
+resp = client.chat.completions.create(
+    model=<span class="v">"o4-mini"</span>,
+    reasoning_effort=<span class="v">"medium"</span>,
+    max_completion_tokens=<span class="v">8000</span>,  <span class="c"># Thinking + Answer share this pool</span>
+    messages=[{<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: prompt}],
+)
+
+choice = resp.choices[<span class="v">0</span>]
+<span class="k">if</span> choice.finish_reason == <span class="v">"length"</span> <span class="k">and not</span> choice.message.content:
+    <span class="k">raise</span> RuntimeError(<span class="v">"Reasoning consumed entire token budget"</span>)
+
+details = resp.usage.completion_tokens_details
+print(<span class="v">"hidden_thinking="</span>, details.reasoning_tokens)</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="The 5-Axis Model Selection Framework" data-notes="How should an engineering team pick a model rigorously instead of guessing from social media hype? Score candidate models across five concrete axes. Axis 1 is Domain Eval Score: accuracy measured on 50 to 200 real examples from your actual product, not public trivia benchmarks. Axis 2 is Latency: both Time-To-First-Token for streaming UIs and total completion time for background jobs. Axis 3 is Unit Cost: total cost per thousand tasks including hidden reasoning tokens and prompt caching discounts. Axis 4 is Context &amp; Tool Reliability: JSON schema adherence and multi-tool accuracy at your real prompt length. Axis 5 is ZDR &amp; Compliance: Zero Data Retention guarantees, SOC2/HIPAA BAA, and EU or VPC residency.">
+          <div class="slide-copy">
+            <div class="eyebrow">Evaluation Rigor</div>
+            <h2>The <span class="accent">5-axis framework</span> for choosing models</h2>
+            <p class="lede">Replace leaderboard guesswork with five measurable engineering gates tied to your product SLA.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Domain Eval Score</strong><span>Exact pass rate on your own 50–200 labeled production tasks</span></div>
+            <div class="flow-step"><strong>2. TTFT &amp; Total Latency</strong><span>Interactive UI (&lt;500ms TTFT) vs. async batch (&gt;10s OK)</span></div>
+            <div class="flow-step"><strong>3. Unit Cost / 1k Runs</strong><span>Input + Output + Reasoning tokens minus prompt-cache hits</span></div>
+            <div class="flow-step"><strong>4. Context &amp; Tool Reliability</strong><span>Schema validity &amp; needle recall at real 20k–100k context size</span></div>
+            <div class="flow-step"><strong>5. ZDR &amp; Compliance</strong><span>Zero Data Retention, HIPAA BAA, EU/US data residency, VPC</span></div>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Model Tiering & Confidence Escalation" data-notes="Let's zoom into how multi-model routing works in production without adding brittle complexity. Every incoming request hits a fast Tier-0 gate: deterministic rules or a tiny embedding classifier costing fractions of a millisecond. Routine tasks go directly to your Mini or Flash tier—say, extracting invoice fields or answering FAQ lookups. Crucially, the system checks output quality using cheap verifiers: Pydantic schema validation, citation checks, or self-reported confidence. Only when the cheap tier fails validation or signals low confidence does the router escalate that specific request to the Flagship or Reasoning tier.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Multi-Model Routing</div>
+            <h1>Start cheap, verify fast, <span class="accent">escalate only failures</span>.</h1>
+            <p class="lede">Cascading routes capture mini-model pricing on 80%+ of traffic while preserving flagship accuracy on hard edge cases.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Cascading router sending requests to Mini tier, running schema/confidence verifier, and escalating failures to Reasoning tier">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow cool" d="M160 110 H310"/>
+              <path class="svg-wire svg-flow cool" d="M510 110 H620"/>
+              <path class="svg-wire svg-flow cool" d="M800 110 H945"/>
+              <path class="svg-wire svg-flow" d="M710 165 V245 H520"/>
+              <path class="svg-wire svg-flow" d="M320 245 H170"/>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2.2s" repeatCount="indefinite" path="M160 110 H310"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2.2s" begin="0.8s" repeatCount="indefinite" path="M510 110 H620"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="3.4s" begin="1.4s" repeatCount="indefinite" path="M710 165 V245 H520"/></circle>
+
+              <rect class="svg-device" x="30" y="60" width="135" height="100" rx="12"/>
+              <text x="97" y="102" text-anchor="middle" fill="#f9fafb" font-size="13" font-weight="800">INPUT</text>
+              <text x="97" y="124" text-anchor="middle" fill="#aab4c4" font-size="11">Rules / Intent</text>
+
+              <rect class="svg-cool-box" x="310" y="55" width="200" height="110" rx="14"/>
+              <text x="410" y="96" text-anchor="middle" fill="#72d6cf" font-size="13.5" font-weight="800">TIER 1 · MINI / FLASH</text>
+              <text x="410" y="120" text-anchor="middle" fill="#d7e1ed" font-size="11.5">$0.10–$0.40 / 1M tokens</text>
+              <text x="410" y="142" text-anchor="middle" fill="#aab4c4" font-size="11">Handles ~80% cleanly</text>
+
+              <rect class="svg-device" x="620" y="55" width="180" height="110" rx="14"/>
+              <text x="710" y="95" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">VERIFIER GATE</text>
+              <text x="710" y="119" text-anchor="middle" fill="#d7e1ed" font-size="11">Schema + Confidence</text>
+              <text x="710" y="140" text-anchor="middle" fill="#72d6cf" font-size="11">Pass (80%) → Return</text>
+
+              <rect class="svg-cool-box" x="845" y="74" width="125" height="72" rx="12"/>
+              <text x="907" y="106" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">SHIP FAST</text>
+              <text x="907" y="126" text-anchor="middle" fill="#d7e1ed" font-size="11">&lt; 450 ms</text>
+
+              <rect class="svg-chip" x="320" y="198" width="200" height="94" rx="14"/>
+              <text x="420" y="232" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">TIER 2/3 · ESCALATE</text>
+              <text x="420" y="254" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Flagship or Reasoning</text>
+              <text x="420" y="274" text-anchor="middle" fill="#aab4c4" font-size="10.5">Triggered on fail / low conf</text>
+
+              <rect class="svg-device" x="30" y="208" width="140" height="74" rx="12"/>
+              <text x="100" y="242" text-anchor="middle" fill="#f9fafb" font-size="12" font-weight="800">VERIFIED OUT</text>
+              <text x="100" y="262" text-anchor="middle" fill="#ffc27a" font-size="11">Logged for Eval</text>
+            </svg>
+            <figcaption>Cascading verification turns a fast triage nurse model into a reliable first line of defense before escalating to specialists.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Pattern: Vendor-Agnostic Model Adapter" data-notes="Never spread raw provider SDK calls across twenty product files. When a provider drops prices by 70% or suffers a regional outage, you want a single interface boundary where swapping models is a configuration change, not a rewrite. Define a clean Protocol or TypeScript interface—here `ModelAdapter`—accepting normalized `Message` objects and an optional Pydantic output schema. It returns a uniform `ModelResult` containing text, input tokens, output tokens, hidden reasoning tokens, and wall-clock latency. Each provider adapter translates the request format and normalizes usage telemetry identically. That clean boundary also makes multi-tier routing, canary rollouts, and offline mocking effortless in tests.">
+          <div class="slide-copy">
+            <div class="eyebrow">Clean Architecture</div>
+            <h2>Avoid vendor lock-in with a <span class="accent">Model Adapter</span></h2>
+            <p class="lede">Wrap OpenAI, Anthropic, Gemini, and self-hosted endpoints behind one typed gateway contract.</p>
+            <ul class="takeaway-list">
+              <li>Product code requests a <strong>tier</strong> (<code>fast</code>, <code>balanced</code>, <code>reasoning</code>), not a hardcoded vendor string</li>
+              <li>Adapters normalize messages, schemas, and token telemetry</li>
+              <li>Enables instant canary swaps and outage failovers</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">from</span> dataclasses <span class="k">import</span> dataclass
+<span class="k">from</span> typing <span class="k">import</span> Protocol, Literal, TypeVar
+<span class="k">from</span> pydantic <span class="k">import</span> BaseModel
+
+T = TypeVar(<span class="v">"T"</span>, bound=BaseModel)
+Tier = Literal[<span class="v">"fast"</span>, <span class="v">"balanced"</span>, <span class="v">"reasoning"</span>]
+
+<span class="k">@dataclass</span>
+<span class="k">class</span> <span class="v">ModelResult</span>:
+    model_id: str
+    text: str
+    input_tokens: int
+    output_tokens: int
+    reasoning_tokens: int
+    latency_ms: float
+
+<span class="k">class</span> <span class="v">ModelAdapter</span>(Protocol):
+    <span class="k">async def</span> <span class="v">complete</span>(
+        self, messages: list[dict], schema: type[T] | None = None
+    ) -> ModelResult: ...</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Pattern: Capability Router & Escalation" data-notes="Here is how the router sits cleanly on top of our `ModelAdapter` registry. Notice we avoid heavy frameworks—thirty lines of explicit Python or TypeScript gives you full observability. The `route_and_run` function picks `fast` by default unless the request touches a high-risk domain like billing or legal, or exceeds a complexity threshold. It calls the fast adapter, validates the returned JSON against the Pydantic schema, and checks the domain confidence score. If validation fails or confidence falls below `0.8`, it transparently retries once on the `reasoning` adapter. Always log the tier chosen and escalation rate so you notice immediately if a prompt regression starts routing everything to your most expensive tier.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Routing Code</div>
+            <h2>Capability routing with <span class="accent">automatic escalation</span></h2>
+            <p class="lede">Thirty lines of explicit routing logic give you predictable latency, schema safety, and clear cost attribution.</p>
+          </div>
+          <pre class="code-card"><span class="k">async def</span> <span class="v">route_and_run</span>(prompt: str, high_stakes: bool, schema: type[T]):
+    tier: Tier = <span class="v">"reasoning"</span> <span class="k">if</span> high_stakes <span class="k">else</span> <span class="v">"fast"</span>
+    adapter = REGISTRY[tier]
+    <span class="k">try</span>:
+        res = <span class="k">await</span> adapter.complete([{<span class="v">"role"</span>: <span class="v">"user"</span>, <span class="v">"content"</span>: prompt}], schema)
+        parsed = schema.model_validate_json(res.text)
+        <span class="k">if</span> getattr(parsed, <span class="v">"confidence"</span>, <span class="v">1.0</span>) >= <span class="v">0.80</span> <span class="k">or</span> tier == <span class="v">"reasoning"</span>:
+            <span class="k">return</span> parsed, res
+    <span class="k">except</span> Exception:
+        <span class="k">if</span> tier == <span class="v">"reasoning"</span>:
+            <span class="k">raise</span>
+    <span class="c"># Escalate only failed or low-confidence cases</span>
+    res = <span class="k">await</span> REGISTRY[<span class="v">"reasoning"</span>].complete(
+        [{<span class="v">"role"</span>: <span class="v">"user"</span>, <span class="v">"content"</span>: prompt}], schema
+    )
+    <span class="k">return</span> schema.model_validate_json(res.text), res</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Failure Modes in Model Selection & Routing" data-notes="Watch out for four recurring failure modes in multi-model engineering. First, Leaderboard Blindness: picking Model A because it topped a public math or coding leaderboard, only to discover it hallucinates your specific enterprise SQL dialect. Second, Reasoning-on-the-Hot-Path: putting a 15-second thinking model behind live search autocomplete or chat greeting UIs, causing users to abandon the page. Third, Floating Alias Drift: pointing production at `-latest` model strings instead of pinned snapshot dates, causing silent accuracy regressions when vendors swap weights overnight. Fourth, Unbounded Escalation Loops: failing to log escalation rates when a prompt bug causes 90% of traffic to fall back to the expensive tier.">
+          <div class="slide-copy">
+            <div class="eyebrow">Production Failure Modes</div>
+            <h2>4 routing mistakes that <span class="accent">break SLAs &amp; budgets</span></h2>
+            <p class="lede">Most model-selection outages come from mismatched latency SLAs, unpinned IDs, or blind leaderboard worship.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Failure 1</span>
+              <h3>Leaderboard Worship</h3>
+              <p>Public ELO scores rarely predict accuracy on your messy domain PDFs, schema edge cases, or tool definitions.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Failure 2</span>
+              <h3>Thinking on 200ms UIs</h3>
+              <p>Routing interactive autocomplete or quick triage to a reasoning model spikes P95 latency into tens of seconds.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Failure 3</span>
+              <h3>Floating <code>-latest</code> IDs</h3>
+              <p>Unpinned aliases silently change behavior mid-week; always pin dated snapshot IDs behind your adapter config.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Failure 4</span>
+              <h3>Silent 90% Escalation</h3>
+              <p>If a schema bug triggers fallback on most calls, your cheap tier never runs and your bill explodes silently.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: Benchmark Three Tiers on Real Tasks" data-notes="For hands-on practice, build a small Python or TypeScript benchmark script comparing three tiers—a mini or flash model, a flagship chat model, and a reasoning model—across 10 real domain tasks. Include 5 easy tasks like structured ticket extraction and 5 tricky tasks like multi-rule refund eligibility or bug root-cause analysis. Run every prompt through your unified `ModelAdapter` interface so all three providers log identical telemetry. For each model, record exact pass/fail accuracy against ground truth, TTFT and total latency, hidden reasoning tokens, and total dollar cost per thousand runs. Finally, wire up a simple rule-and-confidence router over those 10 tasks and verify that you can match reasoning-tier accuracy at under a quarter of the cost.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Benchmark <span class="accent">Mini vs. Flagship vs. Reasoning</span></h2>
+            <p class="lede">Measure accuracy, latency, and cost across 10 real domain tasks before choosing your production defaults.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Hands-On Practice · Multi-Tier Model Benchmark (25 mins)</h3>
+            <p><strong>1. Dataset:</strong> Assemble 10 tasks (5 routine extraction/triage, 5 multi-constraint logic/debugging) with expected answers.</p>
+            <p><strong>2. Adapter:</strong> Run all 10 through one <code>ModelAdapter</code> across <code>mini/flash</code>, <code>flagship</code>, and <code>reasoning</code> models.</p>
+            <p><strong>3. Measure:</strong> Log accuracy %, P50/P95 latency, <code>reasoning_tokens</code>, and total cost per 1,000 requests.</p>
+            <p><strong>4. Route:</strong> Wire a rule/confidence router and verify you match reasoning accuracy at &lt;25% of single-model reasoning cost.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary &amp; Next Steps" data-notes="Let's recap the key takeaways. The frontier landscape offers distinct strengths across OpenAI, Anthropic, Google, Cohere, and Mistral—and you should never lock your app to one vendor SDK. Understand that reasoning models act like chess players burning variable test-time compute on hidden scratch paper, so prompt them with clear goals and constraints instead of micromanaged steps, and give `max_completion_tokens` generous headroom. Score candidates across your 5-axis framework and triage 80% of routine work to fast mini tiers before escalating hard cases to specialists. If you want to go deeper on the HTTP wire behind these calls—SSE streaming, token-bucket rate limits, and resilient retries—check out our standalone deep dive on LLM APIs, Streaming &amp; Resilience.">
+          <div class="slide-copy">
+            <div class="eyebrow">Summary</div>
+            <h2>Right tier per task. <span class="accent">Faster, cheaper, sharper.</span></h2>
+            <p class="lede">You can now evaluate frontier families, budget test-time compute cleanly, and build a vendor-agnostic cascading router.</p>
+            <p class="closing-note">Want to go deeper on the HTTP wire? Watch our standalone deep dive on LLM APIs, Messages, Streaming (SSE) &amp; Resilient Error Handling.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>5 Families</strong><span>OpenAI, Claude, Gemini, Cohere, Mistral — pick by workload fit</span></div>
+            <div class="flow-step"><strong>Reasoning Compute</strong><span>Hidden thinking tokens = billed output + higher TTFT</span></div>
+            <div class="flow-step"><strong>5-Axis Selection</strong><span>Domain Evals · Latency · Cost · Tools/Context · ZDR Compliance</span></div>
+            <div class="flow-step"><strong>Adapter + Router</strong><span>Abstract SDKs behind one interface; escalate only hard failures</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep05-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "05-frontier-models-and-reasoning-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

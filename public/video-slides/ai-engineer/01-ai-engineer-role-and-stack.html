@@ -1,0 +1,839 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>The AI Engineer Role, Stack &amp; Prerequisites | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 17ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">The AI Engineer Role, System Stack &amp; Prerequisites</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="The AI Engineer Role, Stack & Prerequisites" data-notes="Imagine a team drops a shiny language model onto their customer support page over a weekend. By Monday morning, the bot has politely promised a $500 refund on a free trial, invented a discount code that does not exist, and sent messy English prose to a billing service expecting strict JSON. Nothing inside the neural network broke—the team just forgot that an AI model is a bare engine, not a finished car. In this video, we unpack what an AI Engineer actually builds day to day: how to build the full vehicle around a probabilistic engine, how to choose between a deterministic calculator, a pattern sorter, and an LLM, the 7-layer production stack, and a working typed API call you can run in 15 minutes.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>The AI Engineer Role, <span class="accent">System Stack</span> &amp; Prerequisites</h1>
+          <p class="lede">What an AI Engineer actually builds day to day, how all 7 layers of a production AI system connect, and the software foundations you need.</p>
+          <div class="title-meta">
+            <span>Role Boundaries</span><span>·</span><span>AI vs. GenAI vs. AGI</span><span>·</span><span>7-Layer Stack</span><span>·</span><span>Working First Call</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Why Software Around the Model Matters Most" data-notes="Think of a pre-trained LLM—a model trained on vast text to predict the next word-piece, or token—as a high-horsepower engine sitting on a garage pallet. An engine on its own cannot drive a single mile: it has no steering wheel, no brakes, no fuel gauge, and no GPS. Suppose a customer asks, 'Can I get a refund on my annual subscription?' Without surrounding software, the bare model has no idea who the user is, has never seen your current refund policy, might reply in chatty prose instead of structured JSON, and has no safety gate before hitting your billing API. That is the core rule of AI Engineering: the model is the probabilistic engine, and your software is the entire deterministic car around it—auth, retrieval, typed schemas, guardrails, and telemetry.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Core Mental Model</div>
+            <h1>The model is the engine. <span class="accent">Your software is the car.</span></h1>
+            <p class="lede">90% of AI engineering happens outside model weights: steering, brakes, fuel lines, and diagnostics around a probabilistic core.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="User request flowing through auth, retrieval, prompt contract, foundation model, schema check, and telemetry">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M180 170 H400"/>
+              <path class="svg-wire svg-flow cool" d="M600 170 H820"/>
+              <circle class="svg-packet" r="7"><animateMotion dur="3.6s" repeatCount="indefinite" path="M180 170 H400"/></circle>
+              <circle class="svg-packet cool" r="7"><animateMotion dur="3.6s" begin="1.8s" repeatCount="indefinite" path="M600 170 H820"/></circle>
+
+              <rect class="svg-device" x="40" y="65" width="165" height="210" rx="14"/>
+              <text x="122" y="102" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">TRUSTED IN</text>
+              <text x="122" y="136" text-anchor="middle" fill="#f9fafb" font-size="12">1. Auth + User ACL</text>
+              <text x="122" y="166" text-anchor="middle" fill="#72d6cf" font-size="12">2. Hybrid Retrieval</text>
+              <text x="122" y="196" text-anchor="middle" fill="#d7e1ed" font-size="12">3. Prompt v2.4</text>
+              <text x="122" y="226" text-anchor="middle" fill="#aab4c4" font-size="12">4. PII Redaction</text>
+
+              <rect class="svg-chip" x="400" y="75" width="200" height="190" rx="18"/>
+              <text x="500" y="130" text-anchor="middle" fill="#fff1d7" font-size="16" font-weight="800">PRE-TRAINED LLM</text>
+              <text x="500" y="160" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="700">API or Self-Hosted</text>
+              <text x="500" y="192" text-anchor="middle" fill="#d7e1ed" font-size="12">Stateless · Probabilistic</text>
+              <text x="500" y="216" text-anchor="middle" fill="#72d6cf" font-size="11.5">Next-token predictor</text>
+
+              <rect class="svg-cool-box" x="795" y="65" width="165" height="210" rx="14"/>
+              <text x="877" y="102" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">TRUSTED OUT</text>
+              <text x="877" y="136" text-anchor="middle" fill="#f9fafb" font-size="12">5. Pydantic Check</text>
+              <text x="877" y="166" text-anchor="middle" fill="#ffc27a" font-size="12">6. Policy &amp; HITL Gate</text>
+              <text x="877" y="196" text-anchor="middle" fill="#d7e1ed" font-size="12">7. Citations &amp; UX</text>
+              <text x="877" y="226" text-anchor="middle" fill="#aab4c4" font-size="12">8. Traces &amp; Evals</text>
+            </svg>
+            <figcaption>Your code owns authentication, ground-truth data, output validation, and safety boundaries.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="AI Engineer vs ML Engineer vs Researcher" data-notes="Let's compare the roles people routinely confuse. First, an AI Researcher works at labs inventing new neural architectures, scaling laws, and training algorithms like RLHF or DPO; their artifacts are papers and base model weights. Second, an ML Engineer builds training and feature pipelines, tunes custom models like XGBoost or vision classifiers, and manages GPU serving infrastructure. Third, an AI Engineer sits at the product-and-systems layer: leveraging already-trained foundation models to build Retrieval-Augmented Generation (RAG—fetching fresh facts before answering), tool-using agents, Model Context Protocol (MCP) connectors, guardrails, and automated evaluation suites. AI Engineering is fundamentally software engineering adapted for non-deterministic components.">
+          <div class="slide-copy">
+            <div class="eyebrow">Role Definitions</div>
+            <h2>AI Engineer vs. <span class="accent">ML Engineer</span> vs. Researcher</h2>
+            <p class="lede">Same ecosystem, completely different bottlenecks, math requirements, and daily deliverables.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Upstream Science</span>
+              <h3>AI Researcher</h3>
+              <p><strong>Focus:</strong> Novel architectures, loss functions, scaling laws.<br><strong>Stack:</strong> PyTorch, JAX, CUDA, multi-node clusters.<br><strong>Artifact:</strong> Papers &amp; base weights.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Custom Models</span>
+              <h3>ML Engineer</h3>
+              <p><strong>Focus:</strong> Feature stores, training pipelines, tabular ML, vLLM serving.<br><strong>Stack:</strong> scikit-learn, PyTorch, Kubernetes.<br><strong>Artifact:</strong> Trained model endpoints.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Product &amp; Systems</span>
+              <h3>AI Engineer</h3>
+              <p><strong>Focus:</strong> APIs, context design, RAG, agents, MCP, security, evals.<br><strong>Stack:</strong> Python/TS, Postgres/Vector DB, Pydantic, Langfuse.<br><strong>Artifact:</strong> Reliable shipped features.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="AI vs Machine Learning vs GenAI vs AGI" data-notes="Before writing code, pick the right tool for the job using an everyday mental model: deterministic calculator vs. pattern sorter vs. language synthesizer. Artificial Intelligence is the broad 70-year umbrella—including deterministic rule engines and search trees that behave like a strict pocket calculator: exact, fast, and 100% repeatable. Machine Learning is a statistical pattern sorter trained on examples rather than hardcoded `if/else` rules—ideal for sorting spam, flagging fraud, or scoring tabular leads in milliseconds. Generative AI (like LLMs) is a fluent language synthesizer: it generates new text or code from learned probability distributions, not a verified truth database. And AGI—human-level general reasoning across any domain—does not exist today. Never hire an improv writer to do a pocket calculator's job.">
+          <div class="slide-copy">
+            <div class="eyebrow">Core Terminology</div>
+            <h2>AI vs. ML vs. <span class="accent">GenAI</span> vs. AGI</h2>
+            <p class="lede">Pick the right tool: a deterministic calculator (code), a fast pattern sorter (ML), or a language synthesizer (LLM).</p>
+            <ul class="takeaway-list">
+              <li>Need a calculator (tax math, permissions)? Use plain deterministic code</li>
+              <li>Need a pattern sorter at 100k RPS? Use classical ML (XGBoost)</li>
+              <li>Need a language synthesizer for messy text/code? Use GenAI + checks</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Nested domains from AI to ML to Generative AI, separate from hypothetical AGI">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="20" width="406" height="270" rx="22"/>
+              <text x="48" y="52" fill="#aab4c4" font-size="13" font-weight="800">ARTIFICIAL INTELLIGENCE</text>
+              <text x="48" y="72" fill="#7e8ea5" font-size="11">Search, rules, planning, optimization</text>
+
+              <rect class="svg-cool-box" x="48" y="88" width="358" height="182" rx="18"/>
+              <text x="70" y="118" fill="#72d6cf" font-size="13" font-weight="800">MACHINE LEARNING</text>
+              <text x="70" y="138" fill="#aab4c4" font-size="11">Trees, regression, classifiers, embeddings</text>
+
+              <rect class="svg-chip" x="72" y="154" width="310" height="98" rx="14"/>
+              <text x="94" y="186" fill="#fff1d7" font-size="14" font-weight="800">GENERATIVE AI (LLMs &amp; Diffusion)</text>
+              <text x="94" y="210" fill="#ffc27a" font-size="12">High fluency &amp; synthesis over language/media</text>
+              <text x="94" y="232" fill="#d7e1ed" font-size="11.5">Statistical predictor — not a truth engine</text>
+
+              <rect x="458" y="74" width="198" height="162" rx="18" fill="#141f30" stroke="#667892" stroke-width="2" stroke-dasharray="7 6"/>
+              <text x="557" y="118" text-anchor="middle" fill="#aab4c4" font-size="14" font-weight="800">AGI (Hypothetical)</text>
+              <text x="557" y="150" text-anchor="middle" fill="#7e8ea5" font-size="11.5">Human-level general</text>
+              <text x="557" y="170" text-anchor="middle" fill="#7e8ea5" font-size="11.5">reasoning across any domain</text>
+              <text x="557" y="208" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="750">Never architect without</text>
+              <text x="557" y="224" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="750">fallbacks &amp; validation</text>
+            </svg>
+            <figcaption>Right tool for the job: classic code &gt; classical ML &gt; GenAI when simplicity wins.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="The 7-Layer AI Application Stack" data-notes="Here is the complete 7-layer stack behind every reliable AI product—all the parts of the car around the engine. Layer 1 is Model Engines—cloud APIs or open-weight models you host yourself. Layer 2 is Prompt &amp; Schema Interfaces—versioned templates and strict typed validators like Pydantic or Zod so outputs match your database schema. Layer 3 is Knowledge &amp; Retrieval—turning documents into numeric meaning vectors (embeddings), searching them cleanly, and enforcing user permissions. Layer 4 is Action &amp; Protocols—giving models safe tools, bounded loops, and MCP connectors. Layer 5 covers Vision, Voice, and LoRA fine-tuning. Layer 6 is Trust &amp; Security—redacting PII and stopping prompt injection. Layer 7 is Measurement &amp; Ops—automated eval tests, traces, and caching.">
+          <div class="slide-copy">
+            <div class="eyebrow">Architecture Blueprint</div>
+            <h2>The 7 layers of a <span class="accent">production AI system</span></h2>
+            <p class="lede">Every reliable AI product combines these seven layers—not just a single API call.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>L1 · Model Engines</strong><span>Cloud APIs (OpenAI/Claude/Gemini) &amp; Open Weights (Ollama/vLLM)</span></div>
+            <div class="flow-step"><strong>L2 · Prompt &amp; Schema Layer</strong><span>Versioned templates, prefix caching, JSON Schema + Pydantic/Zod</span></div>
+            <div class="flow-step"><strong>L3 · Knowledge &amp; RAG</strong><span>Chunking, embeddings, hybrid BM25+vector, reranking, ACLs</span></div>
+            <div class="flow-step"><strong>L4 · Agents &amp; MCP</strong><span>Bounded ReAct loops, memory, HITL approval gates, MCP servers</span></div>
+            <div class="flow-step"><strong>L5–L7 · Media, Safety &amp; Ops</strong><span>Vision/Voice/LoRA + Injection defense + Evals, Langfuse, Caching</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Software Engineering Prerequisites You Actually Need" data-notes="What do you actually need to know to build these systems? Notice what is NOT on this list: you do NOT need PhD multivariable calculus or custom CUDA GPU kernels. What you DO need are five practical backend skills: 1. Python or TypeScript fluency, including async/await for running retrieval and safety checks in parallel. 2. HTTP, REST, JSON, and Server-Sent Events (SSE—how servers stream words to the UI as they arrive). 3. Data modeling &amp; SQL (Postgres joins, indexes, filters) because AI apps are data apps. 4. Typed schema validation (Pydantic or Zod) and unit testing. 5. Basic probability &amp; vector intuition (comparing directions with cosine similarity, P95 latency, precision vs. recall)—all easy to pick up on the job.">
+          <div class="slide-copy">
+            <div class="eyebrow">Prerequisites Check</div>
+            <h2>5 software skills that <span class="accent">actually matter</span></h2>
+            <p class="lede">Strong backend fundamentals beat advanced calculus for 95% of applied AI roles.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">1. Language + Async</span>
+              <h3>Python / TypeScript</h3>
+              <p>Run parallel retrieval &amp; guardrail calls concurrently using <code>asyncio.gather</code> or <code>Promise.all</code>.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">2. Wire Basics</span>
+              <h3>HTTP, JSON &amp; SSE</h3>
+              <p>Inspect headers, rate-limit 429s, timeouts, and chunked Server-Sent Event streams.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">3. Data &amp; Types</span>
+              <h3>SQL + Pydantic / Zod</h3>
+              <p>Filter records cleanly, enforce schemas, and write automated regression tests.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">4. Practical Math</span>
+              <h3>Vectors &amp; Stats</h3>
+              <p>Cosine similarity, P95/P99 latency, Precision vs. Recall—covered intuitively here.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="The Golden Decision Rule: Should This Even Use an LLM?" data-notes="Before writing any AI feature, run your idea through a 3-step tool check: Calculator, Pattern Sorter, or Language Synthesizer. First, can a deterministic calculator—plain code—solve this? Parsing ISO dates, calculating shipping tax, or checking exact permissions is free, instant, and 100% bug-free in regular code. Second, can a fast pattern sorter—classical ML or embeddings (numeric fingerprints of text meaning)—solve this in 10 milliseconds? Routing 5 fixed support categories or deduplicating tickets rarely needs a giant generative model. Third, does the task genuinely require a language synthesizer to summarize messy emails, write code, or extract fields from unstructured prose? Only then call an LLM—and wrap it with validation and automated checks.">
+          <div class="slide-copy">
+            <div class="eyebrow">Engineering Judgment</div>
+            <h2>Ask first: <span class="accent">does this even need an LLM?</span></h2>
+            <p class="lede">Great AI Engineers know when NOT to call an LLM—saving 100× cost and eliminating flakiness.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Deterministic Rules?</strong><span>Exact logic, math, validation, workflows → <code>0ms, $0, 100% repeatable</code></span></div>
+            <div class="flow-step"><strong>2. Classical ML / Embeddings?</strong><span>Fixed-label routing, anomaly scoring, semantic dedup → <code>~10ms</code></span></div>
+            <div class="flow-step"><strong>3. Generative LLM Needed?</strong><span>Messy unstructured extraction, synthesis, RAG Q&amp;A, coding, multi-step tools</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Example: Demo Script vs Production Wrapper" data-notes="Look closely at the difference between a 5-line tutorial script and a minimal production-shaped AI call. The tutorial script sets no timeout, accepts arbitrary unvalidated prose, ignores token usage (tokens are the word-pieces models read and bill by), and crashes on network blips. The production wrapper on the right adds the essential dashboard gauges to the car: an explicit 15-second client timeout, a pinned model snapshot so silent model updates never break formatting, `temperature=0.0` so the model picks its highest-confidence answer consistently, a strict Pydantic schema (`TicketTriage`), and usage logging for `prompt_tokens` and `completion_tokens` so you know what every request costs.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Code</div>
+            <h2>Tutorial snippet vs. <span class="accent">production call</span></h2>
+            <p class="lede">Every production call needs four basics from day one: timeouts, pinned model IDs, schema parsing, and usage logs.</p>
+            <ul class="takeaway-list">
+              <li>Never omit <code>timeout</code>—a hung API stalls worker threads</li>
+              <li>Pin snapshot IDs instead of floating <code>-latest</code> aliases</li>
+              <li>Record <code>prompt_tokens</code> &amp; <code>completion_tokens</code> per feature</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">from</span> openai <span class="k">import</span> OpenAI
+<span class="k">from</span> pydantic <span class="k">import</span> BaseModel
+
+client = OpenAI(timeout=<span class="v">15.0</span>, max_retries=<span class="v">2</span>)
+
+<span class="k">class</span> <span class="v">TicketTriage</span>(BaseModel):
+    team: str
+    urgent: bool
+
+resp = client.beta.chat.completions.parse(
+    model=<span class="v">"gpt-4.1-mini-2025-04-14"</span>,
+    temperature=<span class="v">0.0</span>,
+    max_tokens=<span class="v">150</span>,
+    response_format=TicketTriage,
+    messages=[
+        {<span class="k">"role"</span>: <span class="v">"developer"</span>, <span class="k">"content"</span>: <span class="v">"Classify the support ticket."</span>},
+        {<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: <span class="v">"Prod webhook returning 500s since 9am"</span>},
+    ],
+)
+triage = resp.choices[0].message.parsed
+<span class="c"># Log usage: resp.usage.prompt_tokens, resp.usage.completion_tokens</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Common Failure Patterns Beginners Hit" data-notes="Almost every failed AI project trips over one of these four anti-patterns. First, 'Prompt-Only Architecture'—trying to fix broken retrieval, missing permissions, or bad data schemas by stuffing another 500 words of yelling ('DO NOT HALLUCINATE!') into the system prompt. Second, 'Framework First'—importing three heavy orchestration abstractions before understanding a single HTTP request, making debugging impossible. Third, 'Zero Evals'—changing prompts on vibes and discovering regressions from angry customers. Fourth, 'Unbounded Agents'—giving an autonomous loop write tools and no step cap.">
+          <div class="slide-copy">
+            <div class="eyebrow">Anti-Patterns</div>
+            <h2>4 traps that sink <span class="accent">early AI projects</span></h2>
+            <p class="lede">Spot these architectural mistakes early so you don't waste weeks tuning prompts around a system bug.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Trap 1</span>
+              <h3>Prompt-Only Fixes</h3>
+              <p>Yelling “never lie!” in all caps when the real bug is missing RAG context or unvalidated schemas.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Trap 2</span>
+              <h3>Framework Overload</h3>
+              <p>Wrapping a 20-line API loop in deep abstractions before you can inspect the raw JSON wire payload.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Trap 3</span>
+              <h3>Vibes Testing</h3>
+              <p>Testing 3 happy-path prompts manually instead of running a repeatable 30-case eval script.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Trap 4</span>
+              <h3>Unbounded Tools</h3>
+              <p>Handing an LLM write/delete permissions without schema checks, step limits, or approval gates.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="How One AI System Evolves From Prototype to Production" data-notes="To see how every layer of the car fits together, picture one concrete product: a source-grounded Customer Support &amp; Ops Assistant. In Stage 1 (Interface), you build its typed prompt contract, timeouts, and token cost model. In Stage 2 (Grounded RAG), you index messy markdown and PDF manuals with hybrid search and user permission checks so it only cites real docs. In Stage 3 (Safe Action), you wire up bounded read/write tools and an MCP connector with human approval gates for risky actions like refunds. In Stage 4 (Production Ops), you harden it against prompt injection, add tracing and a golden evaluation suite, and keep it resilient under API outages.">
+          <div class="slide-copy">
+            <div class="eyebrow">System Evolution</div>
+            <h2>How one AI product grows from <span class="accent">demo to production</span></h2>
+            <p class="lede">Watch how a simple Q&amp;A assistant matures step by step into a secure, evaluated production architecture.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Stage 1 · Interface</strong><span>Token budgets + resilient API client + strict Pydantic outputs</span></div>
+            <div class="flow-step"><strong>Stage 2 · Grounded RAG</strong><span>Parsed docs + contextual chunks + Hybrid BM25/Dense + ACLs</span></div>
+            <div class="flow-step"><strong>Stage 3 · Safe Action</strong><span>Bounded ReAct tools + approval checkpoints + MCP connector</span></div>
+            <div class="flow-step"><strong>Stage 4 · Production Ops</strong><span>Vision/Voice + Injection tests + Golden Evals + Caching + Tracing</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: Build Your First Instrumented Call" data-notes="Here is a 15-minute hands-on exercise to lock this in right away. Initialize a clean Python or TypeScript repo, load your API key (or install Ollama locally for free offline runs), and write a small wrapper function `triage_ticket(text)` that sets a 15-second timeout, uses temperature 0, parses into a strict Pydantic or Zod model with `category`, `urgency`, and `needs_human`, and prints both the parsed object and exact input/output token counts. Then try breaking it with an empty string and a 10,000-character string so you confirm your error handling works before any real user hits it.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Build &amp; run your <span class="accent">first typed call</span></h2>
+            <p class="lede">Don't just watch—verify your local Python/TS setup and inspect raw token telemetry on disk.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Starter Exercise (15 mins)</h3>
+            <p><strong>1. Setup:</strong> Create a project with <code>openai</code> (or local <code>ollama</code>) + <code>pydantic</code> / <code>zod</code>.</p>
+            <p><strong>2. Build:</strong> Implement <code>triage_ticket(text)</code> returning <code>{category, urgency, needs_human}</code> with <code>timeout=15s</code> and <code>temperature=0</code>.</p>
+            <p><strong>3. Measure:</strong> Print <code>prompt_tokens</code>, <code>completion_tokens</code>, and wall-clock latency across 5 real &amp; messy test tickets.</p>
+            <p><strong>4. Break it:</strong> Pass an empty string and a 10,000-char string—verify your code catches errors cleanly without crashing.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's recap. An AI Engineer builds the entire deterministic car around a probabilistic pre-trained engine. Pick a calculator (plain code) or a pattern sorter (classical ML) whenever they are simpler, reserve LLMs for messy language synthesis, and wrap every call with timeouts, pinned snapshots, typed schemas, and token telemetry from day one. If you want to pop the hood open on the engine itself next, check out our video on Tokenization, Embeddings &amp; Transformer Self-Attention.">
+          <div class="slide-copy">
+            <div class="eyebrow">Key Takeaways</div>
+            <h2>Build the car, <span class="accent">not just the engine.</span></h2>
+            <p class="lede">You know the role, the 7-layer stack, when NOT to use an LLM, and how to write a clean production call.</p>
+            <p class="closing-note">Watch next: Inside the Engine — Tokenization (BPE), Embeddings &amp; Transformer Self-Attention.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Role Clarity</strong><span>AI Engineer builds reliable systems around pre-trained models</span></div>
+            <div class="flow-step"><strong>7-Layer Stack</strong><span>Models → Schemas → RAG → Agents/MCP → Media → Security → Evals/Ops</span></div>
+            <div class="flow-step"><strong>Right Tool First</strong><span>Deterministic code → Classical ML → LLM only when needed</span></div>
+            <div class="flow-step"><strong>Production Baseline</strong><span>Timeouts, pinned IDs, strict schemas, and token telemetry</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 12</span>
+          <progress id="progress" value="1" max="12" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep01-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "01-ai-engineer-role-and-stack-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

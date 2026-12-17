@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Hybrid Search (BM25 + RRF) &amp; Reranking | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Hybrid Search (BM25 + RRF) &amp; Reranking</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Hybrid Search (BM25 + RRF) & Reranking" data-notes="Picture an engineer pasting exact error code ERR_504 into an AI help bot—or following up in chat with 'Does it support Okta?'—and watching the bot strike out on both. Here is the quick context behind how AI search works: in RAG, documents are split into bite-sized text passages called chunks, and an embedding model turns each chunk into a numeric coordinate on a map of meaning so similar concepts sit close together. Finding the right chunks is half the battle, yet basic vector search still breaks on vague follow-ups, exact error codes, and noisy Top-50 ties. In this standalone deep dive, we fix all three: translating vague follow-ups with Query Rewriting, pairing a barcode scanner and a semantic librarian via Hybrid BM25 + Dense RRF (with worked math and Postgres SQL), and hiring a careful specialist via Cross-Encoder reranking to cut prompt tokens by 90 percent.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1><span class="accent">Hybrid Search</span> (BM25 + RRF) &amp; Reranking</h1>
+          <p class="lede">Start with bite-sized doc chunks mapped as meaning vectors—then upgrade retrieval with query rewriting, BM25 + dense RRF fusion, SQL, and cross-encoder rerankers.</p>
+          <div class="title-meta">
+            <span>Query Rewriting</span><span>·</span><span>HyDE &amp; Filters</span><span>·</span><span>BM25 + Dense</span><span>·</span><span>RRF Math &amp; SQL</span><span>·</span><span>Cross-Encoder Rerank</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Why Raw Multi-Turn Follow-Ups Break Retrieval" data-notes="Look at what happens in a real multi-turn chat. Turn 1: the user asks 'Tell me about your Enterprise SSO plan.' Turn 2: the user mutters 'What about it?' or 'Does it support Okta?' If you search that raw fragment directly, the retriever has zero clue what 'it' refers to—matching random Okta troubleshooting docs across every product tier! Contextual Query Rewriting works like a sharp interpreter translating a vague 'What about it?' follow-up into a crystal-clear standalone question: 'Enterprise SSO plan Okta SAML integration support'. Suddenly both dense embeddings and BM25 know exactly what to retrieve.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Online Pipeline Step 1</div>
+            <h1>Raw follow-ups break search. <span class="accent">Rewrite into standalone queries.</span></h1>
+            <p class="lede">Translate vague follow-ups like <code>"What about it?"</code> or <code>"Does it support Okta?"</code> into a self-contained search question before embedding.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Multi-turn chat pronoun failure rescued by fast contextual query rewriting">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <rect class="svg-device" x="36" y="42" width="245" height="256" rx="16"/>
+              <text x="158" y="76" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">CHAT HISTORY</text>
+              <rect x="56" y="96" width="205" height="58" rx="10" fill="#141f30" stroke="#53627a"/>
+              <text x="68" y="118" fill="#aab4c4" font-size="11">Turn 1: User</text>
+              <text x="68" y="138" fill="#f9fafb" font-size="11.5">"Tell me about Enterprise SSO"</text>
+              <rect x="56" y="168" width="205" height="58" rx="10" fill="#141f30" stroke="#ffc27a"/>
+              <text x="68" y="190" fill="#ffc27a" font-size="11">Turn 2: Follow-up</text>
+              <text x="68" y="210" fill="#fff1d7" font-size="12" font-weight="700">"Does it support Okta?"</text>
+              <text x="158" y="264" text-anchor="middle" fill="#f87171" font-size="11.5">Raw embed → misses "Enterprise"</text>
+
+              <path class="svg-wire svg-flow" d="M281 170 H358"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="2s" repeatCount="indefinite" path="M281 170 H358"/></circle>
+
+              <rect class="svg-chip" x="358" y="68" width="236" height="204" rx="16"/>
+              <text x="476" y="106" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">QUERY REWRITER</text>
+              <text x="476" y="132" text-anchor="middle" fill="#ffc27a" font-size="11.5">Fast small LLM (~120ms)</text>
+              <rect x="380" y="152" width="192" height="96" rx="10" fill="#141f30" stroke="#53627a"/>
+              <text x="476" y="178" text-anchor="middle" fill="#d7e1ed" font-size="11">1. Resolve "it" → Enterprise SSO</text>
+              <text x="476" y="200" text-anchor="middle" fill="#d7e1ed" font-size="11">2. Keep exact codes verbatim</text>
+              <text x="476" y="222" text-anchor="middle" fill="#72d6cf" font-size="11">3. Extract metadata filters</text>
+
+              <path class="svg-wire svg-flow cool" d="M594 170 H672"/>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2s" begin="1s" repeatCount="indefinite" path="M594 170 H672"/></circle>
+
+              <rect class="svg-cool-box" x="672" y="42" width="292" height="256" rx="16"/>
+              <text x="818" y="78" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">STANDALONE SEARCH CALL</text>
+              <rect x="694" y="100" width="248" height="78" rx="10" fill="#141f30" stroke="#72d6cf"/>
+              <text x="818" y="128" text-anchor="middle" fill="#f9fafb" font-size="12" font-weight="700">"Enterprise SSO plan Okta</text>
+              <text x="818" y="148" text-anchor="middle" fill="#f9fafb" font-size="12" font-weight="700">SAML integration support"</text>
+              <rect x="694" y="194" width="248" height="76" rx="10" fill="#141f30" stroke="#53627a"/>
+              <text x="818" y="222" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">filter: {"plan": "enterprise"}</text>
+              <text x="818" y="246" text-anchor="middle" fill="#72d6cf" font-size="11">✓ High-recall hybrid search</text>
+            </svg>
+            <figcaption>Resolve coreferences first—and instruct the rewriter never to paraphrase error codes or SKUs.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Query Decomposition, Auto-Filters & HyDE" data-notes="Beyond pronoun rewriting, three more query transforms solve tough retrieval patterns. Query Decomposition breaks a compound question like 'Compare Acme's Q4 SOC2 audit status with Beta Corp's SLA' into two parallel sub-queries so neither half crowds out the other. Auto-Metadata Filtering uses structured output to pull explicit constraints—like `year >= 2025` or `region = 'EU'`—into database WHERE clauses instead of relying on vector similarity for dates. Finally, HyDE (Hypothetical Document Embeddings) asks a tiny LLM to draft a 3-sentence hypothetical answer and embeds THAT answer instead of the short question—bridging vocabulary gaps when queries use casual phrasing while docs use formal terminology.">
+          <div class="slide-copy">
+            <div class="eyebrow">Query Toolkit</div>
+            <h2>Decomposition, <span class="accent">Auto-Filters</span> &amp; HyDE</h2>
+            <p class="lede">Match the query transformation to the failure mode—compound questions, structured dates, or vocabulary gaps.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Multi-Part Questions</span>
+              <h3>Query Decomposition</h3>
+              <p>Split <code>"Compare X vs Y pricing"</code> into parallel sub-queries <code>"X pricing"</code> + <code>"Y pricing"</code> and merge results.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Dates &amp; Categories</span>
+              <h3>Auto-Metadata Filters</h3>
+              <p>Extract <code>"last quarter"</code> or <code>"EU region"</code> into strict SQL/payload filters—vectors are terrible at math dates.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Vocabulary Gap</span>
+              <h3>HyDE</h3>
+              <p>Generate a short hypothetical doc passage and embed it to match formal doc language. Skip for exact SKUs/codes.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Why Pure Vectors Miss Exact SKUs & Error Codes -> Hybrid Search" data-notes="Even with a great query rewriter, pure dense vector search has an Achilles heel: exact identifiers. Think of Hybrid Search as pairing a semantic librarian with a literal barcode scanner. Suppose a developer searches for `ERR_504_GATEWAY`, part number `XJ-904-B`, or function name `verify_webhook_sig`. The semantic librarian (dense HNSW) understands broad ideas and synonyms, yet blurs exact codes—landing `ERR_504` right next to `ERR_502`! Meanwhile, the literal barcode scanner (sparse BM25 or Postgres `tsvector`) locks onto rare exact tokens via inverse document frequency, even though it misses synonyms. Hybrid Search runs both in parallel and merges their ranked lists.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hybrid Retrieval</div>
+            <h2>Why vectors miss <span class="accent">ERR_504</span> &amp; SKUs</h2>
+            <p class="lede">Pair a semantic librarian (Dense HNSW) with a literal barcode scanner (Sparse BM25) so neither synonyms nor exact codes slip through.</p>
+            <ul class="takeaway-list">
+              <li><strong>Dense HNSW wins:</strong> synonyms, paraphrases, conceptual intent</li>
+              <li><strong>Sparse BM25 wins:</strong> error codes (<code>ERR_504</code>), SKUs, proper nouns, SQL symbols</li>
+              <li><strong>Together:</strong> consistently outperforms either single retriever by 10–25% recall</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Parallel Dense HNSW and Sparse BM25 branches fusing into Reciprocal Rank Fusion">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="112" width="142" height="86" rx="14"/>
+              <text x="95" y="148" text-anchor="middle" fill="#f9fafb" font-size="12.5" font-weight="800">QUERY</text>
+              <text x="95" y="170" text-anchor="middle" fill="#ffc27a" font-size="11">"Fix ERR_504</text>
+              <text x="95" y="185" text-anchor="middle" fill="#ffc27a" font-size="11">webhook timeout"</text>
+
+              <path class="svg-wire svg-flow" d="M166 138 C205 138 205 74 244 74"/>
+              <path class="svg-wire svg-flow cool" d="M166 172 C205 172 205 236 244 236"/>
+
+              <rect class="svg-chip" x="244" y="26" width="210" height="96" rx="14"/>
+              <text x="349" y="58" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">DENSE VECTOR (HNSW)</text>
+              <text x="349" y="82" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Captures: "webhook latency</text>
+              <text x="349" y="100" text-anchor="middle" fill="#d7e1ed" font-size="11.5">&amp; gateway retry behavior"</text>
+
+              <rect class="svg-cool-box" x="244" y="188" width="210" height="96" rx="14"/>
+              <text x="349" y="220" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">SPARSE BM25 / FTS</text>
+              <text x="349" y="244" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Exact IDF match on token:</text>
+              <text x="349" y="262" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">"ERR_504"</text>
+
+              <path class="svg-wire svg-flow" d="M454 74 C490 74 490 138 516 138"/>
+              <path class="svg-wire svg-flow cool" d="M454 236 C490 236 490 172 516 172"/>
+
+              <rect class="svg-device" x="516" y="88" width="140" height="134" rx="14"/>
+              <text x="586" y="128" text-anchor="middle" fill="#fff1d7" font-size="13" font-weight="800">RRF FUSION</text>
+              <text x="586" y="156" text-anchor="middle" fill="#ffc27a" font-size="11.5">Merge Top-50</text>
+              <text x="586" y="176" text-anchor="middle" fill="#72d6cf" font-size="11.5">Rank-based score</text>
+              <text x="586" y="198" text-anchor="middle" fill="#aab4c4" font-size="10.5">(No scale mismatch)</text>
+            </svg>
+            <figcaption>Dense + Sparse eliminates single-mode blind spots without brittle manual score calibration.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Reciprocal Rank Fusion (RRF) Formula & Math" data-notes="Why can't you just add raw BM25 scores and cosine similarity together? Because cosine ranges from 0 to 1 while BM25 ranges from 0 to 40+—whatever scale is larger dominates! Reciprocal Rank Fusion, or RRF, solves this elegantly using only integer ranks. For each chunk, its RRF score is `1 / (60 + rank_dense) + 1 / (60 + rank_bm25)`, where `k = 60` is a smoothing constant that stops rank-1 outliers from crushing strong consensus matches. Look at the worked example: Chunk C ranks #2 in Dense and #1 in BM25, scoring `1/62 + 1/61 = 0.0325`, beating Chunk A which ranked #1 in Dense but missed BM25 completely (`1/61 + 0 = 0.0164`). Consensus across both lists wins cleanly!">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Math</div>
+            <h2>Reciprocal Rank Fusion <span class="accent">(RRF)</span></h2>
+            <p class="lede">Fuse uncalibrated Dense cosine and BM25 scores cleanly by converting both into reciprocal rank votes.</p>
+            <ul class="takeaway-list">
+              <li>Formula: <code>score(d) = 1/(60 + r_dense) + 1/(60 + r_bm25)</code></li>
+              <li><code>k = 60</code> smooths top ranks so dual-list agreement beats single-list #1</li>
+              <li>If a chunk misses one list, that term contributes <code>0</code></li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Worked RRF Example (k = 60)</span>
+<span class="c"># Query: "fix ERR_504 webhook gateway timeout"</span>
+
+<span class="k">Chunk</span>   <span class="k">Dense Rank</span>   <span class="k">BM25 Rank</span>   <span class="k">RRF Score Calculation</span>
+-----------------------------------------------------------
+<span class="v">Chunk C</span>     #2           #1       1/(60+2) + 1/(60+1) = <span class="v">0.0325 ★</span>
+<span class="v">Chunk B</span>     #4           #3       1/(60+4) + 1/(60+3) = <span class="v">0.0315</span>
+<span class="v">Chunk A</span>     #1          miss      1/(60+1) + 0        = <span class="v">0.0164</span>
+<span class="v">Chunk D</span>    miss          #2       0        + 1/(60+2) = <span class="v">0.0161</span>
+
+<span class="c"># Result: Chunk C (mentions ERR_504 AND timeout meaning)</span>
+<span class="c"># jumps to #1—beating Chunk A which lacked exact ERR_504!</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Postgres pgvector + tsvector Hybrid RRF SQL" data-notes="You don't even need a separate search cluster to run hybrid RRF—Postgres does it natively in one SQL query! Look at this pattern: the first CTE runs an HNSW `halfvec` cosine search filtered by `tenant_id`, assigning `ROW_NUMBER()` as `r_dense`. The second CTE runs full-text search using `websearch_to_tsquery` against a GIN-indexed `tsvector` column, assigning `r_bm25`. Finally, a `FULL OUTER JOIN` on chunk ID adds `COALESCE(1.0 / (60 + r_dense), 0)` plus `COALESCE(1.0 / (60 + r_bm25), 0)` and returns the Top-50 merged candidates ready for reranking.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked SQL</div>
+            <h2>Postgres <code>pgvector</code> + <code>tsvector</code> <span class="accent">RRF</span></h2>
+            <p class="lede">Two CTEs plus a <code>FULL OUTER JOIN</code> execute hybrid semantic + lexical fusion inside one ACID transaction.</p>
+            <ul class="takeaway-list">
+              <li>Apply <code>WHERE tenant_id = $2</code> inside <strong>both</strong> CTEs before ranking</li>
+              <li><code>websearch_to_tsquery</code> safely handles user punctuation &amp; quotes</li>
+              <li>Return Top-50 fused candidates to pass into your Cross-Encoder reranker</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">WITH</span> dense <span class="k">AS</span> (
+  <span class="k">SELECT</span> id, ROW_NUMBER() <span class="k">OVER</span> (<span class="k">ORDER BY</span> embedding &lt;=&gt; $1) <span class="k">AS</span> r
+  <span class="k">FROM</span> doc_chunks <span class="k">WHERE</span> tenant_id = $2
+  <span class="k">ORDER BY</span> embedding &lt;=&gt; $1 <span class="k">LIMIT</span> <span class="v">50</span>
+),
+sparse <span class="k">AS</span> (
+  <span class="k">SELECT</span> id, ROW_NUMBER() <span class="k">OVER</span> (<span class="k">ORDER BY</span> ts_rank_cd(fts, q) <span class="k">DESC</span>) <span class="k">AS</span> r
+  <span class="k">FROM</span> doc_chunks, websearch_to_tsquery(<span class="v">'english'</span>, $3) q
+  <span class="k">WHERE</span> tenant_id = $2 <span class="k">AND</span> fts @@ q <span class="k">LIMIT</span> <span class="v">50</span>
+)
+<span class="k">SELECT</span> c.id, c.parent_id, c.content,
+  COALESCE(<span class="v">1.0</span>/(<span class="v">60</span>+d.r), <span class="v">0</span>) + COALESCE(<span class="v">1.0</span>/(<span class="v">60</span>+s.r), <span class="v">0</span>) <span class="k">AS</span> rrf
+<span class="k">FROM</span> dense d <span class="k">FULL OUTER JOIN</span> sparse s <span class="k">USING</span> (id)
+<span class="k">JOIN</span> doc_chunks c <span class="k">USING</span> (id)
+<span class="k">ORDER BY</span> rrf <span class="k">DESC LIMIT</span> <span class="v">50</span>;</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Bi-Encoder Top-50 Recall vs Cross-Encoder Reranking Top-5" data-notes="Hybrid RRF gives you fantastic Top-50 recall—meaning the true answer is almost certainly somewhere inside those 50 candidates—but the exact best chunk might sit at rank #14 instead of rank #1! Think of Two-Stage Ranking like a fast receptionist paired with a careful specialist. Stage 1—your Bi-Encoder plus BM25—is the fast receptionist who pulls the 50 most likely folders off the archive shelf in 15 milliseconds without reading every page side by side. Stage 2—a Cross-Encoder Reranker like Cohere Rerank 3.5 or BAAI `bge-reranker-v2-m3`—is the careful specialist who lays `(query, chunk_i)` side by side in one Transformer pass, letting every query word attend to every document word to hand you the true Top 5.">
+          <div class="slide-copy">
+            <div class="eyebrow">Two-Stage Ranking</div>
+            <h2>Bi-Encoder recall → <span class="accent">Cross-Encoder</span> precision</h2>
+            <p class="lede">Like a fast receptionist pulling 50 folders in 15ms for a careful specialist to read side-by-side and pick the sharpest Top-5.</p>
+            <ul class="takeaway-list">
+              <li><strong>Stage 1 (Bi-Encoder + BM25):</strong> ~15ms across millions → Top-50 recall</li>
+              <li><strong>Stage 2 (Cross-Encoder):</strong> ~90ms on 50 pairs → full token-level attention</li>
+              <li>Cohere Rerank, Jina Reranker, or self-hosted <code>bge-reranker-v2-m3</code></li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Bi-encoder independent vector scoring vs Cross-encoder joint full self-attention reranking">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="24" width="632" height="114" rx="14"/>
+              <text x="44" y="52" fill="#72d6cf" font-size="13" font-weight="800">STAGE 1: BI-ENCODER + BM25 (Top-50 in ~15ms)</text>
+              <rect x="44" y="70" width="135" height="46" rx="8" fill="#141f30" stroke="#72d6cf"/>
+              <text x="111" y="97" text-anchor="middle" fill="#f9fafb" font-size="11.5">Embed(Query)</text>
+              <text x="206" y="97" text-anchor="middle" fill="#aab4c4" font-size="14" font-weight="800">·</text>
+              <rect x="234" y="70" width="145" height="46" rx="8" fill="#141f30" stroke="#53627a"/>
+              <text x="306" y="97" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Embed(Chunk) (cached)</text>
+              <text x="515" y="90" text-anchor="middle" fill="#aab4c4" font-size="11">No token interaction</text>
+              <text x="515" y="108" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Scales to 10M+ chunks</text>
+
+              <path class="svg-wire svg-flow" d="M340 138 V168"/>
+
+              <rect class="svg-chip" x="24" y="168" width="632" height="118" rx="14"/>
+              <text x="44" y="196" fill="#ffc27a" font-size="13" font-weight="800">STAGE 2: CROSS-ENCODER RERANKER (50 pairs → Top-5 in ~90ms)</text>
+              <rect x="44" y="214" width="335" height="52" rx="8" fill="#141f30" stroke="#ffc27a"/>
+              <text x="211" y="236" text-anchor="middle" fill="#fff1d7" font-size="12" font-weight="700">[CLS] Query [SEP] Chunk_i [SEP]</text>
+              <text x="211" y="254" text-anchor="middle" fill="#ffc27a" font-size="11">Full cross-attention between every token</text>
+              <path class="svg-wire svg-flow cool" d="M379 240 H435"/>
+              <rect x="435" y="214" width="201" height="52" rx="8" fill="#141f30" stroke="#72d6cf"/>
+              <text x="535" y="236" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">Score: 0.94 → Rank #1</text>
+              <text x="535" y="254" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Drop low-confidence tail</text>
+            </svg>
+            <figcaption>Bi-encoders never let query &amp; doc words interact; Cross-encoders inspect every pair directly.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Latency, Accuracy & Token Savings of Reranking" data-notes="Some engineers worry that adding a reranker adds latency. In reality, reranking makes your end-to-end system FASTER and CHEAPER! Think about the math: passing 50 noisy chunks—roughly 20,000 input tokens—into a frontier LLM bloats time-to-first-token by 800 milliseconds, increases distraction errors ('lost in the middle'), and costs 10x more per query. Spending 90 milliseconds in a reranker trims those 50 candidates down to the 5 sharpest chunks—about 2,000 tokens—saving 90 percent of LLM input tokens, shrinking total answer latency, AND giving you a calibrated 0-to-1 relevance score for abstention thresholds!">
+          <div class="slide-copy">
+            <div class="eyebrow">System Economics</div>
+            <h2>Why reranking <span class="accent">saves</span> time &amp; money</h2>
+            <p class="lede">Spending ~90ms to cut 50 noisy chunks down to 5 sharp chunks slashes LLM prompt tokens by 90% and lifts answer accuracy.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Without Reranker</span>
+              <h3>Stuff Top-25 / Top-50</h3>
+              <p>~15,000–20,000 input tokens/query. Slower LLM prefill, 10× higher token bill, &amp; distraction from off-topic chunks.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">With Cross-Encoder</span>
+              <h3>Rerank 50 → Top-5</h3>
+              <p>~90ms rerank call → ~2,000 sharp input tokens. Faster end-to-end TTFT, higher faithfulness, &amp; clean score threshold.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Bonus Signal</span>
+              <h3>Calibrated Floor</h3>
+              <p>Unlike raw RRF scores, cross-encoder scores near <code>0.05</code> tell you cleanly when nothing in the corpus matches.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="End-to-End Online Retrieval Pipeline" data-notes="Put all five steps together and you have a battle-tested online retrieval pipeline that stays under 300 to 450 milliseconds before streaming begins. Step 1: rewrite multi-turn follow-ups and extract metadata filters. Step 2: run Dense HNSW search and Sparse BM25 search concurrently inside the same tenant/ACL boundary. Step 3: merge both Top-50 lists using Reciprocal Rank Fusion. Step 4: pass the Top-50 fused texts through your Cross-Encoder reranker and keep Top-5 above your confidence floor. Step 5: expand any matched child chunks to their deduplicated Parent sections for the LLM.">
+          <div class="slide-copy">
+            <div class="eyebrow">Full Online Flow</div>
+            <h2>The 5-step <span class="accent">retrieval pipeline</span></h2>
+            <p class="lede">Every stage has one clear job—recall wide early, filter strictly by tenant, and compress to high precision at the end.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Rewrite + Filters</strong><span>Resolve pronouns &amp; extract structured dates/tiers (~120ms)</span></div>
+            <div class="flow-step"><strong>2. Parallel Hybrid</strong><span>Dense HNSW Top-50 + BM25 Top-50 inside ACL filter (~20ms)</span></div>
+            <div class="flow-step"><strong>3. RRF Fusion</strong><span>Merge lists via <code>1/(60+r_d) + 1/(60+r_s)</code> into Top-50</span></div>
+            <div class="flow-step"><strong>4. Cross-Encoder Rerank</strong><span>Jointly score 50 pairs → keep Top-5 above confidence floor (~90ms)</span></div>
+            <div class="flow-step"><strong>5. Parent Expansion</strong><span>Fetch deduplicated 1,000-tok parents &amp; assign <code>[S1]..[S5]</code> IDs</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="4 Retrieval Tuning Traps to Avoid" data-notes="Watch out for four subtle retrieval bugs when tuning hybrid search. First, letting the query rewriter alter exact codes—if a user types `ERR_504_X2`, your rewriter prompt must forbid changing identifiers or quotes. Second, skipping `LIMIT` inside CTEs or normalizing RRF weights poorly when your corpus is heavy on legal terminology versus short chat logs—always test alpha weighting if needed. Third, reranking tiny 40-token fragments without their contextual header—pass the `[Doc > Section]` prefix to the reranker too! Fourth, putting the highest-scoring chunk in the middle of a long prompt; place `[S1]` at the very top or bottom to avoid lost-in-the-middle drops.">
+          <div class="slide-copy">
+            <div class="eyebrow">Tuning Traps</div>
+            <h2>4 hybrid search <span class="accent">failure modes</span></h2>
+            <p class="lede">Small pipeline details—like stripping breadcrumbs before reranking—silently erase your precision gains.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Trap 1</span>
+              <h3>Over-Rewriting Codes</h3>
+              <p>Rewriter paraphrases <code>ERR_504</code> into <code>"timeout error"</code>, breaking the exact BM25 match you needed.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Trap 2</span>
+              <h3>Bare Rerank Inputs</h3>
+              <p>Feeding orphan child text to the reranker without its <code>[Doc &gt; Section]</code> prefix lowers rerank scores.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Trap 3</span>
+              <h3>Duplicate Parents</h3>
+              <p>Three matched children from one section eat 3 of your 5 LLM slots—deduplicate by <code>parent_id</code> first!</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Trap 4</span>
+              <h3>Missing Confidence Floor</h3>
+              <p>Always forcing Top-5 into the prompt when max rerank score is <code>0.04</code> invites confident hallucination.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: Hybrid RRF + Reranker Recall Jump" data-notes="In this hands-on practice, take any small chunked document index and build a side-by-side benchmark over 20 realistic queries: 10 paraphrased conceptual questions and 10 exact-identifier questions containing error codes, plan SKUs, or function names. Measure Top-5 Recall for three configurations: Dense-only, Dense plus BM25 merged with RRF (`k=60`), and Hybrid RRF followed by Cross-Encoder reranking (using Cohere Rerank or local `bge-reranker-base`). Also print total input tokens passed to the LLM and verify how reranking improves Top-5 precision while keeping prompt size tiny.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Measure the <span class="accent">Top-5 recall jump</span></h2>
+            <p class="lede">Benchmark Dense-only vs. Hybrid RRF vs. Hybrid + Cross-Encoder across semantic and exact-code queries.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Practice · Hybrid Search &amp; Rerank Benchmark (25 mins)</h3>
+            <p><strong>1. Test Suite:</strong> Write 20 labeled queries (10 synonym/paraphrase + 10 exact SKU/error-code queries) with expected <code>doc_id</code>s.</p>
+            <p><strong>2. Implement RRF:</strong> Run Dense Top-50 + BM25 Top-50 (via <code>rank_bm25</code> or Postgres <code>tsvector</code>) and fuse with <code>k=60</code>.</p>
+            <p><strong>3. Add Reranker:</strong> Score RRF Top-50 using Cohere Rerank or <code>BAAI/bge-reranker-base</code> and take Top-5.</p>
+            <p><strong>4. Compare Metrics:</strong> Log Top-5 Recall and TTFT/tokens across Dense-only vs. Hybrid RRF vs. Hybrid + Rerank.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Real user conversations rely on pronouns and follow-ups, so translate vague 'What about it?' prompts with a fast Query Rewriter before searching. Pair a semantic librarian (Dense HNSW) with a literal barcode scanner (Sparse BM25) via Reciprocal Rank Fusion so synonyms and exact error codes both surface in Top-50. Then let your Cross-Encoder specialist read those 50 candidates side by side to promote the true Top-5—simultaneously boosting accuracy and cutting LLM prompt tokens by 90 percent. Ready to lock down trust? Next, explore RAG Citations, Permissions &amp; Debugging.">
+          <div class="slide-copy">
+            <div class="eyebrow">Summary &amp; Key Takeaways</div>
+            <h2>Retrieval sharp. <span class="accent">Ready for Trust &amp; Debugging.</span></h2>
+            <p class="lede">You now know query rewriting, HyDE/auto-filters, BM25 + Dense RRF fusion in SQL, and Cross-Encoder reranking.</p>
+            <p class="closing-note">Up next to explore: RAG Citations, Permissions &amp; Debugging.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Query Rewriting</strong><span>Resolve pronouns &amp; extract metadata filters before embedding</span></div>
+            <div class="flow-step"><strong>Dense + BM25 Hybrid</strong><span>Semantics + exact SKUs/codes run concurrently</span></div>
+            <div class="flow-step"><strong>RRF Fusion (k=60)</strong><span>Rank-based consensus beats uncalibrated raw score mixing</span></div>
+            <div class="flow-step"><strong>Cross-Encoder Top-5</strong><span>Jointly inspect Top-50 → cut prompt tokens 90% &amp; lift precision</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 12</span>
+          <progress id="progress" value="1" max="12" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep15-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "15-rag-hybrid-search-and-reranking-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

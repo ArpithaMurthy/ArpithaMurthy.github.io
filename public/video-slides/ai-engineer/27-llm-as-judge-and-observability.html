@@ -1,0 +1,908 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>LLM-as-a-Judge, Observability &amp; Tracing | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 17ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">LLM-as-a-Judge, Observability &amp; Tracing (Langfuse / LangSmith)</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="LLM-as-a-Judge & Observability" data-notes="Imagine hiring a soccer referee and telling them, &apos;After the match, rate the play 1 to 10 on vibes.&apos; Every ref will give a different number. Instead, you train a referee with a crisp yes-or-no checklist: Was the player offside? Did the ball cross the line? And when a flight lands late or hits turbulence, investigators don&apos;t guess—they open the aircraft flight recorder to inspect every millisecond from runway to landing. Those two ideas are the heart of AI quality and observability: Tier 2 LLM-as-a-Judge evaluators (trained with binary PASS/FAIL checklists on top of fast code checks) and distributed trace waterfalls. Today we design reasoning-first judge schemas with Pydantic, eliminate position, verbosity, and self-preference biases, calibrate judges against 50 human labels using Precision, Recall, and Cohen&apos;s Kappa, instrument PII-safe hierarchical spans in Langfuse or LangSmith, and close the Trace-to-Eval flywheel.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>LLM-as-a-Judge, <span class="accent">Observability</span> &amp; Tracing</h1>
+          <p class="lede">Evaluate faithfulness and nuance at scale, instrument hierarchical spans with zero PII leaks, and turn user feedback into evals.</p>
+          <div class="title-meta">
+            <span>Binary Judge Rubrics</span><span>·</span><span>Bias Calibration (κ)</span><span>·</span><span>Hierarchical Spans</span><span>·</span><span>Langfuse / LangSmith</span><span>·</span><span>Trace → Eval Flywheel</span>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="When Deterministic Graders Aren't Enough" data-notes="Why do we need Tier 2 semantic grading on top of fast Tier 1 code checks? Imagine your RAG assistant (a search-plus-LLM pipeline) emits perfectly valid Pydantic JSON with two citations, zero forbidden regex strings, and 900ms latency—yet subtly invents a 60-day refund policy when the retrieved source chunk clearly said 30 days. Regex and schema checks cannot read meaning across two sentences. Tier 2 LLM-as-a-Judge evaluates four semantic qualities: faithfulness (are all claims grounded in retrieved chunks?), completeness (did it answer every part of the question?), tone/policy adherence, and helpfulness.">
+          <div class="slide-copy">
+            <div class="eyebrow">Tier 2 Semantic Evals</div>
+            <h2>When code graders <span class="accent">aren&apos;t enough</span></h2>
+            <p class="lede">Valid JSON can still lie politely. Use LLM judges strictly for semantic properties that regex and schemas cannot check.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">RAG Core Metric</span>
+              <h3>Faithfulness / Groundedness</h3>
+              <p>Verify every factual claim in the answer is directly entailed by the retrieved chunks—zero invented numbers.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Coverage</span>
+              <h3>Completeness</h3>
+              <p>Did the assistant address all sub-questions asked by the user without dropping edge conditions?</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Brand &amp; Policy</span>
+              <h3>Tone &amp; Compliance</h3>
+              <p>Check empathy, reading level, or domain compliance (e.g., medical/legal disclaimers included cleanly).</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Rule of Thumb</span>
+              <h3>Keep Tier 1 First</h3>
+              <p>Only send cases that pass fast deterministic checks to the slower, paid LLM judge.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Designing Reliable LLM-as-a-Judge Prompts" data-notes="Most DIY LLM judges fail because engineers ask them to &apos;rate 1 to 10 on vibes&apos;—what is the real difference between a 6 and a 7? Instead, train your judge like a sports referee with a crisp binary checklist: `PASS` or `FAIL`, or at most a 3-point rubric where every level has concrete rules. Equally important: put `unsupported_claims` and `reasoning` BEFORE the `verdict` field in your Pydantic output schema (a typed JSON contract) so the referee writes down the foul before blowing the whistle. Finally, distinguish reference-free judges—checking an answer directly against retrieved context—from reference-based judges that compare against a human-written gold answer.">
+          <div class="slide-copy">
+            <div class="eyebrow">Judge Design</div>
+            <h2>Binary rubrics &amp; <span class="accent">reasoning-first</span> schemas</h2>
+            <p class="lede">Train your judge like a referee with a crisp binary checklist instead of &quot;rate 1–10 on vibes,&quot; and force written evidence before the verdict.</p>
+            <ul class="takeaway-list">
+              <li>Use binary <code>PASS/FAIL</code> or 3-point anchored rubrics</li>
+              <li>Put <code>reasoning</code> before <code>verdict</code> in Pydantic schema</li>
+              <li>Choose Reference-Free (context) vs. Reference-Based (gold)</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">from</span> typing <span class="k">import</span> Literal
+<span class="k">from</span> pydantic <span class="k">import</span> BaseModel
+
+<span class="k">class</span> <span class="v">FaithfulnessVerdict</span>(BaseModel):
+    unsupported_claims: list[str]  <span class="c"># extracted BEFORE verdict</span>
+    reasoning: str
+    verdict: Literal[<span class="v">"PASS"</span>, <span class="v">"FAIL"</span>]
+
+JUDGE_PROMPT = <span class="v">"""You are a strict faithfulness auditor.
+PASS: Every factual claim in ANSWER is directly supported by CONTEXT.
+FAIL: Any number, date, or policy in ANSWER is missing or contradicted.
+Never reward style or length. Extract unsupported claims first."""</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="3 Judge Failure Modes & Fixes" data-notes="LLM judges have three well-documented cognitive biases that will corrupt your metrics if left unchecked. First, Position Bias: in A/B comparisons, judges systematically favor whichever candidate appears first. Fix it by running every pair twice with A and B swapped and only counting wins when both orders agree. Second, Verbosity Bias: judges mistake long, bulleted fluff for high quality. Fix it by instructing the rubric to penalize unsupported padding and testing length-controlled pairs. Third, Self-Preference Bias: a model favors outputs written in its own style. Fix it by using an independent or stronger cross-family judge model.">
+          <div class="slide-copy">
+            <div class="eyebrow">Bias Mitigation</div>
+            <h2>Fix the 3 classic <span class="accent">LLM judge biases</span></h2>
+            <p class="lede">An unguarded LLM judge rewards position, fluff, and its own phrasing instead of factual accuracy.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Pairwise A/B</span>
+              <h3>Position Bias</h3>
+              <p>Judges prefer Option A over Option B. <strong>Fix:</strong> Evaluate <code>(A, B)</code> and <code>(B, A)</code>; require order-consistent agreement.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Length Trap</span>
+              <h3>Verbosity Bias</h3>
+              <p>Longer answers score higher even when padded. <strong>Fix:</strong> Explicitly penalize filler and grade atomic claims.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Model Family</span>
+              <h3>Self-Preference Bias</h3>
+              <p>Models favor their own cadence. <strong>Fix:</strong> Use an independent, stronger cross-family judge model.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Calibrating Your Judge Against Human Labels" data-notes="Never trust an LLM judge on faith—calibrate it like any classifier before putting it in CI. Pull 50 representative traces and have domain engineers label them `PASS` or `FAIL` independently using your written rubric. Run your judge prompt on those 50 cases and build a 2x2 confusion matrix. Compute Precision, Recall, and Cohen&apos;s Kappa—a chance-corrected agreement score. Aim for Cohen&apos;s Kappa of 0.80 or higher; if your judge disagrees frequently with humans, inspect the false positives and tighten your rubric wording until they align.">
+          <div class="slide-copy">
+            <div class="eyebrow">Judge Calibration</div>
+            <h2>Validate against <span class="accent">50 human labels</span></h2>
+            <p class="lede">Measure Precision, Recall, and Cohen&apos;s Kappa (κ ≥ 0.80) before letting an LLM judge gate deployments.</p>
+            <ul class="takeaway-list">
+              <li>Label 50 real examples with clear Pass/Fail guidelines</li>
+              <li>Inspect every False Positive where Judge passed a bad answer</li>
+              <li>Iterate judge rubric until Cohen&apos;s κ ≥ 0.80</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="2x2 calibration confusion matrix comparing 50 human labels against LLM judge predictions with Kappa 0.80">
+            <svg viewBox="0 0 680 315" role="img" aria-hidden="true">
+              <rect x="24" y="18" width="632" height="278" rx="16" fill="#141f30" stroke="#39465a" stroke-width="2"/>
+              <text x="340" y="50" text-anchor="middle" fill="#ffc27a" font-size="13.5" font-weight="800">JUDGE CALIBRATION MATRIX (N = 50 HUMAN-LABELED SAMPLES)</text>
+
+              <text x="330" y="84" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Judge: PASS</text>
+              <text x="520" y="84" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="700">Judge: FAIL</text>
+              <text x="128" y="140" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Human: PASS</text>
+              <text x="128" y="212" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="700">Human: FAIL</text>
+
+              <rect x="240" y="100" width="180" height="64" rx="10" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>
+              <text x="330" y="128" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">TP = 34</text>
+              <text x="330" y="148" text-anchor="middle" fill="#72d6cf" font-size="11">Agreed PASS</text>
+
+              <rect x="430" y="100" width="180" height="64" rx="10" fill="#202d41" stroke="#53627a"/>
+              <text x="520" y="128" text-anchor="middle" fill="#ffc27a" font-size="16" font-weight="800">FN = 2</text>
+              <text x="520" y="148" text-anchor="middle" fill="#aab4c4" font-size="11">Over-strict FAIL</text>
+
+              <rect x="240" y="174" width="180" height="64" rx="10" fill="#2b1b24" stroke="#f87171"/>
+              <text x="330" y="202" text-anchor="middle" fill="#fca5a5" font-size="16" font-weight="800">FP = 2</text>
+              <text x="330" y="222" text-anchor="middle" fill="#fca5a5" font-size="11">Missed hallucination</text>
+
+              <rect x="430" y="174" width="180" height="64" rx="10" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>
+              <text x="520" y="202" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">TN = 12</text>
+              <text x="520" y="222" text-anchor="middle" fill="#72d6cf" font-size="11">Agreed FAIL</text>
+
+              <text x="340" y="272" text-anchor="middle" fill="#d7e1ed" font-size="12" font-weight="700">Accuracy = 92%  ·  Precision = 94.4%  ·  Recall = 94.4%  ·  Cohen&apos;s κ = 0.80 ✓</text>
+            </svg>
+            <figcaption>Calibration turns a subjective prompt into a measurable, trustworthy CI quality signal.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Distributed Observability: Hierarchical Trace Spans" data-notes="When an AI request fails or takes four seconds in production, console print statements won&apos;t tell you where the time or error came from. You need distributed tracing that acts like an aircraft flight recorder, capturing every hop from runway takeoff to landing. One root `trace_id` breaks each request into hierarchical child spans: query rewriting, hybrid vector plus BM25 retrieval, cross-encoder reranking, LLM generation including Time-to-First-Token, tool execution, and Pydantic validation. Seeing a waterfall timeline lets you tell instantly whether turbulence hit inside Postgres or inside a tool call—and lets you inspect the exact retrieved chunks behind a hallucination.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Observability</div>
+            <h1>Trace every hop like an <span class="accent">aircraft flight recorder</span>.</h1>
+            <p class="lede">One root <code>trace_id</code> captures the full waterfall from runway to landing—rewrite, search, rerank, TTFT, tools, and validation.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Hierarchical trace span waterfall from root trace_id through rewrite, retrieval, rerank, LLM generation, tool call, and validation">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <text x="40" y="42" fill="#ffc27a" font-size="13.5" font-weight="800">TRACE trace_9f41a  ·  Total: 927ms  ·  Cost: $0.0018  ·  Prompt: v2.8  ·  Model: gpt-4.1-mini-2025-04-14</text>
+              <line x1="250" y1="60" x2="250" y2="310" stroke="#39465a" stroke-width="1.5"/>
+              <line x1="500" y1="60" x2="500" y2="310" stroke="#263244" stroke-dasharray="4 6"/>
+              <line x1="750" y1="60" x2="750" y2="310" stroke="#263244" stroke-dasharray="4 6"/>
+
+              <text x="40" y="92" fill="#d7e1ed" font-size="12" font-weight="700">1. query_rewrite</text>
+              <rect x="255" y="75" width="46" height="24" rx="5" fill="#2a384d" stroke="#ffc27a"/>
+              <text x="312" y="92" fill="#aab4c4" font-size="11">42ms</text>
+
+              <text x="40" y="136" fill="#d7e1ed" font-size="12" font-weight="700">2. hybrid_retrieve</text>
+              <rect x="302" y="119" width="70" height="24" rx="5" fill="#1b2f3c" stroke="#72d6cf"/>
+              <text x="382" y="136" fill="#aab4c4" font-size="11">68ms (top_k=20)</text>
+
+              <text x="40" y="180" fill="#d7e1ed" font-size="12" font-weight="700">3. cross_rerank</text>
+              <rect x="372" y="163" width="95" height="24" rx="5" fill="#1b2f3c" stroke="#72d6cf"/>
+              <text x="477" y="180" fill="#aab4c4" font-size="11">95ms (top_5)</text>
+
+              <text x="40" y="224" fill="#ffc27a" font-size="12" font-weight="700">4. llm_generate</text>
+              <rect x="467" y="207" width="360" height="24" rx="5" fill="#2a384d" stroke="#ffc27a" stroke-width="2"/>
+              <circle cx="575" cy="219" r="5" fill="#72d6cf"/>
+              <text x="837" y="224" fill="#ffc27a" font-size="11">610ms (TTFT 180ms · 420 cached tok)</text>
+
+              <text x="40" y="268" fill="#d7e1ed" font-size="12" font-weight="700">5. tool_exec</text>
+              <rect x="827" y="251" width="95" height="24" rx="5" fill="#202d41" stroke="#8092aa"/>
+              <text x="932" y="268" fill="#aab4c4" font-size="11">110ms</text>
+
+              <text x="40" y="308" fill="#72d6cf" font-size="12" font-weight="700">6. pydantic_check</text>
+              <rect x="922" y="291" width="16" height="22" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+              <text x="946" y="307" fill="#72d6cf" font-size="11">2ms ✓</text>
+
+              <circle class="svg-packet" r="5"><animateMotion dur="3.5s" repeatCount="indefinite" path="M255 87 H301 L302 131 H372 L372 175 H467 L467 219 H827 L827 263 H922"/></circle>
+            </svg>
+            <figcaption>Every span records inputs, outputs, latency, token counts, and prompt version—with PII scrubbed first.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Observability & Eval Tool Ecosystem" data-notes="You don&apos;t have to build trace dashboards from scratch—mature OpenTelemetry-compatible platforms fit right into this stack. Langfuse is open-source and self-hostable via Docker, offering hierarchical spans, prompt version management, and dataset curation. LangSmith offers managed tracing, interactive prompt playgrounds, and online evaluators. DeepEval brings pytest-style RAG assertions like faithfulness and answer relevancy into CI. Braintrust excels at side-by-side experiment diffs and CI regression scoring. Pick whichever matches your hosting compliance—and keep your instrumentation OpenTelemetry-friendly so you aren&apos;t locked in.">
+          <div class="slide-copy">
+            <div class="eyebrow">Tool Ecosystem</div>
+            <h2>Observability &amp; <span class="accent">eval platforms</span></h2>
+            <p class="lede">Choose open-source self-hosting or managed SaaS—just make sure spans capture prompt versions and costs.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Open-Source · Self-Host</span>
+              <h3>Langfuse</h3>
+              <p>OTel-native traces, prompt versioning, token/cost dashboards, human annotation queues, and golden datasets.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Managed Tracing</span>
+              <h3>LangSmith</h3>
+              <p>Rich span waterfalls, prompt playground replay, online LLM evaluators, and framework-agnostic SDKs.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Pytest Metrics</span>
+              <h3>DeepEval</h3>
+              <p>Code-first unit test style metrics for RAG faithfulness, contextual precision, and hallucination checks.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Experiment Diffs</span>
+              <h3>Braintrust</h3>
+              <p>Side-by-side eval scorecards, prompt diffs, and GitHub PR comments tracking quality vs. cost.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="What to Log & What to Redact" data-notes="Instrumentation is only safe when you log the right metadata and redact the wrong payload fields. Always log `prompt_version`, immutable `model_snapshot`, `cached_tokens`, `ttft_ms` (Time-to-First-Token), total latency, calculated `cost_usd`, retrieved chunk IDs, and user feedback scores. Never log raw user emails, SSNs, auth headers, or unmasked customer messages into your tracing platform—run a deterministic regex/NER PII scrubber (`scrub_pii()`) right inside the span decorator to mask identifiers before any event leaves your server.">
+          <div class="slide-copy">
+            <div class="eyebrow">Telemetry Hygiene</div>
+            <h2>What to log—and <span class="accent">what to redact</span></h2>
+            <p class="lede">Capture every cost, cache, and version attribute while stripping raw PII before spans leave your server.</p>
+            <ul class="takeaway-list">
+              <li>Log <code>prompt_version</code>, <code>model_snapshot</code>, <code>cached_tokens</code></li>
+              <li>Log <code>ttft_ms</code>, <code>total_cost_usd</code>, and explicit user feedback</li>
+              <li>Always run <code>scrub_pii()</code> before emitting trace payloads</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">def</span> <span class="v">emit_llm_span</span>(trace_id: str, raw_prompt: str, resp, ttft_ms: float):
+    safe_prompt, _ = scrub_pii(raw_prompt)  <span class="c"># Mask PII before telemetry!</span>
+    safe_output, _ = scrub_pii(resp.text)
+
+    tracer.span(
+        trace_id=trace_id,
+        name=<span class="v">"llm_generate"</span>,
+        input=safe_prompt,
+        output=safe_output,
+        metadata={
+            <span class="v">"prompt_version"</span>: <span class="v">"support-v2.8"</span>,
+            <span class="v">"model_snapshot"</span>: <span class="v">"gpt-4.1-mini-2025-04-14"</span>,
+            <span class="v">"cached_tokens"</span>: resp.usage.cached_tokens,
+            <span class="v">"ttft_ms"</span>: <span class="v">round</span>(ttft_ms, <span class="v">1</span>),
+            <span class="v">"cost_usd"</span>: compute_cost(resp.usage),
+        },
+    )</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Closing the Trace to Eval Flywheel" data-notes="Observability and evaluations are not separate silos—together they form a continuous improvement flywheel. Every week, filter production traces by thumbs-down ratings, high human edit distance, tool errors, or async judge failures. Curate the real bugs into anonymized cases and append them straight into your `golden.jsonl` eval suite. Fix the root cause—whether chunking, reranking, or prompt phrasing—verify all existing and new cases pass in CI, and ship. Over six months, this flywheel turns your golden eval set into an unbeatable moat.">
+          <div class="slide-copy">
+            <div class="eyebrow">Continuous Quality</div>
+            <h2>The <span class="accent">Trace → Eval</span> Flywheel</h2>
+            <p class="lede">Every production thumbs-down or human edit becomes a permanent test case so you never fix the same bug twice.</p>
+          </div>
+          <figure class="illustration" aria-label="Circular flywheel from production traces and user feedback to curated failure review, golden eval set, fix, and CI deploy">
+            <svg viewBox="0 0 680 315" role="img" aria-hidden="true">
+              <circle cx="340" cy="158" r="108" fill="none" stroke="#39465a" stroke-width="4" stroke-dasharray="10 8"/>
+              <circle class="svg-packet cool" r="6">
+                <animateMotion dur="6s" repeatCount="indefinite" path="M340,50 A108,108 0 1,1 339.9,50 Z"/>
+              </circle>
+
+              <rect class="svg-cool-box" x="235" y="16" width="210" height="58" rx="12"/>
+              <text x="340" y="42" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">1. PROD TRACES</text>
+              <text x="340" y="60" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Thumbs-down &amp; human edits</text>
+
+              <rect class="svg-chip" x="458" y="128" width="196" height="62" rx="12"/>
+              <text x="556" y="154" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">2. CURATE FAILURES</text>
+              <text x="556" y="172" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Scrub PII &amp; label root cause</text>
+
+              <rect class="svg-cool-box" x="235" y="242" width="210" height="58" rx="12"/>
+              <text x="340" y="268" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">3. ADD TO GOLDEN SET</text>
+              <text x="340" y="286" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Permanent regression test</text>
+
+              <rect class="svg-device" x="26" y="128" width="196" height="62" rx="12"/>
+              <text x="124" y="154" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">4. FIX &amp; CI GATE</text>
+              <text x="124" y="172" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Verify fix + ship safely</text>
+            </svg>
+            <figcaption>Production bugs feed directly back into CI so system quality compounds week over week.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Offline CI Evals vs Online Production Scoring" data-notes="Should you run your LLM-as-a-Judge synchronously on every live user request? Almost never! Running a second LLM before replying doubles latency and costs. Instead, run full LLM-as-a-Judge suites offline in CI before deploy and on nightly batches. In live production, run fast deterministic checks synchronously—Pydantic schemas, Markdown sanitizers, citation ID checks—and sample 5% to 10% of traces asynchronously in a background worker to monitor live faithfulness trends without hurting Time-to-First-Token.">
+          <div class="slide-copy">
+            <div class="eyebrow">Execution Modes</div>
+            <h2>Offline CI vs. <span class="accent">async online</span> monitoring</h2>
+            <p class="lede">Keep slow LLM judges off the user&apos;s critical path—sample production traces asynchronously instead.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Sync Prod Guardrails (&lt;5ms)</strong><span>Pydantic validation, URL sanitizer, citation-ID check, regex PII guard</span></div>
+            <div class="flow-step"><strong>Async Online Sampling (5–10%)</strong><span>Background queue runs Faithfulness Judge &amp; attaches scores to trace</span></div>
+            <div class="flow-step"><strong>Offline CI Gate (Every PR)</strong><span>Full Tier 1 + calibrated Tier 2 judge over dev/golden datasets</span></div>
+            <div class="flow-step"><strong>Nightly Drift Sweep</strong><span>Run held-out test suite against pinned prod model to catch silent drift</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Debugging a Bad Answer Using Trace Spans" data-notes="Here is how hierarchical traces save hours of guesswork during an incident. A customer reports the assistant hallucinated a 60-day warranty. Instead of immediately editing the system prompt, open the trace waterfall. Check the `hybrid_retrieve` span: did the 30-day warranty chunk appear in the top 20 candidates? Yes, at rank 6. Next check `cross_rerank`: the reranker dropped it to rank 8, outside your top-5 context window! Now you know the real fix is tuning `top_k` or reranker weights—something prompt editing could never solve.">
+          <div class="slide-copy">
+            <div class="eyebrow">Incident Walkthrough</div>
+            <h2>Debug hallucinations via <span class="accent">span inspection</span></h2>
+            <p class="lede">Inspect intermediate spans before touching your prompt—half of &quot;LLM hallucinations&quot; are retrieval or rerank bugs.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Symptom</span>
+              <h3>Bad Prod Answer</h3>
+              <p>User received wrong warranty window (&quot;60 days&quot; instead of &quot;30 days&quot;) and left a thumbs-down.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Span Check 1</span>
+              <h3>Hybrid Retrieve</h3>
+              <p>Inspect <code>hybrid_retrieve</code> span: the 30-day warranty doc WAS fetched at candidate #6.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Span Check 2</span>
+              <h3>Rerank Cutoff</h3>
+              <p>Inspect <code>cross_rerank</code> span: doc fell to rank #8 and got sliced off by <code>top_k=5</code>!</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Root Fix</span>
+              <h3>Fix + Golden Case</h3>
+              <p>Bump context window to <code>top_k=8</code>, add query to <code>golden.jsonl</code>, verify Recall@8 = 100%.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: Trace Spans + Calibrated Judge" data-notes="In this hands-on exercise, you will wire observability and calibrated semantic judging into your assistant. First, instrument a multi-step RAG pipeline with hierarchical trace spans (`trace_id`, `rewrite`, `retrieve`, `generate`, `validate`) logging `prompt_version`, `model_snapshot`, `ttft_ms`, and `cost_usd` while confirming PII is scrubbed before spans emit. Second, build a binary `PASS/FAIL` Faithfulness Judge with `unsupported_claims` and `reasoning` generated prior to `verdict`. Third, evaluate your judge against 20 human-labeled examples and compute Precision, Recall, and Cohen&apos;s Kappa.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Instrument spans &amp; <span class="accent">calibrate a judge</span></h2>
+            <p class="lede">Combine end-to-end trace visibility with a binary Faithfulness Judge validated against human labels.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Practice Exercise · Tracing &amp; Judge (30 mins)</h3>
+            <p><strong>1. Trace Spans:</strong> Instrument your RAG pipeline (Langfuse SDK or JSON span logger) with <code>trace_id</code>, <code>prompt_version</code>, <code>ttft_ms</code>, <code>cost_usd</code>, and scrubbed text.</p>
+            <p><strong>2. Binary Judge:</strong> Write <code>FaithfulnessJudge</code> using Pydantic with <code>unsupported_claims</code>, <code>reasoning</code>, and <code>PASS/FAIL</code>.</p>
+            <p><strong>3. Calibrate:</strong> Label 20 sample answers yourself, run the judge on all 20, and compute Precision, Recall, and Cohen&apos;s Kappa.</p>
+            <p><strong>4. Flywheel:</strong> Convert 2 failing traces into permanent entries inside <code>evals/golden.jsonl</code>.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s review what we built. Reserve LLM-as-a-Judge for semantic qualities code cannot measure, training your judge like a referee with crisp binary or 3-point checklists and written reasoning before verdict. Guard against position, verbosity, and self-preference biases, and calibrate every judge against human labels until Cohen&apos;s Kappa exceeds 0.80. Instrument every pipeline step like a flight recorder with hierarchical spans logging prompt version, model snapshot, TTFT, and cost—with PII scrubbed—and feed production thumbs-down traces straight back into your golden eval suite. With visibility and grading in place, the final piece of production readiness is optimizing unit economics, caching, tail latency, and rollout safety.">
+          <div class="slide-copy">
+            <div class="eyebrow">Key Takeaways</div>
+            <h2>Visibility &amp; semantic grading <span class="accent">in place.</span></h2>
+            <p class="lede">Calibrated judges and PII-safe traces turn production traffic into a continuous quality engine.</p>
+            <p class="closing-note">Keep scaling reliably: pair these traces and judges with semantic caching, tail-latency parallelism, and canary rollouts.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Reliable Judges</strong><span>Binary rubrics + reasoning-first + swap-order &amp; cross-family checks</span></div>
+            <div class="flow-step"><strong>Human Calibration</strong><span>Measure Precision, Recall &amp; Cohen&apos;s κ on 50 labeled samples</span></div>
+            <div class="flow-step"><strong>Hierarchical Spans</strong><span>Log version, snapshot, TTFT, cost &amp; cached tokens—scrub PII first</span></div>
+            <div class="flow-step"><strong>Eval Flywheel</strong><span>Turn live failures &amp; edits into permanent CI regression tests</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep27-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "27-llm-as-judge-and-observability-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

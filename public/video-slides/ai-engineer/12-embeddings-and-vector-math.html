@@ -1,0 +1,931 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Embeddings, Cosine Math &amp; Non-Search Superpowers | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Embeddings, Cosine Math &amp; Non-Search Superpowers</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Embeddings & Vector Math" data-notes="Imagine a frustrated customer typing 'card declined' into your support bar while your help article is titled 'Failed Payment Troubleshooting.' They share zero words, so traditional keyword search draws a blank. Embeddings fix that by placing every sentence onto a giant supermarket map of meaning—where 'card declined' and 'failed payment' sit right next to each other in the exact same aisle. Most tutorials wave their hands and call embeddings magic numbers, which leads directly to silent production bugs like mismatched dimensions, missing query prefixes, and bloated RAM bills. In this deep dive, we unpack how bi-encoders work, compute Cosine, Dot Product, and Euclidean L2 by hand, shrink RAM 6x with Matryoshka nesting-doll vectors, and unlock four sub-20ms superpowers that skip LLM calls altogether.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>Embeddings, <span class="accent">Cosine Math</span> &amp; Non-Search Superpowers</h1>
+          <p class="lede">Turning meaning into geometry: bi-encoders, exact similarity math, Matryoshka truncation, and 5ms production features without an LLM.</p>
+          <div class="title-meta">
+            <span>Semantic Space</span><span>·</span><span>Cosine vs. Dot vs. L2</span><span>·</span><span>Asymmetric Prefixes</span><span>·</span><span>Matryoshka MRL</span><span>·</span><span>Caching &amp; Routing</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Keyword BM25 vs Semantic Vector Space" data-notes="Think of an embedding model as drawing a giant supermarket map of meaning. A customer types 'card declined' or 'How do I stop my annual plan from renewing?' while your policy doc is titled 'Failed Payment &amp; Auto-Renewal Termination.' Pure keyword or BM25 search only checks exact letter overlap—so because those phrases share zero key words, BM25 scores that doc near zero. On the semantic supermarket map, however, 'card declined' and 'failed payment' sit in the exact same aisle! Of course, keyword search still wins on exact aisle labels like error code ERR_504 or part numbers—which is why pairing keywords with vectors in hybrid search gives you the best of both worlds.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Why Vectors Exist</div>
+            <h1>Keywords match <span class="accent">letters</span>. Vectors match <span class="cool">meaning</span>.</h1>
+            <p class="lede">Like a giant supermarket map, semantic vectors place "card declined" and "failed payment" in the exact same aisle—even with zero shared words.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="BM25 keyword miss versus semantic vector coordinate proximity">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <rect class="svg-device" x="35" y="42" width="410" height="256" rx="16"/>
+              <text x="240" y="76" text-anchor="middle" fill="#ffc27a" font-size="14" font-weight="800">KEYWORD / BM25 (LEXICAL)</text>
+              <rect x="60" y="96" width="360" height="48" rx="10" fill="#141f30" stroke="#53627a" stroke-width="1.5"/>
+              <text x="240" y="125" text-anchor="middle" fill="#f9fafb" font-size="13">Query: "stop annual plan renewal"</text>
+              <path class="svg-wire" d="M240 144 V178"/>
+              <text x="240" y="167" text-anchor="middle" fill="#f87171" font-size="12" font-weight="700">0 shared rare tokens → Miss!</text>
+              <rect x="60" y="182" width="360" height="54" rx="10" fill="#141f30" stroke="#53627a" stroke-width="1.5"/>
+              <text x="240" y="205" text-anchor="middle" fill="#aab4c4" font-size="12.5">Doc: "Subscription cancellation &amp;</text>
+              <text x="240" y="223" text-anchor="middle" fill="#aab4c4" font-size="12.5">auto-billing termination policy"</text>
+              <text x="240" y="274" text-anchor="middle" fill="#7e8ea5" font-size="11.5">Great for SKUs &amp; ERR_504 · Blind to synonyms</text>
+
+              <rect class="svg-cool-box" x="515" y="42" width="450" height="256" rx="16"/>
+              <text x="740" y="76" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">SEMANTIC VECTOR SPACE (2D PROJECTION)</text>
+              <line x1="555" y1="262" x2="935" y2="262" stroke="#39465a" stroke-width="2"/>
+              <line x1="555" y1="262" x2="555" y2="96" stroke="#39465a" stroke-width="2"/>
+
+              <circle cx="810" cy="145" r="56" fill="rgb(114 214 207 / 12%)" stroke="#72d6cf" stroke-dasharray="5 5"/>
+              <line x1="555" y1="262" x2="800" y2="132" stroke="#ffc27a" stroke-width="2.5"/>
+              <line x1="555" y1="262" x2="824" y2="155" stroke="#72d6cf" stroke-width="2.5"/>
+              <circle class="svg-packet" cx="800" cy="132" r="6"/>
+              <circle class="svg-packet cool" cx="824" cy="155" r="6"/>
+              <text x="805" y="118" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">"stop annual plan"</text>
+              <text x="828" y="178" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">"cancel auto-billing"</text>
+
+              <line x1="555" y1="262" x2="645" y2="225" stroke="#8092aa" stroke-width="2"/>
+              <circle cx="645" cy="225" r="5" fill="#8092aa"/>
+              <text x="655" y="218" fill="#aab4c4" font-size="11">"reset MFA token"</text>
+              <text x="740" y="286" text-anchor="middle" fill="#d7e1ed" font-size="11.5">cos(θ) = 0.91 between synonymous intent</text>
+            </svg>
+            <figcaption>Embeddings encode semantic similarity as geometric angle, bridging synonyms with zero shared keywords.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="How Bi-Encoder Embedding Models Work" data-notes="How does a piece of text turn into a list of 1,536 floating-point numbers? Under the hood, an embedding model is a Transformer encoder—often called a bi-encoder because queries and documents are encoded independently into vectors rather than read together. First, your text is tokenized into subwords and passed through Transformer self-attention layers so every token absorbs context from its neighbors. Next, a pooling layer—usually mean pooling across non-padding tokens or taking the special CLS vector—collapses variable-length token states into one fixed-size vector, typically 384 to 3,072 dimensions. Finally, the vector is L2-normalized to length 1.0 so it lives on the unit hypersphere.">
+          <div class="slide-copy">
+            <div class="eyebrow">Under the Hood</div>
+            <h2>Bi-encoders: text to <span class="accent">unit vectors</span></h2>
+            <p class="lede">Any sentence, paragraph, or code snippet compresses into one fixed-length float array on the unit hypersphere.</p>
+            <ul class="takeaway-list">
+              <li>Bi-encoders embed docs offline once and queries at runtime in ~10–30ms</li>
+              <li>Mean pooling averages contextual token states into 384–3072 floats</li>
+              <li>L2 normalization scales magnitude <code>||v|| = 1.0</code> so only direction encodes meaning</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Pipeline from input text through tokenizer, transformer encoder, mean pooling, and L2 normalization">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="95" width="132" height="115" rx="14"/>
+              <text x="90" y="132" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">INPUT TEXT</text>
+              <text x="90" y="156" text-anchor="middle" fill="#f9fafb" font-size="11.5">"Refund policy</text>
+              <text x="90" y="174" text-anchor="middle" fill="#f9fafb" font-size="11.5">for annual plans"</text>
+
+              <path class="svg-wire svg-flow" d="M156 152 H202"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="2s" repeatCount="indefinite" path="M156 152 H202"/></circle>
+
+              <rect class="svg-chip" x="202" y="65" width="160" height="175" rx="16"/>
+              <text x="282" y="98" text-anchor="middle" fill="#fff1d7" font-size="13" font-weight="800">BI-ENCODER</text>
+              <rect x="218" y="114" width="128" height="32" rx="8" fill="#141f30" stroke="#53627a"/>
+              <text x="282" y="134" text-anchor="middle" fill="#d7e1ed" font-size="11">BPE Tokens [T1..Tn]</text>
+              <rect x="218" y="156" width="128" height="32" rx="8" fill="#141f30" stroke="#53627a"/>
+              <text x="282" y="176" text-anchor="middle" fill="#72d6cf" font-size="11">Self-Attention Layers</text>
+              <rect x="218" y="198" width="128" height="28" rx="8" fill="#141f30" stroke="#ffc27a"/>
+              <text x="282" y="216" text-anchor="middle" fill="#ffc27a" font-size="11">Mean Pool + L2 Norm</text>
+
+              <path class="svg-wire svg-flow cool" d="M362 152 H412"/>
+              <circle class="svg-packet cool" r="5"><animateMotion dur="2s" begin="1s" repeatCount="indefinite" path="M362 152 H412"/></circle>
+
+              <rect class="svg-cool-box" x="412" y="55" width="244" height="195" rx="16"/>
+              <text x="534" y="88" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">FIXED VECTOR (d = 1536)</text>
+              <text x="534" y="120" text-anchor="middle" fill="#f9fafb" font-family="ui-monospace, monospace" font-size="12">[ 0.041, -0.118, 0.274,</text>
+              <text x="534" y="142" text-anchor="middle" fill="#f9fafb" font-family="ui-monospace, monospace" font-size="12">  0.009,  0.193, ... ]</text>
+              <rect x="434" y="168" width="200" height="62" rx="10" fill="#141f30" stroke="#39465a"/>
+              <text x="534" y="192" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">||v||₂ = 1.0 (Unit Sphere)</text>
+              <text x="534" y="213" text-anchor="middle" fill="#aab4c4" font-size="11">1536 × 4B = 6.1 KB per chunk</text>
+            </svg>
+            <figcaption>Same encoder maps queries and passages independently into a shared fixed-dimension space.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Numeric Distance Math: Cosine, Dot & L2" data-notes="Let's verify the three distance metrics with real numbers so there is zero mystery. Think of Cosine Similarity like pointing two flashlights in the dark: it doesn't care how bright or long each beam is, only whether both flashlights point in the exact same direction! Suppose two L2-normalized 3D vectors are A = [0.8, 0.6, 0.0] and B = [0.6, 0.8, 0.0]. Their Dot Product is 0.8 times 0.6 plus 0.6 times 0.8 plus 0, which equals 0.96. Because both vectors already have length 1.0, Cosine Similarity divides by 1.0 times 1.0—giving the exact same 0.96! Meanwhile, Euclidean L2 distance measures straight-line gap between tips: sqrt((0.8-0.6)^2 + (0.6-0.8)^2) = sqrt(0.08) = 0.283. Notice the algebraic identity: on unit-normalized vectors, L2 squared equals 2 minus 2 times Cosine—so Cosine, Dot Product, and L2 all produce the exact same ranking order, and Dot Product skips the square root and division for maximum speed.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Math</div>
+            <h2>Cosine vs. <span class="accent">Dot Product</span> vs. L2</h2>
+            <p class="lede">Cosine works like pointing two flashlights in the same direction—on unit vectors, Dot Product is identical and L2 keeps the exact same rank order.</p>
+            <ul class="takeaway-list">
+              <li><code>cos(A, B) = (A · B) / (||A|| ||B||)</code> — range <code>[-1, 1]</code>, angle-only</li>
+              <li>When <code>||A|| = ||B|| = 1</code>: <code>cos(A, B) = A · B</code> (no division!)</li>
+              <li>Unit-sphere identity: <code>||A - B||₂² = 2 - 2 · cos(A, B)</code></li>
+              <li>Watch out: raw un-normalized vectors make Dot Product favor long vectors</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Worked 3D Example (all vectors L2-normalized: ||v|| = 1.0)</span>
+A = [<span class="v">0.8</span>, <span class="v">0.6</span>, <span class="v">0.0</span>]   <span class="c"># Query: "cancel annual plan"</span>
+B = [<span class="v">0.6</span>, <span class="v">0.8</span>, <span class="v">0.0</span>]   <span class="c"># Doc 1: "terminate subscription"</span>
+C = [<span class="v">-0.8</span>, <span class="v">0.6</span>, <span class="v">0.0</span>]  <span class="c"># Doc 2: "configure SSO login"</span>
+
+<span class="k">1. Dot Product (A · B)</span>
+   = (0.8 * 0.6) + (0.6 * 0.8) + (0 * 0) = <span class="v">0.96</span>  <span class="c">(high match)</span>
+   (A · C) = (-0.64) + 0.36 + 0          = <span class="v">-0.28</span> <span class="c">(unrelated)</span>
+
+<span class="k">2. Cosine Similarity = (A · B) / (1.0 * 1.0)</span>
+   cos(A, B) = <span class="v">0.96</span>  <span class="c">(identical to Dot Product!)</span>
+
+<span class="k">3. Euclidean L2 = sqrt( sum((ai - bi)^2) )</span>
+   L2(A, B) = sqrt(0.2^2 + (-0.2)^2) = sqrt(0.08) = <span class="v">0.283</span> <span class="c">(close)</span>
+   L2(A, C) = sqrt(1.6^2 + 0^2)      = <span class="v">1.600</span>             <span class="c">(far)</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="The Golden Rule: Same Model + Same Dimension" data-notes="Here is the non-negotiable Golden Rule of vector search: your index vectors and your query vectors MUST come from the exact same embedding model, version, and dimension. Every model learns its own private coordinate axes during training—dimension 42 in OpenAI text-embedding-3-small has zero relationship to dimension 42 in Cohere embed-v4 or BGE-large. Taking a dot product across two different models produces pure random noise, even if both happen to be 1,536 floats! That creates a real operational cost: upgrading your embedding model means re-embedding your entire corpus and running a dual-index blue-green migration before cutting over traffic.">
+          <div class="slide-copy">
+            <div class="eyebrow">Critical Invariant</div>
+            <h2>The Golden Rule: <span class="accent">one space only</span></h2>
+            <p class="lede">Index and query embeddings must share the exact model ID, version, and dimension—or similarity scores become random noise.</p>
+            <ul class="takeaway-list">
+              <li>Store <code>embed_model</code> + <code>embed_dim</code> metadata with every vector collection</li>
+              <li>Upgrading models requires re-embedding 100% of stored chunks</li>
+              <li>Zero-downtime migration: backfill new table/collection, then swap alias</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Incompatible coordinate spaces between Model A and Model B, plus blue-green re-embedding migration">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="24" width="290" height="165" rx="14"/>
+              <text x="169" y="54" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">INDEX: Model A (v1 · 1536d)</text>
+              <text x="169" y="84" text-anchor="middle" fill="#d7e1ed" font-size="12">Axis 0 = Billing intent</text>
+              <text x="169" y="106" text-anchor="middle" fill="#d7e1ed" font-size="12">Axis 1 = Security policy</text>
+              <text x="169" y="148" text-anchor="middle" fill="#f87171" font-size="13" font-weight="800">✕ NEVER MIX SPACES</text>
+              <text x="169" y="170" text-anchor="middle" fill="#aab4c4" font-size="11">cos(v_A, v_B) is meaningless</text>
+
+              <rect class="svg-device" x="366" y="24" width="290" height="165" rx="14"/>
+              <text x="511" y="54" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">QUERY: Model B (v2 · 1536d)</text>
+              <text x="511" y="84" text-anchor="middle" fill="#d7e1ed" font-size="12">Axis 0 = Language tone</text>
+              <text x="511" y="106" text-anchor="middle" fill="#d7e1ed" font-size="12">Axis 1 = Code syntax</text>
+              <text x="511" y="148" text-anchor="middle" fill="#f87171" font-size="13" font-weight="800">Same 1536d ≠ Compatible</text>
+              <text x="511" y="170" text-anchor="middle" fill="#aab4c4" font-size="11">Silent recall collapse in prod</text>
+
+              <rect class="svg-cool-box" x="24" y="210" width="632" height="78" rx="14"/>
+              <text x="340" y="238" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">SAFE MIGRATION: DUAL-WRITE / BLUE-GREEN RE-EMBED</text>
+              <text x="340" y="264" text-anchor="middle" fill="#f9fafb" font-size="12">1. Build chunks_v2 with Model B  →  2. Dual-write new docs  →  3. Eval Recall@10  →  4. Atomic alias swap</text>
+            </svg>
+            <figcaption>Dimension count alone does not make vectors compatible—axes belong strictly to one model checkpoint.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Embedding Model Landscape: Cloud vs Open-Weight" data-notes="Which embedding model should you choose? In managed APIs, OpenAI's text-embedding-3-small and 3-large offer cheap per-million-token pricing and native Matryoshka dimension reduction up to 3,072 dims. Cohere embed-v3 and v4 shine on multilingual retrieval, asymmetric input types, and built-in int8/binary compression. Google's Gemini Embedding and Jina embeddings-v3 bring strong long-context up to 8,192 tokens and task-specific LoRA adapters. If you need zero per-token API fees, strict VPC data residency, or local execution, open-weight models from Sentence Transformers—like BAAI's bge-m3, intfloat's e5-large-v2, and nomic-embed-text—run effortlessly on a single GPU or CPU.">
+          <div class="slide-copy">
+            <div class="eyebrow">Provider Landscape</div>
+            <h2>Choosing an <span class="accent">embedding model</span></h2>
+            <p class="lede">Pick based on context length, multilingual needs, Matryoshka support, and whether data must stay in your VPC.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Cloud · General</span>
+              <h3>OpenAI text-embedding-3</h3>
+              <p><code>small</code> (1536d) &amp; <code>large</code> (3072d). Native MRL truncation, 8,191 token window, ultra-low API cost.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Cloud · Enterprise</span>
+              <h3>Cohere &amp; Gemini Embed</h3>
+              <p>Cohere supports <code>input_type</code> + int8/binary compression. Gemini Embed excels across 100+ languages &amp; code.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Cloud / Open · 8k</span>
+              <h3>Jina Embeddings v3</h3>
+              <p>8,192-token window, MRL support, and built-in task adapters (retrieval, clustering, classification).</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Self-Hosted · Local</span>
+              <h3>BGE / E5 / Nomic</h3>
+              <p>Open weights via <code>sentence-transformers</code>, Hugging Face TEI, or Ollama. Zero token billing, full privacy.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Asymmetric Prefixes & Why Omitting Them Hurts Recall" data-notes="Here is a subtle mistake that quietly drops RAG recall by 5 to 15 percent. Questions and documents are asymmetric: a user query is a short fragment like 'MFA timeout,' whereas a document is a 400-word policy paragraph. Models like Nomic, E5, BGE, and Cohere are trained with explicit task prefixes or input-type flags—such as 'search_query: ' versus 'search_document: ' in Nomic, or 'query: ' versus 'passage: ' in E5, or Cohere's input_type='search_query'. Those prefixes shift the Transformer's internal attention so short questions project onto the answers that satisfy them rather than onto other short questions. Forget the prefix, and your query matches similar-sounding questions instead of answers!">
+          <div class="slide-copy">
+            <div class="eyebrow">Retrieval Accuracy</div>
+            <h2>Asymmetric <span class="accent">prefixes</span>: query ≠ document</h2>
+            <p class="lede">Many top models expect explicit role prefixes at encode time; omitting them silently degrades retrieval recall.</p>
+            <ul class="takeaway-list">
+              <li>Nomic: <code>"search_query: ..."</code> vs. <code>"search_document: ..."</code></li>
+              <li>E5: <code>"query: ..."</code> vs. <code>"passage: ..."</code></li>
+              <li>Cohere API: <code>input_type="search_query"</code> vs. <code>"search_document"</code></li>
+              <li>OpenAI <code>text-embedding-3</code> does not require prefixes (symmetric training)</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># ❌ BUG: Encoding both with raw text (symmetric mismatch)</span>
+q_vec = model.encode(<span class="v">"MFA session timeout"</span>)
+d_vec = model.encode(<span class="v">"Admins may set SSO idle expiry to 8h..."</span>)
+<span class="c"># Query clusters near other short questions instead of answers!</span>
+
+<span class="c"># ✅ FIX: Pass model-specific asymmetric prefixes</span>
+q_vec = model.encode(
+    <span class="v">"search_query: MFA session timeout"</span>,
+    normalize_embeddings=<span class="k">True</span>,
+)
+d_vec = model.encode(
+    <span class="v">"search_document: Admins may set SSO idle expiry to 8h..."</span>,
+    normalize_embeddings=<span class="k">True</span>,
+)
+<span class="c"># Or in Cohere SDK:</span>
+<span class="c"># co.embed(texts=[q], model="embed-v4.0", input_type="search_query")</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Matryoshka Representation Learning (MRL)" data-notes="Storing 10 million 3,072-dimensional float32 vectors takes roughly 123 gigabytes of raw RAM—and graph pointers nearly double that! Matryoshka Representation Learning, or MRL, solves this brilliantly. Named after Russian nesting dolls, MRL trains the embedding model so the biggest outer doll—just the first few hundred numbers—captures over 90% of the core meaning, while the tiny inner dolls add fine-grained detail. That means you can slice a 3,072-dimensional vector down to the first 512 or even 256 floats, re-normalize it to unit length, and retain 97 to 99 percent of retrieval accuracy while slashing vector RAM and disk cost by 6x to 12x!">
+          <div class="slide-copy">
+            <div class="eyebrow">Storage &amp; Latency</div>
+            <h2>Matryoshka (MRL): <span class="accent">6× less RAM</span></h2>
+            <p class="lede">Like Russian nesting dolls, MRL packs 90%+ of core meaning into the outer prefix so truncating <code>3072d → 512d</code> keeps ~98% recall.</p>
+            <ul class="takeaway-list">
+              <li>Always <strong>re-normalize</strong> after slicing: <code>v = v[:512]; v /= norm(v)</code></li>
+              <li>OpenAI &amp; Gemini APIs accept a <code>dimensions=512</code> param server-side</li>
+              <li>Two-stage funnel: search fast 256d index top-200, rescore top-200 at 3072d</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Matryoshka nested vector slicing from 3072 dims down to 512 and 256 dims with RAM savings">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="34" width="632" height="62" rx="12"/>
+              <text x="42" y="60" fill="#ffc27a" font-size="12.5" font-weight="800">3072 dims (Full Float32)</text>
+              <text x="638" y="60" text-anchor="end" fill="#aab4c4" font-size="12">12.3 KB / chunk · 100% Baseline Recall</text>
+              <rect x="42" y="70" width="596" height="14" rx="4" fill="#39465a"/>
+              <rect x="42" y="70" width="160" height="14" rx="4" fill="#ffc27a"/>
+
+              <rect class="svg-cool-box" x="24" y="118" width="440" height="66" rx="12"/>
+              <text x="42" y="145" fill="#72d6cf" font-size="12.5" font-weight="800">Truncate [:512] + L2 Renorm</text>
+              <text x="446" y="145" text-anchor="end" fill="#f9fafb" font-size="12">2.0 KB / chunk (6× smaller!)</text>
+              <text x="42" y="168" fill="#d7e1ed" font-size="11.5">Retains ~97–99% of Top-10 retrieval recall</text>
+
+              <rect class="svg-chip" x="24" y="206" width="310" height="66" rx="12"/>
+              <text x="42" y="233" fill="#fff1d7" font-size="12.5" font-weight="800">Truncate [:256] + L2 Renorm</text>
+              <text x="316" y="233" text-anchor="end" fill="#ffc27a" font-size="12">1.0 KB (12× smaller)</text>
+              <text x="42" y="256" fill="#d7e1ed" font-size="11.5">Ideal for first-pass ANN or semantic cache</text>
+
+              <rect x="486" y="128" width="170" height="144" rx="12" fill="#141f30" stroke="#53627a"/>
+              <text x="571" y="162" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">10M VECTORS</text>
+              <text x="571" y="190" text-anchor="middle" fill="#aab4c4" font-size="11.5">3072d: ~123 GB RAM</text>
+              <text x="571" y="216" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">512d: ~20 GB RAM</text>
+              <text x="571" y="246" text-anchor="middle" fill="#d7e1ed" font-size="11">Fits on 1 node cleanly</text>
+            </svg>
+            <figcaption>Early coordinates capture broad semantics; tail coordinates refine fine distinctions.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="4 Non-RAG Superpowers of Embeddings" data-notes="Embeddings are far more than a building block for RAG—they let you delete entire LLM calls in production. First, Semantic Caching: embed incoming user questions and if cosine similarity against a cached answer exceeds 0.96, return the cached reply in 15 milliseconds for zero LLM tokens. Second, 5ms Intent Routing: compare a query against pre-embedded route centroids like 'billing,' 'code_bug,' or 'jailbreak' without waiting for a classifier LLM. Third, Unsupervised Clustering with HDBSCAN or k-means to surface top recurring customer pain points across 50,000 support tickets. Fourth, Near-Duplicate & Anomaly Detection to prevent indexing copied docs or flag out-of-distribution inputs.">
+          <div class="slide-copy">
+            <div class="eyebrow">Beyond Search</div>
+            <h2>4 non-RAG <span class="accent">superpowers</span></h2>
+            <p class="lede">Replace slow, expensive LLM calls with sub-20ms vector geometry across caching, routing, analytics, and deduplication.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">1. Cost &amp; Speed</span>
+              <h3>Semantic Caching</h3>
+              <p>If <code>cos(query, cached_q) &gt;= 0.96</code> (and tenant/ACL matches), serve cached LLM output in <code>~15ms</code>.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">2. Zero-LLM Triage</span>
+              <h3>5ms Intent Routing</h3>
+              <p>Classify support tickets or route agents by nearest labeled exemplar vectors or a tiny linear head.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">3. Discovery</span>
+              <h3>Topic Clustering</h3>
+              <p>Run HDBSCAN or k-means on 50k user logs to automatically discover top emerging product bugs.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">4. Hygiene &amp; Guard</span>
+              <h3>Dedup &amp; Anomalies</h3>
+              <p>Drop near-duplicate docs (<code>cos &gt; 0.98</code>) before indexing, and flag queries far from any known centroid.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Code: Batch Embedding, MRL & Cosine Scoring" data-notes="Here is clean, production-shaped Python tying everything together. Notice three engineering habits: first, we batch texts into a single API call instead of looping one string at a time. Second, we pass dimensions=512 directly to the API when using a Matryoshka-capable model, and explicitly L2-normalize vectors in NumPy so matrix multiplication gives exact cosine similarity across all documents in microseconds. Third, we never assume raw API responses stay normalized after local slicing—we always call a dedicated l2_normalize helper whenever truncating client-side.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Code</div>
+            <h2>Batch embed, slice MRL &amp; <span class="accent">score in NumPy</span></h2>
+            <p class="lede">Vectorized matrix multiplication scores thousands of unit vectors in under a millisecond.</p>
+            <ul class="takeaway-list">
+              <li>Batch up to 100–512 strings per request to cut HTTP overhead</li>
+              <li>Re-normalize any client-side Matryoshka slice before dot product</li>
+              <li>Keep <code>dtype=float32</code> in memory—half the RAM of Python floats</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">from</span> openai <span class="k">import</span> OpenAI
+
+client = OpenAI(timeout=<span class="v">15.0</span>)
+
+<span class="k">def</span> <span class="v">l2_normalize</span>(vecs: np.ndarray) -&gt; np.ndarray:
+    norms = np.linalg.norm(vecs, axis=<span class="v">1</span>, keepdims=<span class="k">True</span>)
+    <span class="k">return</span> vecs / np.clip(norms, <span class="v">1e-12</span>, <span class="k">None</span>)
+
+<span class="k">def</span> <span class="v">embed_texts</span>(texts: list[str], dims: int = <span class="v">512</span>) -&gt; np.ndarray:
+    resp = client.embeddings.create(
+        model=<span class="v">"text-embedding-3-large"</span>,
+        input=texts,
+        dimensions=dims,  <span class="c"># MRL truncation server-side</span>
+    )
+    arr = np.array([d.embedding <span class="k">for</span> d <span class="k">in</span> resp.data], dtype=np.float32)
+    <span class="k">return</span> l2_normalize(arr)
+
+docs = embed_texts([<span class="v">"Auto-renewal termination guide"</span>, <span class="v">"SSO SAML setup"</span>])
+query = embed_texts([<span class="v">"how to stop annual billing"</span>])[<span class="v">0</span>]
+scores = docs @ query  <span class="c"># Cosine similarity in one dot product</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Production Embedding Pitfalls to Avoid" data-notes="Before plugging embeddings into a search index, watch out for four production pitfalls that catch teams off guard. First, silent token truncation: many open-weight models silently chop inputs past 512 tokens, throwing away the second half of your chunk without raising an error. Second, semantic caching without tenant or parameter checks: two users asking 'what is my balance' must NEVER share a semantic cache hit! Third, embedding raw boilerplate—navigation bars and cookie banners pollute vector angles. Fourth, ignoring float32 vs quantized storage—when memory gets tight, scalar int8 or binary quantization often shrinks storage 4x to 32x with minimal accuracy loss when paired with rescoring.">
+          <div class="slide-copy">
+            <div class="eyebrow">Production Checklist</div>
+            <h2>4 embedding pitfalls that <span class="accent">break quietly</span></h2>
+            <p class="lede">Embeddings rarely throw exceptions when misconfigured—they just silently return mediocre search results.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Silent 512-Token Truncation</strong><span>Check model max context; never feed 2,000-token chunks to a 512-token encoder</span></div>
+            <div class="flow-step"><strong>Unsafe Cache Collisions</strong><span>Scope semantic cache keys by <code>tenant_id</code>, <code>role</code>, &amp; prompt version</span></div>
+            <div class="flow-step"><strong>Missing Prefixes / Unnormalized MRL</strong><span>Verify asymmetric prefixes &amp; re-normalize after slicing dimensions</span></div>
+            <div class="flow-step"><strong>Boilerplate Poisoning</strong><span>Strip HTML navbars, footers, &amp; legal boilerplate before embedding</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: Cosine Math & MRL Benchmark" data-notes="In this hands-on practice, put the math directly under your fingers in 20 minutes. Write a small Python script that embeds 15 short knowledge-base documents and 5 paraphrased queries using both an open-weight model like nomic-embed-text or bge-small and OpenAI text-embedding-3-large. First, print out the top-3 cosine similarity scores with and without asymmetric prefixes so you see the recall gap firsthand. Second, slice the 3,072-dimensional vectors down to 512 and 256 dimensions, re-normalize them, and measure how many of the top-3 rankings stay identical while calculating the exact RAM reduction.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Measure cosine scores &amp; <span class="accent">MRL truncation</span></h2>
+            <p class="lede">Run a concrete local experiment comparing prefixes, distance metrics, and 6× vector compression.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Practice · Embedding &amp; MRL Benchmark (20 mins)</h3>
+            <p><strong>1. Dataset:</strong> Create 15 short FAQ snippets (billing, SSO, API errors like <code>ERR_504</code>) and 5 paraphrased user queries.</p>
+            <p><strong>2. Distance check:</strong> Verify in NumPy that <code>dot(a, b) == cosine(a, b)</code> and ranks identically to <code>-L2(a, b)</code> after L2 normalization.</p>
+            <p><strong>3. Prefix test:</strong> Using Nomic or E5, compare Top-3 recall with <code>search_query:</code>/<code>search_document:</code> vs. bare strings.</p>
+            <p><strong>4. MRL compression:</strong> Slice <code>3072d → 512d → 256d</code>, re-normalize, and log Top-3 rank agreement vs. memory saved.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's wrap up. Embeddings map unstructured text onto a semantic map as unit-length vectors where flashlight angle encodes meaning. On normalized vectors, Dot Product equals Cosine Similarity and matches L2 ranking while running fast in hardware. Never mix models or dimensions between index and query, always include asymmetric prefixes when your model specifies them, and use Matryoshka nesting-doll truncation plus semantic caching or 5ms routing to slash cost and latency. Once you have vectors in memory, the next natural step is scaling to 10 million of them in 15 milliseconds using Vector Databases, HNSW Graph Indexing, and Metadata Filtering.">
+          <div class="slide-copy">
+            <div class="eyebrow">Summary &amp; Key Takeaways</div>
+            <h2>Geometry mastered. <span class="accent">Ready for Vector Indexes.</span></h2>
+            <p class="lede">You know bi-encoders, exact Cosine/Dot/L2 math, prefixes, MRL compression, and 4 fast non-RAG uses.</p>
+            <p class="closing-note">Up next to explore: Vector Databases, HNSW Graph Indexing &amp; Metadata Filtering.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Unit-Sphere Math</strong><span>Normalize vectors → Dot Product = Cosine Similarity = fast rank</span></div>
+            <div class="flow-step"><strong>Golden Rule</strong><span>Index &amp; query MUST share exact model, version, dim, &amp; prefix</span></div>
+            <div class="flow-step"><strong>Matryoshka MRL</strong><span>Truncate 3072d → 512d + renorm for 6× RAM savings at ~98% recall</span></div>
+            <div class="flow-step"><strong>Non-RAG Wins</strong><span>Semantic cache (≥0.96), 5ms routing, HDBSCAN topics, deduplication</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep12-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "12-embeddings-and-vector-math-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

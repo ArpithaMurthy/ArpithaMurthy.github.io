@@ -184,6 +184,74 @@
       .flow-step strong { color: var(--accent); font-size: 0.95rem; }
       .flow-step span { color: var(--ink-muted); font-size: 0.84rem; text-align: right; }
 
+      .agents-slide.active {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: center;
+        gap: clamp(0.65rem, 1.2vw, 1rem);
+      }
+      .agents-heading { display: grid; gap: 0.45rem; }
+      .agents-kicker { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+      .agents-heading h1 { font-size: clamp(1.8rem, 3.8vw, 3.35rem); }
+      .agents-heading .lede { max-width: none; font-size: clamp(0.9rem, 1.2vw, 1.05rem); }
+      .agent-count {
+        padding: 0.35rem 0.6rem;
+        border: 1px solid rgb(255 194 122 / 32%);
+        border-radius: 999px;
+        color: #ffe0ad;
+        font-size: 0.7rem;
+        font-weight: 750;
+        white-space: nowrap;
+      }
+      .agent-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.65rem; }
+      .agent-card {
+        display: flex;
+        min-width: 0;
+        flex-direction: column;
+        gap: 0.75rem;
+        padding: clamp(0.75rem, 1.3vw, 1.05rem);
+        border: 1px solid #43516a;
+        border-radius: 1rem;
+        background: linear-gradient(155deg, rgb(41 55 76 / 88%), rgb(16 24 38 / 90%));
+        box-shadow: inset 0 1px rgb(255 255 255 / 4%);
+      }
+      .agent-brand { display: flex; align-items: center; gap: 0.55rem; min-height: 2rem; }
+      .agent-logo {
+        width: 1.9rem;
+        height: 1.9rem;
+        flex: 0 0 auto;
+        padding: 0.22rem;
+        border-radius: 0.45rem;
+        background: #fff;
+        object-fit: contain;
+      }
+      .agent-brand h2 { font-size: clamp(0.95rem, 1.35vw, 1.2rem); line-height: 1.1; letter-spacing: -0.025em; }
+      .agent-card ul { display: grid; align-content: start; gap: 0.7rem; margin: 0; padding: 0; list-style: none; }
+      .agent-card li { display: grid; gap: 0.22rem; }
+      .agent-product { color: #fff1d7; font-size: clamp(0.78rem, 1.05vw, 0.92rem); font-weight: 750; line-height: 1.25; }
+      a.agent-product { text-decoration-color: rgb(255 194 122 / 55%); text-underline-offset: 0.16em; }
+      .agent-detail { color: var(--ink-muted); font-size: clamp(0.7rem, 0.9vw, 0.8rem); line-height: 1.4; }
+      .agent-tag {
+        display: inline-flex;
+        align-self: flex-start;
+        margin-top: auto;
+        padding: 0.28rem 0.48rem;
+        border: 1px solid rgb(114 214 207 / 30%);
+        border-radius: 999px;
+        color: var(--cool);
+        font-size: 0.62rem;
+        font-weight: 750;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .agent-card { transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease; }
+      .agent-card:hover {
+        transform: translateY(-3px);
+        border-color: rgb(114 214 207 / 72%);
+        box-shadow: 0 12px 30px rgb(0 0 0 / 22%), 0 0 22px rgb(114 214 207 / 8%);
+      }
+
       .guard-pulse { animation: guard-pulse 3.2s ease-in-out infinite; }
 
       @keyframes wire-flow { to { stroke-dashoffset: -42; } }
@@ -248,7 +316,22 @@
         .stage { width: min(100% - 1rem, 1120px); padding: 0.8rem 0; }
         .slide { min-height: 500px; max-height: calc(100vh - 145px); aspect-ratio: auto; padding: 1.5rem; }
         .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .agents-slide.active { justify-content: flex-start; }
+        .agent-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          grid-auto-rows: max-content;
+          align-content: start;
+          overflow: auto;
+          padding: 0.1rem 0.1rem 0.45rem;
+        }
+        .agent-card { min-height: 0; }
+        .agent-tag { margin-top: 0; }
         .hint { display: none; }
+      }
+
+      @media (min-width: 761px) and (max-width: 980px) {
+        .agent-grid { gap: 0.45rem; }
+        .agent-card { padding: 0.7rem; }
       }
 
       @media (prefers-reduced-motion: reduce) {
@@ -283,14 +366,14 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide" data-title="Intro: What Is an AI Agent?" data-notes="Chatbots talk. AI agents take action—checking calendars, searching files, or running code. What actually turns a chatbot into an agent? Let’s follow one real request to see how it works.">
+        <section class="slide active title-slide" data-title="Intro: What Is an AI Agent?" data-notes="Chatbots talk. AI agents take action—checking calendars, organizing files, or even writing and testing code on their own. What actually turns a normal chatbot into an agent? And why do they sometimes get stuck or need supervision? Let’s follow one real request from start to finish.">
           <div class="eyebrow">Tech, one story at a time</div>
           <h1>What Is an <span class="accent">AI Agent?</span></h1>
           <p class="lede">How an AI stops just talking — and starts using tools to finish a job.</p>
           <p class="title-meta">From chat replies to real action</p>
         </section>
 
-        <section class="slide cinematic-slide" data-title="You give a goal. It takes steps." data-notes="Suppose you ask for a rainy-day plan for Saturday. A normal chatbot is like someone guessing from memory in another room. An agent is like a personal assistant who checks your calendar, looks at the weather forecast, finds an indoor museum, and hands you a ready plan.">
+        <section class="slide cinematic-slide" data-title="You give a goal. It takes steps." data-notes="Suppose you ask, “Plan my rainy Saturday.” A normal chatbot is like someone locked in a quiet room guessing from memory—it might suggest an outdoor park, or a museum that actually closed at noon. An agent acts like a real assistant: first it checks your calendar for free hours, then it checks the live weather forecast, then it looks up indoor museums nearby that are actually open, and finally hands you a plan built from live facts.">
           <div class="cinematic-heading">
             <div class="eyebrow">From answering to acting</div>
             <h1>You give a goal. It <span class="accent">takes steps.</span></h1>
@@ -362,7 +445,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="A chatbot replies. An agent loops." data-notes="Here is the key difference. A chatbot is like printing paper directions once and hoping nothing changes—you ask, it answers once, done. An agent is like live GPS: it takes a turn, checks what actually happened, and recalculates step by step until you arrive.">
+        <section class="slide visual-slide" data-title="A chatbot replies. An agent loops." data-notes="Here is the biggest difference between them. Using a chatbot is like printing paper directions once before a road trip—you ask, it hands you one answer, and it's done, even if a road turns out to be closed. An agent works like live GPS: it takes a turn, checks what actually happened in the real world, and keeps recalculating step by step until you arrive.">
           <div class="slide-copy">
             <div class="eyebrow">Paper directions vs. live GPS</div>
             <h2>A chatbot <span class="accent">replies.</span> An agent <span class="accent">loops.</span></h2>
@@ -400,7 +483,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Think, act, observe, repeat" data-notes="Inside that loop, four beats repeat—just like cooking and tasting as you go. First, think of the next step. Second, act with a tool. Third, taste or observe what came back. Fourth, decide whether to adjust or serve the finished answer.">
+        <section class="slide visual-slide" data-title="Think, act, observe, repeat" data-notes="Inside that GPS loop, four beats keep repeating—just like cooking and tasting as you go. First, the model thinks about your goal and chooses a next step. Second, it acts by asking for a tool. Third, it tastes or observes what came back—say, that the first museum is sold out. Fourth, it decides: try a second museum, or serve you the finished answer.">
           <div class="slide-copy">
             <div class="eyebrow">Taste as you cook</div>
             <h2>Think, act, <span class="accent">observe,</span> repeat</h2>
@@ -429,7 +512,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Tools are just software the AI can call" data-notes="Wait—can an AI model actually click buttons by itself? No! Think of the model like a smart advisor sitting behind a glass window. It writes a note asking for a tool—like “check Saturday's weather”—and regular software outside the glass runs the app and slides the result back.">
+        <section class="slide visual-slide" data-title="Tools are just software the AI can call" data-notes="Wait—can an AI model actually open your apps or click buttons by itself? No! Think of the model like a smart advisor sitting behind a glass window. At the start, regular software hands the advisor a menu of allowed tools—for example, “check weather” or “read calendar.” The advisor simply slides a short written request under the glass, and normal software outside runs the real app and passes the answer back.">
           <div class="slide-copy">
             <div class="eyebrow">Advisor behind glass</div>
             <h2>Tools are just <span class="accent">software</span> the AI can call</h2>
@@ -453,13 +536,26 @@
 
               <rect class="svg-cool-box" x="510" y="75" width="160" height="150" rx="16"/>
               <text x="590" y="136" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">REAL APPS</text>
-              <text x="590" y="162" text-anchor="middle" fill="#d7e1ed" font-size="12">API · Files · Code</text>
+              <text x="590" y="162" text-anchor="middle" fill="#d7e1ed" font-size="12">Apps · Files · Code</text>
             </svg>
             <figcaption>The model never touches your files directly—software acts as the translator and gatekeeper.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Why agents need guardrails" data-notes="You wouldn't hand a brand-new assistant your credit card with zero limit. Reading your schedule is harmless, but before an agent sends an email, deletes a file, or buys a ticket, software puts up a permission gate so you approve first.">
+        <section class="slide visual-slide" data-title="Where agents shine — and where they get stuck" data-notes="That exact same loop powers coding agents that edit a file, run the test suite, read the real error message, and fix their own bugs—or research agents that read ten articles, compare notes, and write a clean brief. Of course, agents aren't magic. If a website is down or the model misreads an error three times in a row, it could spin in circles forever. That's why software always sets a strict step limit—like an automatic timeout—so a stuck agent pauses cleanly and explains where it stopped.">
+          <div class="slide-copy">
+            <div class="eyebrow">Real examples &amp; limits</div>
+            <h2>Fixing errors — without looping <span class="accent">forever</span></h2>
+            <p class="lede">Agents react to real feedback, but need step limits so they don't spin in circles.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Coding agents</strong><span>edit code → run tests → fix errors</span></div>
+            <div class="flow-step"><strong>Research agents</strong><span>search links → read pages → summarize</span></div>
+            <div class="flow-step"><strong>Max step cap</strong><span>stops an infinite loop before it burns money</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Why agents need guardrails" data-notes="You also wouldn't hand a brand-new assistant your credit card with zero spending limit. Letting an agent read your schedule or search the web is harmless. But before it sends an email to your boss, deletes files, or buys a ticket, well-built software puts up a permission gate—pausing the loop so you can review and approve the risky step.">
           <div class="slide-copy">
             <div class="eyebrow">Spending limits &amp; sign-off</div>
             <h2>Why agents need <span class="accent">guardrails</span></h2>
@@ -488,7 +584,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="An agent isn't a new brain. It's a harness." data-notes="So an AI agent isn't a mysterious new mind. Think of the AI model as the engine—classic software engineering builds the car around it: the steering loop, the tools, and the brakes that keep actions safe.">
+        <section class="slide visual-slide" data-title="An agent isn't a new brain. It's a harness." data-notes="So an AI agent isn't a mysterious new kind of mind. Think of the AI model as the engine—classic software engineering builds the entire car around it: the steering loop that tracks progress toward your goal, the tool menu that connects safely to apps, the step limit that prevents runaway bills, and the safety brakes that keep important actions under your control.">
           <div class="slide-copy">
             <div class="eyebrow">Engine vs. the whole car</div>
             <h2>Not a new brain. A <span class="accent">software harness.</span></h2>
@@ -502,7 +598,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Goal. Loop. Tools. You in control." data-notes="A goal, a GPS-like loop, tools outside the glass, and safety gates keeping you in control—that's what turns a chatbot into an AI agent. I'm Arpitha—watch my next video on how AI remembers chats and reads your PDFs, or tell me in the comments what you want to learn next!">
+        <section class="slide visual-slide" data-title="Goal. Loop. Tools. You in control." data-notes="A clear goal, a live GPS-like loop, tools outside the glass, step limits, and safety gates keeping you in control—that's what turns a chatbot into an AI agent. I'm Arpitha—watch my next video on why AI forgets long chats and how it reads your PDFs, or tell me in the comments what you want to unpack next!">
           <div class="slide-copy">
             <div class="eyebrow">The whole picture</div>
             <h2>Goal. Loop. Tools. <span class="accent">You in control.</span></h2>
@@ -516,12 +612,82 @@
             <div class="flow-step"><strong>4. Deliver result</strong><span>backed by real tool outputs</span></div>
           </div>
         </section>
+
+        <section class="slide agents-slide" data-title="AI agents, at a glance" data-notes="Every major AI lab has a personal agent, and keeping track of the names is getting confusing. OpenAI has Dots, its always-on cloud browser agent, and Skydive, which controls your Mac screen using voice or text—taking over from Operator. Meta's Muse is a consumer agent inside its own dedicated cloud virtual machine. Anthropic's Claude Duet is a proactive everyday agent with its own cloud computer and browser; it's different from Claude Code. xAI has Grok Bot, an always-on multi-bot system in the cloud, plus a coding agent inside Grok Build. Google has Task, formerly Gemini Spark, for tasks inside Chrome and the cloud, alongside developer-side Antigravity.">
+          <div class="agents-heading">
+            <div class="agents-kicker">
+              <div class="eyebrow">The agent name decoder</div>
+              <span class="agent-count">5 labs · 8 agents</span>
+            </div>
+            <h1>AI agents, <span class="accent">at a glance.</span></h1>
+            <p class="lede">The big labs are shipping personal agents. Here’s the cheat sheet for who makes what.</p>
+          </div>
+          <div class="agent-grid">
+            <article class="agent-card">
+              <div class="agent-brand">
+                <img class="agent-logo" src="./agent-logos/openai.ico" alt="" aria-hidden="true">
+                <h2>OpenAI</h2>
+              </div>
+              <ul>
+                <li><span class="agent-product">Dots</span><span class="agent-detail">Always-on cloud browser agent.</span></li>
+                <li><span class="agent-product">Skydive</span><span class="agent-detail">Controls your Mac screen by voice or text; picks up where Operator left off.</span></li>
+              </ul>
+              <span class="agent-tag">Browser + desktop</span>
+            </article>
+
+            <article class="agent-card">
+              <div class="agent-brand">
+                <img class="agent-logo" src="./agent-logos/meta.ico" alt="" aria-hidden="true">
+                <h2>Meta</h2>
+              </div>
+              <ul>
+                <li><span class="agent-product">Muse</span><span class="agent-detail">Consumer agent running inside its own dedicated cloud virtual machine.</span></li>
+              </ul>
+              <span class="agent-tag">Cloud computer</span>
+            </article>
+
+            <article class="agent-card">
+              <div class="agent-brand">
+                <img class="agent-logo" src="./agent-logos/anthropic.svg" alt="" aria-hidden="true">
+                <h2>Anthropic</h2>
+              </div>
+              <ul>
+                <li><a class="agent-product" href="https://claude.com/product/claude-duet" target="_blank" rel="noopener noreferrer">Claude Duet</a><span class="agent-detail">Proactive everyday agent with its own cloud computer and browser—not Claude Code.</span></li>
+              </ul>
+              <span class="agent-tag">Everyday agent</span>
+            </article>
+
+            <article class="agent-card">
+              <div class="agent-brand">
+                <img class="agent-logo" src="./agent-logos/xai.ico" alt="" aria-hidden="true">
+                <h2>xAI</h2>
+              </div>
+              <ul>
+                <li><span class="agent-product">Grok Bot</span><span class="agent-detail">Always-on multi-bot system running in the cloud.</span></li>
+                <li><span class="agent-product">Grok Build</span><span class="agent-detail">Includes a coding agent.</span></li>
+              </ul>
+              <span class="agent-tag">Cloud + coding</span>
+            </article>
+
+            <article class="agent-card">
+              <div class="agent-brand">
+                <img class="agent-logo" src="./agent-logos/google.ico" alt="" aria-hidden="true">
+                <h2>Google</h2>
+              </div>
+              <ul>
+                <li><span class="agent-product">Task</span><span class="agent-detail">Formerly Gemini Spark; runs tasks in Chrome and the cloud.</span></li>
+                <li><span class="agent-product">Antigravity</span><span class="agent-detail">Developer-side agent.</span></li>
+              </ul>
+              <span class="agent-tag">Browser + developer</span>
+            </article>
+          </div>
+        </section>
       </main>
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 8</span>
-          <progress id="progress" value="1" max="8" aria-label="Slide progress"></progress>
+          <span id="counter">1 / 10</span>
+          <progress id="progress" value="1" max="10" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
@@ -547,7 +713,7 @@
       const stage = document.querySelector("#stage");
       const editToggle = document.querySelector("#edit-toggle");
       const editorStatus = document.querySelector("#editor-status");
-      const storageKey = "arpitha-ai-agent-slides-v2";
+      const storageKey = "arpitha-ai-agent-slides-v3";
       let current = 0;
       let editMode = false;
       let presentationMode = false;
@@ -560,6 +726,9 @@
         ".slide p",
         ".slide .flow-step strong",
         ".slide .flow-step span",
+        ".slide .agent-brand h2",
+        ".slide .agent-product",
+        ".slide .agent-detail",
       ].join(", "));
 
       function markEditable(container) {

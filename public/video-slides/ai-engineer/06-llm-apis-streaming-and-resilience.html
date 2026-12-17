@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>LLM APIs, Messages, Streaming (SSE) &amp; Error Handling | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">LLM APIs, Messages, Streaming (SSE) &amp; Error Handling</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="LLM APIs, Streaming &amp; Resilience" data-notes="Picture launch morning for your new AI assistant. On your laptop with one test user, that three-line SDK call looked effortless. Five minutes after launch, real users stare at a blank spinner for ten seconds and close the tab; then a handful of long document prompts trip HTTP 429 rate limits even though you're barely sending ten requests a minute; and your naive retry loop slams the gateway so hard it takes down your own workers. That happens because clean SDK wrappers hide a raw HTTP wire contract with strict role rules, finite token buckets, and silent truncation traps. Today, we pop the hood on the LLM wire: how SSE streaming turns waiting for a printed book into watching a live ticker, why request and token limits work like two separate highway toll booths, and how jittered backoff and circuit breakers survive real outages. Quick grounding if you're new: prompts and replies are measured in tokens (roughly three-quarters of a word each), and the API is stateless—your backend resends the conversation array every call.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>LLM APIs, Messages, <span class="accent">Streaming (SSE)</span> &amp; Resilience</h1>
+          <p class="lede">Master the HTTP wire format, finish_reason traps, SSE delta streams, AbortController cancellation, and production rate-limit recovery.</p>
+          <div class="title-meta">
+            <span>HTTP Wire Anatomy</span><span>·</span><span>SSE &amp; AbortSignal</span><span>·</span><span>RPM vs. TPM</span><span>·</span><span>Retries &amp; Circuit Breakers</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="The Complete LLM HTTP Request & Response Lifecycle" data-notes="Every stateless LLM inference call follows the exact HTTP lifecycle shown here. Your backend sends a POST request over TLS carrying auth headers, a pinned model ID, the full ordered conversation history of message roles, `max_tokens` or `max_completion_tokens`, and an explicit network timeout. The provider gateway authenticates your key and checks both Requests-Per-Minute and Tokens-Per-Minute token buckets before scheduling GPU inference. Then the engine streams back Server-Sent Event chunks—or a single JSON object—ending with `finish_reason` and a `usage` telemetry block. Because the chat completions API is stateless, your backend owns storing conversation turns and re-sending context cleanly. Treating this as an explicit wire contract makes timeouts, retries, and cost attribution straightforward.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Wire Protocol</div>
+            <h1>Stateless HTTP in, <span class="accent">SSE chunks &amp; telemetry</span> out.</h1>
+            <p class="lede">Every call is a stateless POST carrying full message history, explicit caps, and timeouts—never assume server-side memory.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="HTTP POST request flowing through gateway rate-limit buckets to LLM inference and returning SSE stream with finish_reason and usage">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M235 120 H400"/>
+              <path class="svg-wire svg-flow" d="M580 120 H745"/>
+              <path class="svg-wire svg-flow cool" d="M745 230 H235"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.8s" repeatCount="indefinite" path="M235 120 H400"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.8s" begin="0.8s" repeatCount="indefinite" path="M580 120 H745"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M745 230 H235"/></circle>
+
+              <rect class="svg-device" x="30" y="65" width="205" height="215" rx="14"/>
+              <text x="132" y="98" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">YOUR BACKEND</text>
+              <text x="132" y="128" text-anchor="middle" fill="#f9fafb" font-size="11.5">POST /v1/chat/completions</text>
+              <text x="132" y="156" text-anchor="middle" fill="#72d6cf" font-size="11">messages[] + tools[]</text>
+              <text x="132" y="182" text-anchor="middle" fill="#d7e1ed" font-size="11">max_tokens + timeout</text>
+              <text x="132" y="212" text-anchor="middle" fill="#aab4c4" font-size="11">AbortSignal + Retries</text>
+              <text x="132" y="248" text-anchor="middle" fill="#72d6cf" font-size="11">Parse finish_reason + usage</text>
+
+              <rect class="svg-chip" x="400" y="65" width="180" height="110" rx="14"/>
+              <text x="490" y="104" text-anchor="middle" fill="#fff1d7" font-size="13" font-weight="800">API GATEWAY</text>
+              <text x="490" y="128" text-anchor="middle" fill="#ffc27a" font-size="11">Auth · RPM &amp; TPM</text>
+              <text x="490" y="150" text-anchor="middle" fill="#d7e1ed" font-size="11">429 Retry-After</text>
+
+              <rect class="svg-cool-box" x="745" y="65" width="225" height="215" rx="14"/>
+              <text x="857" y="102" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">MODEL ENGINE</text>
+              <text x="857" y="136" text-anchor="middle" fill="#f9fafb" font-size="11.5">Prefill prompt tokens</text>
+              <text x="857" y="164" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Decode delta chunks (SSE)</text>
+              <text x="857" y="198" text-anchor="middle" fill="#ffc27a" font-size="11.5">Emit finish_reason</text>
+              <text x="857" y="228" text-anchor="middle" fill="#72d6cf" font-size="11.5">Emit final usage chunk</text>
+              <text x="857" y="256" text-anchor="middle" fill="#aab4c4" font-size="11">Send data: [DONE]</text>
+            </svg>
+            <figcaption>Understanding both directions on the wire prevents silent truncation, hung sockets, and surprise rate-limit outages.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Message Roles & Essential Request Parameters" data-notes="Inside the `messages` array, four distinct roles establish trust and conversation structure. The `developer` or `system` role sits at the top of the trust hierarchy, defining rules, persona, and output contracts. The `user` role holds untrusted end-user input or retrieved context. The `assistant` role holds prior model turns, including requested `tool_calls`. And the `tool` role carries deterministic return payloads matched by `tool_call_id` back to the model. Alongside `messages`, always configure `max_tokens` (or `max_completion_tokens`) to bound runaway output, an HTTP client `timeout` so stalled upstream sockets fail cleanly, and capture the returned `usage` block for cost accounting.">
+          <div class="slide-copy">
+            <div class="eyebrow">Request Anatomy</div>
+            <h2>Message roles &amp; <span class="accent">guardrail parameters</span></h2>
+            <p class="lede">Every API call relies on strict role separation plus explicit upper bounds on tokens and socket time.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Highest Trust</span>
+              <h3><code>developer</code> / <code>system</code></h3>
+              <p>Sets immutable behavior rules, tool guidelines, and schema contracts. Never interpolate raw user strings here.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Untrusted Input</span>
+              <h3><code>user</code></h3>
+              <p>Carries end-user queries, uploaded files, and retrieved RAG passages clearly delimited from instructions.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Turn State</span>
+              <h3><code>assistant</code> &amp; <code>tool</code></h3>
+              <p><code>assistant</code> records prior replies or <code>tool_calls</code>; <code>tool</code> returns execution output linked via <code>tool_call_id</code>.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Bounds &amp; Billing</span>
+              <h3><code>max_tokens</code> &amp; <code>usage</code></h3>
+              <p>Pair <code>timeout</code> with <code>max_completion_tokens</code> to bound cost, and persist <code>usage</code> tokens on every call.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Always Inspect finish_reason Before Using Output" data-notes="One of the easiest bugs to ship is reading `choices[0].message.content` without checking `finish_reason`. Only `stop` means the model naturally completed its response. If `finish_reason` is `length`, the output hit `max_tokens` mid-sentence or mid-JSON—silent truncation! Never feed a `length`-truncated string into a database or partial UI without flagging it or retrying with a higher cap. When `finish_reason` is `tool_calls`, the text content is often null and your code must execute the requested functions and append `tool` messages. Finally, `content_filter` means a safety policy halted generation mid-stream, so your app should return a graceful fallback message.">
+          <div class="slide-copy">
+            <div class="eyebrow">Response Validation</div>
+            <h2>Never trust output without <span class="accent">finish_reason</span></h2>
+            <p class="lede">Ignoring <code>finish_reason</code> lets silent truncation corrupt JSON payloads and tool arguments in production.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong><code>"stop"</code></strong><span>Natural completion — safe to parse and ship to caller</span></div>
+            <div class="flow-step"><strong><code>"length"</code></strong><span>Silent truncation at token cap! Abort JSON parse &amp; handle</span></div>
+            <div class="flow-step"><strong><code>"tool_calls"</code></strong><span>Model paused for tool output; run tools &amp; append <code>tool</code> role</span></div>
+            <div class="flow-step"><strong><code>"content_filter"</code></strong><span>Safety filter tripped mid-reply; swap to safe fallback UX</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Streaming via Server-Sent Events (SSE)" data-notes="Because generating 500 tokens can take five to twelve seconds, a blocking HTTP request makes interactive apps feel broken—like ordering a custom book and waiting in the lobby until the entire hardcover is printed and bound. Setting `stream: true` switches the response to `Content-Type: text/event-stream`, which works like watching words typed live onto a ticker tape as `data: {JSON}\n\n` frames arrive. Each frame holds a small `choices[0].delta` fragment—a few characters or a partial tool-call argument—bringing Time-To-First-Token down under 400 milliseconds. Pay attention to two crucial wire details that trip up beginners. First, pass `stream_options: { include_usage: true }` so the provider emits a final summary chunk containing prompt and completion token counts. Second, handle the literal `data: [DONE]` sentinel cleanly to close the stream without crashing your JSON parser.">
+          <div class="slide-copy">
+            <div class="eyebrow">SSE Wire Format</div>
+            <h2>Inside <span class="accent">Server-Sent Events</span> streaming</h2>
+            <p class="lede">Blocking HTTP is waiting for a whole printed book; SSE streaming is watching words typed live on a ticker—dropping first-token wait under 400ms.</p>
+            <ul class="takeaway-list">
+              <li>Each event delivers incremental <code>delta</code> text or tool-call fragments</li>
+              <li>Enable <code>stream_options: {"include_usage": true}</code> for billing logs</li>
+              <li>Stream terminates on <code>data: [DONE]</code> (or provider stop event)</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">HTTP/1.1 200 OK</span>
+<span class="c">Content-Type: text/event-stream</span>
+
+<span class="k">data:</span> {<span class="v">"choices"</span>:[{<span class="v">"delta"</span>:{<span class="v">"content"</span>:<span class="v">"Refund "</span>},<span class="v">"finish_reason"</span>:<span class="k">null</span>}]}
+
+<span class="k">data:</span> {<span class="v">"choices"</span>:[{<span class="v">"delta"</span>:{<span class="v">"content"</span>:<span class="v">"approved."</span>},<span class="v">"finish_reason"</span>:<span class="k">null</span>}]}
+
+<span class="k">data:</span> {<span class="v">"choices"</span>:[{<span class="v">"delta"</span>:{},<span class="v">"finish_reason"</span>:<span class="v">"stop"</span>}]}
+
+<span class="c"># Requires stream_options: {"include_usage": true}</span>
+<span class="k">data:</span> {<span class="v">"choices"</span>:[],<span class="v">"usage"</span>:{<span class="v">"prompt_tokens"</span>:<span class="v">412</span>,<span class="v">"completion_tokens"</span>:<span class="v">3</span>}}
+
+<span class="k">data:</span> <span class="v">[DONE]</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Client: Streaming + AbortController Stop Button" data-notes="Streaming introduces a critical lifecycle requirement: user cancellation. When a user sees the model going in the wrong direction and clicks a Stop button or closes the browser tab, simply hiding the UI text wastes money if the server socket stays open. Pass an `AbortController` signal into your `fetch` or SDK call in TypeScript—or cancel the async task and close the HTTP response stream in Python. Crucially, propagate the client disconnect signal from your backend route all the way upstream to the LLM provider. Closing the TCP stream tells the inference engine to stop decoding immediately, halting output token billing. Catch the expected `AbortError` cleanly so intentional cancellations don't pollute your error alerts.">
+          <div class="slide-copy">
+            <div class="eyebrow">Cancellation Control</div>
+            <h2>Wire <span class="accent">AbortController</span> to your Stop button</h2>
+            <p class="lede">Propagate user cancellations all the way upstream so the GPU stops generating—and billing—immediately.</p>
+            <ul class="takeaway-list">
+              <li>Attach <code>req.signal</code> on backend routes to abort upstream calls on tab close</li>
+              <li>Ignore expected <code>AbortError</code> cleanly instead of logging fake 500s</li>
+              <li>Still track approximate partial tokens generated before abort</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">const</span> controller = <span class="k">new</span> AbortController();
+stopBtn.onclick = () => controller.abort();
+
+<span class="k">try</span> {
+  <span class="k">const</span> stream = <span class="k">await</span> client.chat.completions.create({
+    model: <span class="v">"gpt-4.1-mini-2025-04-14"</span>,
+    stream: <span class="k">true</span>,
+    stream_options: { include_usage: <span class="k">true</span> },
+    messages,
+  }, { signal: controller.signal });
+
+  <span class="k">for await</span> (<span class="k">const</span> chunk <span class="k">of</span> stream) {
+    <span class="k">const</span> text = chunk.choices[<span class="v">0</span>]?.delta?.content ?? <span class="v">""</span>;
+    <span class="k">if</span> (text) appendToUI(text);
+    <span class="k">if</span> (chunk.usage) recordUsage(chunk.usage);
+  }
+} <span class="k">catch</span> (err) {
+  <span class="k">if</span> (err.name !== <span class="v">"AbortError"</span>) <span class="k">throw</span> err;
+}</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Buffering Structured Outputs Before Side Effects" data-notes="Should you stream everything directly to your UI and database? Absolutely not. Streaming prose tokens on a live ticker feels snappy for human readers, but streaming partial JSON or tool arguments into downstream parsers or database mutations is dangerous—halfway through a printed sentence, a partial JSON payload is invalid and cannot pass schema or authorization checks. Always buffer structured tool-call deltas and JSON objects until `finish_reason` completes, run full Pydantic or Zod validation and policy checks, and only then execute DB writes or side effects. If you want both speed and safety, stream the user-facing narrative text via SSE while buffering structured action blocks quietly behind the scenes.">
+          <div class="slide-copy">
+            <div class="eyebrow">Stream vs. Buffer</div>
+            <h2>Buffer <span class="accent">structured payloads</span> before execution</h2>
+            <p class="lede">Stream prose to keep humans engaged; buffer JSON and tool arguments until validated against your schema.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Safe to Stream</span>
+              <h3>Human-Facing Prose</h3>
+              <p>Chat answers, summaries, and explanations stream directly via SSE deltas for low TTFT—escaped cleanly for XSS safety.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Must Buffer First</span>
+              <h3>JSON, SQL &amp; Tool Calls</h3>
+              <p>Accumulate all delta chunks until <code>finish_reason</code> is <code>"stop"</code> or <code>"tool_calls"</code>, validate with Pydantic/Zod, then execute.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Rate Limits: RPM vs. TPM & Token Bucket Exhaustion" data-notes="Why do teams hit HTTP 429 rate limits when they are only sending ten requests per minute? Because LLM gateways run two separate toll booths side by side: Requests Per Minute (RPM) counts how many cars pull through per minute, while Tokens Per Minute (TPM) counts how many total passengers ride inside those cars! If your RPM quota is 500 cars/min and your TPM quota is 200,000 passengers/min, firing ten 25,000-token RAG prompts in sixty seconds is like rolling ten packed tour buses up to the plaza: the car booth is 98% empty, yet 250,000 passengers immediately overflow the TPM booth and trip HTTP 429s. Worse, `max_tokens` reserves worst-case passenger seats upfront on many gateways. Always size concurrency and prompt budgets against TPM—not just request counts.">
+          <div class="slide-copy">
+            <div class="eyebrow">Rate-Limit Mechanics</div>
+            <h2>RPM vs. TPM: <span class="accent">giant RAG prompts</span> drain TPM fast</h2>
+            <p class="lede">Two separate toll booths: RPM counts cars/min, TPM counts passengers/min—ten 25k-token tour buses jam the TPM booth while RPM looks empty.</p>
+            <ul class="takeaway-list">
+              <li>Gateways check <strong>both</strong> RPM and TPM buckets on every request</li>
+              <li>Over-allocating <code>max_tokens</code> reserves extra TPM quota upfront</li>
+              <li>Monitor <code>x-ratelimit-remaining-tokens</code> headers proactively</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="RPM bucket mostly full while TPM bucket overflows due to large 25k-token RAG prompts">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-cool-box" x="40" y="34" width="260" height="240" rx="16"/>
+              <text x="170" y="68" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">RPM BUCKET (500 / min)</text>
+              <rect x="85" y="92" width="170" height="132" rx="10" fill="#101827" stroke="#39465a" stroke-width="2"/>
+              <rect x="85" y="198" width="170" height="26" rx="4" fill="#72d6cf" opacity="0.75"/>
+              <text x="170" y="216" text-anchor="middle" fill="#0b1220" font-size="12" font-weight="800">10 reqs (2% used)</text>
+              <text x="170" y="252" text-anchor="middle" fill="#aab4c4" font-size="11.5">Plenty of headroom</text>
+
+              <rect class="svg-chip" x="380" y="34" width="260" height="240" rx="16"/>
+              <text x="510" y="68" text-anchor="middle" fill="#ffc27a" font-size="14" font-weight="800">TPM BUCKET (200k / min)</text>
+              <rect x="425" y="92" width="170" height="132" rx="10" fill="#101827" stroke="#ffc27a" stroke-width="2"/>
+              <rect x="425" y="94" width="170" height="130" rx="8" fill="#ffc27a" opacity="0.78"/>
+              <text x="510" y="154" text-anchor="middle" fill="#0b1220" font-size="13" font-weight="800">10 × 25k = 250k!</text>
+              <text x="510" y="176" text-anchor="middle" fill="#0b1220" font-size="11.5" font-weight="750">HTTP 429 EXHAUSTED</text>
+              <text x="510" y="252" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="750">Blocked until refill</text>
+            </svg>
+            <figcaption>Two toll booths: large context windows pack more passengers per car, shifting the bottleneck from RPM to TPM.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Exponential Backoff, Full Jitter & Retry-After" data-notes="When a 429 or 503 hits, never retry immediately in a tight loop, and never use fixed 1-second sleeps. Imagine a crowded room where 500 workers get cut off at once and everyone waits exactly one second before shouting again at the same instant—that synchronized thundering herd knocks the gateway right back over. Instead, first inspect HTTP headers for `Retry-After` telling you the exact seconds to wait. Otherwise, compute exponential backoff capped at a ceiling (`min(max_delay, base * 2^attempt)`) and apply full random jitter (`random.uniform(0, exp_cap)`) so everyone in the crowded room steps back at slightly different random times instead of shouting at once. Combine that math with a strict retry budget—say three attempts max—so interactive requests fail over to a backup model instead of hanging.">
+          <div class="slide-copy">
+            <div class="eyebrow">Retry Mathematics</div>
+            <h2>Exponential backoff, <span class="accent">full jitter</span> &amp; <code>Retry-After</code></h2>
+            <p class="lede">Instead of a crowded room shouting at once, full jitter lets each caller step back at slightly different random times—and always honors <code>Retry-After</code>.</p>
+            <ul class="takeaway-list">
+              <li>Honor <code>Retry-After</code> seconds first when present on 429/503</li>
+              <li>Use <code>random(0, min(cap, base * 2**attempt))</code> to break sync</li>
+              <li>Cap total retry budget (e.g. 3 attempts) before circuit fallback</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">import</span> asyncio, random
+
+<span class="k">def</span> <span class="v">compute_delay</span>(attempt: int, retry_after: str | None) -> float:
+    <span class="k">if</span> retry_after <span class="k">and</span> retry_after.isdigit():
+        <span class="k">return</span> min(float(retry_after), <span class="v">30.0</span>) + random.uniform(<span class="v">0</span>, <span class="v">0.5</span>)
+    exp_cap = min(<span class="v">20.0</span>, <span class="v">0.6</span> * (<span class="v">2</span> ** attempt))
+    <span class="k">return</span> random.uniform(<span class="v">0.0</span>, exp_cap)  <span class="c"># Full jitter prevents herds</span>
+
+<span class="k">async def</span> <span class="v">with_backoff</span>(fn, max_attempts=<span class="v">3</span>):
+    <span class="k">for</span> attempt <span class="k">in</span> range(max_attempts):
+        <span class="k">try</span>:
+            <span class="k">return await</span> fn()
+        <span class="k">except</span> RetryableAPIError <span class="k">as</span> exc:
+            <span class="k">if</span> attempt == max_attempts - <span class="v">1</span>: <span class="k">raise</span>
+            <span class="k">await</span> asyncio.sleep(compute_delay(attempt, exc.retry_after))</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="4xx Bugs vs. 429/5xx + Circuit Breakers" data-notes="Retrying the wrong status code makes outages worse. Client errors like 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Model Not Found, and 422 Schema Validation Error are deterministic bugs—retrying them three times only triples latency and burns quota. Fail fast and alert on 4xx (except 408 timeout and 429 rate limit). Conversely, 429 and 500/502/503/504 are transient server conditions safe to retry. During prolonged provider outages, wrap calls in a Circuit Breaker: after N consecutive failures, trip the circuit Open for 30 seconds and route immediately to a secondary provider or fallback model rather than queuing doomed requests.">
+          <div class="slide-copy">
+            <div class="eyebrow">Fault Isolation</div>
+            <h2>Fail fast on 4xx bugs. <span class="accent">Circuit-break</span> 5xx outages.</h2>
+            <p class="lede">Distinguish deterministic client bugs from transient server faults, and shed load cleanly when a provider goes down.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Do NOT Retry</span>
+              <h3>400 · 401 · 403 · 404 · 422</h3>
+              <p>Bad JSON, invalid API key, unknown model ID, or context overflow. Retrying will fail 100% of the time—fail fast &amp; log.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Retry w/ Jitter</span>
+              <h3>408 · 429 · 500 · 502 · 503</h3>
+              <p>Transient rate limits, gateway timeouts, or upstream pod restarts. Safe to retry with jittered backoff.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Circuit Breaker</span>
+              <h3>Closed → Open → Half-Open</h3>
+              <p>Trip Open after repeated 5xx/timeouts; instantly fail over to a secondary model/provider, probe recovery later.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Pattern: Resilient Streaming Wrapper" data-notes="Putting streaming and resilience together reveals two edge cases people forget: pre-stream retries and per-chunk idle timeouts. First, if the initial HTTP connection fails with a 429 or 503 before any token arrives, retry cleanly with backoff or fail over to your secondary model. Second, once the SSE stream opens, an overall request timeout is not enough—a stalled provider might stop sending bytes mid-sentence while keeping the TCP socket alive! Wrap each `next(chunk)` read in a short per-chunk idle timeout, say 8 seconds. If chunks stall mid-stream, abort cleanly, surface partial output or fallback seamlessly, and never leave user threads hanging.">
+          <div class="slide-copy">
+            <div class="eyebrow">Production Wrapper</div>
+            <h2>Per-chunk timeouts + <span class="accent">secondary fallback</span></h2>
+            <p class="lede">Guard both the initial handshake and every incremental SSE frame against silent mid-stream hangs.</p>
+          </div>
+          <pre class="code-card"><span class="k">async def</span> <span class="v">resilient_stream</span>(primary, fallback, messages):
+    <span class="k">for</span> adapter <span class="k">in</span> (primary, fallback):
+        <span class="k">if</span> breaker.is_open(adapter.name): <span class="k">continue</span>
+        <span class="k">try</span>:
+            stream = <span class="k">await</span> with_backoff(<span class="k">lambda</span>: adapter.open_stream(messages))
+            <span class="k">while True</span>:
+                chunk = <span class="k">await</span> asyncio.wait_for(anext(stream), timeout=<span class="v">8.0</span>)
+                <span class="k">if</span> chunk.done:
+                    breaker.record_success(adapter.name); <span class="k">return</span>
+                <span class="k">yield</span> chunk
+        <span class="k">except</span> StopAsyncIteration:
+            <span class="k">return</span>
+        <span class="k">except</span> (asyncio.TimeoutError, RetryableAPIError):
+            breaker.record_failure(adapter.name)  <span class="c"># Fall back if 0 tokens sent</span>
+    <span class="k">raise</span> RuntimeError(<span class="v">"All model providers unavailable"</span>)</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: Build &amp; Chaos-Test a Resilient Stream" data-notes="For hands-on practice, build a standalone resilient streaming client and test it against simulated failures—never wait for a real production outage to discover your retry logic is broken. Write a tiny local mock server in FastAPI, Express, or Node HTTP that injects three distinct faults. First, return HTTP 429 with `Retry-After: 2`; second, open an SSE stream, emit three chunks, and hang silently for 15 seconds; third, return HTTP 503 indefinitely on the primary endpoint. Verify your client honors `Retry-After` plus jitter, triggers your 5-second per-chunk idle timeout, fails fast on 400 errors, and trips the circuit breaker to your fallback model. Finally, send a truncated stream ending with `finish_reason='length'` and verify your JSON buffer rejects it instead of shipping corrupt data.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Build &amp; chaos-test a <span class="accent">resilient stream wrapper</span></h2>
+            <p class="lede">Verify `Retry-After`, per-chunk idle timeouts, `AbortController`, and model fallback locally against a fault-injecting mock server.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Hands-On Practice · Fault-Injection Streaming Exercise (25 mins)</h3>
+            <p><strong>1. Mock Faults:</strong> Spin up a local SSE server returning: (a) <code>429 + Retry-After: 2</code>, (b) 3 chunks then a 15s stall, (c) persistent <code>503</code>.</p>
+            <p><strong>2. Client:</strong> Implement <code>stream_with_resilience()</code> with <code>stream_options.include_usage</code>, <code>AbortSignal</code>, and a 5s per-chunk timeout.</p>
+            <p><strong>3. Verify:</strong> Assert non-retryable <code>400</code> fails in &lt;50ms, <code>429</code> waits ≥2s + jitter, and <code>503</code> trips fallback cleanly.</p>
+            <p><strong>4. Safety Check:</strong> Send a truncated <code>finish_reason=&quot;length&quot;</code> JSON stream and confirm your parser rejects it safely.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary &amp; Next Steps" data-notes="Let's wrap up the key takeaways. Production LLM reliability lives at the HTTP wire layer: separate trust via message roles, always check `finish_reason` so truncated JSON never leaks downstream, and stream prose via SSE like a live ticker while buffering structured payloads before DB execution. Wire `AbortController` to stop billing when users cancel, budget against both the cars/min (RPM) and passengers/min (TPM) toll booths, and pair jittered `Retry-After` backoff with circuit breakers and secondary fallbacks. Ready to look beyond closed cloud APIs? Explore our standalone deep dive on Open-Weight Models, Hugging Face, Safetensors, and Quantization VRAM Math.">
+          <div class="slide-copy">
+            <div class="eyebrow">Summary</div>
+            <h2>Resilient wire mastered. <span class="accent">Zero silent hangs.</span></h2>
+            <p class="lede">Your API layer now handles streaming, cancellation, truncation checks, token-bucket limits, and automatic provider failover.</p>
+            <p class="closing-note">Curious about running models yourself? Explore our standalone deep dive on Open-Weight Models, Hugging Face, Safetensors &amp; Quantization VRAM Math.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Inspect Every Frame</strong><span>Verify <code>finish_reason</code>, <code>stream_options.include_usage</code>, and <code>[DONE]</code></span></div>
+            <div class="flow-step"><strong>Stream vs. Buffer</strong><span>Stream UI text with <code>AbortSignal</code>; buffer JSON until validated</span></div>
+            <div class="flow-step"><strong>TPM-Aware Retries</strong><span>Respect <code>Retry-After</code> + full jitter on 429/5xx; never retry 4xx bugs</span></div>
+            <div class="flow-step"><strong>Circuit + Timeout</strong><span>Per-chunk idle timeouts + Open circuit failover to backup model</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep06-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "06-llm-apis-streaming-and-resilience-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

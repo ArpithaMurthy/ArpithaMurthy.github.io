@@ -129,6 +129,36 @@
         border-radius: 0.8rem;
         background: rgb(11 18 32 / 45%);
       }
+      .outfit-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.45rem;
+      }
+      .outfit-btn {
+        display: grid;
+        gap: 0.28rem;
+        padding: 0.35rem;
+        border-radius: 0.6rem;
+        background: #151e2c;
+        border: 1px solid var(--line);
+        text-align: center;
+        font-size: 0.7rem;
+        font-weight: 650;
+        color: var(--ink-muted);
+      }
+      .outfit-btn img {
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        object-position: center top;
+        border-radius: 0.4rem;
+        display: block;
+      }
+      .outfit-btn.chip-active {
+        border-color: var(--accent);
+        background: rgb(255 194 122 / 14%);
+        color: var(--accent);
+      }
       .file-input-wrap { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
       input[type="file"] { font-size: 0.78rem; color: var(--ink-muted); max-width: 100%; }
 
@@ -236,6 +266,12 @@
             <button type="button" data-preset="ai-rag">Memory &amp; RAG</button>
             <button type="button" data-preset="custom">Custom</button>
           </div>
+          <label class="field">
+            AI Engineering Topic (28 Videos)
+            <select id="episode-select">
+              <option value="">Choose an AI Engineering topic...</option>
+            </select>
+          </label>
         </div>
 
         <div class="group">
@@ -283,14 +319,25 @@
               <option value="tap-send">Phone "Hi!" → Binary 01001000</option>
               <option value="dns-lookup">example.com → DNS → Web Page</option>
               <option value="ai-patterns">Message → Neural Net → Reply</option>
+              <option value="rag-pipeline">Docs → Hybrid Search → Cited Answer</option>
+              <option value="agent-loop">Goal → ReAct Loop → Tools + Gate</option>
+              <option value="eval-ops">Trace → Golden Eval → Safe Deploy</option>
               <option value="none">Text &amp; Portrait Only</option>
             </select>
           </label>
         </div>
 
         <div class="group">
-          <div class="group-title">Optional speaker photo</div>
+          <div class="group-title">Studio speaker outfits</div>
           <div class="portrait-controls">
+            <div class="outfit-grid" id="outfit-grid">
+              <button type="button" class="outfit-btn" data-outfit="../images/portraits/navy-blazer.jpg"><img src="../images/portraits/navy-blazer.jpg" alt="Navy blazer portrait">Navy Blazer</button>
+              <button type="button" class="outfit-btn" data-outfit="../images/portraits/emerald-teal-dress.jpg"><img src="../images/portraits/emerald-teal-dress.jpg" alt="Emerald teal dress portrait">Teal Dress</button>
+              <button type="button" class="outfit-btn" data-outfit="../images/portraits/charcoal-turtleneck.jpg"><img src="../images/portraits/charcoal-turtleneck.jpg" alt="Charcoal blazer portrait">Charcoal</button>
+              <button type="button" class="outfit-btn" data-outfit="../images/portraits/ivory-blazer.jpg"><img src="../images/portraits/ivory-blazer.jpg" alt="Ivory blazer portrait">Ivory Blazer</button>
+              <button type="button" class="outfit-btn" data-outfit="../images/portraits/burgundy-dress.jpg"><img src="../images/portraits/burgundy-dress.jpg" alt="Burgundy dress portrait">Burgundy</button>
+              <button type="button" class="outfit-btn" data-outfit="../images/portraits/cobalt-blazer.jpg"><img src="../images/portraits/cobalt-blazer.jpg" alt="Cobalt blazer portrait">Cobalt Blazer</button>
+            </div>
             <div class="file-input-wrap">
               <input id="portrait-upload" type="file" accept="image/*">
               <button id="clear-portrait" type="button" hidden>Remove photo</button>
@@ -414,6 +461,37 @@
         },
       };
 
+      const EPISODE_PRESETS = {
+        "01": { showBadge: false, badgeText: "AI STACK", line1: "AI ENGINEER", line2: "7 LAYERS", subtitle: "Role · Prerequisites · First Call", accentColor: "#ffc27a", fontScale: 98, visualType: "ai-patterns", mockTitle: "What an AI Engineer Actually Builds (7-Layer Stack + First Call)" },
+        "02": { showBadge: false, badgeText: "BPE TOKENS", line1: "WHY AI", line2: "MISSES 'R's?", subtitle: "BPE Tokens · Q/K/V Attention", accentColor: "#ffc27a", fontScale: 100, visualType: "ai-patterns", mockTitle: "Why AI Can't Count Letters in Strawberry: Tokens & Attention" },
+        "03": { showBadge: false, badgeText: "SAMPLING", line1: "IT JUST", line2: "GUESSES?", subtitle: "Softmax Math · Top-K / Top-P", accentColor: "#ffc27a", fontScale: 102, visualType: "ai-patterns", mockTitle: "Temperature, Top-P & Hallucinations: How LLMs Pick Every Word" },
+        "04": { showBadge: false, badgeText: "KV CACHE", line1: "1 LINE =", line2: "90% CHEAPER", subtitle: "KV Cache · Unit Economics", accentColor: "#72d6cf", fontScale: 96, visualType: "ai-patterns", mockTitle: "KV Cache, Lost in the Middle & Real LLM API Cost Math Explained" },
+        "05": { showBadge: false, badgeText: "MODEL ROUTING", line1: "CHAT vs", line2: "THINKING AI", subtitle: "5-Axis Selection · 80/15/5 Routing", accentColor: "#ffc27a", fontScale: 98, visualType: "ai-patterns", mockTitle: "Chat vs. Reasoning Models (OpenAI, Claude, Gemini): How to Route" },
+        "06": { showBadge: false, badgeText: "SSE & RETRIES", line1: "BULLETPROOF", line2: "LLM APIs", subtitle: "SSE · Backoff + Jitter · Fallbacks", accentColor: "#72d6cf", fontScale: 94, visualType: "tap-send", mockTitle: "Production LLM APIs: SSE Streaming, 429 Limits, Retries & Fallbacks" },
+        "07": { showBadge: false, badgeText: "QUANTIZATION", line1: "70B ON", line2: "1 LAPTOP?", subtitle: "Safetensors · Q4_K_M · VRAM Math", accentColor: "#ffc27a", fontScale: 102, visualType: "ai-patterns", mockTitle: "Open-Weight AI, Hugging Face & Quantization VRAM Math (FP16 vs 4-Bit)" },
+        "08": { showBadge: false, badgeText: "LOCAL & vLLM", line1: "RUN LLMs", line2: "LOCALLY", subtitle: "Ollama · vLLM PagedAttn · WebGPU", accentColor: "#72d6cf", fontScale: 102, visualType: "tap-send", mockTitle: "Ollama, LM Studio, vLLM & Browser AI (Transformers.js) End-to-End" },
+        "09": { showBadge: false, badgeText: "PROMPTS", line1: "STOP WRITING", line2: "WISH PROMPTS", subtitle: "XML Tags · Boundary Few-Shot · CoT", accentColor: "#ffc27a", fontScale: 92, visualType: "ai-patterns", mockTitle: "Prompt Engineering Like a Senior Engineer: Hierarchy, Few-Shot & CoT" },
+        "10": { showBadge: false, badgeText: "PREFIX CACHE", line1: "FIX CONTEXT", line2: "CUT BILL 90%", subtitle: "Prefix Caching · Observation Masking", accentColor: "#72d6cf", fontScale: 92, visualType: "rag-pipeline", mockTitle: "Context Engineering: Fix Prompt Rot & Cut Token Costs 90%" },
+        "11": { showBadge: false, badgeText: "STRUCTURED JSON", line1: "NO MORE", line2: "BROKEN JSON", subtitle: "Constrained Decoding · Pydantic", accentColor: "#ffc27a", fontScale: 94, visualType: "ai-patterns", mockTitle: "Stop Regexing LLM Output: Strict JSON Schema, Pydantic & Zod" },
+        "12": { showBadge: false, badgeText: "EMBEDDINGS", line1: "MEANING", line2: "AS MATH", subtitle: "Cosine · MRL · Semantic Caching", accentColor: "#72d6cf", fontScale: 102, visualType: "rag-pipeline", mockTitle: "Embeddings Explained Simply: Cosine Math, MRL & Non-RAG Uses" },
+        "13": { showBadge: false, badgeText: "VECTOR DBs", line1: "HOW VECTOR", line2: "DBs WORK", subtitle: "HNSW Tuning · Post-Filter Trap", accentColor: "#ffc27a", fontScale: 96, visualType: "rag-pipeline", mockTitle: "Vector Databases & HNSW Indexing (Plus the Filtering Bug Everyone Hits)" },
+        "14": { showBadge: false, badgeText: "RAG CHUNKING", line1: "FIX YOUR", line2: "RAG CHUNKS", subtitle: "Tables · Parent-Child · Contextual", accentColor: "#ffc27a", fontScale: 96, visualType: "rag-pipeline", mockTitle: "Why Your RAG Fails Before Search Starts: PDF Parsing & Smart Chunking" },
+        "15": { showBadge: false, badgeText: "HYBRID RAG", line1: "HYBRID RAG", line2: "+ RERANKING", subtitle: "BM25 + Vector · pgvector RRF SQL", accentColor: "#72d6cf", fontScale: 94, visualType: "rag-pipeline", mockTitle: "Production RAG Search: Query Rewriting, Hybrid BM25 + RRF & Reranking" },
+        "16": { showBadge: false, badgeText: "SAFE RAG", line1: "SAFE RAG", line2: "+ CITATIONS", subtitle: "ACLs · Abstention · Debug Tree", accentColor: "#ffc27a", fontScale: 96, visualType: "rag-pipeline", mockTitle: "RAG Citations, Multi-Tenant ACLs & How to Debug Broken Answers" },
+        "17": { showBadge: false, badgeText: "REACT AGENTS", line1: "WORKFLOW vs", line2: "AI AGENT", subtitle: "5 Patterns · 40-Line ReAct · 0.95^20", accentColor: "#72d6cf", fontScale: 92, visualType: "agent-loop", mockTitle: "Workflows vs. AI Agents: Build a Bounded ReAct Loop in 40 Lines" },
+        "18": { showBadge: false, badgeText: "TOOL CALLING", line1: "SAFE AI", line2: "TOOL CALLS", subtitle: "Proposals · Self-Heal · HITL Gates", accentColor: "#ffc27a", fontScale: 96, visualType: "agent-loop", mockTitle: "AI Tool Calling Done Right: Schemas, Self-Healing Errors & Approval Gates" },
+        "19": { showBadge: false, badgeText: "AGENT MEMORY", line1: "HOW AGENTS", line2: "REMEMBER", subtitle: "Compaction · Long-Term · Frameworks", accentColor: "#72d6cf", fontScale: 96, visualType: "agent-loop", mockTitle: "Agent Memory & Frameworks (LangGraph, Pydantic AI, Vercel AI SDK)" },
+        "20": { showBadge: false, badgeText: "MCP PROTOCOL", line1: "MCP", line2: "DEEP DIVE", subtitle: "Host/Client/Server · stdio · Auth", accentColor: "#ffc27a", fontScale: 104, visualType: "agent-loop", mockTitle: "Model Context Protocol (MCP) Deep Dive: Architecture & Security" },
+        "21": { showBadge: false, badgeText: "VISION AI", line1: "HOW AI", line2: "SEES IMAGES", subtitle: "Visual Tokens · OCR · Async Media", accentColor: "#72d6cf", fontScale: 96, visualType: "ai-patterns", mockTitle: "Vision AI & Multimodal Pipelines: ViT Patches, OCR & Async Diffusion" },
+        "22": { showBadge: false, badgeText: "VOICE AI", line1: "VOICE AI", line2: "< 500ms", subtitle: "STT → LLM → TTS vs. WebRTC", accentColor: "#ffc27a", fontScale: 104, visualType: "tap-send", mockTitle: "Real-Time Voice AI Agents Under 500ms: Whisper, Streaming TTS & WebRTC" },
+        "23": { showBadge: false, badgeText: "LORA & DPO", line1: "WHEN TO", line2: "FINE-TUNE", subtitle: "SFT · LoRA / QLoRA · DPO", accentColor: "#72d6cf", fontScale: 98, visualType: "ai-patterns", mockTitle: "Fine-Tuning vs. RAG: SFT Datasets, LoRA / QLoRA Math & DPO Alignment" },
+        "24": { showBadge: false, badgeText: "AI SECURITY", line1: "HIDDEN AI", line2: "INJECTION", subtitle: "5 Trust Zones · Markdown Exfil · XSS", accentColor: "#ffc27a", fontScale: 98, visualType: "eval-ops", mockTitle: "Prompt Injection & Indirect Attacks: Defending AI Apps at Trust Boundaries" },
+        "25": { showBadge: false, badgeText: "OWASP & PII", line1: "LOCK DOWN", line2: "YOUR AI", subtitle: "PII Scrub · Sandboxes · OWASP Top 10", accentColor: "#72d6cf", fontScale: 98, visualType: "eval-ops", mockTitle: "AI Security in Production: PII Redaction, Tool Sandboxing & OWASP" },
+        "26": { showBadge: false, badgeText: "AI EVALS", line1: "NO MORE", line2: "VIBES EVALS", subtitle: "Golden Sets · Recall@K · CI Gates", accentColor: "#ffc27a", fontScale: 94, visualType: "eval-ops", mockTitle: "Stop Vibes Testing: Golden AI Eval Sets & Retrieval Metrics (Recall@K)" },
+        "27": { showBadge: false, badgeText: "TRACING", line1: "TRACE &", line2: "JUDGE AI", subtitle: "Calibrated Judges · Langfuse Spans", accentColor: "#72d6cf", fontScale: 100, visualType: "eval-ops", mockTitle: "LLM-as-a-Judge & AI Tracing (Langfuse / LangSmith): Debug Any Failure" },
+        "28": { showBadge: false, badgeText: "AI OPS", line1: "SHIP AI", line2: "AT SCALE", subtitle: "Semantic Cache · Canary · Capstone", accentColor: "#ffc27a", fontScale: 100, visualType: "eval-ops", mockTitle: "Production AI Ops: Semantic Caching, P99 Latency, Drift & Capstone" },
+      };
+
       const STORAGE_KEY = "arpitha-thumbnail-builder-v2";
       let activePreset = "tap-send";
       let state = { ...PRESETS["tap-send"], portraitPos: "off", safeZones: true };
@@ -441,7 +519,15 @@
         mockTitle: document.querySelector("#mock-title"),
         safeZones: document.querySelector("#safe-zones"),
         feedTitlePreview: document.querySelector("#feed-title-preview"),
+        episodeSelect: document.querySelector("#episode-select"),
       };
+
+      Object.entries(EPISODE_PRESETS).forEach(([ep, p]) => {
+        const opt = document.createElement("option");
+        opt.value = ep;
+        opt.textContent = `${ep} · ${p.line1} ${p.line2}`;
+        els.episodeSelect.append(opt);
+      });
 
       function roundRectPath(c, x, y, w, h, r) {
         const radius = Math.min(r, w / 2, h / 2);
@@ -709,6 +795,123 @@
         c.restore();
       }
 
+      function drawRagGraphic(c, accent) {
+        c.save();
+        roundRectPath(c, 690, 96, 520, 528, 34);
+        c.fillStyle = "rgba(11, 18, 32, 0.68)";
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = "#39465a";
+        c.stroke();
+
+        const boxes = [
+          { y: 140, title: "CHUNKS + BM25", sub: "Hybrid Index · ACL Filter", stroke: "#8092aa", color: "#f9fafb" },
+          { y: 292, title: "RRF + RERANK", sub: "Top-50 → Cross-Encoder Top-5", stroke: accent, color: accent },
+          { y: 444, title: "CITED ANSWER", sub: "[S1] Verified or Abstain", stroke: "#72d6cf", color: "#72d6cf" },
+        ];
+        boxes.forEach((b, i) => {
+          roundRectPath(c, 742, b.y, 416, 102, 18);
+          c.fillStyle = "#1d293b";
+          c.fill();
+          c.lineWidth = 3;
+          c.strokeStyle = b.stroke;
+          c.stroke();
+          c.fillStyle = b.color;
+          c.font = "800 26px Inter, system-ui, sans-serif";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(b.title, 950, b.y + 36);
+          c.fillStyle = "#aab4c4";
+          c.font = "600 20px Inter, system-ui, sans-serif";
+          c.fillText(b.sub, 950, b.y + 72);
+          if (i < 2) {
+            c.strokeStyle = accent;
+            c.lineWidth = 5;
+            c.beginPath();
+            c.moveTo(950, b.y + 106);
+            c.lineTo(950, b.y + 146);
+            c.stroke();
+          }
+        });
+        c.restore();
+      }
+
+      function drawAgentGraphic(c, accent) {
+        c.save();
+        roundRectPath(c, 690, 96, 520, 528, 34);
+        c.fillStyle = "rgba(11, 18, 32, 0.68)";
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = "#39465a";
+        c.stroke();
+
+        c.beginPath();
+        c.arc(950, 355, 138, 0, Math.PI * 2);
+        c.strokeStyle = accent;
+        c.lineWidth = 5;
+        c.setLineDash([12, 10]);
+        c.stroke();
+        c.setLineDash([]);
+
+        const nodes = [
+          { x: 950, y: 205, label: "REASON", color: accent },
+          { x: 1090, y: 355, label: "TOOL CALL", color: "#72d6cf" },
+          { x: 950, y: 505, label: "OBSERVE", color: "#f9fafb" },
+          { x: 810, y: 355, label: "GATE", color: accent },
+        ];
+        nodes.forEach((n) => {
+          roundRectPath(c, n.x - 84, n.y - 34, 168, 68, 16);
+          c.fillStyle = "#1d293b";
+          c.fill();
+          c.lineWidth = 3;
+          c.strokeStyle = n.color;
+          c.stroke();
+          c.fillStyle = n.color;
+          c.font = "800 22px Inter, system-ui, sans-serif";
+          c.textAlign = "center";
+          c.textBaseline = "middle";
+          c.fillText(n.label, n.x, n.y);
+        });
+        c.restore();
+      }
+
+      function drawEvalGraphic(c, accent) {
+        c.save();
+        roundRectPath(c, 690, 96, 520, 528, 34);
+        c.fillStyle = "rgba(11, 18, 32, 0.68)";
+        c.fill();
+        c.lineWidth = 3;
+        c.strokeStyle = "#39465a";
+        c.stroke();
+
+        const bars = [
+          { y: 185, label: "EVAL PASS", pct: "96%", w: 330, color: "#72d6cf" },
+          { y: 310, label: "PII GUARD", pct: "100%", w: 360, color: accent },
+          { y: 435, label: "CACHE HIT", pct: "74%", w: 265, color: "#72d6cf" },
+        ];
+        bars.forEach((b) => {
+          c.fillStyle = "#f9fafb";
+          c.font = "800 22px Inter, system-ui, sans-serif";
+          c.textAlign = "left";
+          c.textBaseline = "middle";
+          c.fillText(b.label, 748, b.y - 28);
+          c.fillStyle = b.color;
+          c.textAlign = "right";
+          c.fillText(b.pct, 1152, b.y - 28);
+          roundRectPath(c, 748, b.y, 404, 42, 12);
+          c.fillStyle = "#141f30";
+          c.fill();
+          roundRectPath(c, 748, b.y, b.w, 42, 12);
+          c.fillStyle = b.color;
+          c.fill();
+        });
+        c.fillStyle = "#aab4c4";
+        c.font = "600 20px Inter, system-ui, sans-serif";
+        c.textAlign = "center";
+        c.fillText("TRUST · TRACE · CACHE · ROLLBACK", 950, 568);
+        c.restore();
+      }
+
       function drawPortrait(c, img, mode, accent) {
         if (!img || mode === "off") return;
         c.save();
@@ -724,7 +927,7 @@
           const scale = Math.max((r * 2) / img.width, (r * 2) / img.height);
           const w = img.width * scale;
           const h = img.height * scale;
-          c.drawImage(img, cx - w / 2, cy - h / 2, w, h);
+          c.drawImage(img, cx - w / 2, cy - r - (h - r * 2) * 0.25, w, h);
         } else if (mode === "right-card") {
           const x = 760, y = 110, w = 430, h = 500;
           roundRectPath(c, x, y, w, h, 34);
@@ -733,7 +936,7 @@
           const scale = Math.max(w / img.width, h / img.height);
           const dw = img.width * scale;
           const dh = img.height * scale;
-          c.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+          c.drawImage(img, x + (w - dw) / 2, y + (h - dh) * 0.22, dw, dh);
           c.restore();
           roundRectPath(c, x, y, w, h, 34);
           c.lineWidth = 5;
@@ -754,6 +957,9 @@
           if (state.visualType === "tap-send") drawTapSendGraphic(targetCtx, state.accentColor);
           else if (state.visualType === "dns-lookup") drawDnsGraphic(targetCtx, state.accentColor);
           else if (state.visualType === "ai-patterns") drawAiGraphic(targetCtx, state.accentColor);
+          else if (state.visualType === "rag-pipeline") drawRagGraphic(targetCtx, state.accentColor);
+          else if (state.visualType === "agent-loop") drawAgentGraphic(targetCtx, state.accentColor);
+          else if (state.visualType === "eval-ops") drawEvalGraphic(targetCtx, state.accentColor);
         }
         drawPortrait(targetCtx, portraitImage, state.portraitPos, state.accentColor);
 
@@ -868,13 +1074,19 @@
           if (!raw) return;
           const parsed = JSON.parse(raw);
           if (parsed && parsed.state) {
-            activePreset = PRESETS[parsed.activePreset] ? parsed.activePreset : "tap-send";
+            const epKey = typeof parsed.activePreset === "string" && parsed.activePreset.startsWith("ep-")
+              ? parsed.activePreset.slice(3)
+              : "";
+            activePreset = PRESETS[parsed.activePreset]
+              ? parsed.activePreset
+              : (EPISODE_PRESETS[epKey] ? parsed.activePreset : "tap-send");
             state = { ...PRESETS["tap-send"], ...parsed.state };
+            if (epKey && EPISODE_PRESETS[epKey]) els.episodeSelect.value = epKey;
             updatePresetButtons();
             if (parsed.portraitDataUrl) {
               portraitDataUrl = parsed.portraitDataUrl;
               const img = new Image();
-              img.onload = () => { portraitImage = img; syncInputs(); drawAll(); };
+              img.onload = () => { portraitImage = img; updateOutfitButtons(); syncInputs(); drawAll(); };
               img.src = portraitDataUrl;
             }
           }
@@ -909,12 +1121,28 @@
       document.querySelectorAll("#preset-buttons button").forEach((btn) => {
         btn.addEventListener("click", () => {
           activePreset = btn.dataset.preset;
+          els.episodeSelect.value = "";
           state = { ...state, ...PRESETS[activePreset] };
           updatePresetButtons();
           syncInputs();
           drawAll();
           saveState();
         });
+      });
+
+      function applyEpisodePreset(ep) {
+        if (!EPISODE_PRESETS[ep]) return;
+        activePreset = `ep-${ep}`;
+        els.episodeSelect.value = ep;
+        state = { ...state, ...EPISODE_PRESETS[ep] };
+        updatePresetButtons();
+        syncInputs();
+        drawAll();
+        saveState();
+      }
+
+      els.episodeSelect.addEventListener("change", () => {
+        if (els.episodeSelect.value) applyEpisodePreset(els.episodeSelect.value);
       });
 
       const bindField = (el, key, prop = "value") => {
@@ -933,9 +1161,38 @@
       bindField(els.accentColor, "accentColor");
       bindField(els.fontScale, "fontScale");
       bindField(els.visualType, "visualType");
-      bindField(els.portraitPos, "portraitPos");
+      els.portraitPos.addEventListener("input", () => {
+        state.portraitPos = els.portraitPos.value;
+        updateOutfitButtons();
+        drawAll();
+        saveState();
+      });
       bindField(els.mockTitle, "mockTitle");
       bindField(els.safeZones, "safeZones", "checked");
+
+      function loadBuiltInPortrait(src, defaultPlacement = "right-card") {
+        portraitDataUrl = src;
+        const img = new Image();
+        img.onload = () => {
+          portraitImage = img;
+          if (state.portraitPos === "off") state.portraitPos = defaultPlacement;
+          updateOutfitButtons();
+          syncInputs();
+          drawAll();
+          saveState();
+        };
+        img.src = src;
+      }
+
+      function updateOutfitButtons() {
+        document.querySelectorAll("#outfit-grid .outfit-btn").forEach((btn) => {
+          btn.classList.toggle("chip-active", portraitDataUrl === btn.dataset.outfit && state.portraitPos !== "off");
+        });
+      }
+
+      document.querySelectorAll("#outfit-grid .outfit-btn").forEach((btn) => {
+        btn.addEventListener("click", () => loadBuiltInPortrait(btn.dataset.outfit));
+      });
 
       els.portraitUpload.addEventListener("change", (event) => {
         const file = event.target.files?.[0];
@@ -947,6 +1204,7 @@
           img.onload = () => {
             portraitImage = img;
             if (state.portraitPos === "off") state.portraitPos = "bottom-right";
+            updateOutfitButtons();
             syncInputs();
             drawAll();
             saveState();
@@ -961,13 +1219,17 @@
         portraitDataUrl = "";
         els.portraitUpload.value = "";
         state.portraitPos = "off";
+        updateOutfitButtons();
         syncInputs();
         drawAll();
         saveState();
       });
 
       document.querySelector("#reset-preset").addEventListener("click", () => {
-        state = { ...PRESETS[activePreset], portraitPos: portraitImage ? state.portraitPos : "off", safeZones: true };
+        const base = activePreset.startsWith("ep-")
+          ? EPISODE_PRESETS[activePreset.slice(3)]
+          : PRESETS[activePreset];
+        state = { ...(base || PRESETS["tap-send"]), portraitPos: portraitImage ? state.portraitPos : "off", safeZones: true };
         syncInputs();
         drawAll();
         saveState();
@@ -977,6 +1239,23 @@
       document.querySelector("#download-hd").addEventListener("click", () => exportPng(1920, 1080));
 
       loadState();
+      const queryEp = new URLSearchParams(location.search).get("ep");
+      if (queryEp && EPISODE_PRESETS[queryEp.padStart(2, "0")]) {
+        applyEpisodePreset(queryEp.padStart(2, "0"));
+        if (!portraitDataUrl) {
+          const epNum = Number(queryEp);
+          const outfits = [
+            "../images/portraits/navy-blazer.jpg",
+            "../images/portraits/emerald-teal-dress.jpg",
+            "../images/portraits/charcoal-turtleneck.jpg",
+            "../images/portraits/ivory-blazer.jpg",
+            "../images/portraits/burgundy-dress.jpg",
+            "../images/portraits/cobalt-blazer.jpg",
+          ];
+          loadBuiltInPortrait(outfits[(epNum - 1) % outfits.length], "right-card");
+        }
+      }
+      updateOutfitButtons();
       syncInputs();
       drawAll();
     </script>

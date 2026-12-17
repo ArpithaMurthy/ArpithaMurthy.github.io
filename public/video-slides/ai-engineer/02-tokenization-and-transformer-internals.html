@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Tokenization, Embeddings &amp; Transformer Internals | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 17ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Tokenization (BPE), Embeddings &amp; Transformer Attention Internals</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Tokenization, Embeddings & Transformer Internals" data-notes="Ask a billion-dollar AI model how many 'r's are in the word 'strawberry', and it can fail like a tired second-grader. Paste the exact same support message in Hindi or Japanese instead of English, and your API bill suddenly triples. Why does a system that writes complex software stumble on third-grade spelling and charge triple for non-English text? Because language models never read letters at all—they snap text into subword LEGO bricks, convert those bricks into GPS coordinates in meaning-space, and shine a reading spotlight across the sentence. Today we trace the full path from raw text through Byte-Pair Encoding, Embedding Tables, Rotary Position Embeddings, and Q-K-V self-attention, then audit real payloads with tiktoken.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>Tokenization (BPE), Embeddings &amp; <span class="accent">Transformer Internals</span></h1>
+          <p class="lede">How strings turn into subword integers, dense meaning vectors, and contextual representations inside a Transformer.</p>
+          <div class="title-meta">
+            <span>Byte-Pair Encoding</span><span>·</span><span>tiktoken Costing</span><span>·</span><span>Embeddings &amp; RoPE</span><span>·</span><span>Q·K·V Attention</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="From Text to Contextual Vectors" data-notes="Language models never read characters or English words directly; every prompt is broken into integer chunk IDs—called tokens—before any math begins. First, the tokenizer splits your text into subword bricks and maps each brick to an integer ID in a fixed vocabulary list. Second, each ID looks up a dense list of numbers called an embedding vector (its meaning coordinates), and a position stamp tags where it sits in the sentence. Third, those vectors pass through dozens of stacked Transformer blocks where Self-Attention mixes context across words and MLP layers refine per-token facts. Finally, the top layer projects out logits—raw confidence scores for every candidate token in the vocabulary.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">End-to-End Forward Pass</div>
+            <h1>Models never see text. <span class="accent">They compute on integer IDs.</span></h1>
+            <p class="lede">Every prompt travels through four stages: subword tokenization, embedding lookup, stacked attention blocks, and output logits.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Pipeline from raw prompt text to BPE token IDs, embeddings plus RoPE, Transformer blocks, and output logits">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M190 170 H270"/>
+              <path class="svg-wire svg-flow cool" d="M435 170 H515"/>
+              <path class="svg-wire svg-flow" d="M715 170 H795"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.2s" repeatCount="indefinite" path="M190 170 H270"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2.2s" begin="0.7s" repeatCount="indefinite" path="M435 170 H515"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.2s" begin="1.4s" repeatCount="indefinite" path="M715 170 H795"/></circle>
+
+              <rect class="svg-device" x="30" y="72" width="160" height="196" rx="14"/>
+              <text x="110" y="108" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">1. TOKENIZER</text>
+              <text x="110" y="138" text-anchor="middle" fill="#d7e1ed" font-size="12">&quot;Refund policy?&quot;</text>
+              <rect x="48" y="156" width="124" height="32" rx="7" fill="#141f30" stroke="#39465a"/>
+              <text x="110" y="177" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">[7481, 4906, 30]</text>
+              <text x="110" y="216" text-anchor="middle" fill="#aab4c4" font-size="11">Subword BPE IDs</text>
+              <text x="110" y="236" text-anchor="middle" fill="#7e8ea5" font-size="10.5">Vocab ~100k–200k</text>
+
+              <rect class="svg-cool-box" x="270" y="72" width="165" height="196" rx="14"/>
+              <text x="352" y="108" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">2. EMBEDDINGS</text>
+              <text x="352" y="140" text-anchor="middle" fill="#f9fafb" font-size="12">Table Lookup E[id]</text>
+              <text x="352" y="168" text-anchor="middle" fill="#ffc27a" font-size="12">+ RoPE Position</text>
+              <rect x="292" y="186" width="120" height="28" rx="6" fill="#141f30" stroke="#72d6cf" stroke-opacity="0.5"/>
+              <text x="352" y="204" text-anchor="middle" fill="#d7e1ed" font-size="11">[0.14, -0.82, ...]</text>
+              <text x="352" y="236" text-anchor="middle" fill="#7e8ea5" font-size="10.5">d_model ≈ 4096+</text>
+
+              <rect class="svg-chip" x="515" y="58" width="200" height="224" rx="16"/>
+              <text x="615" y="96" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">3. L× BLOCKS</text>
+              <rect x="537" y="114" width="156" height="44" rx="8" fill="#1d293b" stroke="#ffc27a" stroke-opacity="0.7"/>
+              <text x="615" y="134" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Self-Attention (Q,K,V)</text>
+              <text x="615" y="150" text-anchor="middle" fill="#aab4c4" font-size="10">Mixes context across tokens</text>
+              <rect x="537" y="170" width="156" height="44" rx="8" fill="#1d293b" stroke="#72d6cf" stroke-opacity="0.7"/>
+              <text x="615" y="190" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">MLP / FFN + Norm</text>
+              <text x="615" y="206" text-anchor="middle" fill="#aab4c4" font-size="10">Per-token factual recall</text>
+              <text x="615" y="246" text-anchor="middle" fill="#d7e1ed" font-size="11">Repeated 32–80+ layers</text>
+
+              <rect class="svg-device" x="795" y="72" width="175" height="196" rx="14"/>
+              <text x="882" y="108" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">4. NEXT LOGITS</text>
+              <text x="882" y="142" text-anchor="middle" fill="#d7e1ed" font-size="12">&quot;Our&quot; → 4.2</text>
+              <text x="882" y="168" text-anchor="middle" fill="#72d6cf" font-size="12">&quot;Yes&quot; → 2.8</text>
+              <text x="882" y="194" text-anchor="middle" fill="#aab4c4" font-size="12">&quot;Please&quot; → 1.9</text>
+              <text x="882" y="236" text-anchor="middle" fill="#7e8ea5" font-size="10.5">Scores over full vocab</text>
+            </svg>
+            <figcaption>Understanding tokenization and attention explains latency, pricing, and model blind spots.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="How Byte-Pair Encoding (BPE) Trains" data-notes="Think of subword tokens like LEGO bricks. If you tried to build sentences using only single-letter 1x1 dots, every prompt would be way too long and slow; if you molded a unique custom brick for every possible word, typo, and variable name, your LEGO bin would explode into millions of pieces. Byte-Pair Encoding (BPE) builds the ideal kit of reusable bricks. Training starts from the 256 raw UTF-8 bytes so any string in any language works without crashing. It then scans massive text corpora and repeatedly snaps the most frequent adjacent pair together into a new brick. After 50,000 to 200,000 merges, common words like 'function' are one solid brick, while rarer words snap together cleanly from reusable roots like 'token' + 'ization'.">
+          <div class="slide-copy">
+            <div class="eyebrow">Subword Compression</div>
+            <h2>How <span class="accent">Byte-Pair Encoding</span> builds a token kit</h2>
+            <p class="lede">Like LEGO bricks: start with 256 raw UTF-8 byte dots, then merge the most common pairs into 50k–200k reusable pieces.</p>
+            <ul class="takeaway-list">
+              <li>Common English words merge into single tokens (<code>&quot;function&quot;</code>)</li>
+              <li>Rare words split into reusable roots (<code>&quot;token&quot; + &quot;ization&quot;</code>)</li>
+              <li>GPT-4 uses ~100k (<code>cl100k</code>); GPT-4o &amp; Llama 3 use 128k–200k</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="BPE iterative byte-pair merging from raw bytes to merged subwords">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <text x="340" y="28" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">ITERATIVE BPE MERGE LOOP (CORPUS FREQUENCY)</text>
+
+              <rect class="svg-device" x="34" y="48" width="612" height="60" rx="12"/>
+              <text x="54" y="83" fill="#aab4c4" font-size="12" font-weight="700">Step 0 (Bytes)</text>
+              <g font-family="ui-monospace, monospace" font-size="13" font-weight="700">
+                <rect x="180" y="61" width="38" height="34" rx="6" fill="#141f30" stroke="#39465a"/><text x="199" y="83" text-anchor="middle" fill="#d7e1ed">l</text>
+                <rect x="226" y="61" width="38" height="34" rx="6" fill="#141f30" stroke="#39465a"/><text x="245" y="83" text-anchor="middle" fill="#d7e1ed">o</text>
+                <rect x="272" y="61" width="38" height="34" rx="6" fill="#141f30" stroke="#39465a"/><text x="291" y="83" text-anchor="middle" fill="#d7e1ed">w</text>
+                <rect x="318" y="61" width="38" height="34" rx="6" fill="#2a384d" stroke="#ffc27a"><animate attributeName="stroke-opacity" values="1;0.35;1" dur="2.4s" repeatCount="indefinite"/></rect><text x="337" y="83" text-anchor="middle" fill="#ffc27a">e</text>
+                <rect x="364" y="61" width="38" height="34" rx="6" fill="#2a384d" stroke="#ffc27a"><animate attributeName="stroke-opacity" values="1;0.35;1" dur="2.4s" repeatCount="indefinite"/></rect><text x="383" y="83" text-anchor="middle" fill="#ffc27a">r</text>
+                <text x="530" y="83" text-anchor="middle" fill="#7e8ea5" font-size="11.5">freq(&apos;e&apos;,&apos;r&apos;) = top #1</text>
+              </g>
+
+              <path class="svg-wire svg-flow" d="M340 108 V128"/>
+
+              <rect class="svg-cool-box" x="34" y="130" width="612" height="62" rx="12"/>
+              <text x="54" y="166" fill="#72d6cf" font-size="12" font-weight="700">Merge #1</text>
+              <g font-family="ui-monospace, monospace" font-size="13" font-weight="700">
+                <rect x="180" y="144" width="44" height="34" rx="6" fill="#2a384d" stroke="#ffc27a"/><text x="202" y="166" text-anchor="middle" fill="#ffc27a">l</text>
+                <rect x="232" y="144" width="44" height="34" rx="6" fill="#2a384d" stroke="#ffc27a"/><text x="254" y="166" text-anchor="middle" fill="#ffc27a">o</text>
+                <rect x="284" y="144" width="44" height="34" rx="6" fill="#141f30" stroke="#39465a"/><text x="306" y="166" text-anchor="middle" fill="#d7e1ed">w</text>
+                <rect x="336" y="144" width="66" height="34" rx="6" fill="#1b2f3c" stroke="#72d6cf"/><text x="369" y="166" text-anchor="middle" fill="#72d6cf">er</text>
+                <text x="530" y="166" text-anchor="middle" fill="#72d6cf" font-size="11.5">new token ID 263</text>
+              </g>
+
+              <path class="svg-wire svg-flow cool" d="M340 192 V212"/>
+
+              <rect class="svg-chip" x="34" y="214" width="612" height="68" rx="12"/>
+              <text x="54" y="253" fill="#fff1d7" font-size="12" font-weight="700">Final Vocab</text>
+              <g font-family="ui-monospace, monospace" font-size="13" font-weight="700">
+                <rect x="180" y="231" width="90" height="34" rx="6" fill="#141f30" stroke="#ffc27a"/><text x="225" y="253" text-anchor="middle" fill="#ffc27a">low</text>
+                <rect x="280" y="231" width="66" height="34" rx="6" fill="#141f30" stroke="#72d6cf"/><text x="313" y="253" text-anchor="middle" fill="#72d6cf">er</text>
+                <text x="505" y="246" text-anchor="middle" fill="#d7e1ed" font-size="11.5">2 tokens instead of 5 bytes</text>
+                <text x="505" y="264" text-anchor="middle" fill="#aab4c4" font-size="10.5">Repeat until V = 128k–200k</text>
+              </g>
+            </svg>
+            <figcaption>Bigger vocabularies (200k vs. 50k) pack more characters per token, shortening prompts and speeding up decoding.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Tokenization Gotchas: Spaces, Code, UUIDs & Languages" data-notes="Because BPE molds LEGO bricks out of whatever patterns appeared most often in training text, token boundaries often break human intuition. First, leading spaces are glued onto the front of bricks: 'hello' at the start of a line and ' hello' after a word have two totally different IDs, so trailing spaces throw off completions. Second, random numbers and UUIDs don't repeat enough to earn big bricks, so one 36-character UUID shatters into 15 to 20 tiny bricks. Third, verbose JSON keys and deep code indents eat extra bricks unless your tokenizer merges repeated spaces. Fourth, non-English scripts use multiple UTF-8 bytes per character and appeared less often in English-heavy training text, causing 2x to 4x token inflation for the exact same sentence.">
+          <div class="slide-copy">
+            <div class="eyebrow">Tokenization Gotchas</div>
+            <h2>Why <span class="accent">spaces, IDs &amp; languages</span> inflate token bills</h2>
+            <p class="lede">Character count is a terrible proxy for token count—formatting and script choice can triple your cost.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Leading Space</span>
+              <h3>&quot;hello&quot; ≠ &quot; hello&quot;</h3>
+              <p>BPE merges spaces onto the front of words. Trailing spaces in prompts alter token IDs and confuse completions.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Numbers &amp; UUIDs</span>
+              <h3>Arbitrary Chunks</h3>
+              <p><code>12345678</code> splits into <code>123|456|78</code>. One 36-char UUID burns ~16–20 tokens of pure noise.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">JSON &amp; Code</span>
+              <h3>Bracket &amp; Indent Tax</h3>
+              <p>Repeated keys, quotes, and <code>cl100k</code> whitespace inflate payloads; newer <code>o200k</code> merges multi-space indents.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Non-English</span>
+              <h3>2×–4× Token Inflation</h3>
+              <p>Multi-byte UTF-8 scripts (Hindi, Japanese, Arabic) hold fewer chars per token—shrinking effective context and raising cost.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Example: Counting Tokens & Cost with tiktoken" data-notes="Since APIs charge per token brick—not per character or word—never guess token counts by dividing characters by four in production. Instead, run a local tokenizer library like OpenAI's `tiktoken` before sending requests over the wire. In this Python snippet, we load `o200k_base` (the 200k-brick vocabulary used by GPT-4o class models), encode a JSON ticket string into exact integer IDs, and inspect each decoded brick. Counting `len(token_ids)` lets you block oversized inputs early, enforce strict per-user budgets, and calculate an exact pre-flight dollar estimate before spending a cent. For Anthropic or Gemini, call their `count_tokens` endpoints since every model family uses its own brick catalog.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Code</div>
+            <h2>Count tokens &amp; <span class="accent">estimate cost</span> pre-flight</h2>
+            <p class="lede">Use <code>tiktoken</code> locally to inspect exact token boundaries, enforce limits, and predict spend before calling an API.</p>
+            <ul class="takeaway-list">
+              <li>Match encoding to model: <code>cl100k_base</code> vs. <code>o200k_base</code></li>
+              <li>Use provider <code>count_tokens</code> APIs for Claude &amp; Gemini</li>
+              <li>Remember chat message wrapper overhead (~3–4 tokens/turn)</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">import</span> tiktoken
+
+enc = tiktoken.encoding_for_model(<span class="v">"gpt-4o"</span>)  <span class="c"># uses o200k_base</span>
+
+prompt = <span class="v">'{"ticket_id": "9f8c-4a12", "issue": "Billing double charge"}'</span>
+token_ids = enc.encode(prompt)
+pieces = [enc.decode([tid]) <span class="k">for</span> tid <span class="k">in</span> token_ids]
+
+input_tokens = len(token_ids)
+est_cost_usd = (input_tokens / <span class="v">1_000_000</span>) * <span class="v">2.50</span>
+
+print(<span class="v">f"Tokens ({input_tokens}): {pieces}"</span>)
+print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
+
+<span class="k">if</span> input_tokens &gt; <span class="v">8000</span>:
+    <span class="k">raise</span> ValueError(<span class="v">"Payload exceeds pre-flight input budget"</span>)</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Why Spelling & Arithmetic Break on Subwords" data-notes="Back to our opening mystery: why can't a giant AI reliably count the 'r's in 'strawberry'? Because it never sees ten letters—it receives three solid LEGO bricks: 'str', 'aw', and 'berry'. Once letters are fused into a single brick ID, the Transformer cannot reach inside that opaque vector to scan letter by letter; it has to guess from training associations. The exact same brick boundary flaw breaks multi-digit arithmetic: a 7-digit number gets snapped at arbitrary two- or three-digit splits, scrambling ones, tens, and hundreds place values. Whenever your product needs exact character counting or math, give the model a Python or calculator tool.">
+          <div class="slide-copy">
+            <div class="eyebrow">Subword Blindness</div>
+            <h2>Why <span class="accent">&quot;strawberry&quot;</span> and 7-digit math fail</h2>
+            <p class="lede">The Transformer never sees individual letters or digits—it only sees solid, pre-glued subword LEGO bricks.</p>
+            <ul class="takeaway-list">
+              <li><code>&quot;strawberry&quot;</code> enters as 2–3 chunk IDs, hiding individual <code>r</code> letters</li>
+              <li><code>&quot;4829173&quot;</code> splits into arbitrary slices, breaking column place values</li>
+              <li>Fix in production: route math &amp; counting to deterministic code tools</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Comparison of human character view versus subword token chunks for strawberry and numbers">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <text x="340" y="30" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">WHAT YOU SEE VS. WHAT THE MODEL RECEIVES</text>
+
+              <rect class="svg-device" x="34" y="50" width="612" height="106" rx="14"/>
+              <text x="54" y="78" fill="#72d6cf" font-size="12" font-weight="800">Human letters:</text>
+              <text x="172" y="78" fill="#d7e1ed" font-family="ui-monospace, monospace" font-size="13" letter-spacing="4">s t <tspan fill="#ffc27a" font-weight="800">r</tspan> a w b e <tspan fill="#ffc27a" font-weight="800">r r</tspan> y   →  3 r&apos;s</text>
+
+              <text x="54" y="124" fill="#ffc27a" font-size="12" font-weight="800">LLM tokens:</text>
+              <rect x="172" y="99" width="110" height="38" rx="8" fill="#1b2f3c" stroke="#72d6cf"/>
+              <text x="227" y="123" text-anchor="middle" fill="#f9fafb" font-family="ui-monospace, monospace" font-size="13">str (496)</text>
+              <rect x="292" y="99" width="102" height="38" rx="8" fill="#1b2f3c" stroke="#72d6cf"/>
+              <text x="343" y="123" text-anchor="middle" fill="#f9fafb" font-family="ui-monospace, monospace" font-size="13">aw (675)</text>
+              <rect x="404" y="99" width="142" height="38" rx="8" fill="#2a384d" stroke="#ffc27a"><animate attributeName="stroke-width" values="2;4;2" dur="2.2s" repeatCount="indefinite"/></rect>
+              <text x="475" y="123" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="13">berry (15717)</text>
+
+              <rect class="svg-device" x="34" y="176" width="612" height="106" rx="14"/>
+              <text x="54" y="206" fill="#72d6cf" font-size="12" font-weight="800">Arithmetic:</text>
+              <text x="172" y="206" fill="#d7e1ed" font-family="ui-monospace, monospace" font-size="13">4829173 + 1940284  (misaligned chunks)</text>
+              <rect x="172" y="224" width="96" height="38" rx="8" fill="#141f30" stroke="#667892"/>
+              <text x="220" y="248" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="13">482</text>
+              <rect x="278" y="224" width="96" height="38" rx="8" fill="#141f30" stroke="#667892"/>
+              <text x="326" y="248" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="13">917</text>
+              <rect x="384" y="224" width="64" height="38" rx="8" fill="#141f30" stroke="#667892"/>
+              <text x="416" y="248" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="13">3</text>
+              <text x="545" y="248" text-anchor="middle" fill="#aab4c4" font-size="11.5">Use code tool instead</text>
+            </svg>
+            <figcaption>Subword IDs are opaque vectors—models cannot reliably index inside a single token.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Embeddings & Rotary Position Encoding (RoPE)" data-notes="Once text becomes token IDs, integer values like 496 and 5192 are just arbitrary locker numbers—token 5192 isn't 'bigger' than token 496. So the model's first step is looking up each ID in a giant Embedding Table: think of this as converting a locker number into GPS coordinates in a 4,096-dimension neighborhood of meaning, where related concepts like 'server' and 'database' live on the same block. Still, GPS coordinates alone are order-blind: 'dog bit man' and 'man bit dog' have the exact same set of coordinates. Modern LLMs fix this with Rotary Position Embeddings (RoPE)—a sequence stamp that rotates each token's Query and Key vectors like a clock hand by angle m*theta, so attention naturally measures exact relative distance (m - n) between words.">
+          <div class="slide-copy">
+            <div class="eyebrow">Vector Space &amp; Order</div>
+            <h2>Token Embeddings + <span class="accent">RoPE</span> position</h2>
+            <p class="lede">Embeddings turn IDs into GPS coordinates in meaning-space; RoPE adds a sequence stamp via clock-hand angle rotation.</p>
+            <ul class="takeaway-list">
+              <li><code>E[id]</code> maps discrete token IDs into continuous <code>d_model</code> vectors</li>
+              <li>Without position, attention treats a prompt as an unordered bag of tokens</li>
+              <li>RoPE rotates <code>Q</code> and <code>K</code> by <code>m·θ</code> so dot products capture offset <code>(m - n)</code></li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Embedding matrix row lookup combined with Rotary Position Embedding angle rotation">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="28" y="42" width="110" height="62" rx="10"/>
+              <text x="83" y="69" text-anchor="middle" fill="#aab4c4" font-size="11">Token ID</text>
+              <text x="83" y="90" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="15" font-weight="800">5192</text>
+
+              <path class="svg-wire svg-flow" d="M138 73 H204"/>
+
+              <rect class="svg-cool-box" x="206" y="34" width="212" height="236" rx="14"/>
+              <text x="312" y="60" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">EMBEDDING TABLE E</text>
+              <text x="312" y="78" text-anchor="middle" fill="#aab4c4" font-size="10.5">128,256 rows × 4,096 dims</text>
+              <rect x="224" y="94" width="176" height="24" rx="5" fill="#141f30" stroke="#39465a"/>
+              <text x="312" y="110" text-anchor="middle" fill="#7e8ea5" font-size="10.5">row 5191: [-0.04, 0.21, ...]</text>
+              <rect x="224" y="128" width="176" height="30" rx="6" fill="#2a384d" stroke="#ffc27a" stroke-width="2"/>
+              <text x="312" y="147" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">row 5192: [0.61, -0.38, ...]</text>
+              <rect x="224" y="168" width="176" height="24" rx="5" fill="#141f30" stroke="#39465a"/>
+              <text x="312" y="184" text-anchor="middle" fill="#7e8ea5" font-size="10.5">row 5193: [0.12, 0.09, ...]</text>
+              <text x="312" y="238" text-anchor="middle" fill="#d7e1ed" font-size="11">Lookup cost: O(1) array index</text>
+
+              <path class="svg-wire svg-flow cool" d="M418 143 H484"/>
+
+              <rect class="svg-chip" x="486" y="42" width="166" height="220" rx="14"/>
+              <text x="569" y="70" text-anchor="middle" fill="#fff1d7" font-size="12" font-weight="800">RoPE ROTATION</text>
+              <circle cx="569" cy="148" r="46" fill="#141f30" stroke="#72d6cf" stroke-width="2"/>
+              <line x1="569" y1="148" x2="604" y2="122" stroke="#aab4c4" stroke-width="2" stroke-dasharray="4 3"/>
+              <line x1="569" y1="148" x2="594" y2="108" stroke="#ffc27a" stroke-width="3">
+                <animateTransform attributeName="transform" type="rotate" from="0 569 148" to="35 569 148" dur="3s" repeatCount="indefinite"/>
+              </line>
+              <text x="569" y="218" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">angle = m · θ</text>
+              <text x="569" y="238" text-anchor="middle" fill="#aab4c4" font-size="10.5">Relative distance (m - n)</text>
+            </svg>
+            <figcaption>Embeddings encode what a token means; RoPE encodes where it sits relative to other tokens.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Self-Attention: Q, K, V Concrete Intuition" data-notes="Self-Attention works like a library card catalog paired with a reading spotlight. Take the sentence 'The server crashed because it ran out of RAM.' Standing alone, the pronoun 'it' is ambiguous. Inside an attention head, every earlier token puts a Key label on its book spine advertising what topic it holds, plus a Value payload inside the book. Meanwhile, 'it' sends out a Query request asking what noun it refers to, shining a reading spotlight back across the shelf. Its Query matches 'server's Key far more strongly than 'crashed' or 'because'. After Softmax turns those match scores into weights totaling 100%, 'it' pulls 82 percent of 'server's Value into its own updated meaning vector.">
+          <div class="slide-copy">
+            <div class="eyebrow">Attention Mechanism</div>
+            <h2>Query, Key, Value: <span class="accent">reading spotlight &amp; catalog</span></h2>
+            <p class="lede"><code>softmax(Q·Kᵀ / √d_k) · V</code> shines a spotlight back through earlier tokens like a library card catalog.</p>
+            <ul class="takeaway-list">
+              <li><strong>Query (Q):</strong> &quot;What context am I looking for?&quot;</li>
+              <li><strong>Key (K):</strong> &quot;What topic or role do I advertise?&quot;</li>
+              <li><strong>Value (V):</strong> &quot;What vector content do I pass if matched?&quot;</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Pronoun 'it' matching Query to 'server' Key with weight 0.82 and pulling Value">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <text x="340" y="28" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">&quot;THE SERVER CRASHED BECAUSE IT RAN OUT OF RAM&quot;</text>
+
+              <rect class="svg-device" x="40" y="58" width="110" height="54" rx="10"/>
+              <text x="95" y="83" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">The</text>
+              <text x="95" y="101" text-anchor="middle" fill="#7e8ea5" font-size="11">w = 0.03</text>
+
+              <rect class="svg-cool-box" x="180" y="52" width="140" height="64" rx="10"/>
+              <text x="250" y="80" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">server (K, V)</text>
+              <text x="250" y="102" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">weight = 0.82</text>
+
+              <rect class="svg-device" x="350" y="58" width="130" height="54" rx="10"/>
+              <text x="415" y="83" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">crashed</text>
+              <text x="415" y="101" text-anchor="middle" fill="#7e8ea5" font-size="11">w = 0.11</text>
+
+              <rect class="svg-device" x="510" y="58" width="130" height="54" rx="10"/>
+              <text x="575" y="83" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">because</text>
+              <text x="575" y="101" text-anchor="middle" fill="#7e8ea5" font-size="11">w = 0.04</text>
+
+              <path d="M340 206 C340 160, 95 160, 95 112" fill="none" stroke="#667892" stroke-width="1.5" stroke-opacity="0.45"/>
+              <path class="svg-wire svg-flow cool" d="M340 206 C340 155, 250 158, 250 116" stroke-width="5"/>
+              <path d="M340 206 C340 160, 415 160, 415 112" fill="none" stroke="#667892" stroke-width="2" stroke-opacity="0.6"/>
+              <path d="M340 206 C340 160, 575 160, 575 112" fill="none" stroke="#667892" stroke-width="1.5" stroke-opacity="0.45"/>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2.2s" repeatCount="indefinite" path="M250 116 C250 158, 340 155, 340 206"/></circle>
+
+              <rect class="svg-chip" x="235" y="206" width="210" height="68" rx="12"/>
+              <text x="340" y="234" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">&quot;it&quot; (Query Q)</text>
+              <text x="340" y="256" text-anchor="middle" fill="#72d6cf" font-size="11.5">Updated vector = &quot;it ≈ server&quot;</text>
+            </svg>
+            <figcaption>Dividing by √d_k prevents huge dot products from saturating softmax gradients.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Causal Masking & Multi-Head Attention" data-notes="Decoder-only LLMs like GPT, Claude, and Llama put one-way blinders on that reading spotlight during training and generation—a rule called causal masking. Token i can only shine its spotlight backward on tokens 0 through i; future scores are set to negative infinity so their weight becomes zero, stopping the model from peeking ahead at the answer it is supposed to predict. Furthermore, instead of one spotlight doing everything, Transformers split vectors into 32 to 128 parallel attention heads. One spotlight naturally tracks subject-verb grammar, another resolves pronouns like 'it', and another matches opening and closing curly braces in JSON or code.">
+          <div class="slide-copy">
+            <div class="eyebrow">Parallel Specialization</div>
+            <h2>Causal masking &amp; <span class="accent">multi-head attention</span></h2>
+            <p class="lede">Masking blocks future tokens with <code>-∞</code>, while parallel heads track different relationships simultaneously.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Causal Mask</span>
+              <h3>No Peeking Ahead</h3>
+              <p>Upper-triangle scores are set to <code>-∞</code> before softmax so token <code>t</code> only attends to <code>0…t</code>.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Head 1 · Syntax</span>
+              <h3>Grammar &amp; Tense</h3>
+              <p>Links adjectives to nouns and ensures subject-verb agreement across clauses.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Head 2 · Meaning</span>
+              <h3>Coreference</h3>
+              <p>Connects pronouns (<code>it</code>, <code>they</code>) or entity aliases back to their definition earlier in the prompt.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Head 3 · Structure</span>
+              <h3>Code &amp; JSON Scope</h3>
+              <p>Matches opening <code>{</code> brackets, function signatures, and indentation blocks across long files.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Inside a Transformer Block: Residual & MLP Memory" data-notes="Attention spotlights alone only blend existing vectors together; they cannot store new encyclopedic facts. Inside each Transformer block—repeated 32 to 80+ times—four components collaborate. The Residual Stream acts as an express highway carrying each token's running notes straight from layer 1 to layer N. Pre-RMSNorm keeps numbers numerically stable before each step. Self-Attention shines spotlights across tokens to mix context. Residual addition adds those updates right back onto the highway. Finally, the MLP (or SwiGLU feed-forward network) works like each token's private study desk—transforming every token individually to recall learned facts, such as linking 'Eiffel Tower' features toward 'Paris'.">
+          <div class="slide-copy">
+            <div class="eyebrow">Layer Stack</div>
+            <h2>Inside one <span class="accent">Transformer block</span> (×32–80+)</h2>
+            <p class="lede">Attention routes context between tokens; the MLP acts on each token individually as learned factual memory.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Residual Stream (x)</strong><span>Shared information highway flowing straight from layer 1 to layer N</span></div>
+            <div class="flow-step"><strong>2. RMSNorm + Self-Attention</strong><span>Normalizes scale, routes context across tokens via Q, K, V</span></div>
+            <div class="flow-step"><strong>3. Residual Add (x + Attn)</strong><span>Preserves original token identity and stabilizes deep gradient flow</span></div>
+            <div class="flow-step"><strong>4. RMSNorm + MLP (SwiGLU)</strong><span>Non-linear per-token transform acting as parametric factual memory</span></div>
+            <div class="flow-step"><strong>5. Output Projection</strong><span>Final block projects hidden vector to vocabulary logits</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Prefill Quadratic Scaling & Why Long Prompts Slow TTFT" data-notes="Why does sending a 64,000-token prompt pause much longer before the first word appears than a 4,000-token prompt? That initial prompt-reading step is called prefill, and the wait until the first word streams back is Time-to-First-Token (TTFT). During prefill, every token checks Query-Key match scores against all earlier tokens—forming a triangle of roughly N-squared divided by 2 pairs. Doubling prompt length multiplies attention score work by 4; jumping from 4k to 32k tokens multiplies pairwise comparisons by 64! Even though FlashAttention keeps GPU memory usage linear by tiling chunks in fast on-chip SRAM, the O(N^2) math still directly slows TTFT.">
+          <div class="slide-copy">
+            <div class="eyebrow">Latency Physics</div>
+            <h2>Why <span class="accent">O(N²) prefill</span> slows Time-to-First-Token</h2>
+            <p class="lede">Every prompt token attends to all preceding tokens—doubling prompt length quadruples pairwise attention work.</p>
+            <ul class="takeaway-list">
+              <li><code>4k → 8k</code> prompt tokens = <strong>4×</strong> attention score computations</li>
+              <li><code>4k → 32k</code> prompt tokens = <strong>64×</strong> pairwise attention work</li>
+              <li>FlashAttention keeps HBM memory <code>O(N)</code>, but compute stays <code>O(N²)</code></li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Comparison of N=4 causal attention triangle (10 pairs) versus N=8 (36 pairs) illustrating quadratic scaling">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <text x="155" y="34" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">N = 4 TOKENS (10 PAIRS)</text>
+              <g transform="translate(75,54)">
+                <rect x="0" y="0" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+                <rect x="42" y="0" width="38" height="38" rx="4" fill="#141f30" stroke="#39465a" opacity="0.35"/>
+                <rect x="84" y="0" width="38" height="38" rx="4" fill="#141f30" stroke="#39465a" opacity="0.35"/>
+                <rect x="126" y="0" width="38" height="38" rx="4" fill="#141f30" stroke="#39465a" opacity="0.35"/>
+
+                <rect x="0" y="42" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+                <rect x="42" y="42" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+                <rect x="84" y="42" width="38" height="38" rx="4" fill="#141f30" stroke="#39465a" opacity="0.35"/>
+                <rect x="126" y="42" width="38" height="38" rx="4" fill="#141f30" stroke="#39465a" opacity="0.35"/>
+
+                <rect x="0" y="84" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+                <rect x="42" y="84" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+                <rect x="84" y="84" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+                <rect x="126" y="84" width="38" height="38" rx="4" fill="#141f30" stroke="#39465a" opacity="0.35"/>
+
+                <rect x="0" y="126" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+                <rect x="42" y="126" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+                <rect x="84" y="126" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+                <rect x="126" y="126" width="38" height="38" rx="4" fill="#1b2f3c" stroke="#72d6cf"/>
+              </g>
+              <text x="155" y="254" text-anchor="middle" fill="#aab4c4" font-size="11.5">Fast prefill · low TTFT</text>
+
+              <path class="svg-wire svg-flow" d="M270 138 H332"/>
+
+              <text x="495" y="34" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">N = 8 TOKENS (36 PAIRS ≈ 4×)</text>
+              <g transform="translate(375,54)">
+                <rect x="0" y="0" width="236" height="236" rx="10" fill="#141f30" stroke="#39465a"/>
+                <polygon points="8,8 8,228 228,228" fill="#2a384d" stroke="#ffc27a" stroke-width="2">
+                  <animate attributeName="fill-opacity" values="0.65;1;0.65" dur="2.6s" repeatCount="indefinite"/>
+                </polygon>
+                <text x="80" y="176" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">N² / 2 active</text>
+                <text x="160" y="88" text-anchor="middle" fill="#7e8ea5" font-size="11">-∞ masked</text>
+              </g>
+            </svg>
+            <figcaption>Keeping retrieved RAG chunks lean directly cuts Time-to-First-Token (TTFT) as well as input cost.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: Token Audit with tiktoken" data-notes="Spend 15 minutes running this local token audit script to make subword bricks tangible on real payloads. Install `tiktoken`, load both `cl100k_base` and `o200k_base`, and measure four test strings: plain English prose, pretty-printed vs. minified JSON, a 40-line Python file, and a translated Hindi or Japanese support message containing a UUID. Print exact token counts and characters-per-token ratios so you see where inflation hits. Next, decode the individual bricks inside 'strawberry', ' hello' vs. 'hello', and an 8-digit order number. Finally, write a reusable `estimate_cost` helper that rejects inputs above 4,000 tokens before making any paid API call.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Audit token inflation across <span class="accent">4 real payloads</span></h2>
+            <p class="lede">Benchmark English, JSON, code, and non-English strings locally with <code>tiktoken</code> before hitting paid APIs.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Starter Exercise (15 mins)</h3>
+            <p><strong>1. Setup:</strong> Install <code>tiktoken</code> and load both <code>cl100k_base</code> and <code>o200k_base</code>.</p>
+            <p><strong>2. Benchmark 4 payloads:</strong> Measure token counts and <code>chars / tokens</code> ratio on (a) English prose, (b) pretty vs. minified JSON, (c) Python code, and (d) Hindi/Japanese text with a UUID.</p>
+            <p><strong>3. Inspect splits:</strong> Decode each token ID for <code>&quot;strawberry&quot;</code>, <code>&quot; hello&quot;</code> vs <code>&quot;hello&quot;</code>, and <code>&quot;48291735&quot;</code>.</p>
+            <p><strong>4. Add guard:</strong> Write <code>estimate_cost(text, rate_per_1m)</code> and reject inputs over a 4,000-token cap.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's recap. Language models read subword LEGO bricks created by Byte-Pair Encoding, not letters—which explains why UUIDs, indentation, and non-English text inflate bills and why 'strawberry' letter counting breaks. Those IDs look up GPS coordinates in an Embedding Table, stamped with clock-hand RoPE angles so word order is preserved. Inside each Transformer block, multi-head Q-K-V spotlights route context across tokens while residual MLP study desks recall facts—and O(N^2) prefill math slows Time-to-First-Token on bloated prompts. If you want to see what happens next with the raw output scores coming out of the top layer, watch our video on Decoding, Sampling Math &amp; Why Models Hallucinate.">
+          <div class="slide-copy">
+            <div class="eyebrow">Key Takeaways</div>
+            <h2>Inside the engine, clear. <span class="accent">Text to context, decoded.</span></h2>
+            <p class="lede">You can now predict token inflation, explain subword blind spots, and trace how attention scales with prompt length.</p>
+            <p class="closing-note">Watch next: Decoding &amp; Sampling — Logits, Softmax, Temperature, Top-P &amp; Why Models Hallucinate.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>BPE Subwords</strong><span>50k–200k byte merges; audit spaces, UUIDs &amp; scripts with tiktoken</span></div>
+            <div class="flow-step"><strong>Embeddings + RoPE</strong><span>Dense row lookup + angle rotation for relative position</span></div>
+            <div class="flow-step"><strong>Causal Multi-Head QKV</strong><span>Dynamic context routing + residual MLP factual memory</span></div>
+            <div class="flow-step"><strong>O(N²) Prefill Scaling</strong><span>Long prompts quadruple attention FLOPs and slow TTFT</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep02-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "02-tokenization-and-transformer-internals-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

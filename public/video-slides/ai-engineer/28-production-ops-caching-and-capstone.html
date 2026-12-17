@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Cost, Latency, Caching, Drift &amp; Capstone Production Checklist | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 17ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Cost, Latency, Caching, Drift &amp; Capstone Production Checklist</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Production Ops, Caching & Capstone" data-notes="Imagine a busy office building where every visitor asking &apos;Where are the restrooms?&apos; gets put in an elevator up to a senior executive on the 40th floor. You&apos;d go broke paying executive salaries for lobby questions—instead, you put an instant FAQ cheat-sheet desk right at the lobby door. And when you repave a five-lane highway, you don&apos;t route rush-hour traffic onto fresh asphalt all at once—you open one lane at 5% traffic with a giant red gate ready to slam shut in one second if cars skid. Those two instincts—fast caching at the door and reversible rollouts—define Production AI Operations. Today we assemble the full end-to-end production AI architecture: cutting spend 60–90% with model routing, prefix caching, semantic Redis caches, and batch APIs; slashing P99 tail latency with asyncio.gather; adding circuit breakers and graceful non-AI fallbacks; preventing silent drift with pinned snapshots and 1-second kill switches; and walking through the 6-Point Production Readiness Checklist.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>Cost, Latency, <span class="accent">Caching</span>, Drift &amp; Capstone</h1>
+          <p class="lede">Engineer unit economics, tame P99 tail latency, degrade gracefully under outages, and ship your complete production capstone.</p>
+          <div class="title-meta">
+            <span>Model Routing &amp; Caching</span><span>·</span><span>P99 Parallelism</span><span>·</span><span>Circuit Breakers</span><span>·</span><span>Canary &amp; Drift</span><span>·</span><span>6-Point Checklist</span>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="4 Major Cost Engineering Levers" data-notes="Shipping a great AI feature means nothing if unit economics bankrupt the product at scale. Focus on four levers that routinely cut LLM spend by 60% to 90% without hurting quality. First, Model Tiering and Routing: send the easy 80% of triage or FAQ queries to a fast, cheap small model and route only the complex 20% to a frontier reasoning model. Second, Prompt Prefix Caching: place static system instructions, tool schemas, and stable policy docs first in the prompt so providers discount repeated input prefixes by 50% to 90%. Third, Exact and Semantic Redis Caching: like keeping an instant FAQ cheat-sheet desk right at the lobby door, match repeat questions at cosine similarity 0.96 or higher for 15 milliseconds and zero LLM dollars. Fourth, Async Batch APIs: run offline enrichment, nightly evals, and bulk summaries at 50% off.">
+          <div class="slide-copy">
+            <div class="eyebrow">Unit Economics</div>
+            <h2>4 cost levers that cut spend <span class="accent">60–90%</span></h2>
+            <p class="lede">Reserve expensive frontier tokens for hard requests—cache, route, and batch everything else.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">80 / 20 Split</span>
+              <h3>Model Tiering &amp; Routing</h3>
+              <p>Classify difficulty first: route 80% of routine queries to small fast models; reserve frontier models for the hard 20%.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">50–90% Off Input</span>
+              <h3>Prompt Prefix Caching</h3>
+              <p>Keep static instructions, tool schemas, and shared knowledge at the top of the prompt to hit KV-cache discounts.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">15ms · $0 LLM</span>
+              <h3>Semantic &amp; Exact Cache</h3>
+              <p>Redis exact key + vector lookup (<code>cosine ≥ 0.96</code>) serves frequent FAQs instantly—always scoped by tenant ACL!</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">50% Off Offline</span>
+              <h3>Async Batch APIs</h3>
+              <p>Push nightly document tagging, synthetic evals, and bulk summaries onto 24-hour asynchronous batch endpoints.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Semantic Caching & Prefix Cache Layout" data-notes="Think of semantic caching like keeping an instant FAQ cheat-sheet desk right at the lobby door—with separate locked binders for each tenant badge. Two implementation rules make caching fast and safe. First, in prompt prefix caching, cache hits depend on byte-for-byte identical prefixes: never put a dynamic timestamp, `user_id`, or `request_id` above your static system prompt or tool definitions! Put static rules, tools, and shared reference docs first, and append per-request user data at the very bottom. Second, when using a semantic Redis cache with `cosine >= 0.96`, always partition or filter cache keys by `tenant_id`, `role`, and `prompt_version`—otherwise Tenant A could accidentally receive a cached answer built from Tenant B&apos;s private documents.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Caching Pattern</div>
+            <h2>Prefix ordering &amp; <span class="accent">ACL-safe Redis</span> cache</h2>
+            <p class="lede">Keep an instant FAQ cheat-sheet desk right at the lobby door—never put dynamic timestamps above static rules, and never share cache hits across tenants.</p>
+            <ul class="takeaway-list">
+              <li>Static prefix first → dynamic query last unlocks KV-cache hits</li>
+              <li>Exact hash check first, then vector similarity <code>≥ 0.96</code></li>
+              <li>Include <code>tenant_id</code> and <code>prompt_ver</code> in every cache key</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># 1. Prompt layout for maximum Provider Prefix Cache hits:</span>
+messages = [
+    {<span class="k">"role"</span>: <span class="v">"developer"</span>, <span class="k">"content"</span>: STATIC_POLICY + TOOL_SCHEMAS},  <span class="c"># CACHED</span>
+    {<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: f<span class="v">"&lt;docs&gt;{chunks}&lt;/docs&gt;\nQ: {query}"</span>}, <span class="c"># DYNAMIC</span>
+]
+
+<span class="c"># 2. ACL-scoped Exact + Semantic Redis Cache lookup:</span>
+<span class="k">def</span> <span class="v">cache_lookup</span>(tenant_id: str, prompt_ver: str, query: str, vec: list[float]):
+    exact_key = f<span class="v">"ans:{tenant_id}:{prompt_ver}:{sha256(query)}"</span>
+    <span class="k">if</span> hit := redis.get(exact_key):
+        <span class="k">return</span> hit  <span class="c"># ~2ms, $0</span>
+    <span class="k">return</span> redis.vector_search(vec, filter=f<span class="v">"tenant={tenant_id}"</span>, min_cos=<span class="v">0.96</span>)</pre>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Tail Latency (P99) & Async Parallelization" data-notes="Users don&apos;t judge your app by median latency—they judge your app by P99 tail latency, when the slowest 1% of requests stall for eight seconds. In a sequential pipeline, tail latencies add up multiplicatively: if input moderation, embedding generation, ACL lookup, and keyword search run one after another, a minor hiccup in any one of them pushes total wait time sky-high before the LLM even starts streaming. Instead, launch independent pre-LLM steps concurrently with `asyncio.gather()` (or `Promise.all()`), stream tokens immediately via SSE to slash Time-to-First-Token, and use speculative fast checks.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Tail Latency Engineering</div>
+            <h1>Why <span class="accent">P99 explodes</span> sequentially—and how <span class="cool">asyncio.gather</span> fixes it.</h1>
+            <p class="lede">Run independent moderation, embedding, ACL, and BM25 steps in parallel, then stream tokens immediately.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Comparing slow sequential pre-LLM pipeline against fast parallel asyncio.gather execution">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <text x="42" y="44" fill="#fca5a5" font-size="13" font-weight="800">SEQUENTIAL PIPELINE (TAIL LATENCIES STACK → P99 = 1,450ms+ BEFORE FIRST TOKEN)</text>
+              <rect x="42" y="62" width="135" height="44" rx="8" fill="#2b1b24" stroke="#f87171"/>
+              <text x="109" y="88" text-anchor="middle" fill="#d7e1ed" font-size="11">Moderation 120ms</text>
+              <rect x="184" y="62" width="125" height="44" rx="8" fill="#2b1b24" stroke="#f87171"/>
+              <text x="246" y="88" text-anchor="middle" fill="#d7e1ed" font-size="11">ACL Check 60ms</text>
+              <rect x="316" y="62" width="125" height="44" rx="8" fill="#2b1b24" stroke="#f87171"/>
+              <text x="378" y="88" text-anchor="middle" fill="#d7e1ed" font-size="11">Embed 90ms</text>
+              <rect x="448" y="62" width="145" height="44" rx="8" fill="#2b1b24" stroke="#f87171"/>
+              <text x="520" y="88" text-anchor="middle" fill="#d7e1ed" font-size="11">Hybrid RAG 140ms</text>
+              <rect x="600" y="62" width="356" height="44" rx="8" fill="#2a384d" stroke="#ffc27a"/>
+              <text x="778" y="88" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Rerank + LLM TTFT (+1,040ms)</text>
+
+              <line x1="42" y1="142" x2="958" y2="142" stroke="#263244" stroke-width="2"/>
+              <text x="42" y="176" fill="#72d6cf" font-size="13" font-weight="800">PARALLELIZED WITH ASYNCIO.GATHER() + SSE STREAMING (TTFT DROPS ~350ms)</text>
+
+              <rect x="42" y="196" width="175" height="34" rx="7" fill="#1b2f3c" stroke="#72d6cf"/>
+              <text x="129" y="217" text-anchor="middle" fill="#d7e1ed" font-size="11">Moderation (120ms)</text>
+              <rect x="42" y="238" width="175" height="34" rx="7" fill="#1b2f3c" stroke="#72d6cf"/>
+              <text x="129" y="259" text-anchor="middle" fill="#d7e1ed" font-size="11">User ACL + Roles (60ms)</text>
+              <rect x="42" y="280" width="175" height="34" rx="7" fill="#1b2f3c" stroke="#72d6cf"/>
+              <text x="129" y="301" text-anchor="middle" fill="#d7e1ed" font-size="11">Embed + BM25 (90ms)</text>
+
+              <path class="svg-wire svg-flow cool" d="M217 255 H285"/>
+              <rect class="svg-cool-box" x="285" y="220" width="170" height="70" rx="10"/>
+              <text x="370" y="250" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">Vector + Rerank</text>
+              <text x="370" y="270" text-anchor="middle" fill="#aab4c4" font-size="11">160ms total</text>
+
+              <path class="svg-wire svg-flow" d="M455 255 H515"/>
+              <rect class="svg-chip" x="515" y="220" width="440" height="70" rx="10"/>
+              <text x="735" y="250" text-anchor="middle" fill="#fff1d7" font-size="12.5" font-weight="800">SSE Stream Starts Early (First Token ~200ms after RAG)</text>
+              <text x="735" y="272" text-anchor="middle" fill="#ffc27a" font-size="11">Total wait dominated by max(parallel) instead of sum(all)</text>
+
+              <circle class="svg-packet cool" r="5"><animateMotion dur="2s" repeatCount="indefinite" path="M217 255 H285"/></circle>
+              <circle class="svg-packet" r="5"><animateMotion dur="2s" begin="0.8s" repeatCount="indefinite" path="M455 255 H515"/></circle>
+            </svg>
+            <figcaption>Parallel pre-flight checks plus Server-Sent Events keep interactive UX snappy even under load.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Reliability: Timeouts, Retries & Circuit Breakers" data-notes="External LLM APIs do have outages, rate-limit spikes, and occasional 30-second hangs. Your backend must degrade gracefully instead of cascading into worker thread starvation. Set tight connect and read timeouts, use bounded exponential backoff with jitter strictly on transient 429 or 5xx errors—never retry a 400 validation bug—and wrap providers in a Circuit Breaker. After five consecutive failures, open the breaker for 30 seconds and route immediately to a secondary model provider or a deterministic non-AI fallback UI showing top BM25 search articles and a direct support form.">
+          <div class="slide-copy">
+            <div class="eyebrow">Resilience Patterns</div>
+            <h2>Timeouts, <span class="accent">circuit breakers</span> &amp; non-AI fallbacks</h2>
+            <p class="lede">When an LLM provider goes down, your product should fall back gracefully in milliseconds—not hang for 60 seconds.</p>
+            <ul class="takeaway-list">
+              <li>Retry only transient <code>429</code>/<code>5xx</code> with jittered backoff</li>
+              <li>Open circuit breaker after N failures to stop cascading hangs</li>
+              <li>Serve deterministic BM25 results + human ticket form as fallback</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">class</span> <span class="v">CircuitBreaker</span>:
+    failures = <span class="v">0</span>
+    open_until = <span class="v">0.0</span>
+
+<span class="k">async def</span> <span class="v">resilient_answer</span>(query: str, chunks: list[dict]):
+    <span class="k">if</span> time.time() &lt; CircuitBreaker.open_until:
+        <span class="k">return</span> bm25_fallback_ui(chunks)  <span class="c"># Instant non-AI degraded UI</span>
+    <span class="k">try</span>:
+        ans = <span class="k">await</span> asyncio.wait_for(call_primary_llm(query, chunks), timeout=<span class="v">12.0</span>)
+        CircuitBreaker.failures = <span class="v">0</span>
+        <span class="k">return</span> ans
+    <span class="k">except</span> (TimeoutError, RateLimitError, ServerError):
+        CircuitBreaker.failures += <span class="v">1</span>
+        <span class="k">if</span> CircuitBreaker.failures &gt;= <span class="v">5</span>:
+            CircuitBreaker.open_until = time.time() + <span class="v">30.0</span>
+        <span class="k">return</span> <span class="k">await</span> fallback_model_or_bm25(query, chunks)</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Designing UX for Uncertain Outputs" data-notes="Great AI engineering extends directly into UI/UX design because probabilistic outputs carry inherent uncertainty. Never present an AI synthesis as infallible oracle prose. Render inline clickable citations pointing straight to the verified source paragraph so users can audit claims in one click. Display clear source freshness and confidence cues—like &quot;Policy v3 · Updated Jan 2026&quot;. Make drafts effortless to edit or copy, and capture those user edits silently as golden eval signals. And when evidence is missing, celebrate clean abstention with a one-click escalation button to a human specialist.">
+          <div class="slide-copy">
+            <div class="eyebrow">Human-AI UX</div>
+            <h2>Design UX for <span class="accent">probabilistic uncertainty</span></h2>
+            <p class="lede">Make verification effortless, drafts editable, and abstention helpful rather than dead-ending the user.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Auditability</span>
+              <h3>Inline Citations</h3>
+              <p>Link every factual claim to its exact source doc &amp; section so users verify answers in one click.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Transparency</span>
+              <h3>Freshness &amp; Confidence</h3>
+              <p>Display document dates, tenant scope, and clear low-evidence warnings instead of fake certainty.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Flywheel Signal</span>
+              <h3>One-Click Edit &amp; Copy</h3>
+              <p>Treat AI outputs as editable drafts—logging human edits gives high-signal eval data automatically.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Safe Failure</span>
+              <h3>Clean Abstention</h3>
+              <p>When docs lack evidence, refuse politely and pre-fill a one-click escalation ticket for support.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Production Ops, Drift & Rollout Safety" data-notes="Models and retrieval corpora drift over time, so treat every AI change like opening a newly paved highway lane. First, always pin immutable dated model snapshots—never deploy floating `-latest` aliases to production. Second, validate risky prompt or model upgrades in Shadow Mode by running them asynchronously on live traffic without exposing results to users. Third, promote via a 5% Canary rollout—like opening one highway lane at 5% traffic while watching schema error rate, abstention rate, P95 latency, and token cost spikes. Fourth, keep a giant red gate ready to close in 1 second: a feature-flag kill switch that reverts immediately to the previous snapshot or non-AI fallback.">
+          <div class="slide-copy">
+            <div class="eyebrow">Release &amp; Drift Ops</div>
+            <h2>Pinned snapshots, <span class="accent">canaries</span> &amp; kill switches</h2>
+            <p class="lede">Open one highway lane at 5% traffic with a giant red gate ready to slam shut in 1 second if metrics slip.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Immutable Model Pins</strong><span>Deploy dated snapshots (<code>-2025-04-14</code>); never float <code>-latest</code> in prod</span></div>
+            <div class="flow-step"><strong>2. Shadow Traffic Test</strong><span>Mirror 10% of live queries to candidate prompt/model silently</span></div>
+            <div class="flow-step"><strong>3. 5% Canary Rollout</strong><span>Expose small slice while comparing faithfulness, P95 &amp; cost vs. control</span></div>
+            <div class="flow-step"><strong>4. Anomaly Alerts</strong><span>Page on Pydantic validation error spikes, abstention shifts, or spend jumps</span></div>
+            <div class="flow-step"><strong>5. 1-Second Kill Switch</strong><span>Feature flag flips traffic back to previous stable prompt or BM25 fallback</span></div>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="End-to-End Capstone Architecture" data-notes="Zoom out and look at the complete end-to-end production AI architecture working as one cohesive system. A user request enters through authentication and tenant ACL (access-control list) extraction, gets PII-scrubbed, and hits a semantic Redis cache while moderation and embedding run in parallel. Hybrid BM25 keyword plus dense vector RAG (Retrieval-Augmented Generation) pulls ACL-filtered chunks, which a cross-encoder reranks. A router picks the optimal model tier with a prefix-cached prompt layout, enforces strict Pydantic typed JSON output, sanitizes Markdown URLs, gates sensitive writes behind Human-in-the-Loop (HITL) confirmation, emits scrubbed hierarchical traces to Langfuse, and gracefully falls back via circuit breaker if anything upstream stalls.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Capstone Blueprint</div>
+            <h1>The complete <span class="accent">end-to-end</span> production AI architecture.</h1>
+            <p class="lede">Every layer—Auth, PII Scrub, Parallel Hybrid RAG, Cache, Router, Schemas, Sanitizer, HITL, Traces &amp; Evals—working as one.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Full end-to-end production AI architecture connecting ingress security, parallel hybrid RAG, semantic cache, model router, output gates, tracing, and fallback">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M200 170 H255"/>
+              <path class="svg-wire svg-flow cool" d="M445 170 H500"/>
+              <path class="svg-wire svg-flow" d="M700 170 H755"/>
+              <path class="svg-wire" d="M600 250 V298 H855 V260" stroke="#72d6cf" stroke-dasharray="6 7"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.4s" repeatCount="indefinite" path="M200 170 H255"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2.4s" begin="0.7s" repeatCount="indefinite" path="M445 170 H500"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.4s" begin="1.4s" repeatCount="indefinite" path="M700 170 H755"/></circle>
+
+              <rect class="svg-device" x="24" y="65" width="176" height="210" rx="14"/>
+              <text x="112" y="100" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="800">1. INGRESS GATE</text>
+              <text x="112" y="132" text-anchor="middle" fill="#d7e1ed" font-size="11">Auth + Caller OAuth</text>
+              <text x="112" y="156" text-anchor="middle" fill="#72d6cf" font-size="11">PII Scrub &lt;TYPE_N&gt;</text>
+              <text x="112" y="180" text-anchor="middle" fill="#d7e1ed" font-size="11">Moderation + Rate Cap</text>
+              <text x="112" y="216" text-anchor="middle" fill="#aab4c4" font-size="10.5">Redis Exact/Semantic</text>
+              <text x="112" y="234" text-anchor="middle" fill="#aab4c4" font-size="10.5">Cache (cos ≥ 0.96)</text>
+
+              <rect class="svg-cool-box" x="255" y="65" width="190" height="210" rx="14"/>
+              <text x="350" y="100" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">2. HYBRID RAG</text>
+              <text x="350" y="132" text-anchor="middle" fill="#d7e1ed" font-size="11">asyncio.gather()</text>
+              <text x="350" y="156" text-anchor="middle" fill="#d7e1ed" font-size="11">Dense + BM25 + ACL</text>
+              <text x="350" y="180" text-anchor="middle" fill="#ffc27a" font-size="11">Cross-Encoder Rerank</text>
+              <text x="350" y="216" text-anchor="middle" fill="#aab4c4" font-size="10.5">Randomized &lt;doc_id&gt;</text>
+              <text x="350" y="234" text-anchor="middle" fill="#aab4c4" font-size="10.5">untrusted framing</text>
+
+              <rect class="svg-chip" x="500" y="65" width="200" height="210" rx="16"/>
+              <text x="600" y="102" text-anchor="middle" fill="#fff1d7" font-size="13.5" font-weight="800">3. ROUTED LLM</text>
+              <text x="600" y="134" text-anchor="middle" fill="#ffc27a" font-size="11.5">80/20 Tier Router</text>
+              <text x="600" y="158" text-anchor="middle" fill="#d7e1ed" font-size="11">Prefix-Cached Layout</text>
+              <text x="600" y="182" text-anchor="middle" fill="#d7e1ed" font-size="11">Pinned Snapshot + ZDR</text>
+              <text x="600" y="216" text-anchor="middle" fill="#72d6cf" font-size="11">Circuit Breaker +</text>
+              <text x="600" y="234" text-anchor="middle" fill="#72d6cf" font-size="11">BM25 Fallback</text>
+
+              <rect class="svg-cool-box" x="755" y="65" width="220" height="210" rx="14"/>
+              <text x="865" y="100" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">4. GATES &amp; OPS</text>
+              <text x="865" y="132" text-anchor="middle" fill="#d7e1ed" font-size="11">Pydantic Schema Check</text>
+              <text x="865" y="156" text-anchor="middle" fill="#d7e1ed" font-size="11">Markdown URL Allowlist</text>
+              <text x="865" y="180" text-anchor="middle" fill="#ffc27a" font-size="11">HITL Write Gate</text>
+              <text x="865" y="216" text-anchor="middle" fill="#aab4c4" font-size="10.5">Langfuse Spans (No PII)</text>
+              <text x="865" y="234" text-anchor="middle" fill="#aab4c4" font-size="10.5">Golden CI Eval Flywheel</text>
+
+              <text x="728" y="316" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Continuous Trace → Golden Eval Flywheel + 1s Kill Switch</text>
+            </svg>
+            <figcaption>Probabilistic intelligence wrapped end-to-end in deterministic software engineering controls.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="6-Point Production Readiness Checklist (Part 1)" data-notes="Before any AI system launches to production, audit it against our 6-Point Production Readiness Checklist—starting with the first three pillars covering Trust and Data. Point 1, Ground Truth and ACLs: verify hybrid retrieval filters documents by caller permissions before chunks ever reach the prompt, with inline citations and clean abstention. Point 2, Contracts and Validation: enforce strict Pydantic or Zod schemas on every structured output and tool call with bounded retry/repair. Point 3, Security and Privacy: frame external text in delimiters, enforce Markdown URL allowlists, gate sensitive writes behind HITL approval, scrub PII from prompts and logs, and execute tools with caller-scoped OAuth.">
+          <div class="slide-copy">
+            <div class="eyebrow">Production Checklist · 1–3</div>
+            <h2>Trust, schemas &amp; <span class="accent">security gates</span></h2>
+            <p class="lede">The first three pillars guarantee grounded truth, typed boundaries, and safe execution under adversarial traffic.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Check 1</span>
+              <h3>Ground Truth &amp; ACLs</h3>
+              <p>Hybrid BM25+vector search + reranking filtered by tenant ACLs before context assembly, plus inline citations &amp; abstention.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Check 2</span>
+              <h3>Contracts &amp; Schemas</h3>
+              <p>Every model output and tool argument validated with Pydantic/Zod, bounded repair retries, and strict step caps.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Check 3</span>
+              <h3>Security &amp; Privacy</h3>
+              <p>Untrusted doc framing, Markdown/URL allowlists, HITL write gates, PII scrubbing, ZDR/VPC, and caller-scoped OAuth.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="6-Point Production Readiness Checklist (Part 2)" data-notes="Now verify Points 4 through 6 covering Quality, Visibility, and Resilience. Point 4, Automated Evals: maintain a 4-bucket golden JSONL dataset, benchmark against a non-AI baseline, grade retrieval via Recall@K and MRR plus Tier 1 code checks in CI, and calibrate any LLM judge to Cohen&apos;s Kappa 0.80 or above. Point 5, Observability: instrument PII-free hierarchical spans capturing prompt versions, snapshots, TTFT, and cost, feeding thumbs-down failures back into golden evals. Point 6, Resilience and Economics: deploy model routing, prefix/semantic caching, parallel pre-flight calls, circuit breakers with non-AI fallbacks, and a 1-second kill switch.">
+          <div class="slide-copy">
+            <div class="eyebrow">Production Checklist · 4–6</div>
+            <h2>Evals, traces &amp; <span class="accent">resilient ops</span></h2>
+            <p class="lede">The final three pillars guarantee measurable quality, fast unit economics, and zero-drama incident recovery.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Check 4</span>
+              <h3>Automated Evals</h3>
+              <p>4-bucket golden JSONL + non-AI baseline + <code>Recall@K</code>/<code>MRR</code> + Tier 1 code graders + calibrated LLM judge in CI.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Check 5</span>
+              <h3>Observability</h3>
+              <p>Hierarchical spans (version, snapshot, TTFT, cost), zero PII in telemetry, and an active Trace → Eval flywheel.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Check 6</span>
+              <h3>Resilience &amp; Economics</h3>
+              <p>80/20 routing, prefix &amp; semantic caches, <code>asyncio.gather</code>, circuit breakers, non-AI fallback UI, and 1s kill switch.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Measuring Product ROI After Launch" data-notes="Once your system passes the 6-point checklist and ships, tie engineering metrics directly to business outcomes. Track resolution and safe deflection rates alongside escalation accuracy—making sure deflection never comes from hiding real user problems. Monitor total cost per resolved ticket as caching and routing take effect, watch P95 Time-to-First-Token for perceived snappiness, and track human edit distance on drafted responses: shrinking edit distance over time is the clearest proof your Trace-to-Eval flywheel is working.">
+          <div class="slide-copy">
+            <div class="eyebrow">Product Outcomes</div>
+            <h2>Connect <span class="accent">system metrics</span> to business ROI</h2>
+            <p class="lede">Track metrics that prove both reliability for users and sustainable unit economics for the business.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Safe Resolution Rate</strong><span>Tickets resolved accurately without hallucination or premature deflection</span></div>
+            <div class="flow-step"><strong>Cost per Resolved Task</strong><span>Total LLM + embedding + rerank spend divided by successful outcomes</span></div>
+            <div class="flow-step"><strong>P95 Time-to-First-Token</strong><span>Interactive perceived speed from submit click to first streamed token</span></div>
+            <div class="flow-step"><strong>Human Edit Distance</strong><span>How little staff modify AI drafts—trending down via the Eval Flywheel</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: End-to-End Capstone Build" data-notes="In this capstone hands-on exercise, you bring every production layer together into one deployable Assistant service. Wire up your hybrid BM25 plus dense RAG pipeline with tenant ACL filtering, randomized document delimiters, and strict Pydantic schema outputs. Wrap inbound requests with PII scrubbing and `asyncio.gather` parallel pre-flight checks, add an ACL-scoped Redis exact/semantic cache and prefix-cached prompt layout, enforce Markdown URL allowlists and HITL confirmation for write tools, emit PII-scrubbed hierarchical trace spans, add a circuit breaker falling back to BM25 results, and pass your 20+ case golden eval and OWASP CI suite.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Capstone</div>
+            <h2>End-to-End Capstone: <span class="accent">Production Assistant</span></h2>
+            <p class="lede">Assemble retrieval, schemas, security, caching, tracing, and fallbacks into one evaluated, resilient AI service.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Capstone Practice · End-to-End Build (60 mins)</h3>
+            <p><strong>1. Grounded Core:</strong> Hybrid BM25+vector RAG + tenant ACL filter + Pydantic output with inline citations &amp; clean abstention.</p>
+            <p><strong>2. Security &amp; Privacy:</strong> PII scrubber (<code>&lt;TYPE_N&gt;</code>), untrusted doc framing, Markdown URL allowlist, and HITL gate on write tools.</p>
+            <p><strong>3. Speed, Cost &amp; Safety:</strong> <code>asyncio.gather</code> pre-flight, prefix-ordered prompt, ACL-scoped cache, and circuit-breaker BM25 fallback.</p>
+            <p><strong>4. Measure &amp; Gate:</strong> Emit scrubbed trace spans + pass your 20-case golden JSONL suite (<code>Recall@5</code>, code graders, OWASP checks) in CI.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="The Complete Production AI Stack" data-notes="Zoom out across the four engineering layers that turn a raw language model into a reliable product. Layer 1 covers foundations: tokenization, attention mechanics, resilient streaming APIs, context design, and Pydantic/Zod typed contracts. Layer 2 covers knowledge and hybrid RAG: embeddings, HNSW vector search, document chunking, BM25+dense fusion, reranking, citations, and tenant ACLs. Layer 3 covers agents, MCP, and adaptation: bounded ReAct loops, memory compaction, MCP tool servers, multimodal vision/voice, and targeted LoRA fine-tuning. Layer 4 covers production readiness: trust zones, PII scrubbing, OWASP checks, golden evals, calibrated LLM judges, trace waterfalls, caching, and circuit breakers.">
+          <div class="slide-copy">
+            <div class="eyebrow">Full-Stack Map</div>
+            <h2>The complete <span class="accent">production AI</span> engineering stack</h2>
+            <p class="lede">From Transformer tokens and HTTP streams to secure, evaluated, cost-efficient production systems.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Layer 1 · Foundations</span>
+              <h3>Models, APIs &amp; Schemas</h3>
+              <p>BPE tokens, attention, cloud &amp; local engines, streaming, context design, and Pydantic/Zod contracts.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Layer 2 · Knowledge</span>
+              <h3>Knowledge &amp; Hybrid RAG</h3>
+              <p>Embeddings, HNSW vector DBs, parsing, chunking, BM25+dense fusion, rerankers, citations, and tenant ACLs.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Layer 3 · Agency</span>
+              <h3>Agents, MCP &amp; Adaptation</h3>
+              <p>Bounded ReAct loops, memory compaction, MCP servers, vision/voice/realtime, and QLoRA fine-tuning.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Layer 4 · Production</span>
+              <h3>Security, Evals &amp; Ops</h3>
+              <p>Injection trust zones, PII &amp; OWASP, golden evals, calibrated judges, Langfuse traces, caching &amp; circuit breakers.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary: Ship Reliable AI Systems" data-notes="As you take these production ops patterns into your own codebase, keep four timeless principles front and center: always benchmark against a simple deterministic baseline first, ground every factual claim in ACL-filtered evidence, enforce security and schemas in hard application code rather than prompt wishes, and measure continuously with golden evals, PII-safe traces, lobby-door caching, and 1-second kill switches so your product stays reliable even when upstream models stumble. Now go build and ship something resilient.">
+          <div class="slide-copy">
+            <div class="eyebrow">Key Takeaways</div>
+            <h2>You&apos;re ready to ship <span class="accent">production AI</span>.</h2>
+            <p class="lede">Build deterministic software around probabilistic intelligence—grounded, secure, measured, and resilient.</p>
+            <p class="closing-note">Explore any topic in the AI Engineering collection to dive deeper into retrieval, agents, security, or evaluations.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Baseline First</strong><span>Never deploy an LLM where plain code or BM25 wins cleanly</span></div>
+            <div class="flow-step"><strong>2. Ground &amp; Validate</strong><span>Hybrid ACL RAG + strict Pydantic/Zod contracts on every call</span></div>
+            <div class="flow-step"><strong>3. Harden Boundaries</strong><span>Sanitizers, scoped OAuth, HITL gates, PII scrub &amp; OWASP CI tests</span></div>
+            <div class="flow-step"><strong>4. Measure &amp; Operate</strong><span>Golden evals + calibrated judges + traces + caching + kill switch</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 14</span>
+          <progress id="progress" value="1" max="14" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep28-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "28-production-ops-caching-and-capstone-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

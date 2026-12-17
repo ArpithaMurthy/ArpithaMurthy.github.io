@@ -1,0 +1,943 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Audio, Speech-to-Text &amp; Real-Time Voice Agents | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 17ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Audio, Speech-to-Text &amp; Real-Time Voice Agents</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Audio & Real-Time Voice Agents" data-notes="Think about the last time you called an automated support line and there was a two-second gap of dead air after every sentence you said. By second one, you wondered if it heard you. By second two, you started saying 'Hello?'—right as the bot finally started talking over you. Text chatbots can wait two seconds for their first word without anyone blinking. Voice cannot. Human conversation runs on razor-thin 300-millisecond turn-taking cues. In this standalone deep dive, you'll see the strict half-second latency budget behind natural voice AI, compare passing whispered notes down a cascaded relay line against a direct live Speech-to-Speech phone call over WebRTC, stream sentences like a simultaneous translator, engineer instant barge-in interruptions, and mask slow API lookups without awkward silence.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>Audio, Speech-to-Text &amp; <span class="accent">Real-Time Voice Agents</span></h1>
+          <p class="lede">How to engineer sub-500ms voice conversations—cascaded STT-LLM-TTS vs. native Speech-to-Speech, barge-in, and async tool fillers.</p>
+          <div class="title-meta">
+            <span>&lt;500ms Turn-Taking</span><span>·</span><span>Sentence-Chunked TTS</span><span>·</span><span>Native S2S &amp; WebRTC</span><span>·</span><span>Barge-In &amp; AEC</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="The Voice Latency Budget" data-notes="Why do so many voice demos feel robotic or frustrating? Because human beings expect a conversational response within roughly 200 to 500 milliseconds after they finish speaking. Around 800 milliseconds, speakers start talking again thinking you missed them—causing awkward double-talk. Past 1.2 seconds, the caller assumes the line dropped and says 'Hello, are you still there?' Look at the math: if your Voice Activity Detector (VAD—the gatekeeper listening for when you stop talking) waits 400ms for silence, Speech-to-Text takes 200ms, your LLM takes 450ms to first token (TTFT), and Text-to-Speech takes 250ms to first audio byte (TTFB), you already burned 1,300ms before the caller hears a single syllable.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">The Latency Wall</div>
+            <h1>Human turn-taking expects <span class="accent">&lt;500ms</span>. Above 1.2s, calls break.</h1>
+            <p class="lede">Every stage in your audio path competes inside a razor-thin half-second budget from user silence to first speaker byte.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Voice latency scale showing sub-500ms natural turn-taking, 800ms double-talk zone, and 1200ms broken conversation">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <rect x="60" y="62" width="290" height="58" rx="10" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>
+              <text x="205" y="88" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">0 – 500 ms · NATURAL FLOW</text>
+              <text x="205" y="108" text-anchor="middle" fill="#d7e1ed" font-size="11">Feels live &amp; human-paced</text>
+
+              <rect x="365" y="62" width="265" height="58" rx="10" fill="#2a384d" stroke="#ffc27a" stroke-width="2"/>
+              <text x="497" y="88" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">500 – 1,000 ms · STRAIN</text>
+              <text x="497" y="108" text-anchor="middle" fill="#d7e1ed" font-size="11">User starts talking over bot</text>
+
+              <rect x="645" y="62" width="295" height="58" rx="10" fill="#3b1d28" stroke="#f87171" stroke-width="2"/>
+              <text x="792" y="88" text-anchor="middle" fill="#fca5a5" font-size="13" font-weight="800">&gt; 1,200 ms · BROKEN</text>
+              <text x="792" y="108" text-anchor="middle" fill="#fca5a5" font-size="11">&quot;Hello? Did the call drop?&quot;</text>
+
+              <text x="60" y="168" fill="#aab4c4" font-size="12" font-weight="750">TARGET &lt;500ms STREAMING BUDGET:</text>
+              <rect x="60" y="186" width="170" height="54" rx="8" fill="#202d41" stroke="#72d6cf" stroke-width="2"/>
+              <text x="145" y="210" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">VAD Endpoint</text>
+              <text x="145" y="228" text-anchor="middle" fill="#f9fafb" font-size="11">~150–250ms</text>
+
+              <rect x="242" y="186" width="150" height="54" rx="8" fill="#202d41" stroke="#72d6cf" stroke-width="2"/>
+              <text x="317" y="210" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">Stream STT</text>
+              <text x="317" y="228" text-anchor="middle" fill="#f9fafb" font-size="11">~80–120ms</text>
+
+              <rect x="404" y="186" width="175" height="54" rx="8" fill="#2a384d" stroke="#ffc27a" stroke-width="2"/>
+              <text x="491" y="210" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">LLM First Sent.</text>
+              <text x="491" y="228" text-anchor="middle" fill="#f9fafb" font-size="11">~150–250ms</text>
+
+              <rect x="591" y="186" width="160" height="54" rx="8" fill="#2a384d" stroke="#ffc27a" stroke-width="2"/>
+              <text x="671" y="210" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">Stream TTS</text>
+              <text x="671" y="228" text-anchor="middle" fill="#f9fafb" font-size="11">~75–120ms</text>
+
+              <rect x="763" y="186" width="177" height="54" rx="8" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>
+              <text x="851" y="210" text-anchor="middle" fill="#fff1d7" font-size="12" font-weight="800">Network + Jitter</text>
+              <text x="851" y="228" text-anchor="middle" fill="#72d6cf" font-size="11">~40–80ms (WebRTC)</text>
+
+              <path class="svg-wire svg-flow" d="M60 282 H940"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.2s" repeatCount="indefinite" path="M60 282 H940"/></circle>
+              <text x="500" y="308" text-anchor="middle" fill="#aab4c4" font-size="11.5">Mouth-to-Ear Latency = VAD + STT + LLM TTFT + TTS TTFB + Transport</text>
+            </svg>
+            <figcaption>You only hit sub-500ms voice UX when every stage streams incrementally instead of waiting for completion.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Architecture 1: The Cascaded Voice Pipeline" data-notes="The most widely deployed production architecture is the Cascaded Voice Pipeline—think of it like passing whispered notes down a four-person relay line. Person 1 (Voice Activity Detection, like Silero VAD) listens for silence so we skip empty frames and detect turn endings fast. Person 2 (streaming Speech-to-Text like Deepgram Nova or Whisper) scribbles live words over a WebSocket before you even finish talking. Person 3 (a fast streaming LLM) drafts the reply token by token. Person 4 (a streaming Text-to-Speech engine like Cartesia or ElevenLabs Turbo) reads those words aloud as PCM or Opus audio back to the caller.">
+          <div class="slide-copy">
+            <div class="eyebrow">Architecture 1</div>
+            <h2>The <span class="accent">Cascaded</span> Voice Pipeline</h2>
+            <p class="lede">Like passing whispered notes down a relay line—chain streaming VAD → STT → LLM → TTS via low-latency async queues.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Mic + VAD (Silero)</strong><span>Filters silence &amp; emits <code>speech_start</code> / <code>speech_end</code> (~150ms)</span></div>
+            <div class="flow-step"><strong>2. Streaming STT</strong><span>Deepgram / Whisper transcribes partial &amp; final text over WebSocket</span></div>
+            <div class="flow-step"><strong>3. Streaming LLM</strong><span>Fast model (e.g. GPT-4o-mini / Haiku / Flash) streams token deltas</span></div>
+            <div class="flow-step"><strong>4. Sentence Splitter</strong><span>Flushes clause/sentence chunks immediately—never wait for EOS</span></div>
+            <div class="flow-step"><strong>5. Streaming TTS</strong><span>Cartesia / ElevenLabs streams PCM/Opus audio bytes (~80ms TTFB)</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Sentence-Chunked TTS Pipelining" data-notes="If you wait to buffer an entire 40-word LLM response before sending it to Text-to-Speech, your caller sits in dead silence for over two seconds. The critical trick in cascaded voice systems is working like a simultaneous translator at an international summit—speaking Sentence 1 into the microphone while still listening to Sentence 2. As LLM tokens stream in, a lightweight buffer watches for punctuation boundaries like periods, question marks, or exclamation points. The instant Sentence 1 finishes, it ships straight into the persistent TTS WebSocket and begins playing through the speaker while the LLM is still generating Sentence 2 and Sentence 3 in parallel.">
+          <div class="slide-copy">
+            <div class="eyebrow">Pipelining Trick</div>
+            <h2>Speak Sentence 1 while the LLM writes <span class="accent">Sentence 2</span></h2>
+            <p class="lede">Like a simultaneous translator speaking Sentence 1 while still listening to Sentence 2—punctuation chunking cuts perceived latency by 3× to 5×.</p>
+            <ul class="takeaway-list">
+              <li>Flush on <code>.</code>, <code>?</code>, <code>!</code> (or clause breaks after ~40 chars)</li>
+              <li>Reuse one persistent TTS WebSocket across sentences for smooth prosody</li>
+              <li>Avoid splitting inside decimals like <code>$4.99</code> or <code>Dr. Smith</code></li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Parallel waterfall showing Sentence 1 spoken while LLM generates Sentence 2 and Sentence 3">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <text x="20" y="34" fill="#aab4c4" font-size="11.5" font-weight="800">TIME → (OVERLAPPED STREAMING)</text>
+              <line x1="20" y1="48" x2="620" y2="48" stroke="#39465a" stroke-width="1.5"/>
+
+              <text x="20" y="88" fill="#ffc27a" font-size="12" font-weight="800">LLM</text>
+              <rect x="90" y="66" width="150" height="34" rx="7" fill="#2a384d" stroke="#ffc27a" stroke-width="2"/>
+              <text x="165" y="88" text-anchor="middle" fill="#fff1d7" font-size="11">Gen Sentence 1</text>
+              <rect x="246" y="66" width="165" height="34" rx="7" fill="#2a384d" stroke="#ffc27a" stroke-width="1.5"/>
+              <text x="328" y="88" text-anchor="middle" fill="#d7e1ed" font-size="11">Gen Sentence 2</text>
+              <rect x="417" y="66" width="165" height="34" rx="7" fill="#2a384d" stroke="#ffc27a" stroke-width="1.5"/>
+              <text x="499" y="88" text-anchor="middle" fill="#d7e1ed" font-size="11">Gen Sentence 3</text>
+
+              <text x="20" y="156" fill="#72d6cf" font-size="12" font-weight="800">TTS</text>
+              <rect x="244" y="134" width="130" height="34" rx="7" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>
+              <text x="309" y="156" text-anchor="middle" fill="#72d6cf" font-size="11">Synth S1</text>
+              <rect x="415" y="134" width="130" height="34" rx="7" fill="#1b2f3c" stroke="#72d6cf" stroke-width="1.5"/>
+              <text x="480" y="156" text-anchor="middle" fill="#d7e1ed" font-size="11">Synth S2</text>
+
+              <text x="20" y="224" fill="#f9fafb" font-size="12" font-weight="800">AUDIO</text>
+              <rect x="300" y="202" width="145" height="34" rx="7" fill="#202d41" stroke="#72d6cf" stroke-width="2"/>
+              <text x="372" y="224" text-anchor="middle" fill="#f9fafb" font-size="11" font-weight="750">Play S1 (~450ms)</text>
+              <rect x="451" y="202" width="150" height="34" rx="7" fill="#202d41" stroke="#8092aa" stroke-width="1.5"/>
+              <text x="526" y="224" text-anchor="middle" fill="#d7e1ed" font-size="11">Play S2 seamless</text>
+
+              <line x1="300" y1="54" x2="300" y2="256" stroke="#72d6cf" stroke-width="2" stroke-dasharray="5 4"/>
+              <text x="300" y="276" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="800">First audio byte hits speaker while S2 is still generating!</text>
+            </svg>
+            <figcaption>Just like a live simultaneous translator, streaming TTS per sentence eliminates waiting for full-turn LLM completion.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Architecture 2: Native Speech-to-Speech" data-notes="Architecture 2 swaps the whispered-note relay line for a direct live phone call. Native Speech-to-Speech models—like the OpenAI Realtime API and Gemini Multimodal Live—accept raw audio tokens straight into a single multimodal transformer and emit raw audio tokens directly back out over WebRTC or WebSockets. Because there is no separate transcription hop or speech-synthesis hop, latency drops to roughly 300 milliseconds. Even more importantly, the model literally hears vocal emotion, sarcasm, hesitation, sighs, and background urgency that plain text transcripts throw away.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Architecture 2</div>
+            <h1>Native Speech-to-Speech hits <span class="accent">~300ms</span> and hears emotion.</h1>
+            <p class="lede">Skip the relay line for a direct live phone call over WebRTC—audio enters and exits one unified model, preserving tone, urgency, pauses, and laughter.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Browser mic over WebRTC connected to a single Speech-to-Speech model returning native audio plus async tool calls">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M235 155 H405"/>
+              <path class="svg-wire svg-flow cool" d="M405 185 H235"/>
+              <path class="svg-wire svg-flow" d="M625 170 H760"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.2s" repeatCount="indefinite" path="M235 155 H405"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2.2s" begin="0.8s" repeatCount="indefinite" path="M405 185 H235"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.5s" begin="0.4s" repeatCount="indefinite" path="M625 170 H760"/></circle>
+
+              <rect class="svg-device" x="45" y="75" width="190" height="190" rx="16"/>
+              <text x="140" y="114" text-anchor="middle" fill="#ffc27a" font-size="13.5" font-weight="800">USER CLIENT</text>
+              <text x="140" y="148" text-anchor="middle" fill="#f9fafb" font-size="12">Mic PCM / Opus</text>
+              <text x="140" y="176" text-anchor="middle" fill="#72d6cf" font-size="12">WebRTC (UDP)</text>
+              <text x="140" y="204" text-anchor="middle" fill="#aab4c4" font-size="11.5">Built-in AEC +</text>
+              <text x="140" y="224" text-anchor="middle" fill="#aab4c4" font-size="11.5">Jitter Buffer</text>
+
+              <rect class="svg-chip" x="405" y="65" width="220" height="210" rx="18"/>
+              <text x="515" y="106" text-anchor="middle" fill="#fff1d7" font-size="15" font-weight="800">NATIVE S2S MODEL</text>
+              <text x="515" y="136" text-anchor="middle" fill="#ffc27a" font-size="12">OpenAI Realtime / Gemini Live</text>
+              <text x="515" y="170" text-anchor="middle" fill="#d7e1ed" font-size="12">Audio-In → Audio-Out</text>
+              <text x="515" y="198" text-anchor="middle" fill="#72d6cf" font-size="11.5">~300ms Turn-Taking</text>
+              <text x="515" y="226" text-anchor="middle" fill="#aab4c4" font-size="11">Hears tone, sighs, speed</text>
+
+              <rect class="svg-cool-box" x="760" y="85" width="195" height="170" rx="14"/>
+              <text x="857" y="122" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">TOOL &amp; RAG BUS</text>
+              <text x="857" y="156" text-anchor="middle" fill="#f9fafb" font-size="11.5">Async Function Calls</text>
+              <text x="857" y="182" text-anchor="middle" fill="#ffc27a" font-size="11.5">CRM / Order Lookup</text>
+              <text x="857" y="210" text-anchor="middle" fill="#aab4c4" font-size="11">Transcript emitted async</text>
+            </svg>
+            <figcaption>A direct live phone call with no transcription middleman—one model natively listens, reasons, calls tools, and speaks.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Cascaded vs. Native Speech-to-Speech Tradeoffs" data-notes="Should you choose the Cascaded relay line or a Native Speech-to-Speech direct call? In production, it comes down to four engineering tradeoffs. Cascaded pipelines are dramatically cheaper per minute, let you inspect and redact transcripts before hitting guardrails, give tighter control over complex RAG and multi-step tool calling using stronger text models, and let you clone or swap any custom voice. Native Speech-to-Speech wins on raw sub-350ms conversational fluidity, emotional nuance, and built-in turn-taking, though at higher per-minute cost and trickier deterministic policy enforcement.">
+          <div class="slide-copy">
+            <div class="eyebrow">Architecture Tradeoffs</div>
+            <h2>Cascaded vs. <span class="accent">Native S2S</span></h2>
+            <p class="lede">Native S2S feels magical for fluid banter; Cascaded still wins on cost, compliance audits, and complex tool reliability.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Cost &amp; Flexibility</span>
+              <h3>Cascaded Wins Cost</h3>
+              <p>Mix cheap fast STT + mini LLM + custom brand TTS voice at ~3–5× lower per-minute spend than S2S audio tokens.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Latency &amp; Tone</span>
+              <h3>Native S2S Wins UX</h3>
+              <p>~300ms response, natural backchanneling (&quot;mm-hmm&quot;), and sensitivity to caller frustration or whisper tone.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Compliance</span>
+              <h3>Audit &amp; Guardrails</h3>
+              <p>Cascaded inspects text before TTS speaks a single word—easy PII redaction and strict policy gates.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Reliability</span>
+              <h3>Tools &amp; RAG</h3>
+              <p>Text LLMs remain stronger at strict JSON tool schemas and multi-document RAG synthesis than audio-native checkpoints.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Engineering Barge-In and Interruption" data-notes="In a real conversation, if the other person interrupts with 'Wait, stop, wrong account,' you immediately stop mid-sentence the instant they speak over you. Nothing ruins a voice AI faster than a bot that keeps droning on for four more seconds anyway. Engineering crisp barge-in takes three coordinated actions the millisecond VAD detects user speech during playback: first, immediately flush the client's outbound audio buffer so the speaker goes quiet within 50 milliseconds; second, send cancel signals to any in-flight TTS and LLM streams so you stop paying for discarded words; and third, truncate the assistant's turn in conversation memory to only the words actually played before the interrupt.">
+          <div class="slide-copy">
+            <div class="eyebrow">Interruption Handling</div>
+            <h2>Engineering instant <span class="accent">Barge-In</span></h2>
+            <p class="lede">Stop mid-sentence the instant a caller speaks over you—silence the speaker in &lt;50ms and rewind conversation memory cleanly.</p>
+            <ul class="takeaway-list">
+              <li>Keep VAD listening continuously while the bot is speaking</li>
+              <li>Track exact <code>ms_played</code> so context keeps only spoken words</li>
+              <li>Never leave un-spoken LLM text in history—it causes hallucinated state</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="User speech interrupts playback, firing parallel signals to flush speaker buffer, cancel TTS/LLM, and truncate turn history">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="102" width="148" height="106" rx="14"/>
+              <text x="98" y="138" text-anchor="middle" fill="#fca5a5" font-size="12.5" font-weight="800">USER SPEAKS</text>
+              <text x="98" y="162" text-anchor="middle" fill="#f9fafb" font-size="11">&quot;Wait—hold on!&quot;</text>
+              <text x="98" y="186" text-anchor="middle" fill="#ffc27a" font-size="10.5">VAD speech_start</text>
+
+              <path class="svg-wire svg-flow" d="M176 155 H254"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="1.8s" repeatCount="indefinite" path="M176 155 H254"/></circle>
+
+              <rect class="svg-chip" x="258" y="108" width="122" height="94" rx="14"/>
+              <text x="319" y="146" text-anchor="middle" fill="#fff1d7" font-size="12" font-weight="800">INTERRUPT</text>
+              <text x="319" y="168" text-anchor="middle" fill="#ffc27a" font-size="11">3× Parallel</text>
+              <text x="319" y="186" text-anchor="middle" fill="#ffc27a" font-size="11">Signals</text>
+
+              <path class="svg-wire svg-flow cool" d="M384 128 L448 64 M384 155 H448 M384 182 L448 246"/>
+
+              <rect class="svg-cool-box" x="452" y="28" width="166" height="68" rx="12"/>
+              <text x="535" y="56" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="800">1. FLUSH AUDIO</text>
+              <text x="535" y="76" text-anchor="middle" fill="#f9fafb" font-size="10.5">Clear speaker queue (&lt;50ms)</text>
+
+              <rect class="svg-chip" x="452" y="121" width="166" height="68" rx="12"/>
+              <text x="535" y="149" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="800">2. CANCEL STREAMS</text>
+              <text x="535" y="169" text-anchor="middle" fill="#f9fafb" font-size="10.5">Abort LLM + TTS WebSockets</text>
+
+              <rect class="svg-device" x="452" y="214" width="166" height="68" rx="12"/>
+              <text x="535" y="242" text-anchor="middle" fill="#d7e1ed" font-size="11.5" font-weight="800">3. TRUNCATE TURN</text>
+              <text x="535" y="262" text-anchor="middle" fill="#aab4c4" font-size="10.5">Keep only audio played</text>
+            </svg>
+            <figcaption>Barge-in requires synchronized buffer flushing, stream cancellation, and turn truncation.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Echo Cancellation, Noise and Semantic Endpointing" data-notes="Real-world audio is messy. If your microphone picks up the agent's own voice coming out of the laptop speaker, your VAD triggers a false barge-in and the agent interrupts itself infinitely—so client-side Acoustic Echo Cancellation (AEC) is mandatory. Second, café chatter or keyboard clicks require noise suppression and tuned VAD energy thresholds. Third, simple silence timers fail when a caller pauses mid-sentence saying 'My account number is... um...': semantic endpointing uses a tiny turn-prediction model to distinguish 'thinking pause' from 'finished speaking.'">
+          <div class="slide-copy">
+            <div class="eyebrow">Acoustic Engineering</div>
+            <h2>Echo, café noise &amp; <span class="accent">smart endpointing</span></h2>
+            <p class="lede">Studio audio is easy. Production voice agents survive laptop speakers, background chatter, and mid-sentence pauses.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Prevent Self-Interrupts</span>
+              <h3>Echo Cancellation (AEC)</h3>
+              <p>Browser WebRTC AEC subtracts outbound speaker audio from the mic signal so the bot never triggers its own barge-in.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Clean Input</span>
+              <h3>Noise Suppression</h3>
+              <p>Run Krisp / RNNoise before VAD so typing, traffic, or TV voices in the background don't hijack turn detection.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Turn Prediction</span>
+              <h3>Semantic Endpointing</h3>
+              <p>Wait longer after incomplete syntax (&quot;My zip code is...&quot;) and respond fast after crisp closures (&quot;Yes, cancel it.&quot;).</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Async Tool Calling and Filler UX" data-notes="What happens when a caller asks 'Can you check the status of my return?' and your warehouse API takes 1.4 seconds to respond? In a voice call, 1.4 seconds of complete silence feels broken. Think of a great store clerk who says 'Sure, let me pull up your return—just a second' while already walking over to the register. That is asynchronous tool execution paired with conversational filler UX: the LLM immediately emits a short spoken bridge phrase while firing the API request concurrently in the background. By the time TTS finishes speaking that two-second acknowledgment, the database JSON has already returned and the model seamlessly speaks the real answer.">
+          <div class="slide-copy">
+            <div class="eyebrow">Latency Masking</div>
+            <h2>Async tool calls + <span class="accent">filler UX</span></h2>
+            <p class="lede">Hide 1–2 second database or RAG lookups behind natural spoken acknowledgments so callers never hear dead air.</p>
+            <ul class="takeaway-list">
+              <li>Run tool execution concurrently with filler TTS playback</li>
+              <li>Set hard tool timeouts (3–5s) with graceful spoken fallbacks</li>
+              <li>Never repeat robotic &quot;Please hold&quot; identically every turn</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="LLM fires spoken filler audio in parallel with slow CRM API fetch so final answer plays seamlessly">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="106" width="136" height="98" rx="14"/>
+              <text x="92" y="144" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">CALLER</text>
+              <text x="92" y="168" text-anchor="middle" fill="#f9fafb" font-size="11">&quot;Where is my</text>
+              <text x="92" y="186" text-anchor="middle" fill="#f9fafb" font-size="11">refund?&quot;</text>
+
+              <path class="svg-wire svg-flow" d="M164 155 H228"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="2s" repeatCount="indefinite" path="M164 155 H228"/></circle>
+
+              <rect class="svg-chip" x="232" y="98" width="122" height="114" rx="14"/>
+              <text x="293" y="136" text-anchor="middle" fill="#fff1d7" font-size="12" font-weight="800">AGENT</text>
+              <text x="293" y="160" text-anchor="middle" fill="#ffc27a" font-size="11">Forks Tool +</text>
+              <text x="293" y="178" text-anchor="middle" fill="#72d6cf" font-size="11">Filler Speech</text>
+
+              <path class="svg-wire svg-flow cool" d="M358 132 L420 76"/>
+              <path class="svg-wire svg-flow" d="M358 178 L420 234"/>
+
+              <rect class="svg-cool-box" x="424" y="34" width="192" height="84" rx="12"/>
+              <text x="520" y="64" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="800">SPEAK FILLER (~1.5s)</text>
+              <text x="520" y="88" text-anchor="middle" fill="#f9fafb" font-size="11">&quot;Let me check that for you...&quot;</text>
+
+              <rect class="svg-chip" x="424" y="192" width="192" height="84" rx="12"/>
+              <text x="520" y="222" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="800">ASYNC API (~1.1s)</text>
+              <text x="520" y="246" text-anchor="middle" fill="#d7e1ed" font-size="11">GET /refunds → &quot;$42 sent&quot;</text>
+            </svg>
+            <figcaption>Parallel filler speech masks backend latency—turning 1.5s of awkward silence into fluid conversation.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Code: Sentence-Chunked Streaming Loop" data-notes="Look at how clean sentence-chunked streaming is in async Python. As the LLM yields text tokens, we append each token delta to a small string buffer. Whenever our regex detects a complete sentence ending followed by whitespace, we pop that sentence immediately and dispatch it to our streaming TTS client, logging the exact milliseconds elapsed since user silence. Any trailing tokens left when the LLM stream completes get flushed as the final chunk so no words are ever lost.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Code</div>
+            <h2>Streaming LLM sentences <span class="accent">into TTS</span></h2>
+            <p class="lede">Buffer LLM deltas only until the next sentence boundary, then synthesize &amp; log Time-To-First-Audio.</p>
+            <ul class="takeaway-list">
+              <li>Measures <code>llm_ttft_ms</code> and <code>e2e_ttfa_ms</code> automatically</li>
+              <li>Flushes remainder after loop ends so trailing clauses play</li>
+              <li>Wrap in an <code>asyncio.Task</code> so barge-in can call <code>task.cancel()</code></li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">import</span> re, time
+
+SENTENCE_END = re.compile(<span class="v">r"(?&lt;=[.!?])\s+"</span>)
+
+<span class="k">async def</span> <span class="v">stream_voice_reply</span>(llm_stream, tts_ws, t_silence):
+    buf, first_audio = <span class="v">""</span>, <span class="k">True</span>
+    <span class="k">async for</span> delta <span class="k">in</span> llm_stream:
+        buf += delta
+        parts = SENTENCE_END.split(buf)
+        <span class="k">for</span> sentence <span class="k">in</span> parts[:-<span class="v">1</span>]:
+            <span class="k">async for</span> pcm <span class="k">in</span> tts_ws.synthesize(sentence):
+                <span class="k">if</span> first_audio:
+                    print(<span class="v">f"TTFA: {(time.perf_counter()-t_silence)*1000:.0f}ms"</span>)
+                    first_audio = <span class="k">False</span>
+                <span class="k">yield</span> pcm
+        buf = parts[-<span class="v">1</span>]
+    <span class="k">if</span> buf.strip():
+        <span class="k">async for</span> pcm <span class="k">in</span> tts_ws.synthesize(buf):
+            <span class="k">yield</span> pcm</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Voice Transport: WebRTC vs. WebSockets" data-notes="Transport protocol choice makes or breaks mobile voice reliability. Raw WebSockets run over TCP: if a single wireless packet drops on a train, TCP stalls all subsequent audio frames waiting for retransmission—called head-of-line blocking—producing robotic lag spikes. Browser and mobile clients should connect to a WebRTC media server like LiveKit or Daily using UDP and Opus audio, which gracefully skips tiny dropped frames and includes hardware echo cancellation. Your backend server can still talk over reliable server-to-server WebSockets to STT, LLM, and TTS providers inside the same datacenter region.">
+          <div class="slide-copy">
+            <div class="eyebrow">Transport Layer</div>
+            <h2>Why client voice runs on <span class="accent">WebRTC</span>, not raw WebSockets</h2>
+            <p class="lede">Use UDP-based WebRTC for the flaky last mile to the user's mic, and WebSockets between datacenter backends.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Client ↔ Media Edge</span>
+              <h3>WebRTC (UDP + Opus)</h3>
+              <p>Drops late packets instead of freezing the stream (no TCP head-of-line blocking), plus built-in browser AEC &amp; adaptive bitrate.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Backend ↔ AI APIs</span>
+              <h3>WebSockets (Server-Side)</h3>
+              <p>Clean, low-overhead bidirectional streaming inside stable cloud networks for Deepgram, Cartesia, and Realtime server peers.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: Cascaded Voice Loop & Latency Profiler" data-notes="In this hands-on exercise, you will wire up a complete streaming voice loop and profile its exact latency breakdown. Feed a 5-second spoken WAV question into Whisper or Deepgram streaming STT, pass the transcript into a fast streaming LLM using our sentence-chunked streaming loop, and pipe each sentence straight into ElevenLabs, Cartesia, or a local Piper TTS binary. Print four timestamps in milliseconds—STT finish, LLM first token, TTS first audio byte, and total end-to-end Time-To-First-Audio—then add an asyncio cancellation event to simulate an instant mid-sentence barge-in.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Build &amp; profile a <span class="accent">cascaded voice loop</span></h2>
+            <p class="lede">Measure real millisecond budgets across STT, LLM, and TTS—and verify clean barge-in cancellation.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Practice Exercise · Voice Latency Profiler (25 mins)</h3>
+            <p><strong>1. Transcribe:</strong> Stream a spoken question clip to <code>Deepgram</code> or local <code>faster-whisper</code> and record <code>stt_ms</code>.</p>
+            <p><strong>2. Split &amp; Stream:</strong> Pipe LLM token deltas through <code>SENTENCE_END</code> into streaming TTS (Cartesia / ElevenLabs / Piper).</p>
+            <p><strong>3. Measure TTFA:</strong> Log <code>llm_ttft_ms</code>, <code>tts_ttfb_ms</code>, and end-to-end <code>TTFA</code>—confirm sentence chunking beats full buffering.</p>
+            <p><strong>4. Simulate Barge-In:</strong> Fire an <code>asyncio.Event()</code> at <code>t = 600ms</code> to cancel active TTS/LLM tasks and verify instant stop.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary and Where to Explore Next" data-notes="Let's recap what we covered. Real-time voice demands under 500 milliseconds from user silence to first audio playback. In a cascaded relay-line pipeline, overlapping LLM token generation with sentence-chunked TTS—like a simultaneous translator—slashes perceived delay dramatically. Native Speech-to-Speech acts like a direct live phone call over WebRTC, hitting ~300ms and preserving vocal emotion, while cascaded pipelines remain unbeatable for cost, compliance inspection, and complex tool reliability. Always engineer instant barge-in with buffer flushing and turn truncation, enable echo cancellation, and mask slow API tools with async filler phrases. Want to customize how your models behave and speak next? Check out our standalone deep dive on Fine-Tuning, LoRA, QLoRA, and DPO Alignment.">
+          <div class="slide-copy">
+            <div class="eyebrow">Summary</div>
+            <h2>Real-time voice built. <span class="accent">Ready for callers.</span></h2>
+            <p class="lede">You can now design sub-500ms voice architectures, handle messy interruptions, and choose between Cascaded and Native S2S.</p>
+            <p class="closing-note">Want to customize model behavior next? Explore our standalone deep dive on Fine-Tuning, LoRA, QLoRA &amp; DPO Alignment.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>&lt;500ms Budget</strong><span>Every stage streams incrementally; avoid waiting on full completions</span></div>
+            <div class="flow-step"><strong>Cascaded vs. S2S</strong><span>Cost + guardrails (Cascaded) vs. ~300ms prosody (Native S2S)</span></div>
+            <div class="flow-step"><strong>Clean Barge-In</strong><span>Flush playback buffer + cancel streams + truncate unspoken memory</span></div>
+            <div class="flow-step"><strong>Async Tool UX</strong><span>Speak natural fillers concurrently with backend tool lookups</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-voice-v2";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "22-audio-and-realtime-voice-agents-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

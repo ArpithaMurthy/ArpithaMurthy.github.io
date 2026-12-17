@@ -1,0 +1,913 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>PII Redaction, Tool Sandboxing &amp; OWASP LLM Top 10 | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 17ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">PII Redaction, Tool Sandboxing &amp; OWASP LLM Top 10</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="PII Redaction, Sandboxing & OWASP" data-notes="Suppose you need an outside translator to summarize a customer dossier—you wouldn&apos;t hand over unredacted passport and credit card numbers without blacking them out with a marker first. And you certainly wouldn&apos;t lend an intern the CEO&apos;s master keycard, or run volatile chemistry experiments on your kitchen table instead of inside a locked blast box. Yet that is exactly what happens when AI assistants send raw customer records to external model APIs, execute backend tools with global admin keys, or run model-generated code directly on your app server. Today we make AI data privacy and runtime isolation concrete: we build a PII scrubbing and local re-hydration pipeline, compare Zero Data Retention contracts against private VPCs, solve the Confused Deputy problem with caller-scoped OAuth, lock untrusted code inside blast-box sandboxes, and walk through the entire OWASP Top 10 for LLM Applications.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>PII Redaction, <span class="accent">Tool Sandboxing</span> &amp; OWASP Top 10</h1>
+          <p class="lede">Minimize sensitive data before it leaves your VPC, isolate tool execution, and systematically test every OWASP LLM risk.</p>
+          <div class="title-meta">
+            <span>PII Scrubber</span><span>·</span><span>ZDR vs. VPC</span><span>·</span><span>Confused Deputy</span><span>·</span><span>MicroVM Sandboxes</span><span>·</span><span>OWASP LLM Top 10</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Data Privacy & Minimization Pipeline" data-notes="Privacy engineering works just like blacking out passport and credit card numbers with a marker before sending a file to an outside translator. First comes data minimization: never pass an entire database row—billing address, date of birth, or SSN—into an LLM prompt when the model only needs order status and product name. Next, pass remaining free text through a PII scrubber combining regex patterns and Named Entity Recognition (NER) such as Microsoft Presidio to swap emails, phone numbers, and government IDs for deterministic placeholders like &lt;EMAIL_1&gt; and &lt;SSN_1&gt;. Keep that lookup sheet strictly in ephemeral server memory inside your VPC—never write raw PII to prompt logs or traces—and re-hydrate placeholders locally only if the authorized caller needs them.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Privacy Architecture</div>
+            <h1>Strip columns first, <span class="accent">black out PII</span> before leaving your VPC.</h1>
+            <p class="lede">Like redacting passport and card numbers before sending a file to an outside translator, keep raw identifiers inside short-lived server memory.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Pipeline dropping unnecessary DB columns, scrubbing PII to placeholders before API call, and re-hydrating locally">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M210 170 H275"/>
+              <path class="svg-wire svg-flow" d="M475 170 H545"/>
+              <path class="svg-wire svg-flow cool" d="M745 170 H810"/>
+              <path class="svg-wire" d="M375 260 V298 H895 V255" stroke="#72d6cf" stroke-dasharray="6 8"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.5s" repeatCount="indefinite" path="M210 170 H275"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="2.5s" begin="0.8s" repeatCount="indefinite" path="M475 170 H545"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2.5s" begin="1.4s" repeatCount="indefinite" path="M745 170 H810"/></circle>
+
+              <rect class="svg-device" x="28" y="80" width="182" height="180" rx="14"/>
+              <text x="119" y="114" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="800">1. MINIMIZE</text>
+              <text x="119" y="144" text-anchor="middle" fill="#d7e1ed" font-size="11">Drop SSN, DOB,</text>
+              <text x="119" y="164" text-anchor="middle" fill="#d7e1ed" font-size="11">card_last4, address</text>
+              <text x="119" y="200" text-anchor="middle" fill="#72d6cf" font-size="11">Keep only needed</text>
+              <text x="119" y="218" text-anchor="middle" fill="#72d6cf" font-size="11">ticket fields</text>
+
+              <rect class="svg-cool-box" x="275" y="75" width="200" height="185" rx="14"/>
+              <text x="375" y="110" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">2. PII SCRUBBER</text>
+              <text x="375" y="142" text-anchor="middle" fill="#d7e1ed" font-size="11">Regex + NER (Presidio)</text>
+              <text x="375" y="172" text-anchor="middle" fill="#ffc27a" font-size="11">&quot;sara@corp.io&quot; → &lt;EMAIL_1&gt;</text>
+              <text x="375" y="196" text-anchor="middle" fill="#ffc27a" font-size="11">&quot;123-45-6789&quot; → &lt;SSN_1&gt;</text>
+              <text x="375" y="232" text-anchor="middle" fill="#aab4c4" font-size="10.5">Logs also receive scrubbed text</text>
+
+              <rect class="svg-chip" x="545" y="85" width="200" height="170" rx="16"/>
+              <text x="645" y="128" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">3. CLOUD LLM API</text>
+              <text x="645" y="160" text-anchor="middle" fill="#ffc27a" font-size="11.5">Sees only &lt;EMAIL_1&gt;</text>
+              <text x="645" y="184" text-anchor="middle" fill="#d7e1ed" font-size="11">Zero raw PII crosses</text>
+              <text x="645" y="204" text-anchor="middle" fill="#d7e1ed" font-size="11">network boundary</text>
+
+              <rect class="svg-cool-box" x="810" y="80" width="166" height="175" rx="14"/>
+              <text x="893" y="116" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">4. RE-HYDRATE</text>
+              <text x="893" y="148" text-anchor="middle" fill="#d7e1ed" font-size="11">Restore locally</text>
+              <text x="893" y="168" text-anchor="middle" fill="#d7e1ed" font-size="11">if caller authorized</text>
+              <text x="893" y="206" text-anchor="middle" fill="#aab4c4" font-size="10.5">Discard map at</text>
+              <text x="893" y="224" text-anchor="middle" fill="#aab4c4" font-size="10.5">end of request</text>
+
+              <text x="635" y="290" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Ephemeral Vault Map (in-memory only, never persisted)</text>
+            </svg>
+            <figcaption>Both third-party LLM providers and internal trace logs receive only masked placeholders.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked PII Redaction & Re-Hydration Code" data-notes="Here is a clean, deterministic PII scrubbing pattern you can wrap around any LLM call and trace logger. Regex rules reliably catch structured identifiers like SSNs, credit cards, and emails, while an NER analyzer like Microsoft Presidio catches unstructured person names, street addresses, and organizations. Each matched entity is assigned a sequential typed token such as `&lt;EMAIL_1&gt;` or `&lt;SSN_1&gt;`, preserving syntactic context so the LLM can still reason about &quot;send confirmation to &lt;EMAIL_1&gt;&quot; without ever knowing the actual email address. Crucially, pass the scrubbed string to your observability tracer as well so traces never become a shadow PII database.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Code</div>
+            <h2>Mask before inference, <span class="accent">re-hydrate</span> locally</h2>
+            <p class="lede">Typed placeholders preserve sentence grammar for the model while keeping raw identifiers inside your server memory.</p>
+            <ul class="takeaway-list">
+              <li>Combine fast regex rules with NER (e.g. Presidio) for names</li>
+              <li>Scrub both outbound prompts AND observability trace logs</li>
+              <li>Only re-hydrate placeholders for the authorized caller</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">import</span> re
+
+PATTERNS = [
+    (<span class="v">"SSN"</span>,   re.compile(r<span class="v">"\b\d{3}-\d{2}-\d{4}\b"</span>)),
+    (<span class="v">"EMAIL"</span>, re.compile(r<span class="v">"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"</span>)),
+    (<span class="v">"PHONE"</span>, re.compile(r<span class="v">"\b(?:\+1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b"</span>)),
+]
+
+<span class="k">def</span> <span class="v">scrub_pii</span>(text: str) -&gt; tuple[str, dict[str, str]]:
+    vault: dict[str, str] = {}
+    counts: dict[str, int] = {}
+    <span class="k">for</span> label, rx <span class="k">in</span> PATTERNS:
+        <span class="k">def</span> <span class="v">replace</span>(m: re.Match) -&gt; str:
+            counts[label] = counts.get(label, <span class="v">0</span>) + <span class="v">1</span>
+            token = f<span class="v">"&lt;{label}_{counts[label]}&gt;"</span>
+            vault[token] = m.group(<span class="v">0</span>)
+            <span class="k">return</span> token
+        text = rx.sub(replace, text)
+    <span class="k">return</span> text, vault
+
+<span class="k">def</span> <span class="v">rehydrate</span>(output: str, vault: dict[str, str]) -&gt; str:
+    <span class="k">for</span> token, raw <span class="k">in</span> vault.items():
+        output = output.replace(token, raw)
+    <span class="k">return</span> output</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="ZDR vs Standard API Logging vs Private VPC" data-notes="Where your tokens go matters as much as what is inside them. Standard commercial API endpoints often retain request logs for up to 30 days for abuse monitoring—even when model training is opted out by default on paid APIs. For regulated healthcare, finance, or enterprise contracts, negotiate a Zero Data Retention (ZDR) agreement so prompts and completions are processed purely in RAM and never written to provider disk. Alternatively, invoke foundation models inside your own cloud perimeter via AWS Bedrock, Google Vertex AI, or Azure OpenAI private endpoints, or self-host open-weight models via vLLM inside an air-gapped VPC.">
+          <div class="slide-copy">
+            <div class="eyebrow">Deployment &amp; Compliance</div>
+            <h2>ZDR agreements vs. <span class="accent">VPC &amp; local models</span></h2>
+            <p class="lede">Know the retention guarantee of every endpoint before sending regulated customer records.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Default Commercial</span>
+              <h3>Standard API</h3>
+              <p>Training opt-out usually active on paid tiers, but 14–30 day abuse-monitoring logs may still persist on provider disk.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Enterprise Contract</span>
+              <h3>Zero Data Retention</h3>
+              <p>Prompts processed purely in volatile memory; zero disk logging or human review. Disables provider-side stored threads.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Cloud Perimeter</span>
+              <h3>Private VPC Endpoints</h3>
+              <p>Bedrock, Vertex AI, or Azure private link keep traffic off public internet under your cloud IAM and KMS keys.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Maximum Control</span>
+              <h3>Self-Hosted / Local</h3>
+              <p>Open weights via vLLM or Ollama inside your own cluster or air-gapped enclave—zero external network calls.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="The Confused Deputy Problem in Agents" data-notes="Now let&apos;s solve the number one identity bug in tool-using AI agents: the Confused Deputy problem. Imagine handing an intern the CEO&apos;s master keycard instead of a visitor&apos;s badge. If someone tricks the intern into opening the executive vault, the door swings right open because the lock checks the keycard, not the visitor! That is what happens when an AI agent backend uses a single global admin API key across all customers: when User A tricks the agent—via prompt injection or a clever query—into fetching User B&apos;s private invoice, the database complies. The fix is non-negotiable: pass the authenticated caller&apos;s own scoped OAuth token or tenant identity down into every tool and database query, so the tool cannot open any door the caller isn&apos;t authorized to enter.">
+          <div class="slide-copy">
+            <div class="eyebrow">Agent Identity</div>
+            <h2>Solve the <span class="accent">Confused Deputy</span> problem</h2>
+            <p class="lede">Never let an intern-level agent carry the CEO&apos;s master keycard—run every tool using the caller&apos;s own scoped visitor badge.</p>
+            <ul class="takeaway-list">
+              <li>Global service keys let one tricked prompt read all tenants</li>
+              <li>Pass caller&apos;s short-lived, least-privilege OAuth token to tools</li>
+              <li>Enforce tenant ACLs inside the DB/API layer, not in prompt text</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Comparing global admin key vulnerability against caller-scoped OAuth enforcement">
+            <svg viewBox="0 0 680 320" role="img" aria-hidden="true">
+              <rect x="24" y="20" width="632" height="128" rx="14" fill="#2b1b24" stroke="#f87171" stroke-width="2.2"/>
+              <text x="46" y="48" fill="#fca5a5" font-size="13" font-weight="800">UNSAFE: GLOBAL ADMIN SERVICE KEY</text>
+              <rect x="46" y="66" width="150" height="58" rx="8" fill="#141f30" stroke="#8092aa"/>
+              <text x="121" y="92" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Caller: Tenant A</text>
+              <text x="121" y="110" text-anchor="middle" fill="#fca5a5" font-size="10.5">&quot;Fetch Tenant B&quot;</text>
+              <path d="M196 95 H266" stroke="#f87171" stroke-width="3"/>
+              <rect x="266" y="66" width="170" height="58" rx="8" fill="#141f30" stroke="#f87171"/>
+              <text x="351" y="92" text-anchor="middle" fill="#fca5a5" font-size="11.5" font-weight="700">Agent Tool</text>
+              <text x="351" y="110" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Uses GLOBAL_ADMIN_KEY</text>
+              <path d="M436 95 H500" stroke="#f87171" stroke-width="3"/>
+              <rect x="500" y="66" width="134" height="58" rx="8" fill="#3a161d" stroke="#f87171"/>
+              <text x="567" y="92" text-anchor="middle" fill="#fca5a5" font-size="11.5" font-weight="800">BREACH</text>
+              <text x="567" y="110" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Returns Tenant B</text>
+
+              <rect class="svg-cool-box" x="24" y="170" width="632" height="128" rx="14"/>
+              <text x="46" y="198" fill="#72d6cf" font-size="13" font-weight="800">SAFE: CALLER-SCOPED OAUTH TOKEN</text>
+              <rect x="46" y="216" width="150" height="58" rx="8" fill="#141f30" stroke="#72d6cf"/>
+              <text x="121" y="242" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Caller: Tenant A</text>
+              <text x="121" y="260" text-anchor="middle" fill="#72d6cf" font-size="10.5">oauth_scope=read:A</text>
+              <path d="M196 245 H266" stroke="#72d6cf" stroke-width="3"/>
+              <rect x="266" y="216" width="170" height="58" rx="8" fill="#141f30" stroke="#72d6cf"/>
+              <text x="351" y="242" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Agent Tool</text>
+              <text x="351" y="260" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Forwards Caller JWT</text>
+              <path d="M436 245 H500" stroke="#72d6cf" stroke-width="3"/>
+              <rect x="500" y="216" width="134" height="58" rx="8" fill="#14292d" stroke="#72d6cf"/>
+              <text x="567" y="242" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="800">403 DENIED</text>
+              <text x="567" y="260" text-anchor="middle" fill="#d7e1ed" font-size="10.5">DB/API blocks B</text>
+            </svg>
+            <figcaption>Identity propagates from caller → tool → resource so prompt tricks cannot escalate privileges.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Least-Privilege DBs & Ephemeral Sandboxes" data-notes="When an AI agent writes SQL queries or executes generated Python code, running it on your main application server is like doing untrusted chemistry experiments on an open desk—one bad reaction takes down the whole building. Sandboxing means moving every untrusted experiment inside a locked blast box with zero outside vents. For database access, issue read-only Postgres credentials scoped to safe views with Row-Level Security enabled—never expose raw user tables or write roles to text-to-SQL agents. For code execution, isolate every run inside an ephemeral blast box with egress networking completely disabled: hardened Docker containers (`--network=none --read-only`), Firecracker microVMs like E2B for true kernel isolation, or WebAssembly sandboxes that expose zero filesystem or socket syscalls by default.">
+          <div class="slide-copy">
+            <div class="eyebrow">Runtime Isolation</div>
+            <h2>Least-privilege DBs &amp; <span class="accent">ephemeral sandboxes</span></h2>
+            <p class="lede">Run untrusted LLM code inside a locked blast box—so even if an experiment blows up, nothing escapes to your server or network.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Database Layer</span>
+              <h3>Read-Only Views &amp; RLS</h3>
+              <p>Connect text-to-SQL tools to a read-only role over curated views with Postgres Row-Level Security and <code>statement_timeout</code>.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Container Isolation</span>
+              <h3>Hardened Docker</h3>
+              <p>Run ephemeral containers with <code>--network=none</code>, <code>--read-only</code>, <code>--cap-drop=ALL</code>, and tight CPU/RAM limits.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Kernel Isolation</span>
+              <h3>Firecracker / E2B MicroVMs</h3>
+              <p>Sub-second microVMs with a dedicated guest kernel per session and blocked outbound egress to internal metadata IPs.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Capability Sandbox</span>
+              <h3>WebAssembly (Wasm)</h3>
+              <p>Near-zero cold start and deny-by-default memory/I/O capabilities—expose only explicit host functions.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Moderation, Bias Audits & Abuse Isolation" data-notes="Security also covers platform safety, abuse isolation, and algorithmic fairness. First, run input and output moderation classifiers to block hate speech, self-harm, or CSAM before content is stored or displayed. Second, pass a salted SHA-256 hash of each user ID in the API `user` field: this lets providers isolate abusive accounts without falsely throttling your entire company key, while keeping raw emails out of provider telemetry. Third, in high-stakes domains such as hiring, credit lending, or clinical triage, run structured fairness and disparate-impact audits across demographic test pairs—never deploy an uncalibrated LLM as an opaque gatekeeper.">
+          <div class="slide-copy">
+            <div class="eyebrow">Safety &amp; Governance</div>
+            <h2>Moderation, <span class="accent">fairness audits</span> &amp; abuse isolation</h2>
+            <p class="lede">Protect users and prevent single-tenant abuse from knocking out your shared API quota.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Input/Output Moderation</strong><span>Screen unsafe user prompts &amp; completions with fast safety classifiers</span></div>
+            <div class="flow-step"><strong>2. Hashed <code>user</code> Telemetry</strong><span>Send <code>sha256(salt + user_id)</code> for abuse isolation without leaking emails</span></div>
+            <div class="flow-step"><strong>3. Tenant Rate &amp; Spend Caps</strong><span>Enforce per-user token/minute quotas to prevent noisy-neighbor outages</span></div>
+            <div class="flow-step"><strong>4. High-Stakes Bias Audits</strong><span>Test counterfactual demographic pairs in hiring, lending &amp; healthcare</span></div>
+            <div class="flow-step"><strong>5. Immutable Audit Logs</strong><span>Record tool invocations, approvals &amp; policy versions (PII-scrubbed)</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Inputs & Data)" data-notes="The OWASP Top 10 for LLM Applications gives engineering teams a shared checklist for threat modeling. On the input and data side, LLM01 is Prompt Injection—both direct overrides and indirect poisoned documents. LLM02 is Sensitive Information Disclosure—leaking PII, API keys, or cross-tenant RAG chunks. LLM03 is Supply Chain Vulnerabilities—compromised third-party MCP servers, malicious pickle checkpoints on Hugging Face (prefer `safetensors`!), or poisoned dependency packages. LLM04 is Data and Model Poisoning—corrupted fine-tuning datasets or backdoored knowledge bases.">
+          <div class="slide-copy">
+            <div class="eyebrow">OWASP LLM Top 10 · Part 1</div>
+            <h2>Inputs, data &amp; <span class="accent">supply chain</span> risks</h2>
+            <p class="lede">LLM01–LLM04 target what enters your model, what leaves in context, and the artifacts you depend on.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">LLM01</span>
+              <h3>Prompt Injection</h3>
+              <p>Direct jailbreaks or indirect poisoned docs hijacking model behavior. Fix: delimiters, read/write split, HITL.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">LLM02</span>
+              <h3>Sensitive Disclosure</h3>
+              <p>Leaking PII, secrets, or cross-tenant RAG chunks. Fix: PII scrubber, ZDR, DB-level tenant ACLs.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">LLM03</span>
+              <h3>Supply Chain</h3>
+              <p>Malicious pickle weights or untrusted MCP servers. Fix: use <code>safetensors</code>, pin hashes, audit MCP tools.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">LLM04</span>
+              <h3>Data Poisoning</h3>
+              <p>Corrupted fine-tune corpora or unvetted wiki edits poisoning RAG. Fix: provenance checks &amp; ingestion moderation.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Outputs & Agency)" data-notes="Now look at the output and execution side of the OWASP Top 10. LLM05 is Improper Output Handling—passing raw LLM output directly into `innerHTML`, `eval()`, shell commands, or raw SQL, enabling XSS, SQLi, and SSRF. LLM06 is Excessive Agency—giving an agent unnecessary write/delete tools, broad permissions, or autonomous action without human confirmation. LLM07 is System Prompt Leakage, and LLM08 covers Vector and Embedding Weaknesses like cross-tenant retrieval leaks. Finally, LLM09 is Misinformation (addressed by RAG citations and evals) and LLM10 is Unbounded Consumption—denial-of-wallet attacks triggering infinite tool loops or massive token generations.">
+          <div class="slide-copy">
+            <div class="eyebrow">OWASP LLM Top 10 · Part 2</div>
+            <h2>Improper output, <span class="accent">agency</span> &amp; DoS</h2>
+            <p class="lede">LLM05–LLM10 govern how raw model outputs reach browsers, databases, tools, and your billing ledger.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">LLM05</span>
+              <h3>Improper Output Handling</h3>
+              <p>Rendering raw model output into HTML, SQL, or shell. Fix: parameterized APIs, Pydantic schemas (typed JSON validation), HTML/URL sanitization.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">LLM06</span>
+              <h3>Excessive Agency</h3>
+              <p>Over-scoped write/delete tools or unchecked loops. Fix: strict allowlists, caller OAuth, HITL approval gates.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">LLM07 · LLM08 · LLM09</span>
+              <h3>Leaks, Vectors &amp; Truth</h3>
+              <p>Prompt leaks, shared-index ACL bugs, and hallucinations. Fix: secret-free prompts, tenant filters, grounded citations.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">LLM10</span>
+              <h3>Unbounded Consumption</h3>
+              <p>Runaway loops or huge inputs causing wallet DoS. Fix: <code>max_tokens</code>, step caps, rate limits &amp; spend alerts.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Code: Read-Only Tool Allowlist & Budget Caps" data-notes="Let&apos;s put LLM06 and LLM10 controls into concrete Python code. Your tool dispatcher should never accept an arbitrary function name blindly or execute SQL strings without validation. Maintain an explicit `READ_ONLY_TOOLS` set, reject any tool not on the allowlist or lacking the caller&apos;s OAuth scope, enforce a hard `MAX_TOOL_CALLS_PER_TURN` counter to kill runaway loops, and cap input size before inference. Notice how clean and testable this is—every invariant lives in 20 lines of pure Python rather than wishful prompt instructions.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Defense Code</div>
+            <h2>Enforce <span class="accent">tool allowlists</span> &amp; step budgets</h2>
+            <p class="lede">Block Excessive Agency (LLM06) and Unbounded Consumption (LLM10) inside your tool dispatcher.</p>
+            <ul class="takeaway-list">
+              <li>Explicit allowlist maps tool names to required OAuth scopes</li>
+              <li>Hard <code>MAX_STEPS</code> counter prevents infinite agent loops</li>
+              <li>Per-request input byte cap stops token-exhaustion attacks</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">READ_ONLY_TOOLS</span> = {
+    <span class="v">"search_kb"</span>: <span class="v">"kb:read"</span>,
+    <span class="v">"get_order_status"</span>: <span class="v">"orders:read"</span>,
+}
+<span class="k">MAX_TOOL_CALLS</span> = <span class="v">4</span>
+
+<span class="k">def</span> <span class="v">dispatch_tool</span>(name: str, args: dict, caller_scopes: set[str], step: int):
+    <span class="k">if</span> step &gt; MAX_TOOL_CALLS:
+        <span class="k">raise</span> RuntimeError(<span class="v">"LLM10: Max tool call budget exceeded"</span>)
+    required_scope = READ_ONLY_TOOLS.get(name)
+    <span class="k">if not</span> required_scope:
+        <span class="k">raise</span> PermissionError(f<span class="v">"LLM06: Tool &apos;{name}&apos; not in read-only allowlist"</span>)
+    <span class="k">if</span> required_scope <span class="k">not in</span> caller_scopes:
+        <span class="k">raise</span> PermissionError(f<span class="v">"Confused Deputy blocked: missing {required_scope}"</span>)
+    <span class="k">return</span> TOOL_HANDLERS[name](**args, scopes=caller_scopes)</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Pre-Ship Security & Compliance Checklist" data-notes="Before any AI feature moves from staging to production, walk through this five-point security gate. First, confirm data minimization: drop unnecessary columns before constructing prompts. Second, verify PII scrubbing runs on both outbound API payloads and internal trace logs. Third, confirm Zero Data Retention or VPC-isolated endpoints are active for regulated workloads. Fourth, audit every tool to ensure caller-scoped OAuth tokens and blocked-egress sandboxes are enforced. Fifth, run automated OWASP regression checks in CI on every PR.">
+          <div class="slide-copy">
+            <div class="eyebrow">Production Gate</div>
+            <h2>5-point <span class="accent">security sign-off</span> before launch</h2>
+            <p class="lede">Make privacy, sandboxing, and OWASP regression tests a standard release gate just like unit tests.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Column Minimization</strong><span>Only required fields leave the DB; zero raw credentials in context</span></div>
+            <div class="flow-step"><strong>2. Prompt + Log Scrubbing</strong><span>Emails, SSNs, phones masked as <code>&lt;TYPE_N&gt;</code> before LLM &amp; trace logs</span></div>
+            <div class="flow-step"><strong>3. ZDR / VPC Verified</strong><span>Contractual zero retention or private VPC / local model hosting</span></div>
+            <div class="flow-step"><strong>4. Scoped Tools &amp; Sandboxes</strong><span>Caller OAuth tokens, read-only views, <code>--network=none</code> microVMs</span></div>
+            <div class="flow-step"><strong>5. OWASP CI Suite</strong><span>Automated tests covering LLM01, LLM02, LLM05, LLM06 &amp; LLM10</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: PII Scrubber + Allowlist + OWASP Tests" data-notes="In this hands-on exercise, you will implement three concrete defenses in code. First, write a PII scrubber supporting emails, phone numbers, and SSNs that outputs masked strings plus an ephemeral re-hydration map, and verify your logger prints only masked strings. Second, build a strict tool dispatcher with a read-only allowlist and caller OAuth scope checks so unauthorized write tools or cross-tenant reads fail immediately. Third, create an automated `test_owasp.py` pytest suite testing five scenarios: prompt injection (LLM01), PII leak prevention (LLM02), XSS/HTML output sanitization (LLM05), unapproved write tool rejection (LLM06), and step-budget cutoff (LLM10).">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Implement <span class="accent">PII scrubbing</span> &amp; OWASP checks</h2>
+            <p class="lede">Build testable privacy and least-privilege controls that verify themselves on every CI run.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Practice Exercise · Privacy &amp; Sandbox (30 mins)</h3>
+            <p><strong>1. PII Scrubber:</strong> Implement <code>scrub_pii()</code> masking <code>&lt;EMAIL_N&gt;</code>, <code>&lt;PHONE_N&gt;</code>, <code>&lt;SSN_N&gt;</code>; assert raw values never appear in mock API payloads or trace logs.</p>
+            <p><strong>2. Tool Allowlist:</strong> Enforce <code>READ_ONLY_TOOLS</code> + caller <code>scopes</code> + <code>MAX_TOOL_CALLS = 4</code> inside <code>dispatch_tool()</code>.</p>
+            <p><strong>3. Sandbox Check:</strong> If running generated code, invoke via Docker <code>--network=none --read-only</code> or a mock sandbox rejecting outbound sockets.</p>
+            <p><strong>4. OWASP CI Suite:</strong> Write automated regression tests covering LLM01, LLM02, LLM05, LLM06, and LLM10.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s recap. Protect user privacy by blacking out sensitive data before prompts leave your VPC or enter trace logs—column minimization plus deterministic PII scrubbing, backed by ZDR contracts or private VPC hosting. Prevent Confused Deputy exploits by passing caller-scoped OAuth tokens instead of the CEO&apos;s master key, isolate DB reads via views and RLS, and execute untrusted code inside locked blast-box microVMs or Wasm sandboxes. Finally, use the OWASP Top 10 for LLMs as your recurring threat-modeling checklist. Once your system is secure, the next discipline is measuring it systematically with golden evaluation sets and deterministic code graders.">
+          <div class="slide-copy">
+            <div class="eyebrow">Key Takeaways</div>
+            <h2>Data &amp; tools secured. <span class="accent">Ready to measure.</span></h2>
+            <p class="lede">Privacy and sandboxing ensure that even when a model misbehaves, sensitive data and production systems stay protected.</p>
+            <p class="closing-note">Continue building reliable AI: pair these safeguards with golden evaluation sets and automated CI graders.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>PII Pipeline</strong><span>Minimize columns → scrub &lt;TYPE_N&gt; → keep vault ephemeral</span></div>
+            <div class="flow-step"><strong>Retention &amp; VPC</strong><span>ZDR contracts, private VPC endpoints, or self-hosted open weights</span></div>
+            <div class="flow-step"><strong>Identity &amp; Sandboxes</strong><span>Caller OAuth tokens + read-only views + network-off microVMs</span></div>
+            <div class="flow-step"><strong>OWASP Coverage</strong><span>Automated CI checks for LLM01, LLM02, LLM05, LLM06 &amp; LLM10</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep25-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "25-pii-sandboxing-and-owasp-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

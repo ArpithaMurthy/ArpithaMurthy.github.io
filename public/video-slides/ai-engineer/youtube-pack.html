@@ -1,0 +1,807 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>YouTube Titles, Descriptions &amp; Thumbnail Pack · 28 Episodes</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0b1220;
+        color: #f9fafb;
+        --panel: #151e2c;
+        --card: #1d293b;
+        --line: #39465a;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(ellipse at 85% 5%, rgb(255 194 122 / 9%), transparent 35%),
+          radial-gradient(ellipse at 10% 80%, rgb(114 214 207 / 6%), transparent 40%),
+          #0b1220;
+      }
+
+      a { color: inherit; text-decoration: none; }
+
+      .wrap {
+        width: min(100% - 2rem, 1220px);
+        margin: 0 auto;
+        padding: 2rem 0 4rem;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .eyebrow {
+        color: var(--accent);
+        font-size: 0.76rem;
+        font-weight: 750;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0.35rem 0 0.5rem;
+        font-size: clamp(1.8rem, 3.6vw, 2.9rem);
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+      }
+
+      h1 span { color: var(--accent); }
+
+      .lead {
+        margin: 0;
+        max-width: 72ch;
+        color: var(--ink-muted);
+        font-size: 0.96rem;
+        line-height: 1.55;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        align-items: center;
+      }
+
+      .btn, button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.5rem 0.9rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: #f9fafb;
+        font: inherit;
+        font-size: 0.83rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn:hover, button:hover { border-color: var(--accent); }
+      .btn.primary, button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #111827;
+        font-weight: 750;
+      }
+
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin: 1.5rem 0;
+        align-items: center;
+      }
+
+      .filter-bar input {
+        flex: 1 1 260px;
+        padding: 0.55rem 0.85rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        color: #f9fafb;
+        font: inherit;
+        font-size: 0.88rem;
+      }
+
+      .grid {
+        display: grid;
+        gap: 1.15rem;
+      }
+
+      .ep-card {
+        display: grid;
+        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+        gap: 1.25rem;
+        padding: 1.25rem;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: linear-gradient(155deg, var(--card), var(--panel));
+      }
+
+      .thumb-mock {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        border-radius: 0.8rem;
+        border: 1px solid var(--line);
+        padding: 1rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.35rem;
+        background:
+          radial-gradient(ellipse at 85% 20%, rgb(255 194 122 / 18%), transparent 45%),
+          radial-gradient(ellipse at 12% 88%, rgb(114 214 207 / 12%), transparent 45%),
+          #141f30;
+        overflow: hidden;
+      }
+
+      .thumb-mock.cool-theme {
+        background:
+          radial-gradient(ellipse at 85% 20%, rgb(114 214 207 / 20%), transparent 45%),
+          radial-gradient(ellipse at 12% 88%, rgb(255 194 122 / 10%), transparent 45%),
+          #141f30;
+      }
+
+      .thumb-badge {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.16rem 0.45rem;
+        border-radius: 999px;
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+      }
+
+      .thumb-mock.cool-theme .thumb-badge {
+        border-color: var(--cool);
+        color: var(--cool);
+      }
+
+      .thumb-l1 {
+        font-size: 1.55rem;
+        font-weight: 900;
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        color: #f9fafb;
+      }
+
+      .thumb-l2 {
+        font-size: 1.55rem;
+        font-weight: 900;
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+
+      .thumb-mock.cool-theme .thumb-l2 { color: var(--cool); }
+
+      .thumb-sub {
+        margin-top: 0.25rem;
+        width: fit-content;
+        padding: 0.2rem 0.55rem;
+        border-radius: 0.45rem;
+        background: #1d293b;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+
+      .pose-note {
+        margin-top: 0.6rem;
+        color: var(--ink-muted);
+        font-size: 0.78rem;
+        line-height: 1.4;
+      }
+
+      .meta-col {
+        display: grid;
+        gap: 0.7rem;
+        align-content: start;
+      }
+
+      .meta-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .ep-tag {
+        color: var(--cool);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .yt-title {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 750;
+        line-height: 1.3;
+      }
+
+      .yt-desc {
+        margin: 0;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid #39465a;
+        border-radius: 0.7rem;
+        background: #0b1220;
+        color: #d7e1ed;
+        font-family: inherit;
+        font-size: 0.81rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+
+      .card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .card-actions button, .card-actions a {
+        padding: 0.38rem 0.75rem;
+        font-size: 0.78rem;
+      }
+
+      @media (max-width: 820px) {
+        .ep-card { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">YouTube Publishing Pack · 28 Standalone Videos</div>
+          <h1>Titles, Descriptions &amp; <span>Thumbnail Specs</span></h1>
+          <p class="lead">
+            Standalone YouTube titles, self-contained descriptions, and ≤4-word thumbnail copy for every AI Engineering topic—each video works on its own or as part of the full series.
+            Click <strong>Open in Thumbnail Builder</strong> on any topic to compose &amp; export its 1280×720 or 1920×1080 PNG with your studio portrait.
+          </p>
+        </div>
+        <div class="actions">
+          <a class="btn" href="./index.html">← All 28 Topics</a>
+          <a class="btn primary" href="../thumbnail-builder.html">Open Thumbnail Builder →</a>
+          <button id="download-md" type="button">Download Markdown Pack</button>
+        </div>
+      </header>
+
+      <div class="filter-bar">
+        <input id="search" type="search" placeholder="Filter topics by keyword (e.g. RAG, MCP, LoRA, caching, evals)..." aria-label="Filter topics">
+        <span id="match-count" style="color:#aab4c4;font-size:0.84rem;">Showing 28 of 28 topics</span>
+      </div>
+
+      <section class="grid" id="cards"></section>
+    </div>
+
+    <script>
+      const EPISODES = [
+        {
+          ep: "01",
+          phase: "Foundations",
+          badge: "AI STACK",
+          deck: "01-ai-engineer-role-and-stack.html",
+          ytTitle: "What an AI Engineer Actually Builds (7-Layer Stack + First Production Call)",
+          line1: "AI ENGINEER",
+          line2: "7 LAYERS",
+          subtitle: "Role · Prerequisites · First Typed Call",
+          accent: "#ffc27a",
+          visual: "ai-patterns",
+          pose: "Confident studio blazer/smart-casual pose pointing slightly left toward text.",
+          bullets: ["AI Engineer vs. ML Engineer vs. Researcher", "AI vs. GenAI vs. AGI (what LLMs actually are)", "The 7-layer production AI application stack", "When NOT to use an LLM + Lab 01 starter call"],
+        },
+        {
+          ep: "02",
+          phase: "LLM Internals",
+          badge: "BPE TOKENS",
+          deck: "02-tokenization-and-transformer-internals.html",
+          ytTitle: "Why AI Can't Count Letters in Strawberry: Tokens, Embeddings & Self-Attention",
+          line1: "WHY AI",
+          line2: "MISSES 'R's?",
+          subtitle: "BPE Tokens · Q/K/V Attention",
+          accent: "#ffc27a",
+          visual: "ai-patterns",
+          pose: "Curious / slight smile expression; warm amber accent.",
+          bullets: ["How Byte-Pair Encoding (BPE) splits text, numbers & code", "Worked tiktoken cost script in Python", "Embedding lookups + RoPE positional signals", "Self-Attention (Q, K, V) & O(N²) prefill scaling"],
+        },
+        {
+          ep: "03",
+          phase: "LLM Internals",
+          badge: "SAMPLING",
+          deck: "03-decoding-sampling-and-hallucinations.html",
+          ytTitle: "Temperature, Top-P & Hallucinations: How LLMs Actually Pick Every Word",
+          line1: "IT JUST",
+          line2: "GUESSES?",
+          subtitle: "Softmax Math · Top-K / Top-P",
+          accent: "#ffc27a",
+          visual: "ai-patterns",
+          pose: "Expressive analytical pose; teal or navy structured top.",
+          bullets: ["Worked Softmax logit math with real numbers", "Temperature vs. Top-K vs. Top-P (nucleus sampling)", "Why seed & batching still cause tiny variance", "Root causes of hallucinations & code-side verification"],
+        },
+        {
+          ep: "04",
+          phase: "LLM Internals",
+          badge: "KV CACHE",
+          deck: "04-context-windows-and-unit-economics.html",
+          ytTitle: "KV Cache, Lost in the Middle & Real LLM API Cost Math Explained",
+          line1: "1 LINE =",
+          line2: "90% CHEAPER",
+          subtitle: "KV Cache · Unit Economics",
+          accent: "#72d6cf",
+          visual: "ai-patterns",
+          pose: "Clean dark blazer or emerald/teal outfit matching cool accent.",
+          bullets: ["Context window budget formula & VRAM scaling", "How KV Caching avoids O(N²) recomputation", "Lost in the Middle U-shaped recall curve", "Prefill (TTFT) vs. Decode (TPOT) & monthly cost math"],
+        },
+        {
+          ep: "05",
+          phase: "Models & APIs",
+          badge: "MODEL ROUTING",
+          deck: "05-frontier-models-and-reasoning.html",
+          ytTitle: "Chat vs. Reasoning Models (OpenAI, Claude, Gemini): How to Pick & Route",
+          line1: "CHAT vs",
+          line2: "THINKING AI",
+          subtitle: "5-Axis Selection · 80/15/5 Routing",
+          accent: "#ffc27a",
+          visual: "ai-patterns",
+          pose: "Two-sided comparison posture; smart business-casual dress.",
+          bullets: ["OpenAI, Anthropic Claude, Google Gemini, Cohere & Mistral", "Standard chat models vs. test-time reasoning models", "5-axis model evaluation matrix (cost, TTFT, ZDR)", "Pluggable ModelAdapter & 80/15/5 traffic routing"],
+        },
+        {
+          ep: "06",
+          phase: "Models & APIs",
+          badge: "SSE & RETRIES",
+          deck: "06-llm-apis-streaming-and-resilience.html",
+          ytTitle: "Production LLM APIs: SSE Streaming, Rate Limits (429), Retries & Fallbacks",
+          line1: "BULLETPROOF",
+          line2: "LLM APIs",
+          subtitle: "SSE · Backoff + Jitter · Fallbacks",
+          accent: "#72d6cf",
+          visual: "tap-send",
+          pose: "Crisp studio portrait; bottom-right circle or right card.",
+          bullets: ["Message roles & catching silent finish_reason='length'", "Server-Sent Events (SSE) with AbortController", "RPM vs. TPM token buckets & Retry-After jitter", "Circuit breakers & non-AI graceful fallbacks"],
+        },
+        {
+          ep: "07",
+          phase: "Models & APIs",
+          badge: "QUANTIZATION",
+          deck: "07-open-weights-huggingface-and-quantization.html",
+          ytTitle: "Open-Weight AI, Hugging Face & Quantization VRAM Math (FP16 vs 4-Bit)",
+          line1: "70B ON",
+          line2: "1 LAPTOP?",
+          subtitle: "Safetensors · Q4_K_M · VRAM Math",
+          accent: "#ffc27a",
+          visual: "ai-patterns",
+          pose: "Warm casual-professional top; curious raised eyebrow.",
+          bullets: ["Llama, Qwen, DeepSeek, Mistral & Gemma licenses", "Safetensors vs. GGUF vs. AWQ/GPTQ formats", "Exact VRAM sizing for weights + multi-user KV cache", "Self-hosting utilization break-even vs. cloud APIs"],
+        },
+        {
+          ep: "08",
+          phase: "Models & APIs",
+          badge: "LOCAL & vLLM",
+          deck: "08-local-and-self-hosted-inference.html",
+          ytTitle: "Ollama, LM Studio, vLLM & Browser AI (Transformers.js) End-to-End",
+          line1: "RUN LLMs",
+          line2: "LOCALLY",
+          subtitle: "Ollama · vLLM PagedAttention · WebGPU",
+          accent: "#72d6cf",
+          visual: "tap-send",
+          pose: "Tech-creator sweater/blazer; cool teal glow.",
+          bullets: ["Local OpenAI-compatible dev with Ollama (:11434)", "LM Studio GGUF inspection & GPU layer offloading", "vLLM PagedAttention & continuous batching in prod", "Zero-backend WebGPU AI with Transformers.js"],
+        },
+        {
+          ep: "09",
+          phase: "Prompts & Schemas",
+          badge: "PROMPTS",
+          deck: "09-prompt-engineering-patterns.html",
+          ytTitle: "Prompt Engineering Like a Senior Engineer: Hierarchy, Few-Shot & CoT Tricks",
+          line1: "STOP WRITING",
+          line2: "WISH PROMPTS",
+          subtitle: "XML Tags · Boundary Few-Shot · CoT",
+          accent: "#ffc27a",
+          visual: "ai-patterns",
+          pose: "Direct, confident gaze; clean tailored jacket.",
+          bullets: ["Treating prompts as versioned PromptSpec interfaces", "Instruction hierarchy & XML delimiters", "Curating negative & sarcasm boundary few-shot pairs", "JSON field-ordering trick (reasoning before verdict)"],
+        },
+        {
+          ep: "10",
+          phase: "Prompts & Schemas",
+          badge: "PREFIX CACHE",
+          deck: "10-context-engineering-and-caching.html",
+          ytTitle: "Context Engineering: Fix Prompt Rot & Cut Token Costs 90% with Prefix Caching",
+          line1: "FIX CONTEXT",
+          line2: "CUT BILL 90%",
+          subtitle: "Prefix Caching · Observation Masking",
+          accent: "#72d6cf",
+          visual: "rag-pipeline",
+          pose: "Sharp minimal dress/top; bottom-right framing.",
+          bullets: ["Why dumping 100k noisy tokens causes context rot", "Static-first layout for OpenAI/Anthropic prefix caching", "Sliding windows vs. rolling summarization", "Observation masking for bloated tool histories"],
+        },
+        {
+          ep: "11",
+          phase: "Prompts & Schemas",
+          badge: "STRUCTURED JSON",
+          deck: "11-structured-outputs-pydantic-and-zod.html",
+          ytTitle: "Stop Regexing LLM Output: Strict JSON Schema, Pydantic & Zod Validation",
+          line1: "NO MORE",
+          line2: "BROKEN JSON",
+          subtitle: "Constrained Decoding · Repair Loops",
+          accent: "#ffc27a",
+          visual: "ai-patterns",
+          pose: "Polished studio look; warm amber rim light.",
+          bullets: ["JSON Mode vs. CFG logit-masked Strict JSON Schema", "Why valid syntax still doesn't guarantee factual truth", "Pydantic v2 & Zod cross-field business validators", "Bounded 1–2 retry repair loops with safe fallbacks"],
+        },
+        {
+          ep: "12",
+          phase: "Embeddings & RAG",
+          badge: "EMBEDDINGS",
+          deck: "12-embeddings-and-vector-math.html",
+          ytTitle: "Embeddings Explained Simply: Cosine Math, Matryoshka & 4 Non-RAG Superpowers",
+          line1: "MEANING",
+          line2: "AS MATH",
+          subtitle: "Cosine · MRL · Semantic Caching",
+          accent: "#72d6cf",
+          visual: "rag-pipeline",
+          pose: "Clean dark or jewel-tone dress; thoughtful expression.",
+          bullets: ["Keyword search failures vs. semantic vector space", "Worked Cosine, Dot Product & Euclidean L2 math", "Asymmetric query/doc prefixes & MRL 6× RAM savings", "Semantic caching, 5ms routing, clustering & dedup"],
+        },
+        {
+          ep: "13",
+          phase: "Embeddings & RAG",
+          badge: "VECTOR DBs",
+          deck: "13-vector-databases-and-hnsw.html",
+          ytTitle: "Vector Databases & HNSW Indexing Explained (Plus the Filtering Bug Everyone Hits)",
+          line1: "HOW VECTOR",
+          line2: "DBs WORK",
+          subtitle: "HNSW Tuning · Post-Filter Trap",
+          accent: "#ffc27a",
+          visual: "rag-pipeline",
+          pose: "Smart blazer; bottom-right circle over HNSW diagram.",
+          bullets: ["Brute-force Flat scan vs. HNSW layered graphs", "Tuning M, ef_construction, and ef_search", "The Post-Filtering trap that silently returns 0 docs", "pgvector vs. Qdrant vs. Pinecone vs. Chroma vs. FAISS"],
+        },
+        {
+          ep: "14",
+          phase: "Embeddings & RAG",
+          badge: "RAG CHUNKING",
+          deck: "14-rag-parsing-and-chunking.html",
+          ytTitle: "Why Your RAG Fails Before Search Even Starts: PDF Parsing & Smart Chunking",
+          line1: "FIX YOUR",
+          line2: "RAG CHUNKS",
+          subtitle: "Tables · Parent-Child · Contextual",
+          accent: "#ffc27a",
+          visual: "rag-pipeline",
+          pose: "Clean studio outfit; pointing toward chunking flow.",
+          bullets: ["RAG vs. Cached Long Context vs. Fine-Tuning", "Why naive PDF extraction destroys pricing tables", "Small-to-Big Parent-Child & Contextual Retrieval", "SHA-256 incremental sync & deleting ghost chunks"],
+        },
+        {
+          ep: "15",
+          phase: "Embeddings & RAG",
+          badge: "HYBRID RAG",
+          deck: "15-rag-hybrid-search-and-reranking.html",
+          ytTitle: "Production RAG Search: Query Rewriting, Hybrid BM25 + RRF & Cross-Encoder Rerank",
+          line1: "HYBRID RAG",
+          line2: "+ RERANKING",
+          subtitle: "BM25 + Vector · pgvector RRF SQL",
+          accent: "#72d6cf",
+          visual: "rag-pipeline",
+          pose: "Teal or slate tailored outfit; confident smile.",
+          bullets: ["Contextual query rewriting & HyDE", "Why vectors miss exact error codes (BM25 rescue)", "Worked Reciprocal Rank Fusion math + pgvector SQL", "Two-stage Bi-Encoder Top-50 → Cross-Encoder Top-5"],
+        },
+        {
+          ep: "16",
+          phase: "Embeddings & RAG",
+          badge: "SAFE RAG",
+          deck: "16-rag-citations-acls-and-debugging.html",
+          ytTitle: "RAG Citations, Multi-Tenant Permissions (ACLs) & How to Debug Broken Answers",
+          line1: "SAFE RAG",
+          line2: "+ CITATIONS",
+          subtitle: "ACLs · Abstention · Debug Tree",
+          accent: "#ffc27a",
+          visual: "rag-pipeline",
+          pose: "Structured professional dress; clean right-side frame.",
+          bullets: ["Post-generation [S1] citation verification in code", "Confidence-floor abstention ('Not in sources')", "Enforcing tenant ACLs at retrieval time (never prompts)", "Corrective RAG vs. GraphRAG & 4-step debugging tree"],
+        },
+        {
+          ep: "17",
+          phase: "Agents & MCP",
+          badge: "REACT AGENTS",
+          deck: "17-workflows-vs-agents-and-react.html",
+          ytTitle: "Workflows vs. AI Agents: Build a Bounded ReAct Loop in 40 Lines of Python",
+          line1: "WORKFLOW vs",
+          line2: "AI AGENT",
+          subtitle: "5 Patterns · 40-Line ReAct · 0.95²⁰",
+          accent: "#72d6cf",
+          visual: "agent-loop",
+          pose: "Modern smart-casual blazer; cool teal accent.",
+          bullets: ["When NOT to build an autonomous agent", "5 canonical patterns: Chain, Route, Parallel, Orchestrate, Eval", "From-scratch 40-line bounded ReAct Python loop", "Why compounding reliability drops (0.95²⁰ = 36%)"],
+        },
+        {
+          ep: "18",
+          phase: "Agents & MCP",
+          badge: "TOOL CALLING",
+          deck: "18-tool-calling-and-approval-gates.html",
+          ytTitle: "AI Tool Calling Done Right: Schemas, Self-Healing Errors & Approval Gates",
+          line1: "SAFE AI",
+          line2: "TOOL CALLS",
+          subtitle: "Proposals · Self-Heal · HITL Gates",
+          accent: "#ffc27a",
+          visual: "agent-loop",
+          pose: "Warm confident portrait; bottom-right circle.",
+          bullets: ["Tool calls are untrusted proposals, not execution", "Designing unambiguous schemas & parallel call IDs", "Actionable error messages so agents self-correct", "Risk tiers, HITL checkpoints & idempotency keys"],
+        },
+        {
+          ep: "19",
+          phase: "Agents & MCP",
+          badge: "AGENT MEMORY",
+          deck: "19-agent-memory-and-frameworks.html",
+          ytTitle: "Agent Memory & Frameworks (LangGraph, Pydantic AI, Vercel AI SDK, CrewAI)",
+          line1: "HOW AGENTS",
+          line2: "REMEMBER",
+          subtitle: "Compaction · Long-Term · Frameworks",
+          accent: "#72d6cf",
+          visual: "agent-loop",
+          pose: "Relaxed studio portrait; crisp contrast.",
+          bullets: ["Fixing 60k-token context explosion via observation masking", "Semantic vs. Episodic vs. Procedural long-term memory", "When multi-agent handoffs actually help (and hurt)", "Honest comparison: Raw SDKs vs. LangGraph/Pydantic AI/Mastra"],
+        },
+        {
+          ep: "20",
+          phase: "Agents & MCP",
+          badge: "MCP PROTOCOL",
+          deck: "20-model-context-protocol-mcp.html",
+          ytTitle: "Model Context Protocol (MCP) Deep Dive: Architecture, JSON-RPC & Security",
+          line1: "MCP",
+          line2: "DEEP DIVE",
+          subtitle: "Host/Client/Server · stdio · Security",
+          accent: "#ffc27a",
+          visual: "agent-loop",
+          pose: "Sharp editorial blazer; warm amber highlight.",
+          bullets: ["Turning N×M integrations into N+M connectors", "Host, 1:1 Client & Server over stdio vs. Streamable HTTP", "Tools vs. Resources vs. Prompts + FastMCP code", "Tool context bloat & Tool Poisoning / Rug Pull defenses"],
+        },
+        {
+          ep: "21",
+          phase: "Multimodal & LoRA",
+          badge: "VISION AI",
+          deck: "21-vision-and-multimodal-pipelines.html",
+          ytTitle: "Vision AI & Multimodal Pipelines: ViT Patches, Document OCR & Async Diffusion",
+          line1: "HOW AI",
+          line2: "SEES IMAGES",
+          subtitle: "Visual Tokens · OCR · Async Media",
+          accent: "#72d6cf",
+          visual: "ai-patterns",
+          pose: "Bright editorial outfit; right-side frame.",
+          bullets: ["How ViT slices images into visual tokens", "detail:'low' (85 tok) vs. 'high' (1,500+ tok) cost math", "Extracting structured JSON from messy invoices & charts", "Async 202 queues for diffusion image generation + C2PA"],
+        },
+        {
+          ep: "22",
+          phase: "Multimodal & LoRA",
+          badge: "VOICE AI",
+          deck: "22-audio-and-realtime-voice-agents.html",
+          ytTitle: "Real-Time Voice AI Agents Under 500ms: Whisper, Streaming TTS & WebRTC",
+          line1: "VOICE AI",
+          line2: "< 500ms",
+          subtitle: "STT → LLM → TTS vs. WebRTC",
+          accent: "#ffc27a",
+          visual: "tap-send",
+          pose: "Engaged speaking/studio pose; warm amber ring.",
+          bullets: ["Cascaded (VAD → STT → LLM → sentence TTS) pipeline", "Native WebRTC Speech-to-Speech (~300ms latency)", "Engineering barge-in interruptions & audio buffer flush", "Handling noisy audio, echo & async tool-call fillers"],
+        },
+        {
+          ep: "23",
+          phase: "Multimodal & LoRA",
+          badge: "LORA & DPO",
+          deck: "23-fine-tuning-lora-and-dpo.html",
+          ytTitle: "Fine-Tuning vs. RAG: SFT Datasets, LoRA / QLoRA Math & DPO Alignment",
+          line1: "WHEN TO",
+          line2: "FINE-TUNE",
+          subtitle: "SFT · LoRA / QLoRA · DPO",
+          accent: "#72d6cf",
+          visual: "ai-patterns",
+          pose: "Classic structured dress/blazer; cool teal glow.",
+          bullets: ["Prompting vs. RAG vs. Fine-Tuning decision matrix", "Why 500 clean SFT pairs beat 50k noisy logs", "LoRA low-rank adapter math (W + B·A) & QLoRA 4-bit", "RLHF vs. DPO (chosen/rejected) preference tuning"],
+        },
+        {
+          ep: "24",
+          phase: "Security & Evals",
+          badge: "AI SECURITY",
+          deck: "24-prompt-injection-and-trust-boundaries.html",
+          ytTitle: "Prompt Injection & Indirect Attacks: Defending AI Apps at Trust Boundaries",
+          line1: "HIDDEN AI",
+          line2: "INJECTION",
+          subtitle: "5 Trust Zones · Markdown Exfil · XSS",
+          accent: "#ffc27a",
+          visual: "eval-ops",
+          pose: "Serious focused expression; dark crisp blazer.",
+          bullets: ["The 5 trust zones in every AI system", "Direct injection vs. indirect injection in PDFs & emails", "Markdown image URL data-exfiltration & XSS exploits", "Architectural defenses: sanitizers, allowlists & HITL"],
+        },
+        {
+          ep: "25",
+          phase: "Security & Evals",
+          badge: "OWASP & PII",
+          deck: "25-pii-sandboxing-and-owasp.html",
+          ytTitle: "AI Security in Production: PII Redaction, Tool Sandboxing & OWASP LLM Top 10",
+          line1: "LOCK DOWN",
+          line2: "YOUR AI",
+          subtitle: "PII Scrub · Sandboxes · OWASP Top 10",
+          accent: "#72d6cf",
+          visual: "eval-ops",
+          pose: "Confident executive look; cool teal security motif.",
+          bullets: ["PII masking & local rehydration before APIs & logs", "Zero Data Retention (ZDR) & data minimization", "Confused Deputy defense & microVM/Docker sandboxes", "OWASP Top 10 for LLM Apps + automated CI red-teaming"],
+        },
+        {
+          ep: "26",
+          phase: "Security & Evals",
+          badge: "AI EVALS",
+          deck: "26-eval-datasets-and-deterministic-graders.html",
+          ytTitle: "Stop Vibes Testing: Build Golden AI Eval Sets & Retrieval Metrics (Recall@K, MRR)",
+          line1: "NO MORE",
+          line2: "VIBES EVALS",
+          subtitle: "Golden Sets · Recall@K · CI Gates",
+          accent: "#ffc27a",
+          visual: "eval-ops",
+          pose: "Clean analytical studio portrait; warm amber highlight.",
+          bullets: ["4-bucket golden dataset + non-AI baseline", "Worked Python eval runner with P95 & pass-rate diffs", "Separating retrieval evals from generation evals", "Worked Precision@5, Recall@5 & MRR calculations"],
+        },
+        {
+          ep: "27",
+          phase: "Security & Evals",
+          badge: "TRACING",
+          deck: "27-llm-as-judge-and-observability.html",
+          ytTitle: "LLM-as-a-Judge & AI Tracing (Langfuse / LangSmith): Debug Any Failure",
+          line1: "TRACE &",
+          line2: "JUDGE AI",
+          subtitle: "Calibrated Judges · Langfuse Spans",
+          accent: "#72d6cf",
+          visual: "eval-ops",
+          pose: "Smart tailored top; bottom-right over trace waterfall.",
+          bullets: ["Binary & 3-point rubrics with reasoning before score", "Fixing position, verbosity & self-preference bias", "50-sample human calibration (Cohen's κ = 0.80)", "PII-scrubbed tracing waterfalls & Trace → Eval flywheel"],
+        },
+        {
+          ep: "28",
+          phase: "Security & Evals",
+          badge: "AI OPS",
+          deck: "28-production-ops-caching-and-capstone.html",
+          ytTitle: "Production AI Ops: Semantic Caching, P99 Latency, Drift & End-to-End Capstone",
+          line1: "SHIP AI",
+          line2: "AT SCALE",
+          subtitle: "Semantic Cache · Canary · Capstone",
+          accent: "#ffc27a",
+          visual: "eval-ops",
+          pose: "Celebratory finale studio portrait; warm amber glow.",
+          bullets: ["Routing, prefix caching, Redis semantic cache & batch APIs", "Parallel P99 optimization, circuit breakers & uncertainty UX", "Snapshot pinning, 5% canary evals & 1s kill switches", "Complete 6-point Production Readiness Capstone build"],
+        },
+      ];
+
+      function buildDescription(item) {
+        return [
+          `In this video, we go beyond buzzwords and break down ${item.ytTitle.split(":")[0]} using simple mental models, worked code, real failure modes, and a hands-on exercise you can try yourself.`,
+          ``,
+          `What you'll learn:`,
+          ...item.bullets.map((b) => `• ${b}`),
+          ``,
+          `Interactive animated slides + worked code + hands-on lab:`,
+          `https://arpithamurthy.github.io/video-slides/ai-engineer/${item.deck}`,
+          ``,
+          `Explore the full standalone AI Engineering video library:`,
+          `https://arpithamurthy.github.io/video-slides/ai-engineer/`,
+          ``,
+          `#AIEngineering #LLM #SoftwareEngineering #MachineLearning #TechExplained`,
+        ].join("\n");
+      }
+
+      const cardsEl = document.querySelector("#cards");
+      const searchEl = document.querySelector("#search");
+      const countEl = document.querySelector("#match-count");
+
+      function render(filter = "") {
+        const q = filter.trim().toLowerCase();
+        const filtered = EPISODES.filter((e) => {
+          if (!q) return true;
+          return [e.ep, e.phase, e.ytTitle, e.line1, e.line2, e.subtitle, ...e.bullets]
+            .join(" ")
+            .toLowerCase()
+            .includes(q);
+        });
+        countEl.textContent = `Showing ${filtered.length} of ${EPISODES.length} topics`;
+        cardsEl.innerHTML = "";
+
+        filtered.forEach((item) => {
+          const desc = buildDescription(item);
+          const card = document.createElement("article");
+          card.className = "ep-card";
+          const coolClass = item.accent === "#72d6cf" ? "cool-theme" : "";
+          card.innerHTML = `
+            <div>
+              <div class="thumb-mock ${coolClass}">
+                <span class="thumb-badge">${item.badge || item.phase.toUpperCase()}</span>
+                <div class="thumb-l1">${item.line1}</div>
+                <div class="thumb-l2">${item.line2}</div>
+                <div class="thumb-sub">${item.subtitle}</div>
+              </div>
+              <p class="pose-note"><strong>Suggested photo/outfit vibe:</strong> ${item.pose}</p>
+            </div>
+            <div class="meta-col">
+              <div class="meta-head">
+                <span class="ep-tag">Topic ${item.ep} · ${item.phase}</span>
+              </div>
+              <h2 class="yt-title"></h2>
+              <pre class="yt-desc"></pre>
+              <div class="card-actions">
+                <button type="button" data-copy="title">Copy Title</button>
+                <button type="button" data-copy="desc">Copy Description</button>
+                <a class="btn primary" href="../thumbnail-builder.html?ep=${item.ep}">Open in Thumbnail Builder →</a>
+                <a class="btn" href="./${item.deck}">Open Slides</a>
+              </div>
+            </div>
+          `;
+          card.querySelector(".yt-title").textContent = item.ytTitle;
+          card.querySelector(".yt-desc").textContent = desc;
+
+          card.querySelector('[data-copy="title"]').addEventListener("click", (ev) => {
+            navigator.clipboard?.writeText(item.ytTitle);
+            ev.target.textContent = "Copied Title ✓";
+            setTimeout(() => { ev.target.textContent = "Copy Title"; }, 1400);
+          });
+          card.querySelector('[data-copy="desc"]').addEventListener("click", (ev) => {
+            navigator.clipboard?.writeText(desc);
+            ev.target.textContent = "Copied Description ✓";
+            setTimeout(() => { ev.target.textContent = "Copy Description"; }, 1400);
+          });
+
+          cardsEl.append(card);
+        });
+      }
+
+      document.querySelector("#download-md").addEventListener("click", () => {
+        const md = EPISODES.map((item) => [
+          `## ${item.ep}. ${item.ytTitle}`,
+          `- **Thumbnail Line 1 (White):** ${item.line1}`,
+          `- **Thumbnail Line 2 (Accent):** ${item.line2}`,
+          `- **Thumbnail Pill:** ${item.subtitle}`,
+          `- **Accent:** ${item.accent}`,
+          `- **Pose/Outfit Vibe:** ${item.pose}`,
+          ``,
+          "### YouTube Description",
+          "```text",
+          buildDescription(item),
+          "```",
+          "",
+        ].join("\n")).join("\n---\n\n");
+
+        const blob = new Blob([`# AI Engineering Series — YouTube Titles, Descriptions & Thumbnails\n\n${md}`], { type: "text/markdown;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "ai-engineering-youtube-pack-28-episodes.md";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      });
+
+      searchEl.addEventListener("input", () => render(searchEl.value));
+      render();
+    </script>
+  </body>
+</html>

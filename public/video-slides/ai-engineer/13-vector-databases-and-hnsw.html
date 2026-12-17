@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Vector Databases, HNSW Indexing &amp; Metadata Filtering | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Vector Databases, HNSW Indexing &amp; Metadata Filtering</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Vector Databases & HNSW" data-notes="Picture launching a multi-tenant AI search bar: your biggest enterprise customer gets instant answers, then a 50-person customer named Acme Corp searches their own uploaded contracts and gets ZERO results—while queries across 10 million records crawl past two seconds. Why? Because turning text into embeddings—coordinate lists that place similar meanings close together—is only half the battle. At scale, you have to store millions of those vectors alongside tenant metadata, navigate them like a cross-country highway system in 10 milliseconds, compress them when RAM gets tight, and avoid a sneaky marathon-ranking bug called post-filtering. In this standalone deep dive, we inspect vector record anatomy, trace HNSW layered graphs, tune M, ef_construction, and ef_search, unpack IVF plus Product Quantization, and compare pgvector, Qdrant, Pinecone, Chroma, LanceDB, Weaviate, MongoDB Atlas, and FAISS.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>Vector Databases, <span class="accent">HNSW Indexing</span> &amp; Metadata Filtering</h1>
+          <p class="lede">Sub-20ms search at scale: record anatomy, layered ANN graphs, quantization, inline tenant filtering, and choosing the right engine.</p>
+          <div class="title-meta">
+            <span>Record Anatomy</span><span>·</span><span>ANN Tradeoffs</span><span>·</span><span>HNSW Tuning</span><span>·</span><span>IVF + PQ</span><span>·</span><span>Inline Filtering</span>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Anatomy of a Stored Vector Record" data-notes="First, let's clear up a common misconception: a vector database doesn't just store numbers. Every stored point has four essential fields. First, a deterministic ID like 'doc42#c07'—never a random UUID—so re-ingesting an updated document cleanly upserts instead of duplicating chunks. Second, the dense float vector itself, such as 512 or 1,536 float32 values. Third, the raw text chunk and any parent section reference so your app can assemble prompts without an extra round-trip if desired. Fourth, a structured metadata JSON payload holding tenant_id, allowed_roles, doc_version, source_url, and updated_at—which powers fast pre-filtering and security boundaries.">
+          <div class="slide-copy">
+            <div class="eyebrow">Data Model</div>
+            <h2>Anatomy of a <span class="accent">vector record</span></h2>
+            <p class="lede">Deterministic IDs and structured metadata payloads are just as critical as the embedding array itself.</p>
+            <ul class="takeaway-list">
+              <li>Deterministic ID (<code>doc42#c07</code>) enables idempotent upserts &amp; clean deletes</li>
+              <li>Store <code>content_hash</code> to skip unchanged chunks during incremental sync</li>
+              <li>Index filterable fields (<code>tenant_id</code>, <code>acl_groups</code>, <code>updated_at</code>)</li>
+            </ul>
+          </div>
+          <pre class="code-card">{
+  <span class="k">"id"</span>: <span class="v">"doc42#c07"</span>,              <span class="c">// Deterministic: doc_id + chunk_index</span>
+  <span class="k">"vector"</span>: [<span class="v">0.041</span>, <span class="v">-0.118</span>, ...],  <span class="c">// 512d or 1536d L2-normalized floats</span>
+  <span class="k">"payload"</span>: {
+    <span class="k">"doc_id"</span>: <span class="v">"doc42"</span>,
+    <span class="k">"text"</span>: <span class="v">"Annual plans include 24/7 SSO support..."</span>,
+    <span class="k">"source_title"</span>: <span class="v">"Enterprise SLA v3"</span>,
+    <span class="k">"tenant_id"</span>: <span class="v">"acme_corp"</span>,     <span class="c">// Indexed metadata filter</span>
+    <span class="k">"allowed_groups"</span>: [<span class="v">"eng"</span>, <span class="v">"ops"</span>],
+    <span class="k">"updated_at"</span>: <span class="v">"2026-03-14T09:00:00Z"</span>,
+    <span class="k">"sha256"</span>: <span class="v">"9f86d081..."</span>
+  }
+}</pre>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Why Brute-Force Flat Scan Fails & ANN Tradeoffs" data-notes="For 10,000 chunks, brute-force Flat search—computing exact cosine similarity against every single vector—takes under 5 milliseconds and delivers 100 percent exact recall. But scale up to 10 million 1,536-dimensional vectors. Now each query performs 15 billion multiply-add operations and streams 60 gigabytes of memory bandwidth, blowing past 500 to 2,000 milliseconds per query! That is why production vector databases use Approximate Nearest Neighbor, or ANN, indexes. ANN trades a tiny 1 to 3 percent of recall—say 98 percent Recall@10 instead of 100 percent—to jump from 1,500 milliseconds down to 8 milliseconds. Every index design balances three competing dials: Recall, Latency, and RAM.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Scale Reality</div>
+            <h1>Brute force breaks at 10M. <span class="accent">ANN trades 2% recall for 100× speed.</span></h1>
+            <p class="lede">Exact Flat scan scales linearly O(N·d); ANN indexes visit less than 0.1% of vectors to answer in ~10ms.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Brute-force O(N) flat scan versus Approximate Nearest Neighbor triangle of recall, latency, and RAM">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <rect class="svg-device" x="38" y="40" width="420" height="260" rx="16"/>
+              <text x="248" y="74" text-anchor="middle" fill="#ffc27a" font-size="14" font-weight="800">EXACT FLAT SCAN (O(N · d))</text>
+              <text x="248" y="106" text-anchor="middle" fill="#d7e1ed" font-size="12.5">10k chunks × 1536d → ~3ms (100% Recall)</text>
+              <text x="248" y="136" text-anchor="middle" fill="#f87171" font-size="13" font-weight="800">10M chunks × 1536d → 61 GB streamed / query!</text>
+              <rect x="68" y="158" width="360" height="44" rx="10" fill="#141f30" stroke="#f87171"/>
+              <text x="248" y="185" text-anchor="middle" fill="#fca5a5" font-size="12.5">800ms–2,500ms P95 · CPU/RAM saturated</text>
+              <text x="248" y="242" text-anchor="middle" fill="#aab4c4" font-size="12">Use Flat only &lt; 50k vectors or as ground-truth</text>
+              <text x="248" y="262" text-anchor="middle" fill="#aab4c4" font-size="12">benchmark to measure ANN recall</text>
+
+              <rect class="svg-cool-box" x="520" y="40" width="442" height="260" rx="16"/>
+              <text x="741" y="74" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">ANN INDEX TRIANGLE (HNSW / IVF-PQ)</text>
+              <polygon points="741,110 595,248 887,248" fill="rgb(114 214 207 / 10%)" stroke="#72d6cf" stroke-width="2.5"/>
+              <circle class="svg-packet" cx="741" cy="110" r="7"/>
+              <circle class="svg-packet cool" cx="595" cy="248" r="7"/>
+              <circle class="svg-packet" cx="887" cy="248" r="7"/>
+              <text x="741" y="98" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="800">RECALL@K (97–99%)</text>
+              <text x="580" y="274" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">LATENCY (~8ms)</text>
+              <text x="887" y="274" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="800">MEMORY (RAM)</text>
+              <text x="741" y="206" text-anchor="middle" fill="#f9fafb" font-size="12">Pick any 2, tune the 3rd</text>
+            </svg>
+            <figcaption>ANN indexing lets you trade negligible recall (1–2%) for orders-of-magnitude latency reduction.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="HNSW Layered Graph Explained Visually" data-notes="HNSW stands for Hierarchical Navigable Small World, and it is the default workhorse index in pgvector, Qdrant, Weaviate, and Pinecone. Think of HNSW like traveling from New York to a friend's house without checking every mailbox along the way: you fly cross-country express highways first, drop onto regional roads to enter the right town, and finally cruise down a local street address. The top layer, Layer 2, holds a tiny fraction of nodes linked by long-range express jumps—so search crosses the entire vector space in two or three hops. It drops down to Layer 1 with regional roads to narrow the neighborhood, and finally lands on Layer 0—which connects every vector to its closest neighbors—to find the exact Top-K street addresses in logarithmic O(log N) time!">
+          <div class="slide-copy">
+            <div class="eyebrow">Core Algorithm</div>
+            <h2>HNSW: <span class="accent">expressways</span> to local streets</h2>
+            <p class="lede">Like flying cross-country express highways before taking regional roads down to a local street address, HNSW zooms into the right neighborhood in milliseconds.</p>
+            <ul class="takeaway-list">
+              <li><strong>Upper layers:</strong> sparse nodes, long jumps to zoom into region in <code>O(log N)</code></li>
+              <li><strong>Layer 0:</strong> every vector linked to <code>M</code> nearest neighbors for fine ranking</li>
+              <li>Requires graph + vectors in RAM (or mmap) for low-latency traversal</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="HNSW three-layer graph showing greedy entry at Layer 2 descending to dense Layer 0">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="20" width="632" height="72" rx="12"/>
+              <text x="42" y="45" fill="#ffc27a" font-size="11.5" font-weight="800">LAYER 2 (EXPRESS)</text>
+              <line x1="190" y1="58" x2="380" y2="58" stroke="#ffc27a" stroke-width="2.5"/>
+              <line x1="380" y1="58" x2="565" y2="58" stroke="#53627a" stroke-width="2"/>
+              <circle cx="190" cy="58" r="8" fill="#ffc27a"/>
+              <circle cx="380" cy="58" r="8" fill="#72d6cf"/>
+              <circle cx="565" cy="58" r="7" fill="#667892"/>
+
+              <path class="svg-wire svg-flow cool" d="M380 66 V118"/>
+
+              <rect class="svg-device" x="24" y="112" width="632" height="74" rx="12"/>
+              <text x="42" y="137" fill="#72d6cf" font-size="11.5" font-weight="800">LAYER 1 (REGIONAL)</text>
+              <line x1="140" y1="152" x2="275" y2="152" stroke="#53627a" stroke-width="2"/>
+              <line x1="275" y1="152" x2="380" y2="152" stroke="#72d6cf" stroke-width="2.5"/>
+              <line x1="380" y1="152" x2="465" y2="152" stroke="#ffc27a" stroke-width="2.5"/>
+              <line x1="465" y1="152" x2="590" y2="152" stroke="#53627a" stroke-width="2"/>
+              <circle cx="140" cy="152" r="6" fill="#667892"/>
+              <circle cx="275" cy="152" r="6" fill="#667892"/>
+              <circle cx="380" cy="152" r="8" fill="#72d6cf"/>
+              <circle cx="465" cy="152" r="8" fill="#ffc27a"/>
+              <circle cx="590" cy="152" r="6" fill="#667892"/>
+
+              <path class="svg-wire svg-flow" d="M465 160 V212"/>
+
+              <rect class="svg-cool-box" x="24" y="206" width="632" height="84" rx="12"/>
+              <text x="42" y="232" fill="#f9fafb" font-size="11.5" font-weight="800">LAYER 0 (ALL NODES)</text>
+              <line x1="115" y1="255" x2="615" y2="255" stroke="#39465a" stroke-width="2"/>
+              <line x1="425" y1="255" x2="510" y2="255" stroke="#ffc27a" stroke-width="3"/>
+              <circle cx="115" cy="255" r="5" fill="#667892"/><circle cx="195" cy="255" r="5" fill="#667892"/>
+              <circle cx="275" cy="255" r="5" fill="#667892"/><circle cx="350" cy="255" r="5" fill="#667892"/>
+              <circle cx="425" cy="255" r="7" fill="#72d6cf"/><circle cx="465" cy="255" r="9" fill="#ffc27a"/>
+              <circle cx="510" cy="255" r="7" fill="#72d6cf"/><circle cx="585" cy="255" r="5" fill="#667892"/>
+              <text x="465" y="280" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Nearest Top-K Found!</text>
+            </svg>
+            <figcaption>Greedy top-down traversal visits a tiny fraction of nodes while preserving high recall.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="HNSW Parameter Tuning: M, ef_construction & ef_search" data-notes="There are three HNSW knobs every AI Engineer must know how to tune—two at index build time and one per query. First, M sets the maximum number of bidirectional links each node keeps per layer, commonly 16 to 32. Higher M improves recall on dense clusters and filtered queries, at the cost of extra RAM per vector. Second, ef_construction controls how wide a candidate beam the builder explores when inserting each node—commonly 64 to 200. Higher ef_construction yields a cleaner graph with zero query-time memory penalty, only slower index builds. Third, ef_search is set at query time: raising ef_search from 40 to 128 explores more candidates on the fly, boosting recall from 94% to 99% for just a few extra milliseconds.">
+          <div class="slide-copy">
+            <div class="eyebrow">Tuning Knobs</div>
+            <h2>HNSW parameters: <span class="accent">M</span>, <code>ef_construction</code>, <code>ef_search</code></h2>
+            <p class="lede">Build-time parameters shape graph memory and quality; query-time <code>ef_search</code> lets you dial recall vs. milliseconds dynamically.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Build-Time · RAM</span>
+              <h3>M = 16–32</h3>
+              <p>Max edges per node. Memory per vector grows roughly by <code>M × 8 bytes</code> (2× on Layer 0). Bump to 24–32 for heavily filtered data.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Build-Time · Quality</span>
+              <h3>ef_construction = 64–200</h3>
+              <p>Beam width while inserting nodes. Higher = cleaner edges &amp; better recall with <strong>0 extra RAM</strong>—only slower index build.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Query-Time · Speed</span>
+              <h3>ef_search = 40–200</h3>
+              <p>Candidate queue size at query time (must be ≥ <code>K</code>). Raise per-request for high-precision queries or tight filters.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="When Vectors Exceed RAM: IVF + Product Quantization" data-notes="What happens when you have 50 million or 500 million vectors and keeping uncompressed float32 HNSW in RAM costs thousands of dollars a month? Enter two complementary compression techniques: IVF and Quantization. Inverted File, or IVF, runs k-means clustering to partition the space into coarse Voronoi buckets—say 4,096 centroids—so a query only scans the closest nprobe buckets instead of the whole corpus. Even better is quantization: Scalar Int8 quantization shrinks each float32 coordinate from 4 bytes to 1 byte (4x smaller), while Product Quantization splits a 1,536-dim vector into sub-vectors and maps each slice to a 1-byte codebook ID—compressing 6 kilobytes down to under 200 bytes! Pair quantized search for Top-100 candidates with full-precision rescoring from disk.">
+          <div class="slide-copy">
+            <div class="eyebrow">Memory Compression</div>
+            <h2>IVF + <span class="accent">Quantization</span> beyond RAM</h2>
+            <p class="lede">When HNSW floats blow your memory budget, scalar int8 or Product Quantization cuts RAM 4×–32×.</p>
+            <ul class="takeaway-list">
+              <li><strong>IVF:</strong> partition into <code>nlist</code> centroids; search nearest <code>nprobe</code> cells</li>
+              <li><strong>Scalar Int8:</strong> <code>float32 → int8</code> gives 4× RAM savings &amp; ~99% recall</li>
+              <li><strong>Product Quantization (PQ):</strong> sub-vector codebooks shrink 6KB → ~192B</li>
+              <li>Always rescore Top-100 quantized candidates with full-precision vectors on SSD</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Memory footprint comparison across Float32 HNSW, Int8 Scalar Quantization, and IVF-PQ with disk rescoring">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="26" width="632" height="72" rx="12"/>
+              <text x="44" y="54" fill="#ffc27a" font-size="13" font-weight="800">Float32 HNSW (Uncompressed)</text>
+              <text x="636" y="54" text-anchor="end" fill="#f9fafb" font-size="12.5">1536d × 4B = 6,144 B/vec (10M ≈ 90 GB w/ graph)</text>
+              <rect x="44" y="68" width="590" height="12" rx="4" fill="#ffc27a"/>
+
+              <rect class="svg-cool-box" x="24" y="118" width="632" height="72" rx="12"/>
+              <text x="44" y="146" fill="#72d6cf" font-size="13" font-weight="800">Scalar Int8 Quantization (4× Smaller)</text>
+              <text x="636" y="146" text-anchor="end" fill="#f9fafb" font-size="12.5">1536d × 1B = 1,536 B/vec (10M ≈ 24 GB)</text>
+              <rect x="44" y="160" width="150" height="12" rx="4" fill="#72d6cf"/>
+
+              <rect class="svg-chip" x="24" y="210" width="632" height="76" rx="12"/>
+              <text x="44" y="238" fill="#fff1d7" font-size="13" font-weight="800">IVF + Product Quantization + Disk Rescore (32× Smaller)</text>
+              <text x="636" y="238" text-anchor="end" fill="#ffc27a" font-size="12.5">96 sub-codes × 1B = 96–192 B/vec (10M ≈ 2–3 GB)</text>
+              <rect x="44" y="254" width="32" height="12" rx="4" fill="#ffc27a"/>
+              <text x="88" y="264" fill="#aab4c4" font-size="11">Oversample Top-100 in RAM → exact Float32 rescore from NVMe SSD</text>
+            </svg>
+            <figcaption>Quantize in RAM for speed, then rescore Top-100 exact vectors from fast SSD for high recall.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="The Post-Filtering Trap vs Inline Filtered HNSW" data-notes="Here is the #1 bug that breaks multi-tenant AI search in production: the Post-Filtering Trap. Imagine judging a city marathon by picking the Top 5 runners globally and THEN disqualifying anyone who doesn't work at Acme Corp—leaving zero winners on the podium even though dozens of Acme runners finished the race! That is exactly what happens when your database holds 1 million chunks across 500 customers and Acme owns 0.5 percent of them: running global Top-10 HNSW first and filtering 'WHERE tenant_id = acme' afterward leaves Acme with empty results. Meanwhile, pure pre-filtering scans too many rows when filters are broad. Modern engines like Qdrant, Weaviate, and pgvector 0.8 iterative scan fix this with single-stage inline filtered HNSW: during graph traversal, the walker checks the tenant bitmap at each hop and keeps expanding until it collects K valid Acme winners.">
+          <div class="slide-copy">
+            <div class="eyebrow">Critical Bug</div>
+            <h2>The <span class="accent">Post-Filtering Trap</span></h2>
+            <p class="lede">Like picking the Top 5 marathon runners globally and then disqualifying anyone outside Acme Corp—post-filtering leaves zero winners. Use inline filtered traversal instead.</p>
+            <ul class="takeaway-list">
+              <li><strong>Post-filtering:</strong> Top-10 global → filter <code>tenant_id</code> → 0–1 docs survive!</li>
+              <li><strong>Exact pre-filter:</strong> Bitmap scan first → fast when filter selects &lt;1% of rows</li>
+              <li><strong>Inline filtered HNSW / Iterative scan:</strong> Check ACL bitmap inside graph hops until Top-K fills</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Comparison between Post-Filtering returning 0 results and Inline Filtered HNSW returning K tenant-safe results">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="24" width="632" height="122" rx="14"/>
+              <text x="44" y="52" fill="#f87171" font-size="13" font-weight="800">❌ POST-FILTERING TRAP (Broken Multi-Tenancy)</text>
+              <rect x="44" y="70" width="168" height="54" rx="10" fill="#141f30" stroke="#53627a"/>
+              <text x="128" y="94" text-anchor="middle" fill="#f9fafb" font-size="11.5">1. Global HNSW Top-10</text>
+              <text x="128" y="112" text-anchor="middle" fill="#aab4c4" font-size="10.5">(9 from other tenants!)</text>
+              <path class="svg-wire" d="M212 97 H262"/>
+              <rect x="262" y="70" width="174" height="54" rx="10" fill="#141f30" stroke="#53627a"/>
+              <text x="349" y="94" text-anchor="middle" fill="#ffc27a" font-size="11.5">2. WHERE tenant='acme'</text>
+              <text x="349" y="112" text-anchor="middle" fill="#aab4c4" font-size="10.5">Drops non-acme docs</text>
+              <path class="svg-wire" d="M436 97 H486"/>
+              <rect x="486" y="70" width="150" height="54" rx="10" fill="#2a161b" stroke="#f87171"/>
+              <text x="561" y="94" text-anchor="middle" fill="#fca5a5" font-size="12" font-weight="800">0–1 Results!</text>
+              <text x="561" y="112" text-anchor="middle" fill="#fca5a5" font-size="10.5">False "not found"</text>
+
+              <rect class="svg-cool-box" x="24" y="166" width="632" height="122" rx="14"/>
+              <text x="44" y="194" fill="#72d6cf" font-size="13" font-weight="800">✅ SINGLE-STAGE INLINE FILTERED HNSW / ITERATIVE SCAN</text>
+              <rect x="44" y="212" width="230" height="56" rx="10" fill="#141f30" stroke="#72d6cf"/>
+              <text x="159" y="236" text-anchor="middle" fill="#f9fafb" font-size="11.5">1. Evaluate tenant bitmap</text>
+              <text x="159" y="254" text-anchor="middle" fill="#72d6cf" font-size="10.5">Skip/hop past unauthorized nodes</text>
+              <path class="svg-wire svg-flow cool" d="M274 240 H332"/>
+              <rect x="332" y="212" width="304" height="56" rx="10" fill="#141f30" stroke="#ffc27a"/>
+              <text x="484" y="236" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">2. Full Top-10 Guaranteed for Acme</text>
+              <text x="484" y="254" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Zero cross-tenant leakage · High recall</text>
+            </svg>
+            <figcaption>Always test filtered recall on a 0.5% minority tenant—never only on your biggest customer.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Choosing a Vector Database in 2026" data-notes="Which vector database should you pick? Don't overcomplicate it! If your app already runs Postgres or Supabase and you have under a few million vectors, pgvector gives you ACID transactions, foreign-key joins to user permissions, and zero new infrastructure to operate. For local prototypes, CLI tools, or embedded desktop apps, Chroma and LanceDB store vectors right on local disk with zero server setup. When you grow to tens of millions of vectors, need built-in sparse plus dense hybrid search, payload indexes, or multi-region sharding, reach for dedicated engines like Qdrant, Pinecone, or Weaviate—or MongoDB Atlas Vector Search if your operational data already lives there. Finally, FAISS is a blazing-fast C++ library for custom research or in-memory batch jobs, not a full multi-tenant database.">
+          <div class="slide-copy">
+            <div class="eyebrow">Engine Selection</div>
+            <h2>Choosing the right <span class="accent">Vector DB</span></h2>
+            <p class="lede">Start with Postgres if you already run it; graduate to dedicated engines for high-QPS hybrid scale or embedded edge workloads.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">SQL + ACID Joins</span>
+              <h3>pgvector / Supabase</h3>
+              <p>Best default under ~5M rows. Native joins with ACL tables, <code>halfvec</code> (fp16), HNSW, &amp; iterative filter scans.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Local / Embedded</span>
+              <h3>Chroma / LanceDB</h3>
+              <p>Zero-ops local persistence in Python/TS. LanceDB uses columnar Arrow/Lance on disk/S3 for multimodal datasets.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Dedicated Hybrid</span>
+              <h3>Qdrant / Pinecone / Weaviate</h3>
+              <p>Built for high QPS, native dense+sparse search, inline payload filtering, quantization, &amp; horizontal sharding.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Doc DB / Library</span>
+              <h3>MongoDB Atlas / FAISS</h3>
+              <p>Atlas adds HNSW beside operational JSON docs. FAISS is an ultra-fast in-memory library (no auth/ACID/persistence server).</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Example: pgvector HNSW + Iterative Filtered Search" data-notes="Look at how clean production vector indexing is in Postgres with pgvector 0.8+. First, we store the embedding in a halfvec(512) column—cutting storage in half compared to float32—alongside an indexed tenant_id column and a GIN index on allowed_groups. Second, we create an HNSW index using vector_cosine_ops with m=24 and ef_construction=128. Third, at query time inside a transaction, we set hnsw.ef_search to 80 and turn on hnsw.iterative_scan = relaxed_order so Postgres dynamically widens its graph walk whenever a tenant filter drops candidates—guaranteeing full Top-K recall.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Code</div>
+            <h2><code>pgvector</code> HNSW + <span class="accent">safe tenant filtering</span></h2>
+            <p class="lede">Combine <code>halfvec</code> memory savings, HNSW build parameters, and iterative scan in standard SQL.</p>
+            <ul class="takeaway-list">
+              <li><code>halfvec(512)</code> uses 2 bytes/dim (fp16) vs. 4 bytes for <code>vector</code></li>
+              <li><code>&lt;=&gt;</code> computes cosine distance (lower = more similar)</li>
+              <li><code>hnsw.iterative_scan</code> prevents the Post-Filtering Trap automatically</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">CREATE TABLE</span> doc_chunks (
+  id TEXT <span class="k">PRIMARY KEY</span>,               <span class="c">-- "doc42#c07"</span>
+  tenant_id TEXT <span class="k">NOT NULL</span>,
+  allowed_groups TEXT[] <span class="k">NOT NULL</span>,
+  content TEXT <span class="k">NOT NULL</span>,
+  embedding <span class="v">halfvec(512)</span> <span class="k">NOT NULL</span>
+);
+
+<span class="k">CREATE INDEX</span> idx_chunks_hnsw <span class="k">ON</span> doc_chunks
+  <span class="k">USING hnsw</span> (embedding halfvec_cosine_ops)
+  <span class="k">WITH</span> (m = <span class="v">24</span>, ef_construction = <span class="v">128</span>);
+
+<span class="c">-- Query time: tune recall &amp; prevent post-filter empty results</span>
+<span class="k">SET LOCAL</span> hnsw.ef_search = <span class="v">80</span>;
+<span class="k">SET LOCAL</span> hnsw.iterative_scan = <span class="v">relaxed_order</span>;
+
+<span class="k">SELECT</span> id, content, 1 - (embedding &lt;=&gt; $1) <span class="k">AS</span> score
+<span class="k">FROM</span> doc_chunks
+<span class="k">WHERE</span> tenant_id = $2 <span class="k">AND</span> allowed_groups &amp;&amp; $3
+<span class="k">ORDER BY</span> embedding &lt;=&gt; $1 <span class="k">LIMIT</span> <span class="v">10</span>;</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Production Capacity Planning & Operations" data-notes="Before shipping a vector database to production, run four quick operational checks. First, size your RAM honestly: 1 million vectors at 1,536 dimensions in float32 need 6 gigabytes for raw vectors plus roughly 3 to 5 gigabytes for HNSW edges—so switch to MRL 512d or halfvec/int8 early to keep the whole index resident in memory. Second, index every metadata field you filter on; filtering an unindexed JSON blob turns a 10ms vector lookup into a table scan. Third, remember deletes in HNSW are often soft tombstones—schedule periodic compaction or segment optimization if you churn more than 20 percent of chunks. Fourth, benchmark Recall@10 against an exact flat scan on 100 real queries before launching.">
+          <div class="slide-copy">
+            <div class="eyebrow">Operations</div>
+            <h2>4 vector DB checks before <span class="accent">production</span></h2>
+            <p class="lede">Size memory with graph overhead, index metadata payloads, monitor tombstones, and benchmark recall against flat scan.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. RAM Sizing Math</strong><span><code>N × dims × bytes × ~1.6</code> (HNSW overhead) — keep hot index in RAM</span></div>
+            <div class="flow-step"><strong>2. Payload Indexes</strong><span>Create keyword/range indexes on <code>tenant_id</code>, <code>status</code>, &amp; dates</span></div>
+            <div class="flow-step"><strong>3. Delete Compaction</strong><span>HNSW marks deletes as tombstones; vacuum/compact high-churn collections</span></div>
+            <div class="flow-step"><strong>4. Recall@10 Benchmark</strong><span>Compare ANN Top-10 vs. Exact Flat Top-10 across rare &amp; filtered tenants</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: HNSW Tuning & Multi-Tenant Recall" data-notes="In this hands-on practice, spin up local Qdrant via Docker or Postgres with pgvector and load 10,000 synthetic or real chunks split unevenly across 20 tenants—making one tenant hold only 0.5 percent of records. Create an HNSW index with M=16 and ef_construction=100. Run 20 test queries with ef_search set to 10, 40, and 120, logging both P95 latency and Recall@10 compared against an exact Flat scan. Then deliberately test a post-filtered query versus an inline filtered query on the 0.5 percent minority tenant and verify your inline query achieves full Top-10 recall with zero cross-tenant leaks.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Tune HNSW &amp; catch the <span class="accent">filter trap</span></h2>
+            <p class="lede">Benchmark recall vs. milliseconds on 10k records and prove multi-tenant isolation works on a 0.5% tenant.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Practice · Vector Index &amp; Filter Audit (25 mins)</h3>
+            <p><strong>1. Provision:</strong> Start <code>pgvector</code> or <code>Qdrant</code> locally and insert 10,000 chunks across 20 tenants (one minority tenant with 50 docs).</p>
+            <p><strong>2. Build HNSW:</strong> Create index with <code>M=16</code>, <code>ef_construction=100</code>; measure exact Flat Top-10 as your ground truth.</p>
+            <p><strong>3. Sweep ef_search:</strong> Measure P95 latency &amp; Recall@10 at <code>ef_search = 10, 40, 120</code>.</p>
+            <p><strong>4. Break &amp; fix filtering:</strong> Reproduce 0-result post-filtering on the 0.5% tenant, then verify inline filter / <code>iterative_scan</code> restores 10/10 results.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Store deterministic chunk IDs alongside vectors, text, and indexed metadata payloads. Brute-force scan dies around tens of thousands to hundreds of thousands of rows, so HNSW trades 1 to 2 percent recall for logarithmic 10ms lookup—flying express highways down to local street addresses, tuned via M, ef_construction, and ef_search. When data exceeds RAM, IVF plus scalar int8 or Product Quantization keeps memory tiny. Never post-filter after global Top-K; always use inline filtered HNSW or iterative scan, and pick pgvector for ACID simplicity under a few million rows or Qdrant/Pinecone/Weaviate at dedicated scale. Ready for the upstream piece? Explore PDF Parsing &amp; Smart Chunking for RAG to keep garbage data out of your index.">
+          <div class="slide-copy">
+            <div class="eyebrow">Summary &amp; Key Takeaways</div>
+            <h2>Indexes tuned. <span class="accent">Ready for Parsing &amp; Chunking.</span></h2>
+            <p class="lede">You can design vector schemas, tune HNSW &amp; quantization, prevent filter traps, and pick the right Vector DB.</p>
+            <p class="closing-note">Up next to explore: PDF Parsing &amp; Smart Chunking for RAG.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Deterministic Records</strong><span><code>doc42#c07</code> + vector + text + indexed tenant/ACL metadata</span></div>
+            <div class="flow-step"><strong>HNSW &amp; Compression</strong><span>Tune <code>M</code> / <code>ef_construction</code> / <code>ef_search</code>; use Int8 or IVF-PQ past RAM</span></div>
+            <div class="flow-step"><strong>Safe Filtering</strong><span>Inline filtered HNSW / <code>iterative_scan</code> defeats the Post-Filtering Trap</span></div>
+            <div class="flow-step"><strong>Pragmatic DB Choice</strong><span><code>pgvector</code> first for SQL joins; Chroma/Lance local; Qdrant/Pinecone at scale</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 12</span>
+          <progress id="progress" value="1" max="12" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep13-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "13-vector-databases-and-hnsw-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

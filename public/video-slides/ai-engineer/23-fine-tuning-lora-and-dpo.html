@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Fine-Tuning, PEFT, LoRA, QLoRA &amp; DPO Alignment | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 17ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Fine-Tuning, PEFT, LoRA, QLoRA &amp; DPO Alignment</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Fine-Tuning, LoRA & DPO Alignment" data-notes="Imagine hiring a brilliant generalist consultant and asking them to memorize your company's live pricing spreadsheet—only for prices to change every Tuesday. Most teams jump straight to fine-tuning expecting it to teach an AI new daily facts, and then wonder why it still hallucinates yesterday's numbers. Fine-tuning isn't a database—it's muscle memory. In this standalone deep dive, you'll learn when a one-sentence prompt reminder beats an open-book RAG manual or weeks of piano-style practice, how 500 clean examples outperform 50,000 noisy logs, how LoRA clips thin transparent acetate sheets over a 30-volume encyclopedia without reprinting a single page, and how DPO aligns model behavior without complex reinforcement learning.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>Fine-Tuning, PEFT, <span class="accent">LoRA, QLoRA</span> &amp; DPO</h1>
+          <p class="lede">When to adapt model weights instead of prompting or RAG—and how low-rank adapters cut training VRAM by 10×.</p>
+          <div class="title-meta">
+            <span>Prompt vs. RAG vs. FT</span><span>·</span><span>SFT Dataset Craft</span><span>·</span><span>LoRA &amp; QLoRA Math</span><span>·</span><span>DPO Alignment</span>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Prompting vs. RAG vs. Fine-Tuning" data-notes="Before touching a GPU, use this simple mental model. Prompting is giving someone a one-sentence reminder right before they answer—zero training cost, instant iteration, ideal for testing feasibility. RAG (Retrieval-Augmented Generation) is handing them an open-book manual so they can look up live, mutable facts like inventory counts, policies, and user tickets with verifiable citations. Fine-tuning is weeks of piano muscle memory: it is the wrong tool for prices that change weekly, because weights go stale fast—instead, fine-tuning bakes in persistent reflexes, strict custom syntax, or distilled reasoning so a fast 8B model performs like a flagship model without massive few-shot prompts.">
+          <div class="slide-copy">
+            <div class="eyebrow">Decision Matrix</div>
+            <h2>Prompt vs. RAG vs. <span class="accent">Fine-Tuning</span></h2>
+            <p class="lede">Prompting is a 1-sentence reminder, RAG is an open-book manual, and fine-tuning is weeks of piano muscle memory—adapt weights for <em>how</em> a model behaves, not <em>what</em> changed today.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">1-Sentence Reminder</span>
+              <h3>Prompting</h3>
+              <p><strong>Best for:</strong> Fast prototyping, task instructions, 3–5 few-shot examples.<br><strong>Limit:</strong> Token cost grows with long prompt rules.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Open-Book Manual</span>
+              <h3>RAG</h3>
+              <p><strong>Best for:</strong> Live docs, prices, user ACLs, verifiable citations.<br><strong>Rule:</strong> Never fine-tune facts that change weekly.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Piano Muscle Memory</span>
+              <h3>Fine-Tuning</h3>
+              <p><strong>Best for:</strong> Strict custom DSL/JSON, niche tone, distilling frontier quality into a fast 8B model at 10× lower cost.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="When Fine-Tuning Shines in Production" data-notes="So when does fine-tuning actually pay for itself? First, when you need rock-solid adherence to an uncommon custom DSL—like proprietary SQL dialects, internal workflow YAML, or deeply nested schemas that few-shot prompts still break 5% of the time. Second, when you need a crisp clinical, legal, or brand voice without burning 2,000 input tokens of style guides on every single API call. Third, and most common at scale: model distillation—generating high-quality synthetic traces from a flagship model, filtering them with deterministic verifiers, and training an 8B model to hit the same accuracy at 10× lower latency and cost.">
+          <div class="slide-copy">
+            <div class="eyebrow">High-ROI Use Cases</div>
+            <h2>When fine-tuning <span class="accent">actually pays off</span></h2>
+            <p class="lede">Only adapt weights after prompting and RAG hit a measurable ceiling on accuracy, latency, or token cost.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Strict Custom DSL / JSON</strong><span>Near-100% syntax compliance on proprietary schemas &amp; internal query languages</span></div>
+            <div class="flow-step"><strong>Domain Tone &amp; Brevity</strong><span>Bake 2,000 tokens of style guidelines straight into weights → 80% smaller prompts</span></div>
+            <div class="flow-step"><strong>Flagship → 8B Distillation</strong><span>Generate verified teacher traces → run 8B student at 10× lower cost &amp; latency</span></div>
+            <div class="flow-step"><strong>Edge / On-Prem Privacy</strong><span>Tiny specialized 3B–8B checkpoint running inside strict air-gapped VPCs</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Crafting a High-Signal SFT Dataset" data-notes="Supervised Fine-Tuning (SFT)—teaching a model by showing curated input-output examples—lives or dies on dataset curation, not raw volume. Five hundred to two thousand diverse, clean, deduplicated pairs consistently beat fifty thousand noisy scraped logs. Format every sample using the exact chat template your serving engine expects—matching system, user, and assistant special tokens byte for byte. Crucially, include negative and abstention examples showing the model when to say 'I cannot answer from the provided context,' and always hold out a strict 15% stratified validation split.">
+          <div class="slide-copy">
+            <div class="eyebrow">Dataset Craft</div>
+            <h2>500–2,000 clean rows beat <span class="accent">50,000 noisy logs</span></h2>
+            <p class="lede">Treat SFT data like production code: deduplicate, balance edge cases, include abstentions, and lock a 15% validation split.</p>
+            <ul class="takeaway-list">
+              <li>Match train &amp; inference chat templates (<code>&lt;|im_start|&gt;</code>, etc.) identically</li>
+              <li>Include 10–15% abstention / refusal cases so the model stays calibrated</li>
+              <li>Scrub PII and verify every target JSON parses cleanly before training</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Noisy raw logs filtered and curated into an 85 percent train and 15 percent validation ChatML JSONL split">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="22" y="54" width="150" height="196" rx="14"/>
+              <text x="97" y="92" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="800">RAW LOGS</text>
+              <text x="97" y="122" text-anchor="middle" fill="#d7e1ed" font-size="11">10,000+ Traces</text>
+              <text x="97" y="148" text-anchor="middle" fill="#fca5a5" font-size="10.5">Duplicates + PII</text>
+              <text x="97" y="170" text-anchor="middle" fill="#fca5a5" font-size="10.5">Broken JSON</text>
+              <text x="97" y="192" text-anchor="middle" fill="#fca5a5" font-size="10.5">Skewed topics</text>
+
+              <path class="svg-wire svg-flow" d="M178 152 H248"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="2.2s" repeatCount="indefinite" path="M178 152 H248"/></circle>
+
+              <rect class="svg-chip" x="252" y="54" width="156" height="196" rx="14"/>
+              <text x="330" y="92" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">CURATION GATE</text>
+              <text x="330" y="124" text-anchor="middle" fill="#f9fafb" font-size="11">1. Semantic Dedupe</text>
+              <text x="330" y="150" text-anchor="middle" fill="#72d6cf" font-size="11">2. Schema Validate</text>
+              <text x="330" y="176" text-anchor="middle" fill="#d7e1ed" font-size="11">3. Add Abstentions</text>
+              <text x="330" y="202" text-anchor="middle" fill="#ffc27a" font-size="11">4. Exact ChatML</text>
+
+              <path class="svg-wire svg-flow cool" d="M414 118 L474 96 M414 186 L474 208"/>
+
+              <rect class="svg-cool-box" x="478" y="48" width="140" height="90" rx="12"/>
+              <text x="548" y="82" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">85% TRAIN</text>
+              <text x="548" y="106" text-anchor="middle" fill="#f9fafb" font-size="11">~850–1,700 pairs</text>
+              <text x="548" y="124" text-anchor="middle" fill="#aab4c4" font-size="10">Diverse coverage</text>
+
+              <rect class="svg-device" x="478" y="166" width="140" height="90" rx="12"/>
+              <text x="548" y="200" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">15% VAL SPLIT</text>
+              <text x="548" y="224" text-anchor="middle" fill="#f9fafb" font-size="11">Held-out unseen</text>
+              <text x="548" y="242" text-anchor="middle" fill="#aab4c4" font-size="10">Detects overfit</text>
+            </svg>
+            <figcaption>Curated diversity + abstention cases + strict train/val isolation prevent brittle memorization.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Overfitting, Memorization and Catastrophic Forgetting" data-notes="Two silent traps ruin fine-tuned models: overfitting and catastrophic forgetting. If you train for too many epochs or with too high a learning rate on 600 examples, training loss plunges toward zero while validation loss curls back upward—the model is memorizing your phrasing instead of generalizing. Worse, aggressive weight updates overwrite general reasoning, coding, and refusal guardrails learned during pre-training. Always stop at the validation-loss minimum and run a general regression suite—like MMLU-style reasoning and safety checks—alongside your task eval.">
+          <div class="slide-copy">
+            <div class="eyebrow">Training Diagnostics</div>
+            <h2>Watch for <span class="accent">overfitting</span> &amp; catastrophic forgetting</h2>
+            <p class="lede">When validation loss rises while train loss falls, stop training—you are memorizing examples and erasing general intelligence.</p>
+            <ul class="takeaway-list">
+              <li>Track train vs. val loss every quarter-epoch; pick best val checkpoint</li>
+              <li>Run a 50-item general capability &amp; safety regression suite after training</li>
+              <li>Mix 5–10% general instruction data if reasoning degrades</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Training loss falling monotonically while validation loss hits a minimum at Epoch 2.5 and rises into the overfit zone">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <line x1="64" y1="36" x2="64" y2="252" stroke="#667892" stroke-width="2"/>
+              <line x1="64" y1="252" x2="590" y2="252" stroke="#667892" stroke-width="2"/>
+              <text x="28" y="148" text-anchor="middle" fill="#aab4c4" font-size="11.5" transform="rotate(-90 28 148)">LOSS</text>
+              <text x="150" y="276" text-anchor="middle" fill="#aab4c4" font-size="11">Epoch 1</text>
+              <text x="315" y="276" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="800">Epoch 2.5 (Sweet Spot)</text>
+              <text x="495" y="276" text-anchor="middle" fill="#fca5a5" font-size="11">Epoch 5 (Overfit)</text>
+
+              <rect x="360" y="40" width="225" height="210" fill="#3b1d28" opacity="0.45"/>
+              <line x1="315" y1="40" x2="315" y2="252" stroke="#72d6cf" stroke-width="2" stroke-dasharray="6 4"/>
+
+              <path d="M80 68 Q200 185 315 210 T570 236" fill="none" stroke="#72d6cf" stroke-width="3.5"/>
+              <text x="530" y="224" fill="#72d6cf" font-size="11.5" font-weight="750">Train Loss</text>
+
+              <path d="M80 78 Q200 175 315 170 Q430 165 570 96" fill="none" stroke="#ffc27a" stroke-width="3.5"/>
+              <text x="520" y="84" fill="#ffc27a" font-size="11.5" font-weight="750">Val Loss ↑</text>
+
+              <circle cx="315" cy="170" r="7" fill="#72d6cf"/>
+              <text x="472" y="148" text-anchor="middle" fill="#fca5a5" font-size="11.5" font-weight="750">Memorization +</text>
+              <text x="472" y="166" text-anchor="middle" fill="#fca5a5" font-size="11.5" font-weight="750">Forgetting Zone</text>
+            </svg>
+            <figcaption>Early stopping at the validation-loss elbow preserves both task accuracy and general model reasoning.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Full Fine-Tuning vs. PEFT and LoRA Math" data-notes="Full fine-tuning updates all 8 billion parameters of a model—requiring 16-bit weights, gradients, and AdamW optimizer states that easily exceed 120 gigabytes of GPU VRAM. That's like reprinting an entire 30-volume encyclopedia just to add a few margin notes. Parameter-Efficient Fine-Tuning via LoRA solves this by clipping thin, transparent acetate sheets over the 30-volume encyclopedia: you write your custom notes on the clear overlay without reprinting a single base page. In linear algebra, you freeze the massive d-by-d base weight matrix W completely, and attach a low-rank bypass made of two tiny matrices: A (d by r) and B (r by d), where rank r is just 8, 16, or 32. Because r is tiny compared to d=4096, you train less than 1% of the parameters—and at inference, B times A can even be merged straight back into W for zero latency overhead.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">PEFT &amp; LoRA Math</div>
+            <h1>Freeze base weights <span class="accent">W</span>. Train tiny low-rank <span class="accent">B·A</span> (&lt;1% params).</h1>
+            <p class="lede">Like clipping transparent acetate sheets over a 30-volume encyclopedia without reprinting a page—<code>h = Wx + (α / r) · B(Ax)</code> isolates adaptation in two narrow matrices.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Input x split through frozen 4096x4096 base weight W and trainable low-rank A (4096x16) and B (16x4096) matrices summed into output h">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow cool" d="M165 170 H260 L345 105 M575 105 L665 170"/>
+              <path class="svg-wire svg-flow" d="M260 170 L345 245 M665 245 L665 170 M725 170 H825"/>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="3.2s" repeatCount="indefinite" path="M165 170 H260 L345 105 H575 L665 170"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="3.2s" begin="0.5s" repeatCount="indefinite" path="M260 170 L345 245 H665 V170 H825"/></circle>
+
+              <rect class="svg-device" x="45" y="120" width="120" height="100" rx="14"/>
+              <text x="105" y="164" text-anchor="middle" fill="#f9fafb" font-size="14" font-weight="800">INPUT x</text>
+              <text x="105" y="188" text-anchor="middle" fill="#aab4c4" font-size="11">dim d = 4096</text>
+
+              <rect class="svg-cool-box" x="345" y="42" width="230" height="122" rx="16"/>
+              <text x="460" y="78" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">FROZEN BASE W</text>
+              <text x="460" y="106" text-anchor="middle" fill="#f9fafb" font-size="12">4096 × 4096 = 16.7M params</text>
+              <text x="460" y="132" text-anchor="middle" fill="#aab4c4" font-size="11">requires_grad = False (No Adam!)</text>
+
+              <rect class="svg-chip" x="345" y="198" width="145" height="94" rx="14"/>
+              <text x="417" y="232" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">TRAIN A (d×r)</text>
+              <text x="417" y="256" text-anchor="middle" fill="#f9fafb" font-size="11">4096 × 16 = 65K</text>
+              <text x="417" y="274" text-anchor="middle" fill="#aab4c4" font-size="10">Gaussian init</text>
+
+              <rect class="svg-chip" x="520" y="198" width="145" height="94" rx="14"/>
+              <text x="592" y="232" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">TRAIN B (r×d)</text>
+              <text x="592" y="256" text-anchor="middle" fill="#f9fafb" font-size="11">16 × 4096 = 65K</text>
+              <text x="592" y="274" text-anchor="middle" fill="#aab4c4" font-size="10">Zero init (ΔW=0 at t₀)</text>
+
+              <circle cx="695" cy="170" r="24" fill="#2a384d" stroke="#ffc27a" stroke-width="2.5"/>
+              <text x="695" y="177" text-anchor="middle" fill="#fff1d7" font-size="22" font-weight="800">+</text>
+
+              <rect class="svg-cool-box" x="825" y="115" width="140" height="110" rx="14"/>
+              <text x="895" y="152" text-anchor="middle" fill="#72d6cf" font-size="13.5" font-weight="800">OUTPUT h</text>
+              <text x="895" y="178" text-anchor="middle" fill="#ffc27a" font-size="11.5">&lt;0.8% Trainable!</text>
+              <text x="895" y="200" text-anchor="middle" fill="#aab4c4" font-size="10.5">Mergeable at serve</text>
+            </svg>
+            <figcaption>Transparent acetate overlays (B·A) start blank (B=0) so the encyclopedia (W) stays untouched—and merge cleanly at serve.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Tuning LoRA Hyperparameters" data-notes="Which LoRA knobs actually matter in practice? First, rank r sets adapter capacity: r=8 is plenty for tone or simple classification, r=16 is the universal sweet spot, and r=32 or 64 helps for dense code or multi-step reasoning. Second, lora_alpha scales the adapter output by alpha divided by r—setting alpha to 2×r is a rock-solid default. Third, don't attach LoRA only to q_proj and v_proj like older tutorials; targeting all attention AND MLP linear projections (gate, up, down) matches full fine-tuning far better. Finally, LoRA uses higher learning rates than full fine-tuning—around 1e-4 to 2e-4 with cosine decay.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hyperparameters</div>
+            <h2>Practical <span class="accent">LoRA tuning</span> defaults</h2>
+            <p class="lede">Four hyperparameters govern 95% of LoRA quality—skip giant grid searches and start with proven baselines.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Capacity</span>
+              <h3>Rank <code>r</code> (8, 16, 32)</h3>
+              <p><code>r=8</code> for tone/routing; <code>r=16</code> default; <code>r=32+</code> for complex JSON/DSL or reasoning distillation.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Scaling</span>
+              <h3><code>lora_alpha = 2 × r</code></h3>
+              <p>Controls step impact via <code>α / r</code>. Keeping <code>α = 2r</code> (e.g. <code>r=16, α=32</code>) keeps gradient magnitudes balanced.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Target Modules</span>
+              <h3>Attn + MLP Layers</h3>
+              <p>Include <code>q,k,v,o_proj</code> AND <code>gate,up,down_proj</code>—targeting all linear layers closes the gap with full FT.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Schedule</span>
+              <h3>LR <code>1e-4 – 2e-4</code></h3>
+              <p>LoRA needs ~10× higher LR than full FT, cosine schedule, <code>lora_dropout=0.05</code>, and 2–3 epochs max.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="QLoRA and Multi-LoRA Serving" data-notes="Two breakthroughs make LoRA unbeatable in production: QLoRA for training and Multi-LoRA for serving. With QLoRA, you quantize the frozen base weights down to 4-bit NormalFloat (NF4) with double quantization while keeping the tiny LoRA adapters in 16-bit BF16—allowing you to fine-tune an 8B model on a single 16GB GPU or a 70B model on a single 48GB GPU! Then at inference time, engines like vLLM and SGLang keep one shared base encyclopedia in VRAM and hot-swap dozens of thin tenant-specific acetate overlays per request in milliseconds.">
+          <div class="slide-copy">
+            <div class="eyebrow">Memory &amp; Serving Scale</div>
+            <h2><span class="accent">QLoRA</span> on 1 GPU &amp; <span class="cool">Multi-LoRA</span> serving</h2>
+            <p class="lede">Train 4-bit base + 16-bit adapters cheaply, then serve 50 specialized customer adapters off one shared base model.</p>
+            <ul class="takeaway-list">
+              <li>QLoRA uses 4-bit <code>NF4</code> frozen base + <code>BF16</code> adapter math</li>
+              <li>Fits 8B fine-tuning under ~12–16 GB VRAM on consumer GPUs</li>
+              <li>vLLM / SGLang batches Tenant A, B, and C adapters in one GPU pass</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="One shared base model in GPU VRAM serving Support-LoRA, SQL-LoRA, and Medical-LoRA concurrently">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <rect class="svg-cool-box" x="28" y="42" width="215" height="226" rx="16"/>
+              <text x="135" y="84" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">SHARED BASE WEIGHTS</text>
+              <text x="135" y="114" text-anchor="middle" fill="#f9fafb" font-size="12">Llama-3.1-8B (1 Copy)</text>
+              <text x="135" y="144" text-anchor="middle" fill="#ffc27a" font-size="11.5">QLoRA Train: 4-bit NF4</text>
+              <text x="135" y="168" text-anchor="middle" fill="#d7e1ed" font-size="11.5">vLLM Serve: FP8 / BF16</text>
+              <text x="135" y="210" text-anchor="middle" fill="#aab4c4" font-size="10.5">Loaded once in VRAM</text>
+              <text x="135" y="232" text-anchor="middle" fill="#aab4c4" font-size="10.5">(~8–16 GB)</text>
+
+              <path class="svg-wire svg-flow" d="M248 155 L340 72 M248 155 H340 M248 155 L340 238"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="2s" repeatCount="indefinite" path="M248 155 L340 72"/></circle>
+              <circle class="svg-packet cool" r="5"><animateMotion dur="2s" begin="0.6s" repeatCount="indefinite" path="M248 155 H340"/></circle>
+
+              <rect class="svg-chip" x="344" y="34" width="268" height="68" rx="12"/>
+              <text x="478" y="64" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">Adapter 1 · support-triage.lora</text>
+              <text x="478" y="84" text-anchor="middle" fill="#d7e1ed" font-size="11">~45 MB · Hot-swapped per request</text>
+
+              <rect class="svg-chip" x="344" y="121" width="268" height="68" rx="12"/>
+              <text x="478" y="151" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">Adapter 2 · postgres-sql.lora</text>
+              <text x="478" y="171" text-anchor="middle" fill="#d7e1ed" font-size="11">~45 MB · Batched concurrently</text>
+
+              <rect class="svg-chip" x="344" y="208" width="268" height="68" rx="12"/>
+              <text x="478" y="238" text-anchor="middle" fill="#fff1d7" font-size="12" font-weight="800">Adapter 3 · clinical-notes.lora</text>
+              <text x="478" y="258" text-anchor="middle" fill="#d7e1ed" font-size="11">~45 MB · Zero extra base VRAM</text>
+            </svg>
+            <figcaption>Multi-LoRA serving gives you 50 specialized models for the GPU memory footprint of one.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Preference Alignment: RLHF vs. DPO" data-notes="SFT teaches a model what good answers look like, but it does not directly penalize subtle bad habits like verbosity, sycophancy, or borderline hallucinations. That is what Preference Alignment does. Classical RLHF trains a separate Reward Model on human rankings and then runs complex reinforcement learning loops like PPO or GRPO—powerful for math/reasoning, but notoriously sensitive and GPU-heavy. Direct Preference Optimization (DPO) derives a closed-form loss that skips the reward model completely: you simply feed triples of (prompt, chosen, rejected), and DPO directly boosts the probability of the chosen reply while suppressing the rejected one.">
+          <div class="slide-copy">
+            <div class="eyebrow">Preference Alignment</div>
+            <h2>RLHF (PPO/GRPO) vs. <span class="accent">DPO</span></h2>
+            <p class="lede">SFT teaches imitation; preference alignment teaches contrast—preferring accurate, concise replies over plausible fluff.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Multi-Model RL</span>
+              <h3>RLHF (Reward + PPO / GRPO)</h3>
+              <p><strong>How:</strong> Train Reward Model (or verifiable math/code graders for GRPO) + optimize policy with KL penalty.<br><strong>Pro/Con:</strong> Huge upside on reasoning, but complex and hyperparameter-sensitive.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Recommended Default</span>
+              <h3>DPO (Direct Preference Opt.)</h3>
+              <p><strong>How:</strong> Feed <code>(prompt, chosen, rejected)</code> triples straight to a single supervised-style cross-entropy loss.<br><strong>Pro:</strong> No separate reward model, far more stable, pairs cleanly with QLoRA.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Code: QLoRA Config with BitsAndBytes and PEFT" data-notes="Here is a clean, production-standard QLoRA setup using Hugging Face BitsAndBytes and PEFT. First, load the base checkpoint quantized to 4-bit NF4 with compute dtype set to bfloat16 and double quantization enabled. Second, define a LoraConfig targeting all seven attention and MLP linear projections with rank 16 and alpha 32. Third, pass both into TRL's SFTTrainer (or DPOTrainer if using chosen/rejected triples) with a short cosine learning-rate schedule and an evaluation split checked every epoch.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Code</div>
+            <h2>QLoRA + <code>LoraConfig</code> <span class="accent">in 20 lines</span></h2>
+            <p class="lede">Target both attention and MLP projections in <code>NF4</code> 4-bit base precision with <code>BF16</code> adapter math.</p>
+            <ul class="takeaway-list">
+              <li><code>bnb_4bit_quant_type="nf4"</code> preserves normal weight distributions</li>
+              <li><code>r=16, lora_alpha=32</code> gives strong capacity with ~0.5% params</li>
+              <li>Swap <code>SFTTrainer</code> for <code>DPOTrainer</code> on preference triples</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">import</span> torch
+<span class="k">from</span> transformers <span class="k">import</span> BitsAndBytesConfig
+<span class="k">from</span> peft <span class="k">import</span> LoraConfig
+
+bnb = BitsAndBytesConfig(
+    load_in_4bit=<span class="k">True</span>, bnb_4bit_quant_type=<span class="v">"nf4"</span>,
+    bnb_4bit_use_double_quant=<span class="k">True</span>,
+    bnb_4bit_compute_dtype=torch.bfloat16,
+)
+lora = LoraConfig(
+    r=<span class="v">16</span>, lora_alpha=<span class="v">32</span>, lora_dropout=<span class="v">0.05</span>,
+    task_type=<span class="v">"CAUSAL_LM"</span>,
+    target_modules=[
+        <span class="v">"q_proj"</span>, <span class="v">"k_proj"</span>, <span class="v">"v_proj"</span>, <span class="v">"o_proj"</span>,
+        <span class="v">"gate_proj"</span>, <span class="v">"up_proj"</span>, <span class="v">"down_proj"</span>,
+    ],
+)</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Fine-Tuning Mistakes That Waste GPU Hours" data-notes="Avoid these four classic mistakes before launching any training run. First, mismatched chat templates: if you train with Llama-3 header tokens but serve with ChatML tokens, output quality collapses mysteriously. Second, skipping a zero-shot and few-shot baseline eval—many teams spend three days fine-tuning only to realize a 5-line prompt change already solved the issue. Third, training on uncleaned logs containing boilerplate error messages or PII. Fourth, evaluating only on your narrow task while forgetting to check general reasoning and safety regressions.">
+          <div class="slide-copy">
+            <div class="eyebrow">Failure Modes</div>
+            <h2>4 mistakes that waste <span class="accent">GPU runs</span></h2>
+            <p class="lede">Most broken fine-tunes come from data bugs and template mismatches—not LoRA math.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Bug 1</span>
+              <h3>Template Mismatch</h3>
+              <p>Training with one tokenizer chat template and serving with another corrupts stop tokens and formatting.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Bug 2</span>
+              <h3>No Baseline Eval</h3>
+              <p>Launching GPUs before measuring what clean prompting + RAG already scores on your golden test set.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Bug 3</span>
+              <h3>Dirty / Duped Data</h3>
+              <p>Leaving near-duplicate tickets or unescaped boilerplate in SFT rows causes verbatim parroting.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Bug 4</span>
+              <h3>No Regression Suite</h3>
+              <p>Celebrating +8% schema accuracy while missing a -25% drop in general instruction following.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: SFT Dataset and LoRA Eval" data-notes="In this hands-on exercise, you will run a complete end-to-end LoRA workflow on a realistic small task—for example, converting messy customer bug reports into a strict custom JSON triage schema with an explicit abstention class. Prepare a clean 200-example JSONL file and split it 170 train and 30 validation. First benchmark the frozen base 3B or 8B model on those 30 validation cases so you have a hard baseline. Then train a QLoRA adapter (r=16, alpha=32) for 2 to 3 epochs, inspect train vs. val loss, and run the exact same automated eval script comparing Base vs. LoRA schema pass rate and accuracy.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Build a 200-row SFT set &amp; <span class="accent">eval LoRA vs. Base</span></h2>
+            <p class="lede">Prove quantitatively that your adapter beats zero-shot prompting on held-out examples without overfitting.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Practice Exercise · SFT + QLoRA Evaluation (30 mins)</h3>
+            <p><strong>1. Curate JSONL:</strong> Build <code>200</code> diverse chat-template examples (incl. 20 abstention cases) and split <code>170 train / 30 val</code>.</p>
+            <p><strong>2. Baseline First:</strong> Run your <code>30</code> val cases against the frozen base 3B/8B model; log JSON validity &amp; exact accuracy.</p>
+            <p><strong>3. Train QLoRA:</strong> Fine-tune with <code>r=16, α=32</code> (4-bit NF4, 2–3 epochs) and confirm val loss doesn't rebound.</p>
+            <p><strong>4. Compare &amp; Regress:</strong> Re-run the 30-case eval + 15 general prompts to verify task lift with zero catastrophic forgetting.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary and Where to Explore Next" data-notes="Let's recap what we covered. Use prompting as a one-sentence reminder, RAG as an open-book manual for live mutable facts, and fine-tuning for piano-style muscle memory—persistent behavior, custom DSL syntax, or distilling flagship models into fast 8B checkpoints. Curate 500 to 2,000 clean diverse SFT rows with abstention examples and a 15% validation split, and stop before overfitting erases general capabilities. LoRA clips thin transparent acetate sheets over a 30-volume encyclopedia—freezing base weights W and training under 1% parameters via B times A—while QLoRA fits 8B and 70B tuning onto a single GPU via 4-bit NF4, Multi-LoRA hot-swaps dozens of adapters in serving, and DPO aligns preferences using simple (prompt, chosen, rejected) triples. Want to harden your custom models for production? Explore our standalone deep dive on Trust Boundaries, Prompt Injection, and AI Security.">
+          <div class="slide-copy">
+            <div class="eyebrow">Summary</div>
+            <h2>Adaptation mastered. <span class="accent">Ship lean models.</span></h2>
+            <p class="lede">You know when to fine-tune, how to curate clean SFT/DPO data, and how LoRA and QLoRA scale in production.</p>
+            <p class="closing-note">Want to harden your models next? Explore our standalone deep dive on Trust Boundaries, Prompt Injection &amp; AI Security.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Decision Rule</strong><span>RAG for mutable facts · Fine-tuning for behavior, DSLs &amp; distillation</span></div>
+            <div class="flow-step"><strong>Dataset Craft</strong><span>500–2,000 clean rows + abstentions + 15% val split + regression check</span></div>
+            <div class="flow-step"><strong>LoRA &amp; QLoRA</strong><span>Frozen NF4 base <code>W</code> + &lt;1% trainable <code>B·A</code> + Multi-LoRA serving</span></div>
+            <div class="flow-step"><strong>DPO Alignment</strong><span>Optimize <code>(prompt, chosen, rejected)</code> directly without reward models</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-finetune-v2";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "23-fine-tuning-lora-and-dpo-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

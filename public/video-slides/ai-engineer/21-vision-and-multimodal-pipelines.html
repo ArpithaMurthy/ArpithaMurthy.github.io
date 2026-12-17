@@ -1,0 +1,980 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Vision Models, Document OCR &amp; Media Generation Pipelines | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 17ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Vision Models, Document OCR &amp; Media Generation Pipelines</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Vision Models & Multimodal Pipelines" data-notes="Imagine your finance team gets hit with ten thousand crumpled receipt photos every Monday morning—skewed smartphone angles, faded ink, and handwritten tips. Ten years ago, you glued together brittle text-scraping scripts and prayed the columns lined up. Today, multimodal AI models look directly at an image—reading pixels right alongside words—extract verified JSON, and even generate brand-new artwork on demand. In this standalone deep dive, you'll see how Vision Transformers slice photos into square mosaic tiles so models read pixels like word tokens, why a single resolution flag swings your token bill by 15×, where vision models still hallucinate on tiny print, and how to run slow image generators behind fast async claim-ticket queues.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>Vision Models, Document OCR &amp; <span class="accent">Media Pipelines</span></h1>
+          <p class="lede">How multimodal transformers read images like word tokens, extract verified structured data from messy documents, and run safe async image generation at scale.</p>
+          <div class="title-meta">
+            <span>ViT Visual Tokens</span><span>·</span><span>Resolution Cost Math</span><span>·</span><span>Structured Document OCR</span><span>·</span><span>Async Media Queues</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Unified Multimodal Transformers" data-notes="Modern frontier models like GPT-4o, Claude, and Gemini do not run a separate OCR engine behind the scenes and paste text into a prompt. Instead, they use a unified multimodal transformer architecture. An image encoder slices the picture into fixed pixel patches, converts each patch into an embedding vector, and passes those vectors through a projection layer so they live in the exact same vector space as standard text subword (BPE) tokens. Inside the transformer decoder, every text token can attend directly to visual tokens—seeing layout, font size, table borders, and color cues simultaneously—before emitting structured JSON.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Architecture Core</div>
+            <h1>Images enter the <span class="accent">same attention space</span> as text.</h1>
+            <p class="lede">Unified multimodal transformers project visual patches and text subwords into one shared embedding sequence.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Image patches and text tokens projected into a shared transformer attention stream emitting structured JSON">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M210 105 H380"/>
+              <path class="svg-wire svg-flow cool" d="M210 245 H380"/>
+              <path class="svg-wire svg-flow" d="M555 170 H730"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="3.2s" repeatCount="indefinite" path="M210 105 H380"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="3.2s" begin="1.1s" repeatCount="indefinite" path="M210 245 H380"/></circle>
+              <circle class="svg-packet" r="6"><animateMotion dur="3.2s" begin="0.6s" repeatCount="indefinite" path="M555 170 H730"/></circle>
+
+              <rect class="svg-device" x="35" y="45" width="175" height="120" rx="14"/>
+              <text x="122" y="75" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">IMAGE INPUT</text>
+              <rect x="64" y="90" width="26" height="26" fill="#2a384d" stroke="#ffc27a" stroke-width="1.5"/>
+              <rect x="94" y="90" width="26" height="26" fill="#2a384d" stroke="#ffc27a" stroke-width="1.5"/>
+              <rect x="124" y="90" width="26" height="26" fill="#2a384d" stroke="#ffc27a" stroke-width="1.5"/>
+              <rect x="154" y="90" width="26" height="26" fill="#2a384d" stroke="#ffc27a" stroke-width="1.5"/>
+              <text x="122" y="144" text-anchor="middle" fill="#aab4c4" font-size="11">ViT Patch Embeddings</text>
+
+              <rect class="svg-cool-box" x="35" y="192" width="175" height="105" rx="14"/>
+              <text x="122" y="224" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">TEXT PROMPT</text>
+              <text x="122" y="250" text-anchor="middle" fill="#f9fafb" font-size="12">&quot;Extract line items&quot;</text>
+              <text x="122" y="274" text-anchor="middle" fill="#aab4c4" font-size="11">BPE Token Embeddings</text>
+
+              <rect class="svg-chip" x="380" y="75" width="175" height="190" rx="16"/>
+              <text x="467" y="114" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">PROJECTION +</text>
+              <text x="467" y="135" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">TRANSFORMER</text>
+              <text x="467" y="168" text-anchor="middle" fill="#ffc27a" font-size="11.5">[IMG_1..IMG_N, TXT]</text>
+              <text x="467" y="196" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Joint Self-Attention</text>
+              <text x="467" y="220" text-anchor="middle" fill="#72d6cf" font-size="11.5">Shared d_model space</text>
+              <text x="467" y="244" text-anchor="middle" fill="#aab4c4" font-size="11">Sees layout + text</text>
+
+              <rect class="svg-cool-box" x="730" y="75" width="230" height="190" rx="16"/>
+              <text x="845" y="114" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">STRUCTURED OUT</text>
+              <text x="845" y="148" text-anchor="middle" fill="#f9fafb" font-size="12">{ &quot;vendor&quot;: &quot;Acme&quot;,</text>
+              <text x="845" y="172" text-anchor="middle" fill="#ffc27a" font-size="12">  &quot;subtotal&quot;: 420.00,</text>
+              <text x="845" y="196" text-anchor="middle" fill="#72d6cf" font-size="12">  &quot;tax&quot;: 33.60,</text>
+              <text x="845" y="220" text-anchor="middle" fill="#f9fafb" font-size="12">  &quot;items&quot;: [...] }</text>
+              <text x="845" y="248" text-anchor="middle" fill="#aab4c4" font-size="11">Pydantic-validated JSON</text>
+            </svg>
+            <figcaption>Visual patches and text tokens attend to each other directly inside one unified model.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="How Vision Transformers Tile and Patch Images" data-notes="To see why image resolution changes both accuracy and cost, picture slicing a photograph into square mosaic tiles so the model can read pixels just like word tokens. A huge 2000-by-2500 pixel PDF page cannot be fed pixel-by-pixel into self-attention because quadratic attention over five million pixels would exhaust GPU memory instantly. Instead, dynamic-resolution Vision Transformers (ViTs) slice the image into 512-pixel tiles plus one downsampled global thumbnail for overall layout context. Each tile is then cut into 14-by-14 or 16-by-16 pixel mosaic patches, flattened, linearly projected into visual tokens, and tagged with 2D positional encodings so the model still knows top-left from bottom-right.">
+          <div class="slide-copy">
+            <div class="eyebrow">ViT Internals</div>
+            <h2>How ViT turns pixels into <span class="accent">visual tokens</span></h2>
+            <p class="lede">Like slicing a photo into square mosaic tiles, VLMs cut pages into 512px tiles and 14×14 patches so pixels act like word tokens.</p>
+            <ul class="takeaway-list">
+              <li>High-res page splits into <code>512×512</code> detail tiles</li>
+              <li>A global downsampled thumbnail preserves whole-page context</li>
+              <li>Each tile becomes a grid of <code>14×14</code> patches → visual tokens</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Document image sliced into 512px tiles and 14x14 patches flowing into visual token embeddings">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="34" width="168" height="236" rx="10"/>
+              <text x="108" y="22" text-anchor="middle" fill="#aab4c4" font-size="11.5" font-weight="750">HIGH-RES PAGE</text>
+              <line x1="108" y1="34" x2="108" y2="270" stroke="#ffc27a" stroke-width="2" stroke-dasharray="5 4"/>
+              <line x1="24" y1="112" x2="192" y2="112" stroke="#ffc27a" stroke-width="2" stroke-dasharray="5 4"/>
+              <line x1="24" y1="191" x2="192" y2="191" stroke="#ffc27a" stroke-width="2" stroke-dasharray="5 4"/>
+              <rect x="34" y="46" width="64" height="54" rx="4" fill="#2a384d" stroke="#72d6cf" stroke-width="1.5"/>
+              <text x="66" y="77" text-anchor="middle" fill="#72d6cf" font-size="10.5" font-weight="700">Tile 1</text>
+              <text x="150" y="77" text-anchor="middle" fill="#aab4c4" font-size="10.5">Tile 2</text>
+              <text x="66" y="154" text-anchor="middle" fill="#aab4c4" font-size="10.5">Tile 3</text>
+              <text x="150" y="154" text-anchor="middle" fill="#aab4c4" font-size="10.5">Tile 4</text>
+              <text x="66" y="232" text-anchor="middle" fill="#aab4c4" font-size="10.5">Tile 5</text>
+              <text x="150" y="232" text-anchor="middle" fill="#aab4c4" font-size="10.5">Tile 6</text>
+
+              <path class="svg-wire svg-flow" d="M200 152 H276"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="2.4s" repeatCount="indefinite" path="M200 152 H276"/></circle>
+
+              <rect class="svg-chip" x="282" y="64" width="144" height="176" rx="14"/>
+              <text x="354" y="92" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">512px TILE</text>
+              <g stroke="#72d6cf" stroke-width="1" fill="#1b2f3c">
+                <rect x="304" y="106" width="24" height="24"/>
+                <rect x="328" y="106" width="24" height="24"/>
+                <rect x="352" y="106" width="24" height="24"/>
+                <rect x="376" y="106" width="24" height="24"/>
+                <rect x="304" y="130" width="24" height="24"/>
+                <rect x="328" y="130" width="24" height="24"/>
+                <rect x="352" y="130" width="24" height="24"/>
+                <rect x="376" y="130" width="24" height="24"/>
+              </g>
+              <text x="354" y="182" text-anchor="middle" fill="#f9fafb" font-size="11">14×14 px patches</text>
+              <text x="354" y="202" text-anchor="middle" fill="#72d6cf" font-size="11">+ 2D Pos Encoding</text>
+              <text x="354" y="222" text-anchor="middle" fill="#aab4c4" font-size="10.5">+ Global Thumbnail</text>
+
+              <path class="svg-wire svg-flow cool" d="M432 152 H496"/>
+              <circle class="svg-packet cool" r="5"><animateMotion dur="2.4s" begin="0.8s" repeatCount="indefinite" path="M432 152 H496"/></circle>
+
+              <rect class="svg-cool-box" x="502" y="74" width="118" height="156" rx="14"/>
+              <text x="561" y="114" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">TOKENS</text>
+              <text x="561" y="144" text-anchor="middle" fill="#f9fafb" font-size="11.5">v₁, v₂, v₃...</text>
+              <text x="561" y="170" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="750">~170 tok/tile</text>
+              <text x="561" y="198" text-anchor="middle" fill="#aab4c4" font-size="10.5">or ~85 low-res</text>
+            </svg>
+            <figcaption>Square mosaic tiles let the transformer read pixels like words—more 512px tiles mean sharper text and higher token bills.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Resolution and Token Cost Math" data-notes="Think of detail low versus detail high like glancing at a book cover across a table versus reading a crumpled receipt through a magnifying glass. Setting detail to low resizes the entire image to a single 512-by-512 thumbnail and costs a flat ~85 tokens—fast and dirt cheap, ideal for classifying whether an upload is a receipt or a landscape photo. Setting detail to high keeps that 85-token overview and adds ~170 tokens for every 512-pixel tile needed to cover the scaled image. A standard 1024-by-1536 scanned invoice uses six tiles plus the base, totaling around 1,105 tokens—and ultra-high-res pages easily hit 1,500+ tokens! Always downsample oversized 4K camera uploads to 1500–2000px on the long edge before calling the API.">
+          <div class="slide-copy">
+            <div class="eyebrow">Cost &amp; Latency Math</div>
+            <h2><code>detail: "low"</code> vs. <span class="accent"><code>detail: "high"</code></span></h2>
+            <p class="lede">Glancing at a book cover costs ~85 tokens; reading a magnifying-glass receipt uses 8× to 18× more tokens—and slows Time-To-First-Token.</p>
+            <ul class="takeaway-list">
+              <li>Route &amp; classify with <code>detail: "low"</code> first (~85 tokens)</li>
+              <li>Escalate to <code>detail: "high"</code> only for text/chart extraction</li>
+              <li>Resize raw 4K photos down to max <code>1568px–2048px</code> long edge</li>
+            </ul>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">~85 Tokens Flat</span>
+              <h3><code>detail: "low"</code></h3>
+              <p>Book-cover glance (one 512×512 thumbnail).<br><strong>Great for:</strong> image triage, scene tags, &quot;is this blurry?&quot; gates.<br><strong>Fails on:</strong> small invoice prices &amp; axis labels.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">700–1,500+ Tokens</span>
+              <h3><code>detail: "high"</code></h3>
+              <p>Magnifying-glass receipt: Base 85 + <code>~170 × tiles</code> (512px grid). E.g. 4–6 tiles = <code>765–1,105</code> tokens/page.<br><strong>Great for:</strong> OCR, tables, charts, UI bugs.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Best Practice</span>
+              <h3>Pre-Upload Resize</h3>
+              <p>Convert PDFs at <code>150–200 DPI</code> and cap uploads at ~2,000px long side. Zero quality gain from 12MP raw JPEGs, huge bandwidth waste.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Multimodal Document Extraction" data-notes="Where do vision models outperform classic OCR libraries like Tesseract? Classic OCR outputs a flat bag of strings that completely scrambles multi-column layouts, merged table headers, rotated annotations, and visual charts. When you pair a multimodal vision model with a strict schema contract—like a Python Pydantic model—the model reads spatial alignment directly: knowing which quantity belongs to which SKU row even on skewed phone photos, interpreting bar-chart legends visually, inspecting UI screenshots for broken CSS overlaps, and parsing two-column academic papers in correct reading order.">
+          <div class="slide-copy">
+            <div class="eyebrow">Document Intelligence</div>
+            <h2>Why vision + Pydantic beats <span class="accent">legacy OCR</span></h2>
+            <p class="lede">Flat text OCR loses columns, borders, and visual hierarchy. Multimodal models extract layout-aware JSON directly.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Finance &amp; Ops</span>
+              <h3>Invoices &amp; Receipts</h3>
+              <p>Handles crumpled phone photos, merged table cells, handwritten tips, and multi-currency symbols into typed line items.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Analytics</span>
+              <h3>Charts &amp; Diagrams</h3>
+              <p>Reads axis scales, legend colors, trend arrows, and flowcharts that traditional text-only PDF parsers skip entirely.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">QA &amp; Support</span>
+              <h3>UI Screenshots</h3>
+              <p>Extracts error banners, clipped buttons, and form state from user bug screenshots without brittle DOM scraping.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Knowledge</span>
+              <h3>Multi-Column PDFs</h3>
+              <p>Preserves two-column reading flow, footnotes, and sidebars instead of interleaving left and right columns together.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Vision Model Blind Spots and Fixes" data-notes="Never assume vision models are infallible eyes. Because images are compressed into 14-by-14 mosaic patches across 512-pixel tiles, squinting at tiny details causes characters or objects to blur inside a single patch. As a result, VLMs consistently struggle with three things: tiny 6-to-8-point dense text, exact spatial counting like 'how many screws are in this tray?', and overlapping bounding boxes or dense spreadsheets. The engineering fix is deterministic wrapping: crop and 2× upscale suspicious regions before a second pass, and always run deterministic Python verification—such as asserting that extracted line items actually sum to the extracted subtotal.">
+          <div class="slide-copy">
+            <div class="eyebrow">Failure Modes</div>
+            <h2>3 vision blind spots—and <span class="accent">how to fix them</span></h2>
+            <p class="lede">Patch compression blurs fine detail. Never trust unverified vision output on dense numbers or counts.</p>
+            <ul class="takeaway-list">
+              <li><strong>Tiny dense text:</strong> crop region &amp; re-query at higher zoom</li>
+              <li><strong>Spatial counting:</strong> use dedicated object detectors or crop grids</li>
+              <li><strong>Arithmetic drift:</strong> verify <code>sum(items) == total</code> in code</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Full invoice with tiny unreadable table failing validation, then cropped region passing deterministic arithmetic verification">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="20" y="34" width="160" height="240" rx="12"/>
+              <text x="100" y="60" text-anchor="middle" fill="#aab4c4" font-size="11.5" font-weight="800">FULL PAGE PASS</text>
+              <rect x="38" y="78" width="124" height="58" rx="6" fill="#141f30" stroke="#667892"/>
+              <text x="100" y="103" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Header + Vendor OK</text>
+              <rect x="38" y="148" width="124" height="72" rx="6" fill="#3b1d28" stroke="#f87171" stroke-width="2"/>
+              <text x="100" y="176" text-anchor="middle" fill="#fca5a5" font-size="10.5" font-weight="750">6pt Dense Rows</text>
+              <text x="100" y="196" text-anchor="middle" fill="#fca5a5" font-size="10">sum ≠ total!</text>
+
+              <path class="svg-wire svg-flow" d="M188 184 H260"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="2.5s" repeatCount="indefinite" path="M188 184 H260"/></circle>
+
+              <rect class="svg-chip" x="266" y="76" width="158" height="162" rx="14"/>
+              <text x="345" y="108" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">CROP + ZOOM</text>
+              <text x="345" y="136" text-anchor="middle" fill="#f9fafb" font-size="11">PIL crop(bbox)</text>
+              <text x="345" y="158" text-anchor="middle" fill="#72d6cf" font-size="11">2× Upscale Table</text>
+              <text x="345" y="184" text-anchor="middle" fill="#d7e1ed" font-size="11">Re-extract with</text>
+              <text x="345" y="202" text-anchor="middle" fill="#ffc27a" font-size="11">detail=&quot;high&quot;</text>
+
+              <path class="svg-wire svg-flow cool" d="M430 157 H494"/>
+              <circle class="svg-packet cool" r="5"><animateMotion dur="2.5s" begin="0.9s" repeatCount="indefinite" path="M430 157 H494"/></circle>
+
+              <rect class="svg-cool-box" x="500" y="76" width="120" height="162" rx="14"/>
+              <text x="560" y="108" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">VERIFY</text>
+              <text x="560" y="142" text-anchor="middle" fill="#f9fafb" font-size="11">sum(items)</text>
+              <text x="560" y="162" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="800">== subtotal</text>
+              <text x="560" y="196" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Mismatch?</text>
+              <text x="560" y="214" text-anchor="middle" fill="#ffc27a" font-size="10.5">→ Human Review</text>
+            </svg>
+            <figcaption>Combine cropped high-res re-reads with deterministic math checks to catch silent OCR hallucinations.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Vision and Structured JSON Payload" data-notes="Here is the exact pattern for production document extraction. First, define a strict Pydantic schema—here an Invoice with vendor, line items, subtotal, tax, and total. Second, pass the base64-encoded image alongside detail set to high inside the user message array, with temperature pinned to zero so number extraction stays deterministic. Third, immediately after parsing, run a plain Python sanity check comparing the sum of extracted line items against the printed subtotal. If they diverge by more than one cent, route the document to a cropped retry or a human review queue instead of silently corrupting your ledger.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Code</div>
+            <h2>Vision + Pydantic <span class="accent">extraction payload</span></h2>
+            <p class="lede">Pair <code>detail: "high"</code> with strict schema parsing and a deterministic math invariant.</p>
+            <ul class="takeaway-list">
+              <li>Keep <code>temperature=0.0</code> for repeatable field extraction</li>
+              <li>Log <code>usage.prompt_tokens</code> to audit image tile cost</li>
+              <li>Never skip post-parse arithmetic invariants on financial docs</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">from</span> pydantic <span class="k">import</span> BaseModel
+<span class="k">from</span> openai <span class="k">import</span> OpenAI
+
+<span class="k">class</span> <span class="v">LineItem</span>(BaseModel):
+    desc: str; qty: int; unit_price: float
+
+<span class="k">class</span> <span class="v">Invoice</span>(BaseModel):
+    vendor: str; items: list[LineItem]; total: float
+
+resp = client.beta.chat.completions.parse(
+    model=<span class="v">"gpt-4.1-mini-2025-04-14"</span>, temperature=<span class="v">0.0</span>,
+    response_format=Invoice,
+    messages=[{<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: [
+        {<span class="k">"type"</span>: <span class="v">"text"</span>, <span class="k">"text"</span>: <span class="v">"Extract all invoice fields."</span>},
+        {<span class="k">"type"</span>: <span class="v">"image_url"</span>, <span class="k">"image_url"</span>: {
+            <span class="k">"url"</span>: f<span class="v">"data:image/jpeg;base64,{b64_img}"</span>, <span class="k">"detail"</span>: <span class="v">"high"</span>}}
+    ]}]
+)
+inv = resp.choices[0].message.parsed
+<span class="k">assert</span> abs(sum(i.qty * i.unit_price <span class="k">for</span> i <span class="k">in</span> inv.items) - inv.total) &lt; <span class="v">0.02</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Diffusion and Flow Matching Intuition" data-notes="Now let's switch from reading images to generating them. Unlike text LLMs that predict one word token at a time, modern image generators like Flux, Stable Diffusion 3, and Imagen work like sculpting a crisp statue out of fog. Using Diffusion or Rectified Flow Matching, you start with pure random Gaussian noise in a compressed latent space. Conditioned on your text prompt embedding, a U-Net or Diffusion Transformer nudges that noisy tensor step by step toward a coherent image—typically over 20 to 40 denoising passes—before a Variational Autoencoder (VAE) decodes the clean latent into crisp RGB pixels.">
+          <div class="slide-copy">
+            <div class="eyebrow">Media Generation Core</div>
+            <h2>How Diffusion &amp; <span class="accent">Flow Matching</span> generate pixels</h2>
+            <p class="lede">Images emerge through iterative denoising in compressed latent space—guided by your prompt embeddings.</p>
+            <ul class="takeaway-list">
+              <li>Operates in 8× compressed VAE latent space for speed</li>
+              <li><code>guidance_scale</code> (CFG) trades prompt adherence vs. variety</li>
+              <li>Each step requires a full GPU forward pass → 3–20s per image</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Pure Gaussian noise iteratively denoised across 28 steps conditioned on text prompt and decoded by VAE">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="24" y="80" width="110" height="120" rx="12"/>
+              <text x="79" y="128" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="800">NOISE z_T</text>
+              <text x="79" y="150" text-anchor="middle" fill="#7e8ea5" font-size="10.5">Gaussian ε</text>
+              <text x="79" y="170" text-anchor="middle" fill="#7e8ea5" font-size="10.5">Step t = 28</text>
+
+              <rect class="svg-cool-box" x="195" y="20" width="210" height="46" rx="12"/>
+              <text x="300" y="48" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="750">Prompt Conditioning + CFG</text>
+              <path class="svg-wire svg-flow cool" d="M300 66 V98"/>
+
+              <path class="svg-wire svg-flow" d="M138 140 H194"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="2.2s" repeatCount="indefinite" path="M138 140 H194"/></circle>
+
+              <rect class="svg-chip" x="198" y="100" width="204" height="124" rx="16"/>
+              <text x="300" y="136" text-anchor="middle" fill="#fff1d7" font-size="13.5" font-weight="800">DiT / U-NET LOOP</text>
+              <text x="300" y="162" text-anchor="middle" fill="#ffc27a" font-size="11.5">t = 28 → 14 → 0</text>
+              <text x="300" y="186" text-anchor="middle" fill="#d7e1ed" font-size="11">Predict velocity / noise</text>
+              <text x="300" y="206" text-anchor="middle" fill="#aab4c4" font-size="10.5">Latent 128×128×16</text>
+
+              <path class="svg-wire svg-flow" d="M406 162 H476"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="2.2s" begin="0.8s" repeatCount="indefinite" path="M406 162 H476"/></circle>
+
+              <rect class="svg-cool-box" x="480" y="96" width="136" height="132" rx="14"/>
+              <text x="548" y="134" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">VAE DECODE</text>
+              <text x="548" y="162" text-anchor="middle" fill="#f9fafb" font-size="11.5">1024×1024 PNG</text>
+              <text x="548" y="188" text-anchor="middle" fill="#ffc27a" font-size="11">+ C2PA Sign</text>
+            </svg>
+            <figcaption>Because denoising takes 20–40 sequential GPU passes, media generation is inherently slow and bursty.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Async Media Generation Pipeline" data-notes="Think of async image generation like dropping a roll of film at a photo counter: the clerk hands you a numbered claim ticket right away instead of making everyone behind you stand frozen for twenty seconds while the darkroom runs. Because diffusion takes five to thirty seconds on a GPU, holding open a synchronous HTTP request makes mobile clients time out, drops load-balancer connections, and starves web workers. Instead, validate the prompt through a fast moderation gate, enqueue a job ID in Redis or SQS, and return HTTP 202 Accepted immediately. Dedicated GPU workers pull jobs, generate the image, run an output safety classifier, sign C2PA provenance metadata, upload bytes to S3 behind a CDN, and notify the client via webhook or Server-Sent Events.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Production Architecture</div>
+            <h1>Never block HTTP for <span class="accent">20 seconds</span> of GPU diffusion.</h1>
+            <p class="lede">Like taking a claim ticket at a photo counter instead of freezing the line—return <code>202 Accepted</code> immediately, run GPU jobs behind a queue, and push CDN URLs via webhooks or SSE.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Client POST returning 202 Accepted, prompt moderation, queue, GPU worker, output check, S3 CDN with C2PA, and webhook notification">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M165 115 H240 M375 115 H445 M590 115 H665 M805 115 H875"/>
+              <path class="svg-wire svg-flow cool" d="M875 215 H165"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="4s" repeatCount="indefinite" path="M165 115 H875"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="3.4s" begin="1.2s" repeatCount="indefinite" path="M875 215 H165"/></circle>
+
+              <rect class="svg-device" x="30" y="60" width="135" height="190" rx="14"/>
+              <text x="97" y="98" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="800">CLIENT API</text>
+              <text x="97" y="130" text-anchor="middle" fill="#f9fafb" font-size="11">POST /images</text>
+              <text x="97" y="156" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="750">← 202 job_id</text>
+              <text x="97" y="218" text-anchor="middle" fill="#aab4c4" font-size="11">Webhook / SSE</text>
+
+              <rect class="svg-cool-box" x="240" y="60" width="135" height="110" rx="12"/>
+              <text x="307" y="94" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">PROMPT GATE</text>
+              <text x="307" y="120" text-anchor="middle" fill="#f9fafb" font-size="11">Safety + Quota</text>
+              <text x="307" y="142" text-anchor="middle" fill="#aab4c4" font-size="10.5">+ Redis Queue</text>
+
+              <rect class="svg-chip" x="445" y="60" width="145" height="110" rx="12"/>
+              <text x="517" y="94" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">GPU WORKER</text>
+              <text x="517" y="120" text-anchor="middle" fill="#f9fafb" font-size="11">Flux / Imagen</text>
+              <text x="517" y="142" text-anchor="middle" fill="#aab4c4" font-size="10.5">Autoscale 0→N</text>
+
+              <rect class="svg-cool-box" x="665" y="60" width="140" height="110" rx="12"/>
+              <text x="735" y="94" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">OUTPUT GATE</text>
+              <text x="735" y="120" text-anchor="middle" fill="#f9fafb" font-size="11">NSFW / Brand</text>
+              <text x="735" y="142" text-anchor="middle" fill="#aab4c4" font-size="10.5">Classifier Check</text>
+
+              <rect class="svg-chip" x="845" y="60" width="125" height="190" rx="14"/>
+              <text x="907" y="98" text-anchor="middle" fill="#fff1d7" font-size="12.5" font-weight="800">S3 + CDN</text>
+              <text x="907" y="130" text-anchor="middle" fill="#ffc27a" font-size="11">C2PA Signed</text>
+              <text x="907" y="156" text-anchor="middle" fill="#d7e1ed" font-size="11">Signed URL</text>
+              <text x="907" y="218" text-anchor="middle" fill="#72d6cf" font-size="11">Emit Webhook</text>
+            </svg>
+            <figcaption>Handing out a 202 claim ticket decouples web API threads from GPU inference so your app stays snappy under spikes.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Moderation, Caching and C2PA Provenance" data-notes="Shipping generated media safely requires four operational controls around the GPU worker. First, run lightweight text moderation before enqueueing so blocked prompts never burn GPU dollars. Second, attach idempotency keys and per-tenant concurrency limits so double-clicks cannot spawn ten expensive renders. Third, inspect the generated image itself with a vision safety classifier before publishing. Fourth, embed cryptographic C2PA Content Credentials—essentially a tamper-evident digital birth certificate—in the file metadata and serve from object storage plus a CDN, never storing megabyte blobs in Postgres or returning raw base64 over JSON.">
+          <div class="slide-copy">
+            <div class="eyebrow">Safety &amp; Provenance</div>
+            <h2>4 rules for <span class="accent">production media delivery</span></h2>
+            <p class="lede">Protect GPU budgets, prevent unsafe outputs, and embed verifiable cryptographic provenance on every asset.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Pre-GPU Prompt Gate</strong><span>Block policy violations &amp; enforce tenant quotas before spending GPU seconds</span></div>
+            <div class="flow-step"><strong>2. Idempotency &amp; Dedupe</strong><span>Hash <code>(prompt, seed, dims)</code> so retries return cached assets cleanly</span></div>
+            <div class="flow-step"><strong>3. Post-Gen Image Filter</strong><span>Scan output pixels with a safety classifier before writing public URLs</span></div>
+            <div class="flow-step"><strong>4. S3/CDN + C2PA Manifest</strong><span>Never ship base64 blobs in JSON; sign C2PA provenance metadata</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Common Multimodal Anti-Patterns" data-notes="Here are the four fastest ways teams burn budget and ship flaky multimodal features. First, uploading raw 4K PNGs directly to high-detail vision models when a compressed 1600-pixel JPEG extracts the exact same text at one-third the latency. Second, trusting extracted receipt totals without a Python sum check, letting silent OCR digit flips corrupt accounting records. Third, running image generation synchronously inside a web request handler until timeouts cascade. Fourth, trusting vision models to count dense tiny items without cropping or a dedicated detector.">
+          <div class="slide-copy">
+            <div class="eyebrow">Anti-Patterns</div>
+            <h2>4 mistakes that break <span class="accent">vision &amp; media apps</span></h2>
+            <p class="lede">Avoid silent data corruption, hung web workers, and runaway token bills in production.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Mistake 1</span>
+              <h3>Raw 4K Uploads</h3>
+              <p>Sending huge uncompressed screenshots burns bandwidth &amp; maxes out tile tokens for zero accuracy gain.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Mistake 2</span>
+              <h3>Unchecked Totals</h3>
+              <p>Accepting extracted financial JSON without asserting <code>subtotal + tax == total</code> in deterministic code.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Mistake 3</span>
+              <h3>Sync HTTP Gen</h3>
+              <p>Holding API connections open for 20s diffusion runs causes 504 timeouts and duplicate retries.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Mistake 4</span>
+              <h3>Blind Counting</h3>
+              <p>Asking a ViT patch model to count 40 overlapping screws instead of cropping or using an object detector.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: Receipt Extraction & Token Benchmark" data-notes="In this hands-on exercise, you will build and benchmark a real document extraction pipeline. Grab a messy multi-item receipt or invoice photo—ideally one with slightly wrinkled paper or small print. Write a script that extracts all line items, tax, and total into a strict Pydantic model, first using detail set to low (the book-cover glance) and then using detail set to high (the magnifying glass). Print the extracted JSON, verify the arithmetic check, and log the exact prompt_tokens for both runs so you see firsthand the tradeoff between 85 tokens and 1,000+ tokens. Finally, crop just the line-item table on a hard receipt and confirm whether zooming fixes missed digits.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Extract &amp; verify a <span class="accent">noisy invoice</span></h2>
+            <p class="lede">Measure the exact accuracy-versus-token tradeoff between <code>low</code> and <code>high</code> detail on real documents.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Practice Exercise · Multimodal Extraction Benchmark (20 mins)</h3>
+            <p><strong>1. Input:</strong> Take a real multi-line receipt photo and resize a copy to <code>1600px</code> long edge.</p>
+            <p><strong>2. Schema:</strong> Extract <code>vendor</code>, <code>items[]</code>, <code>tax</code>, and <code>total</code> into a strict Pydantic model.</p>
+            <p><strong>3. Benchmark:</strong> Run once with <code>detail="low"</code> and once with <code>detail="high"</code>; log <code>prompt_tokens</code>, latency, and field accuracy.</p>
+            <p><strong>4. Verify &amp; Crop:</strong> Add an arithmetic validator; on any mismatch, crop the table bounding box at 2× zoom and re-run.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary and Where to Explore Next" data-notes="Let's recap what we covered. Unified multimodal transformers slice images into square ViT mosaic tiles and project them directly into the same attention stream as text tokens. Resolution controls token cost dramatically: a low-detail book-cover glance uses ~85 tokens for triage, while a high-detail magnifying-glass read uses 512-pixel tiles totaling 700 to 1,500+ tokens per page. Combine vision extraction with Pydantic schemas, region cropping, and deterministic math checks to catch silent hallucinations. For media generation, hand clients a 202 claim ticket behind async queues, wrap workers in dual moderation gates, serve via S3 and a CDN, and sign C2PA provenance. If you want to explore another real-time modality next, check out our standalone deep dive on Audio, Speech-to-Text, and Real-Time Voice Agents.">
+          <div class="slide-copy">
+            <div class="eyebrow">Summary</div>
+            <h2>Visual pipes mastered. <span class="accent">Ready to ship.</span></h2>
+            <p class="lede">You now know how visual tokens are priced, how to verify extracted documents, and how to scale media generation safely.</p>
+            <p class="closing-note">Want another modality? Explore our standalone deep dive on Audio, Speech-to-Text &amp; Real-Time Voice Agents.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Unified Attention</strong><span>ViT 14×14 patches projected straight into shared LLM context</span></div>
+            <div class="flow-step"><strong>Cost Math</strong><span><code>low</code> (~85 tok) vs. <code>high</code> (700–1,500+ tok) + pre-upload resize</span></div>
+            <div class="flow-step"><strong>Verified OCR</strong><span>Pydantic schemas + region cropping + deterministic math invariants</span></div>
+            <div class="flow-step"><strong>Async Media</strong><span>202 queue + prompt/output moderation + S3/CDN + C2PA</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-vision-v2";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "21-vision-and-multimodal-pipelines-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

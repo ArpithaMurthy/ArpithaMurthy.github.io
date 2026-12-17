@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Open-Weight Models, Hugging Face &amp; Quantization Math | AI Engineering</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Open-Weight Models, Hugging Face &amp; Quantization Math</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide" data-title="Open Weights &amp; Quantization" data-notes="Imagine you ship an AI clinical-notes assistant on a cloud API, and on launch week the hospital's security officer walks in and says: 'Not a single patient sentence can ever leave our building.' Or imagine your feature takes off and your monthly per-token cloud bill shoots past six figures. Suddenly, renting someone else's cloud restaurant isn't enough—you need to download the recipe and run your own kitchen. Today, we unpack open-weight models: how to read a Hugging Face repository like a systems engineer, why a 42 GB compressed checkpoint beats a 16 GB uncompressed one, and the exact GPU memory formula that stops teams from buying the wrong hardware. Quick grounding if you're new: a model's weights are the billions of learned parameters stored on disk, and its context window holds the live tokens (roughly three-quarters of a word each) for each active request.">
+          <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
+          <h1>Open-Weight Models, <span class="accent">Hugging Face</span> &amp; Quantization Math</h1>
+          <p class="lede">Evaluate open-weight families and licenses, read model cards like a systems engineer, and size GPU VRAM accurately for concurrency.</p>
+          <div class="title-meta">
+            <span>Open-Weight Families</span><span>·</span><span>Safetensors &amp; GGUF</span><span>·</span><span>4-Bit Quantization</span><span>·</span><span>VRAM &amp; Break-Even Math</span>
+          </div>
+        </section>
+
+        <section class="slide cinematic-slide" data-title="Why Teams Adopt Open-Weight Models" data-notes="Think of closed cloud APIs versus open weights like dining at a locked restaurant versus downloading the recipe and running your own kitchen. At a locked restaurant, you pay per plate, do zero dishwashing, and never buy ovens—but you can't inspect the pantry, the chef may alter the recipe tomorrow, and your order leaves the building. Running open weights means running your own kitchen, driven by four practical needs. First, strict data sovereignty: healthcare, defense, and banking prompts never leave your own VPC or air-gapped hardware. Second, full reproducibility: you own the exact frozen tensor checkpoint forever, with zero silent vendor model deprecations. Third, custom fine-tuning and LoRA specialization on proprietary domain data. Fourth, marginal unit economics at high sustained utilization—once your GPUs stay busy 70%+ of the day, self-hosting often beats per-plate cloud rents.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Strategic Drivers</div>
+            <h1>Closed APIs buy speed. <span class="accent">Open weights</span> buy control.</h1>
+            <p class="lede">Like dining at a locked restaurant vs. downloading the recipe and running your own kitchen—graduate to open weights when privacy, control, or steady volume dominates.</p>
+          </div>
+          <figure class="cinematic-scene" aria-label="Comparison of Closed Cloud API versus Self-Hosted Open Weights across data control, reproducibility, tuning, and cost">
+            <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
+              <rect width="1000" height="340" fill="#101827"/>
+              <path class="svg-wire svg-flow" d="M225 170 H420"/>
+              <path class="svg-wire svg-flow cool" d="M580 170 H775"/>
+              <circle class="svg-packet" r="6"><animateMotion dur="3.0s" repeatCount="indefinite" path="M225 170 H420"/></circle>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="3.0s" begin="1.4s" repeatCount="indefinite" path="M580 170 H775"/></circle>
+
+              <rect class="svg-device" x="40" y="65" width="195" height="210" rx="14"/>
+              <text x="137" y="102" text-anchor="middle" fill="#aab4c4" font-size="13" font-weight="800">CLOSED CLOUD API</text>
+              <text x="137" y="138" text-anchor="middle" fill="#f9fafb" font-size="12">Zero GPU ops</text>
+              <text x="137" y="168" text-anchor="middle" fill="#d7e1ed" font-size="12">Pay per token</text>
+              <text x="137" y="198" text-anchor="middle" fill="#ffc27a" font-size="12">External TLS egress</text>
+              <text x="137" y="228" text-anchor="middle" fill="#aab4c4" font-size="11.5">Vendor owns weights</text>
+
+              <rect class="svg-chip" x="415" y="95" width="170" height="150" rx="18"/>
+              <text x="500" y="146" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">GRADUATE</text>
+              <text x="500" y="170" text-anchor="middle" fill="#ffc27a" font-size="12">When traffic or</text>
+              <text x="500" y="192" text-anchor="middle" fill="#ffc27a" font-size="12">compliance scales</text>
+
+              <rect class="svg-cool-box" x="765" y="65" width="195" height="210" rx="14"/>
+              <text x="862" y="102" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="800">OPEN WEIGHTS</text>
+              <text x="862" y="138" text-anchor="middle" fill="#f9fafb" font-size="12">VPC / Air-gapped</text>
+              <text x="862" y="168" text-anchor="middle" fill="#d7e1ed" font-size="12">Frozen SHA weights</text>
+              <text x="862" y="198" text-anchor="middle" fill="#72d6cf" font-size="12">Custom LoRA tuning</text>
+              <text x="862" y="228" text-anchor="middle" fill="#aab4c4" font-size="11.5">Flat GPU $/hour</text>
+            </svg>
+            <figcaption>You never have to abandon cloud restaurants completely—hybrid architectures keep spiky traffic outside and sensitive staples in your own kitchen.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Open-Weight Families & License Literacy" data-notes="Not every open-weight model is open-source in the legal OSI sense—always inspect the `LICENSE` file before deploying commercially. Qwen and Mistral's core Apache 2.0 checkpoints grant broad commercial rights with minimal restrictions, though some specialized or larger tiers use custom licenses. DeepSeek publishes many reasoning and MoE weights under permissive MIT or clear model licenses. Meta Llama uses the custom Llama Community License: free for most businesses, but restricts companies exceeding 700 million monthly active users and mandates 'Built with Llama' attribution. Google Gemma ships under the Gemma Terms of Use, which includes custom acceptable-use clauses rather than Apache 2.0.">
+          <div class="slide-copy">
+            <div class="eyebrow">Families &amp; Licenses</div>
+            <h2>Open weights != <span class="accent">Apache 2.0</span> by default</h2>
+            <p class="lede">Check the exact license on every checkpoint size—some families mix Apache 2.0 small models with custom licenses on flagships.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Apache 2.0 / MIT</span>
+              <h3>Qwen · DeepSeek · Mistral</h3>
+              <p>Permissive commercial use, modification, and distillation on core checkpoints (verify per repo—some large tiers carry custom terms).</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Custom Community</span>
+              <h3>Meta Llama</h3>
+              <p>Llama Community License: requires &quot;Built with Llama&quot; notice on derivatives and special license if &gt;700M MAU.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Custom Terms</span>
+              <h3>Google Gemma</h3>
+              <p>Strong compact 2B–27B edge models under Gemma Terms of Use—custom prohibited-use rules, not OSI Apache/MIT.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Anatomy of a Hugging Face Model Card" data-notes="When you open a model repo on Hugging Face, skip the marketing chart and inspect four files first. First, `config.json` reveals the true parameter architecture: total parameters vs. active parameters in Mixture-of-Experts models, number of layers, `num_key_value_heads`, and `max_position_embeddings` context length. Second, `tokenizer_config.json` holds the exact Jinja `chat_template`—such as ChatML (`&lt;|im_start|&gt;`) or Llama 3 (`&lt;|start_header_id|&gt;`). Third, check whether weights are a raw base checkpoint or an `-Instruct` post-trained chat checkpoint. Fourth, inspect the `LICENSE` and `model-*.safetensors` files before trusting any numbers. Treat self-reported benchmark tables cautiously because public test sets frequently leak into pretraining data.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hugging Face Inspection</div>
+            <h2>Reading a <span class="accent">Model Card</span> like an engineer</h2>
+            <p class="lede">Skip promotional charts; inspect <code>config.json</code>, <code>tokenizer_config.json</code>, weight format, and base-vs-instruct tags first.</p>
+            <ul class="takeaway-list">
+              <li><code>MoE</code> (e.g., 30B total / 3B active): fast tokens, still needs 30B RAM</li>
+              <li><code>chat_template</code> must match your serving runtime</li>
+              <li>Verify <code>Instruct</code> vs. raw base checkpoint before chat use</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Hugging Face repository files showing config.json, tokenizer_config.json, model.safetensors, and LICENSE">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="28" y="20" width="624" height="270" rx="16"/>
+              <text x="54" y="54" fill="#ffc27a" font-size="14" font-weight="800">hf.co/org/Model-8B-Instruct</text>
+              <text x="596" y="54" text-anchor="end" fill="#72d6cf" font-size="12" font-weight="750">Files &amp; Versions</text>
+
+              <rect x="52" y="76" width="276" height="90" rx="10" fill="#141f30" stroke="#72d6cf" stroke-width="1.8"/>
+              <text x="70" y="102" fill="#72d6cf" font-size="12.5" font-weight="800">config.json</text>
+              <text x="70" y="124" fill="#d7e1ed" font-size="11">num_hidden_layers: 32</text>
+              <text x="70" y="142" fill="#d7e1ed" font-size="11">num_key_value_heads: 8 (GQA)</text>
+              <text x="70" y="158" fill="#aab4c4" font-size="10.5">max_position_embeddings: 131072</text>
+
+              <rect x="352" y="76" width="276" height="90" rx="10" fill="#141f30" stroke="#ffc27a" stroke-width="1.8"/>
+              <text x="370" y="102" fill="#ffc27a" font-size="12.5" font-weight="800">tokenizer_config.json</text>
+              <text x="370" y="124" fill="#d7e1ed" font-size="11">chat_template (Jinja2)</text>
+              <text x="370" y="142" fill="#d7e1ed" font-size="11">&lt;|im_start|&gt; vs &lt;|eot_id|&gt;</text>
+              <text x="370" y="158" fill="#aab4c4" font-size="10.5">Stop tokens &amp; tool tags</text>
+
+              <rect x="52" y="182" width="276" height="86" rx="10" fill="#141f30" stroke="#53627a" stroke-width="1.8"/>
+              <text x="70" y="208" fill="#f9fafb" font-size="12.5" font-weight="800">model-*.safetensors</text>
+              <text x="70" y="230" fill="#d7e1ed" font-size="11">Zero-copy memory-mapped tensors</text>
+              <text x="70" y="248" fill="#72d6cf" font-size="10.5">Safe: no pickle code exec</text>
+
+              <rect x="352" y="182" width="276" height="86" rx="10" fill="#141f30" stroke="#53627a" stroke-width="1.8"/>
+              <text x="370" y="208" fill="#f9fafb" font-size="12.5" font-weight="800">LICENSE &amp; README.md</text>
+              <text x="370" y="230" fill="#d7e1ed" font-size="11">Commercial terms + MAU caps</text>
+              <text x="370" y="248" fill="#ffc27a" font-size="10.5">Verify eval contamination notes</text>
+            </svg>
+            <figcaption>Four files in every Hugging Face repo tell you more than any marketing leaderboard.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Weight Formats: Safetensors vs. GGUF vs. AWQ/GPTQ" data-notes="Why do you see three completely different file extensions for the exact same model on Hugging Face? Historically PyTorch saved weights as `.bin` Python `pickle` files—which can execute arbitrary malicious code on `torch.load()`! `Safetensors` fixed that by storing pure header metadata plus raw tensor bytes: it loads instantaneously via zero-copy `mmap` and cannot execute code. `GGUF` is the single-file format created for `llama.cpp`, Ollama, and LM Studio—packing tokenizer, metadata, and mixed-precision quantized blocks for fast CPU, Apple Silicon Metal, and hybrid GPU offload. Finally, `AWQ` and `GPTQ` are GPU-first 4-bit formats with fused CUDA kernels built for high-throughput vLLM servers.">
+          <div class="slide-copy">
+            <div class="eyebrow">Serialization Formats</div>
+            <h2>Safetensors vs. <span class="accent">GGUF</span> vs. AWQ/GPTQ</h2>
+            <p class="lede">Pick the weight format that matches your hardware target—never load untrusted legacy <code>.bin</code> pickle files.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Standard · Safe</span>
+              <h3>Safetensors</h3>
+              <p>Zero-copy <code>mmap</code> tensor layout replacing unsafe Python <code>pickle</code>. Default for PyTorch, Hugging Face, and vLLM.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Local CPU / Metal</span>
+              <h3>GGUF</h3>
+              <p>Self-contained bundle (weights + tokenizer + metadata) with K-quants for Ollama, LM Studio, and Mac/CPU hybrids.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">GPU Production</span>
+              <h3>AWQ &amp; GPTQ</h3>
+              <p>Activation-aware (AWQ) and Hessian-calibrated (GPTQ) 4-bit GPU formats optimized for high-batch CUDA kernels.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Serverless Open Models via Hugging Face SDK" data-notes="Before renting expensive GPUs, test open-weight models in five lines of code using the Hugging Face `InferenceClient`. Passing a model repo ID routes your request over serverless inference providers without provisioning any servers or CUDA drivers. The SDK uses the familiar `chat.completions` message shape, making it effortless to plug into a vendor-agnostic model adapter interface. Later, when you are ready for dedicated capacity, you only swap the model parameter for your private Inference Endpoint URL. That lets you run your domain evaluation suite across Llama, Qwen, and Mistral checkpoints in ten minutes before spending a dollar on dedicated GPU clusters.">
+          <div class="slide-copy">
+            <div class="eyebrow">Zero-GPU Prototyping</div>
+            <h2>Call open weights via <span class="accent">HF Inference SDK</span></h2>
+            <p class="lede">Validate open-weight quality on your domain evals via serverless endpoints before provisioning dedicated GPUs.</p>
+            <ul class="takeaway-list">
+              <li>Same <code>chat.completions.create</code> shape as OpenAI SDK</li>
+              <li>Swap to a dedicated endpoint URL when scaling up</li>
+              <li>Pin commit revisions or provider routes for repeatability</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">from</span> huggingface_hub <span class="k">import</span> InferenceClient
+
+client = InferenceClient(
+    model=<span class="v">"Qwen/Qwen2.5-72B-Instruct"</span>,
+    timeout=<span class="v">20.0</span>,
+)
+
+resp = client.chat.completions.create(
+    messages=[
+        {<span class="k">"role"</span>: <span class="v">"system"</span>, <span class="k">"content"</span>: <span class="v">"Extract JSON fields only."</span>},
+        {<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: <span class="v">"Invoice #8841 due May 12 for $420."</span>},
+    ],
+    max_tokens=<span class="v">200</span>,
+    temperature=<span class="v">0.0</span>,
+)
+print(resp.choices[<span class="v">0</span>].message.content)</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Quantization Deep Dive: FP32 to 4-Bit" data-notes="Quantization shrinks model weights from sprawling floating-point numbers into compact integers—like packing a giant multi-volume hardcover encyclopedia into a sharp pocket field guide. You drop a few decimal digits, yet a pocket field guide built from a 70-billion-parameter encyclopedia still outperforms an unabridged 8-billion-parameter booklet! Even better, LLM token decoding is bottlenecked by memory bandwidth—how fast the GPU moves weight bytes from VRAM—not raw math FLOPs, so reading a 4-bit pocket guide streams tokens faster. Training happens in FP32 or BF16 (2 bytes per parameter). INT8 cuts that in half (1 byte/param) with near-zero accuracy loss. 4-bit methods like Q4_K_M and NF4 pack each parameter to roughly 0.57 bytes including group scale factors—letting a 70B model (~42 GB) fit on a single 80 GB GPU while beating 8B FP16 (~16 GB) on reasoning.">
+          <div class="slide-copy">
+            <div class="eyebrow">Precision Compression</div>
+            <h2>Quantization: <span class="accent">70B Q4 beats 8B FP16</span></h2>
+            <p class="lede">Like packing a giant hardcover encyclopedia into a sharp pocket field guide—4-bit cuts memory 3.5× and speeds up decoding while keeping big-model smarts.</p>
+            <ul class="takeaway-list">
+              <li>Decode speed is memory-bandwidth bound: fewer bytes read = faster tokens/sec</li>
+              <li><code>Q4_K_M</code> keeps critical attention/output layers at higher bits</li>
+              <li>Avoid &lt;4-bit (Q2/Q3) on small 1B–8B models—sharp quality cliff</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Bit-width compression from FP32 (4 bytes) to BF16 (2 bytes) to INT8 (1 byte) to 4-bit Q4_K_M (~0.56 bytes)">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="28" y="24" width="624" height="54" rx="10"/>
+              <text x="48" y="56" fill="#aab4c4" font-size="13" font-weight="800">FP32 · 32 bits (4.0 B/param)</text>
+              <rect x="330" y="37" width="295" height="28" rx="6" fill="#667892"/>
+              <text x="477" y="56" text-anchor="middle" fill="#0b1220" font-size="11.5" font-weight="800">70B = 280 GB (Training only)</text>
+
+              <rect class="svg-device" x="28" y="92" width="624" height="54" rx="10"/>
+              <text x="48" y="124" fill="#d7e1ed" font-size="13" font-weight="800">FP16 / BF16 · 16 bits (2.0 B)</text>
+              <rect x="330" y="105" width="150" height="28" rx="6" fill="#8092aa"/>
+              <text x="556" y="124" text-anchor="middle" fill="#d7e1ed" font-size="11.5">70B = 140 GB (2× 80GB)</text>
+
+              <rect class="svg-cool-box" x="28" y="160" width="624" height="54" rx="10"/>
+              <text x="48" y="192" fill="#72d6cf" font-size="13" font-weight="800">INT8 / FP8 · 8 bits (1.0 B)</text>
+              <rect x="330" y="173" width="76" height="28" rx="6" fill="#72d6cf"/>
+              <text x="526" y="192" text-anchor="middle" fill="#72d6cf" font-size="11.5">70B = 70 GB (~0% loss)</text>
+
+              <rect class="svg-chip" x="28" y="228" width="624" height="58" rx="10"/>
+              <text x="48" y="262" fill="#ffc27a" font-size="13" font-weight="800">4-BIT Q4_K_M / NF4 (~0.57 B)</text>
+              <rect x="330" y="242" width="44" height="28" rx="6" fill="#ffc27a"/>
+              <text x="515" y="261" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="750">70B = ~42 GB (1× 80GB!)</text>
+            </svg>
+            <figcaption>Packing a 70B hardcover encyclopedia into a 4-bit pocket field guide preserves ~98%+ capability while slashing VRAM by 3.3×.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Exact VRAM Sizing Formula: Weights + KV Cache" data-notes="The number one cause of self-hosted GPU crashes is buying hardware based solely on model weight size and forgetting the KV Cache—the live GPU memory holding Key and Value vectors from earlier tokens so the model doesn't recompute the entire prompt on every word. Think of weights as the permanent restaurant kitchen, and the KV cache as reserving physical seats for every simultaneous guest. One solo 32k-token guest fits easily; invite sixteen simultaneous 32k-token guests, and reserving their seats demands far more VRAM than the weights themselves! Look at the exact equation: `2` (Keys and Values) times `layers`, times `kv_heads`, times `head_dim`, times `bytes_per_element` (2 for FP16), times `context_length`, times `concurrent_users`, plus ~15% for activations and CUDA buffers. Grouped-Query Attention shrinks `kv_heads` 4x to 8x, yet concurrency still dominates.">
+          <div class="slide-copy">
+            <div class="eyebrow">Capacity Math</div>
+            <h2>The exact VRAM formula: <span class="accent">Weights + KV Cache</span></h2>
+            <p class="lede">Weights are just the kitchen; the KV cache is reserving seats for every simultaneous guest—scaling linearly with context length and concurrent users.</p>
+            <ul class="takeaway-list">
+              <li><code>Weights GB ≈ Params(B) × (bits / 8) × 1.1</code> (scale overhead)</li>
+              <li><code>KV / tok = 2 × L × kv_heads × head_dim × 2B</code> (FP16)</li>
+              <li>Always reserve 10–15% headroom for CUDA &amp; activations</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="VRAM memory stack showing static weights plus linear per-user KV cache blocks plus activations">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="28" y="20" width="624" height="270" rx="16"/>
+              <text x="52" y="54" fill="#ffc27a" font-size="14" font-weight="800">VRAM = Weights + (KV_per_tok × Seq_Len × Users) + Activations</text>
+
+              <rect x="52" y="78" width="180" height="186" rx="12" fill="#2a384d" stroke="#ffc27a" stroke-width="2"/>
+              <text x="142" y="138" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">WEIGHTS</text>
+              <text x="142" y="164" text-anchor="middle" fill="#ffc27a" font-size="12">Static · Loaded once</text>
+              <text x="142" y="188" text-anchor="middle" fill="#aab4c4" font-size="11">8B Q4 ≈ 5 GB</text>
+              <text x="142" y="208" text-anchor="middle" fill="#aab4c4" font-size="11">70B Q4 ≈ 42 GB</text>
+
+              <text x="252" y="176" text-anchor="middle" fill="#f9fafb" font-size="22" font-weight="800">+</text>
+
+              <rect x="272" y="78" width="248" height="186" rx="12" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>
+              <text x="396" y="114" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">KV CACHE (Dynamic!)</text>
+              <rect x="292" y="130" width="208" height="28" rx="6" fill="#101827" stroke="#72d6cf" stroke-width="1"/>
+              <text x="396" y="149" text-anchor="middle" fill="#d7e1ed" font-size="11">User 1 · 32k ctx (4–10 GB)</text>
+              <rect x="292" y="166" width="208" height="28" rx="6" fill="#101827" stroke="#72d6cf" stroke-width="1"/>
+              <text x="396" y="185" text-anchor="middle" fill="#d7e1ed" font-size="11">User 2 · 32k ctx (4–10 GB)</text>
+              <rect x="292" y="202" width="208" height="28" rx="6" fill="#101827" stroke="#ffc27a" stroke-width="1" stroke-dasharray="4 3"/>
+              <text x="396" y="221" text-anchor="middle" fill="#ffc27a" font-size="11">... × N concurrent users</text>
+
+              <text x="538" y="176" text-anchor="middle" fill="#f9fafb" font-size="22" font-weight="800">+</text>
+
+              <rect x="556" y="78" width="74" height="186" rx="12" fill="#141f30" stroke="#8092aa" stroke-width="2"/>
+              <text x="593" y="162" text-anchor="middle" fill="#d7e1ed" font-size="11.5" font-weight="750">CUDA</text>
+              <text x="593" y="182" text-anchor="middle" fill="#aab4c4" font-size="10.5">+15%</text>
+            </svg>
+            <figcaption>Grouped-Query Attention shrinks each guest's seat size 4×–8×—yet reserving seats for many simultaneous long-context guests still dominates VRAM.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked VRAM Fit: 8B vs. 70B at 32k Context" data-notes="Let's plug real Llama-3 numbers (8 GQA KV heads, `head_dim=128`, FP16 KV) into our formula. For an 8B model with 32 layers, KV cache takes 128 KiB per token—which equals 4.0 GB per 32k-context user! At Q4_K_M (~5 GB weights), 1 user fits easily in ~10 GB on a consumer GPU. But at 16 concurrent 32k users, KV cache explodes to 64 GB, pushing total VRAM to ~71 GB—an 80 GB A100/H100! For a 70B model with 80 layers, KV cache is 320 KiB per token, or 10 GB per 32k user. At Q4_K_M (~42 GB weights), 1 user fits in ~54 GB on a single 80 GB GPU, while 16 concurrent 32k users require ~206 GB—needing 3×–4× 80 GB GPUs or FP8 KV quantization.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Numbers</div>
+            <h2>8B vs. 70B VRAM at <span class="accent">1 vs. 16 users (32k ctx)</span></h2>
+            <p class="lede">Notice how an 8B Q4 model that fits on an 8 GB laptop for 1 user requires an 80 GB datacenter GPU at 16 concurrent 32k users.</p>
+          </div>
+          <pre class="code-card"><span class="c"># Llama-3 architecture (kv_heads=8, head_dim=128, FP16 KV=2B)</span>
+<span class="k">8B</span> (32 layers): <span class="v">128 KiB/tok</span> → <span class="v">4.0 GB</span> per 32k-context user
+  • FP16 (~16 GB wts):  1 user = <span class="v">~22 GB</span>   | 16 users = <span class="v">~84 GB</span> (2×80GB)
+  • Q4_K_M (~5 GB wts): 1 user = <span class="v">~10 GB</span>   | 16 users = <span class="v">~71 GB</span> (1×80GB)
+
+<span class="k">70B</span> (80 layers): <span class="v">320 KiB/tok</span> → <span class="v">10.0 GB</span> per 32k-context user
+  • FP16 (~140 GB wts): 1 user = <span class="v">~155 GB</span>  | 16 users = <span class="v">~310 GB</span> (4×80GB)
+  • Q4_K_M (~42 GB wts): 1 user = <span class="v">~54 GB</span>  | 16 users = <span class="v">~206 GB</span> (3×80GB)
+
+<span class="c"># Tip: FP8 KV-cache quantization cuts the per-user KV term in half!</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Cloud API vs. Self-Hosted Break-Even Economics" data-notes="Should you self-host to save money? Only if your GPU utilization stays high! Cloud APIs charge pure variable cost—zero dollars at 3 AM when nobody is using your app. Self-hosted GPUs like an H100 node cost roughly $2.50 to $4.00 per hour 24/7 whether you serve ten tokens or ten million. At 10% average utilization, self-hosting often costs 4× more than calling a frontier mini/flash API—plus engineering ops overhead. Once sustained production traffic pushes a well-batched vLLM cluster past roughly 50–70% utilization (or you run predictable batch jobs overnight), self-hosted cost per million tokens drops well below cloud rates.">
+          <div class="slide-copy">
+            <div class="eyebrow">Unit Economics</div>
+            <h2>Self-hosting only wins when <span class="accent">utilization is high</span></h2>
+            <p class="lede">Idle GPUs burn fixed dollars 24/7; low-traffic or spiky apps are almost always cheaper on serverless APIs.</p>
+            <ul class="takeaway-list">
+              <li>Cloud API: pure variable cost ($0 when traffic sleeps)</li>
+              <li>Self-hosted: fixed $/GPU-hr + ops/on-call engineering cost</li>
+              <li>Break-even typically arrives around <strong>50–70% sustained GPU load</strong></li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Cost per million tokens curve showing Cloud API flat line versus Self-Hosted GPU hyperbola dropping with utilization">
+            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="28" y="20" width="624" height="270" rx="16"/>
+              <line x1="90" y1="245" x2="610" y2="245" stroke="#667892" stroke-width="2"/>
+              <line x1="90" y1="55" x2="90" y2="245" stroke="#667892" stroke-width="2"/>
+              <text x="350" y="274" text-anchor="middle" fill="#aab4c4" font-size="12">GPU Utilization (10% → 85%)</text>
+              <text x="48" y="150" text-anchor="middle" fill="#aab4c4" font-size="12" transform="rotate(-90 48 150)">$ / 1M Tokens</text>
+
+              <line x1="90" y1="158" x2="600" y2="158" stroke="#72d6cf" stroke-width="3" stroke-dasharray="8 6"/>
+              <text x="515" y="146" fill="#72d6cf" font-size="12" font-weight="800">Cloud API (Flat)</text>
+
+              <path d="M105 68 Q175 155, 340 162 T600 222" fill="none" stroke="#ffc27a" stroke-width="4"/>
+              <text x="195" y="84" fill="#ffc27a" font-size="12" font-weight="800">Self-Hosted (10% idle = expensive!)</text>
+              <circle cx="332" cy="158" r="7" fill="#ffc27a"/>
+              <text x="348" y="188" fill="#fff1d7" font-size="11.5" font-weight="750">Break-even (~50–70%)</text>
+              <text x="515" y="210" fill="#ffc27a" font-size="11.5" font-weight="750">Wins at scale</text>
+            </svg>
+            <figcaption>Batch workloads and steady enterprise traffic hit break-even fast; spiky consumer apps favor serverless APIs.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Common Open-Weight Pitfalls" data-notes="Before spinning up GPUs, avoid these four costly traps. First, assuming 'open weights' equals unrestricted Apache 2.0—shipping a derivative product without checking MAU thresholds or attribution clauses creates legal risk. Second, downloading legacy `.bin` pickle checkpoints from unknown Hugging Face accounts—always insist on `.safetensors`. Third, sizing hardware only from weight size (`42 GB fits on a 48 GB L40S!`) and immediately hitting CUDA OOM as soon as two users send long RAG prompts. Fourth, compressing small 1B–3B models down to 2-bit or 3-bit, which destroys instruction following and JSON reliability.">
+          <div class="slide-copy">
+            <div class="eyebrow">Operational Pitfalls</div>
+            <h2>4 open-weight traps to <span class="accent">catch before launch</span></h2>
+            <p class="lede">Most self-hosting failures trace back to licensing blind spots, unsafe pickles, or forgotten KV-cache math.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Pitfall 1</span>
+              <h3>License Blindness</h3>
+              <p>Treating custom terms (MAU caps, non-OSI clauses) as Apache 2.0 without legal review.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Pitfall 2</span>
+              <h3>Unsafe Pickle <code>.bin</code></h3>
+              <p>Unpickling arbitrary code on load; standardize strictly on <code>.safetensors</code> or verified <code>GGUF</code>.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Pitfall 3</span>
+              <h3>Weights-Only Sizing</h3>
+              <p>Forgetting 16× 32k KV cache causes sudden GPU OOM crashes during peak traffic.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Pitfall 4</span>
+              <h3>Over-Quantizing Small Models</h3>
+              <p>3-bit/2-bit on 3B–8B models breaks tool schemas; keep <code>Q4_K_M</code>+ or drop a size only if evals pass.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hands-On Practice: VRAM &amp; Break-Even Calculator" data-notes="For hands-on practice, write a 40-line Python script `vram_planner.py` that reads a model's `config.json` dimensions—parameters, layers, `num_key_value_heads`, and `head_dim`. Compute exact VRAM requirements across precision modes (`FP16`, `INT8`, `Q4_K_M`) and concurrency levels (`1` vs `16` concurrent users at `32,768` context). Compare an 8B and a 70B model side by side and output the minimum GPU SKU count across 24 GB, 48 GB, and 80 GB cards. Also test how much headroom switching the KV cache itself from FP16 to FP8 buys you. Finally, calculate your break-even hourly utilization against a $0.40 per million token cloud API given a $3.00/hr GPU rental.">
+          <div class="slide-copy">
+            <div class="eyebrow">Hands-On Practice</div>
+            <h2>Compute <span class="accent">VRAM fit &amp; break-even</span> in code</h2>
+            <p class="lede">Build a reusable VRAM capacity &amp; utilization calculator for 8B and 70B checkpoints before renting a single GPU.</p>
+          </div>
+          <div class="lab-card">
+            <h3>Hands-On Practice · VRAM Sizing &amp; Economics Exercise (20 mins)</h3>
+            <p><strong>1. Inputs:</strong> Parameterize <code>layers</code>, <code>kv_heads</code>, <code>head_dim</code> for Llama-3-8B and Llama-3-70B.</p>
+            <p><strong>2. Compute:</strong> Calculate Weights + KV Cache + 15% overhead for <code>FP16</code> vs <code>Q4_K_M</code> across <code>1</code> and <code>16</code> users at <code>32k</code> ctx.</p>
+            <p><strong>3. Map SKUs:</strong> Output minimum GPU topology (24 GB 4090/L4, 48 GB L40S, 80 GB A100/H100) and test FP8 KV-cache savings.</p>
+            <p><strong>4. Break-Even:</strong> Given $3.00/hr GPU rental and 1,500 tok/s batched throughput, compute utilization % needed to beat $0.40/1M API.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary &amp; Next Steps" data-notes="Let's recap the key takeaways. Open-weight models let you leave the locked restaurant and run your own kitchen—giving you data sovereignty, frozen checkpoints, and LoRA customizability once you audit each repo's `LICENSE`, `config.json`, and `chat_template`. Standardize on `safetensors` for GPU serving and `GGUF` for local CPU/Apple Silicon runs, and remember that packing a 70B encyclopedia into a 4-bit `Q4_K_M` pocket guide beats 8B at FP16. Most importantly, size every GPU cluster by adding static weights plus reserved seats for every concurrent user's KV cache, and compare break-even utilization honestly against serverless APIs. Ready to run these weights locally, scale them on vLLM, or even run them inside a browser tab? Check out our standalone deep dive on Local &amp; Self-Hosted Inference.">
+          <div class="slide-copy">
+            <div class="eyebrow">Summary</div>
+            <h2>Weights &amp; VRAM sized. <span class="accent">Ready to run anywhere.</span></h2>
+            <p class="lede">You can now audit licenses, pick safe weight formats, apply 4-bit quantization, and calculate exact multi-user GPU VRAM.</p>
+            <p class="closing-note">Ready to put quantized weights into motion? Watch our standalone deep dive on Running Models Locally &amp; in Production (Ollama, LM Studio, vLLM, Transformers.js).</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>License &amp; Card Audit</strong><span>Verify Apache/MIT vs custom terms, <code>config.json</code>, and <code>chat_template</code></span></div>
+            <div class="flow-step"><strong>Safe Formats</strong><span><code>Safetensors</code> for GPU serving · <code>GGUF</code> for CPU/Metal · <code>AWQ/GPTQ</code> 4-bit</span></div>
+            <div class="flow-step"><strong>Quantization Rule</strong><span>Larger 4-bit model (70B Q4) beats smaller FP16 (8B FP16)</span></div>
+            <div class="flow-step"><strong>VRAM + Economics</strong><span>Size Weights + Concurrent KV Cache; self-host only at high utilization</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 13</span>
+          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep07-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | AI Engineering`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "07-open-weights-huggingface-and-quantization-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>
