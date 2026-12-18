@@ -1,0 +1,1695 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>YouTube Titles, Descriptions &amp; Thumbnail Pack · 28 Episodes</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #0b1220;
+        color: #f9fafb;
+        --panel: #151e2c;
+        --card: #1d293b;
+        --line: #39465a;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(ellipse at 85% 5%, rgb(255 194 122 / 9%), transparent 35%),
+          radial-gradient(ellipse at 10% 80%, rgb(114 214 207 / 6%), transparent 40%),
+          #0b1220;
+      }
+
+      a { color: inherit; text-decoration: none; }
+
+      .wrap {
+        width: min(100% - 2rem, 1220px);
+        margin: 0 auto;
+        padding: 2rem 0 4rem;
+      }
+
+      .topbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .eyebrow {
+        color: var(--accent);
+        font-size: 0.76rem;
+        font-weight: 750;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0.35rem 0 0.5rem;
+        font-size: clamp(1.8rem, 3.6vw, 2.9rem);
+        letter-spacing: -0.03em;
+        line-height: 1.08;
+      }
+
+      h1 span { color: var(--accent); }
+
+      .lead {
+        margin: 0;
+        max-width: 72ch;
+        color: var(--ink-muted);
+        font-size: 0.96rem;
+        line-height: 1.55;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        align-items: center;
+      }
+
+      .btn, button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.5rem 0.9rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--card);
+        color: #f9fafb;
+        font: inherit;
+        font-size: 0.83rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+
+      .btn:hover, button:hover { border-color: var(--accent); }
+      .btn.primary, button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #111827;
+        font-weight: 750;
+      }
+
+      .filter-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin: 1.5rem 0;
+        align-items: center;
+      }
+
+      .filter-bar input {
+        flex: 1 1 260px;
+        padding: 0.55rem 0.85rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--panel);
+        color: #f9fafb;
+        font: inherit;
+        font-size: 0.88rem;
+      }
+
+      .grid {
+        display: grid;
+        gap: 1.15rem;
+      }
+
+      .ep-card {
+        display: grid;
+        grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);
+        gap: 1.25rem;
+        padding: 1.25rem;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: linear-gradient(155deg, var(--card), var(--panel));
+      }
+
+      .thumb-mock {
+        position: relative;
+        aspect-ratio: 16 / 9;
+        border-radius: 0.8rem;
+        border: 1px solid var(--line);
+        padding: 1rem 1.1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.35rem;
+        background:
+          radial-gradient(ellipse at 85% 20%, rgb(255 194 122 / 18%), transparent 45%),
+          radial-gradient(ellipse at 12% 88%, rgb(114 214 207 / 12%), transparent 45%),
+          #141f30;
+        overflow: hidden;
+      }
+
+      .thumb-mock.cool-theme {
+        background:
+          radial-gradient(ellipse at 85% 20%, rgb(114 214 207 / 20%), transparent 45%),
+          radial-gradient(ellipse at 12% 88%, rgb(255 194 122 / 10%), transparent 45%),
+          #141f30;
+      }
+
+      .thumb-badge {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.16rem 0.45rem;
+        border-radius: 999px;
+        border: 1px solid var(--accent);
+        color: var(--accent);
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+      }
+
+      .thumb-mock.cool-theme .thumb-badge {
+        border-color: var(--cool);
+        color: var(--cool);
+      }
+
+      .thumb-l1 {
+        font-size: 1.55rem;
+        font-weight: 900;
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        color: #f9fafb;
+      }
+
+      .thumb-l2 {
+        font-size: 1.55rem;
+        font-weight: 900;
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        color: var(--accent);
+      }
+
+      .thumb-mock.cool-theme .thumb-l2 { color: var(--cool); }
+
+      .thumb-sub {
+        margin-top: 0.25rem;
+        width: fit-content;
+        padding: 0.2rem 0.55rem;
+        border-radius: 0.45rem;
+        background: #1d293b;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.72rem;
+        font-weight: 700;
+      }
+
+      .pose-note {
+        margin-top: 0.6rem;
+        color: var(--ink-muted);
+        font-size: 0.78rem;
+        line-height: 1.4;
+      }
+
+      .meta-col {
+        display: grid;
+        gap: 0.7rem;
+        align-content: start;
+      }
+
+      .meta-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+
+      .ep-tag {
+        color: var(--cool);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .yt-title {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 750;
+        line-height: 1.3;
+      }
+
+      .yt-desc {
+        margin: 0;
+        padding: 0.75rem 0.9rem;
+        border: 1px solid #39465a;
+        border-radius: 0.7rem;
+        background: #0b1220;
+        color: #d7e1ed;
+        font-family: inherit;
+        font-size: 0.81rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+
+      .card-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+      }
+
+      .card-actions button, .card-actions a {
+        padding: 0.38rem 0.75rem;
+        font-size: 0.78rem;
+      }
+
+      @media (max-width: 820px) {
+        .ep-card { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow">YouTube Publishing Pack · 28 Standalone System Design Videos · ~5.6 Hours (43,676 Spoken Words)</div>
+          <h1>Titles, Descriptions &amp; <span>Thumbnail Specs</span></h1>
+          <p class="lead">
+            Standalone YouTube titles, self-contained descriptions, and ≤4-word thumbnail copy for every System Design topic—each video works on its own or as part of the full series.
+            Click <strong>Open in Thumbnail Builder</strong> on any topic to compose &amp; export its 1280×720 or 1920×1080 PNG with your studio portrait.
+          </p>
+        </div>
+        <div class="actions">
+          <a class="btn" href="./index.html">← All 28 Topics</a>
+          <a class="btn primary" href="../thumbnail-builder.html?track=sd&ep=01">Open Thumbnail Builder →</a>
+          <button id="download-md" type="button">Download Markdown Pack</button>
+        </div>
+      </header>
+
+      <div class="filter-bar">
+        <input id="search" type="search" placeholder="Filter topics by keyword (e.g. Raft, Redis, Kafka, Sharding, Uber, Payment)..." aria-label="Filter topics">
+        <span id="match-count" style="color:#aab4c4;font-size:0.84rem;">Showing 28 of 28 topics</span>
+      </div>
+
+      <section class="grid" id="cards"></section>
+    </div>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const EPISODES = [
+              {
+                      "ep": "01",
+                      "phase": "Networking & Core Scaling Foundations",
+                      "badge": "BLUEPRINT",
+                      "deck": "01-system-design-framework-and-estimation.html",
+                      "cardTitle": "4-Step System Design Blueprint & Capacity Math",
+                      "tags": [
+                              "Estimation Math",
+                              "P99 Tail",
+                              "Lab 01"
+                      ],
+                      "ytTitle": "How to Design Any System at Scale: 4-Step Framework & Estimation Math",
+                      "line1": "SYSTEM DESIGN",
+                      "line2": "IN 4 STEPS",
+                      "subtitle": "QPS Math · P99 · Latency Ladder",
+                      "accent": "#ffc27a",
+                      "visual": "load-balancer",
+                      "pose": "Confident navy/cobalt crew-neck T-shirt studio look pointing slightly toward estimation card.",
+                      "bullets": [
+                              "4-step repeatable system design blueprint (Scope, Math, Core Flow, Bottlenecks)",
+                              "Powers-of-two capacity math (QPS, peak surges, storage, RAM & egress)",
+                              "Hardware latency ladder (RAM vs NVMe vs Datacenter vs Cross-Continent)",
+                              "P99 tail amplification math, availability nines & senior interview Q&A"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1498,
+                      "minsRange": "11–12 min",
+                      "chapters": [
+                              "00:00 How to Design Any System at Scale",
+                              "00:50 The Launch-Day Collapse Story",
+                              "01:42 Analogy: Designing an Airport Terminal",
+                              "02:28 The 4-Step System Design Blueprint",
+                              "03:18 Powers of Two & Capacity Math",
+                              "04:11 Hardware Latency Numbers Every Engineer Knows",
+                              "05:00 Vertical vs. Horizontal Scaling & Stateful Traps",
+                              "05:46 Anatomy of a Production High-Scale Stack",
+                              "06:30 Read-Heavy vs. Write-Heavy vs. Compute-Heavy",
+                              "07:11 Availability Math: Nines, SLOs & Redundancy",
+                              "07:54 Common Architecture Traps & Failure Modes",
+                              "08:36 P99 vs. Mean Latency & Tail Amplification",
+                              "09:18 Hands-On Lab: 10-Minute Capacity Sheet",
+                              "10:01 Senior Interview Q&A: First-Principles Traps",
+                              "11:01 Summary: Let Numbers Drive Architecture"
+                      ]
+              },
+              {
+                      "ep": "02",
+                      "phase": "Networking & Core Scaling Foundations",
+                      "badge": "NETWORKING",
+                      "deck": "02-networking-dns-tls-and-http3.html",
+                      "cardTitle": "Networking: DNS, Anycast, TCP/TLS 1.3 & HTTP/3 QUIC",
+                      "tags": [
+                              "DNS & Anycast",
+                              "TLS & QUIC",
+                              "Lab 02"
+                      ],
+                      "ytTitle": "Networking for System Design: DNS, Anycast, TCP Slow Start, TLS 1.3 & HTTP/3 QUIC",
+                      "line1": "DNS TO",
+                      "line2": "HTTP/3 QUIC",
+                      "subtitle": "Anycast · TLS 1.3 · Head-of-Line",
+                      "accent": "#72d6cf",
+                      "visual": "dns-lookup",
+                      "pose": "Teal or charcoal crew-neck T-shirt; analytical warm smile.",
+                      "bullets": [
+                              "Recursive DNS resolution, GeoDNS vs BGP Anycast & TTL outage traps",
+                              "TCP 3-way handshake, cwnd slow start & worked cold-start latency math",
+                              "TLS 1.3 1-RTT forward secrecy vs 0-RTT Early Data replay risks",
+                              "HTTP/2 TCP head-of-line blocking vs HTTP/3 QUIC streams & Wi-Fi/5G migration"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1670,
+                      "minsRange": "12–14 min",
+                      "chapters": [
+                              "00:00 Networking: DNS, TLS 1.3 & HTTP/3 QUIC",
+                              "00:57 The Six-Hour BGP & DNS Vanishing Act",
+                              "01:52 Analogy: Postal Directory, Vault & Multi-Lane Ferry",
+                              "02:47 How Recursive DNS Resolution Actually Works",
+                              "03:36 GeoDNS vs. BGP Anycast & DNS TTL Traps",
+                              "04:27 TCP 3-Way Handshake & Congestion Window Slow Start",
+                              "05:18 Worked Latency Math: Cold vs. Warm Connections",
+                              "06:07 TLS 1.2 vs. TLS 1.3 vs. QUIC 1-RTT Handshakes",
+                              "06:58 TLS 1.3 Security: Forward Secrecy & 0-RTT Replay Risk",
+                              "07:56 TCP Head-of-Line Blocking vs. QUIC Independent Streams",
+                              "08:50 HTTP/1.1 vs. HTTP/2 vs. HTTP/3 Side-by-Side",
+                              "09:40 QUIC Connection Migration: Walking Out the Door",
+                              "10:30 Hands-On Lab: Measure DNS, TCP, TLS & QUIC Timing",
+                              "11:14 Senior Interview Q&A: Networking Realities",
+                              "12:07 Summary: Mastering the First 50 Milliseconds"
+                      ]
+              },
+              {
+                      "ep": "03",
+                      "phase": "Networking & Core Scaling Foundations",
+                      "badge": "TRAFFIC",
+                      "deck": "03-load-balancing-and-reverse-proxies.html",
+                      "cardTitle": "L4 vs. L7 Load Balancing, Reverse Proxies & Draining",
+                      "tags": [
+                              "L4 DSR vs L7",
+                              "Peak EWMA",
+                              "Lab 03"
+                      ],
+                      "ytTitle": "Load Balancing & Reverse Proxies: L4 DSR, L7 Routing, Peak EWMA & Pool Exhaustion",
+                      "line1": "LOAD BALANCING",
+                      "line2": "L4 vs L7",
+                      "subtitle": "DSR · Peak EWMA · Drain",
+                      "accent": "#ffc27a",
+                      "visual": "load-balancer",
+                      "pose": "crew-neck T-shirt; crisp dark contrasting background.",
+                      "bullets": [
+                              "L4 NAT & Direct Server Return (DSR) vs L7 TLS termination & API gateways",
+                              "Active vs passive health checks, outlier ejection & graceful draining",
+                              "Routing algorithms: Round Robin traps, Least Connections, Peak EWMA & consistent hash",
+                              "Worked 500 Gbps egress & 65k port math + Keep-Alive 502 timeout race fixes"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1586,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Load Balancing & Reverse Proxies",
+                              "00:51 The 502 Storm from a 5-Second Timeout Mismatch",
+                              "01:42 Analogy: Highway Toll Booth vs. Hotel Concierge",
+                              "02:34 Reverse Proxy vs. Load Balancer vs. API Gateway",
+                              "03:21 L4 NAT Passthrough vs. Direct Server Return (DSR)",
+                              "04:12 L7 Termination, Headers & Upstream Pooling Config",
+                              "04:54 Worked Bandwidth & Ephemeral Port Math",
+                              "05:47 Health Checks: Active vs. Passive & Graceful Draining",
+                              "06:36 Routing Algorithms: From Round Robin to Peak EWMA",
+                              "07:27 Why Round Robin Fails on Uneven Request Costs",
+                              "08:09 4 Load Balancer & Connection Pool Traps",
+                              "08:51 Anatomy of Connection Pool Exhaustion",
+                              "09:38 Hands-On Lab: Verify Keep-Alive & Drain Behavior",
+                              "10:26 Senior Interview Q&A: Load Balancing Edge Cases",
+                              "11:23 Summary: Designing Bulletproof Traffic Distribution"
+                      ]
+              },
+              {
+                      "ep": "04",
+                      "phase": "Networking & Core Scaling Foundations",
+                      "badge": "EDGE CDN",
+                      "deck": "04-cdn-edge-caching-and-anycast.html",
+                      "cardTitle": "CDNs, Edge Caching, Origin Shield & Cache Coalescing",
+                      "tags": [
+                              "Anycast PoPs",
+                              "Cache-Control",
+                              "Lab 04"
+                      ],
+                      "ytTitle": "CDNs & Edge Caching: Anycast, Origin Shielding, Cache-Control, Coalescing & Poisoning",
+                      "line1": "CUT ORIGIN",
+                      "line2": "LOAD 96%",
+                      "subtitle": "Origin Shield · Coalescing · Vary",
+                      "accent": "#72d6cf",
+                      "visual": "load-balancer",
+                      "pose": "Emerald teal outfit highlighting edge glow.",
+                      "bullets": [
+                              "BGP Anycast Edge PoPs & Pull vs Push CDN ingestion architectures",
+                              "Origin Shielding & Request Coalescing to collapse 50k thundering-herd misses",
+                              "HTTP Cache-Control (max-age, s-maxage, stale-while-revalidate), Vary & ETag",
+                              "Content-hashed immutable bundles, surrogate keys & cache poisoning defense"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1549,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 CDN, Edge Caching & Anycast",
+                              "00:51 The Midnight Purge & Thundering Herd Stampede",
+                              "01:37 Analogy: Neighborhood Coffee Shops & Central Roastery",
+                              "02:19 How Anycast Routes Every User to the Nearest Edge PoP",
+                              "03:07 Pull CDN vs. Push CDN: When to Use Each",
+                              "03:57 Origin Shielding & Request Coalescing",
+                              "04:46 Worked CDN Offload & Egress Cost Math",
+                              "05:36 HTTP Cache Headers That Control Every Tier",
+                              "06:19 Deep Dive: s-maxage, Stale-While-Revalidate & Vary",
+                              "07:10 Cache Invalidation: Content-Hashed URLs vs. Purge APIs",
+                              "07:55 4 Critical CDN & Edge Caching Security Traps",
+                              "08:38 Anatomy of Unkeyed-Header Cache Poisoning",
+                              "09:31 Hands-On Lab: Inspect Edge Cache Headers Live",
+                              "10:14 Senior Interview Q&A: CDN & Caching Decisions",
+                              "11:08 Summary: Keeping Data Close & Origins Calm"
+                      ]
+              },
+              {
+                      "ep": "05",
+                      "phase": "Caching, Storage Engines & Database Scaling",
+                      "badge": "REDIS CACHE",
+                      "deck": "05-distributed-caching-and-eviction.html",
+                      "cardTitle": "Distributed Caching (Redis), Eviction & Hot-Key Defenses",
+                      "tags": [
+                              "Stampede Fix",
+                              "W-TinyLFU",
+                              "Lab 05"
+                      ],
+                      "ytTitle": "Distributed Caching & Eviction: Stampedes, W-TinyLFU, Hot Keys & Redis Lua",
+                      "line1": "FIX CACHE",
+                      "line2": "STAMPEDES",
+                      "subtitle": "W-TinyLFU · Singleflight · Hot Keys",
+                      "accent": "#ffc27a",
+                      "visual": "consistent-hash",
+                      "pose": "Confident crew-neck T-shirt; pointing subtly left toward copy.",
+                      "bullets": [
+                              "Cache-Aside vs Read-Through vs Write-Through vs Write-Behind tradeoffs",
+                              "LRU vs LFU vs W-TinyLFU eviction & Redis RAM/hit-rate sensitivity math",
+                              "Thundering Herd (Singleflight + XFetch), Penetration (Bloom Filter) & Avalanche (Jitter)",
+                              "Celebrity Hot-Key defenses (L1 pod cache + key suffixes) & atomic Redis Lua scripts"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1714,
+                      "minsRange": "12–14 min",
+                      "chapters": [
+                              "00:00 Distributed Caching & Eviction",
+                              "00:52 Outage Story: The Midnight Cache Avalanche",
+                              "01:45 Analogy: Line Cook Station vs. Walk-In Freezer",
+                              "02:46 4 Cache Topologies: Aside, Read-Through, Write-Through, Write-Back",
+                              "03:41 The Cache-Aside Stale Write Race Condition",
+                              "04:36 Eviction Policies: LRU vs. LFU vs. W-TinyLFU",
+                              "05:33 Worked Cache Hit-Rate & Redis Memory Math",
+                              "06:32 Thundering Herd: Singleflight & Early Expiration",
+                              "07:25 Cache Penetration vs. Cache Avalanche",
+                              "08:19 Hot-Key Meltdown: L1 Cache & Key Suffix Splitting",
+                              "09:17 Worked Redis Pipelining & Atomic Lua Scripts",
+                              "10:07 Change Data Capture (CDC) Cache Invalidation",
+                              "10:49 Hands-On Lab: Harden a 120k QPS Catalog Cache",
+                              "11:34 Senior Interview Q&A: Cache Tradeoffs",
+                              "12:29 Summary: The Distributed Caching Checklist"
+                      ]
+              },
+              {
+                      "ep": "06",
+                      "phase": "Caching, Storage Engines & Database Scaling",
+                      "badge": "STORAGE",
+                      "deck": "06-storage-engines-btree-vs-lsm.html",
+                      "cardTitle": "Inside Databases: B+Trees vs. LSM-Trees & Write Amplification",
+                      "tags": [
+                              "B+Tree Pages",
+                              "SSTables",
+                              "Lab 06"
+                      ],
+                      "ytTitle": "Storage Engines Explained: B+Trees vs LSM Trees, SSTables & Amplification Math",
+                      "line1": "B+TREE vs",
+                      "line2": "LSM-TREE",
+                      "subtitle": "WAL · SSTables · Compaction",
+                      "accent": "#72d6cf",
+                      "visual": "distributed-ledger",
+                      "pose": "Burgundy or navy crew-neck T-shirt; expressive contrast.",
+                      "bullets": [
+                              "Page-oriented B+Trees (4-16 KB pages, splits, WAL recovery) vs UUIDv4 write cliffs",
+                              "LSM Trees (WAL + SkipList MemTable + Immutable SSTables + Leveled/STCS/TWCS Compaction)",
+                              "Per-SSTable Bloom filters & sparse fence pointer sizing math",
+                              "RUM Conjecture math (Read/Write/Space Amplification) & Postgres Heap+TOAST vs RocksDB"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1695,
+                      "minsRange": "12–14 min",
+                      "chapters": [
+                              "00:00 Storage Engines: B+Trees vs. LSM Trees",
+                              "00:47 Outage Story: Random UUIDv4 Write Cliff",
+                              "01:36 Analogy: Sorted Binder vs. Sticky-Note Desk Pad",
+                              "02:31 Anatomy of Page-Oriented B+Trees",
+                              "03:26 B+Tree Page Split & WAL Crash Recovery",
+                              "04:18 How Log-Structured Merge (LSM) Trees Work",
+                              "05:06 Compaction Strategies: Leveled vs. Size-Tiered vs. Time-Window",
+                              "06:02 How Per-SSTable Bloom Filters & Fence Pointers Save Reads",
+                              "06:54 RUM Conjecture: Read, Write & Space Amplification Math",
+                              "07:49 Postgres Heap + TOAST vs. InnoDB vs. RocksDB / Pebble",
+                              "08:43 Fixing B+Tree Write Cliffs: UUIDv7 & Partitioning",
+                              "09:33 Defending LSM Write Stalls & NVMe Wear",
+                              "10:17 Hands-On Lab: Choose & Size Two Storage Engines",
+                              "11:09 Senior Interview Q&A: Storage Internals",
+                              "12:15 Summary: Match Engine Physics to Workload"
+                      ]
+              },
+              {
+                      "ep": "07",
+                      "phase": "Caching, Storage Engines & Database Scaling",
+                      "badge": "ACID & MVCC",
+                      "deck": "07-transactions-acid-and-mvcc.html",
+                      "cardTitle": "Transactions, ACID, MVCC & Isolation Levels Explained",
+                      "tags": [
+                              "MVCC xmin/xmax",
+                              "Write Skew",
+                              "Lab 07"
+                      ],
+                      "ytTitle": "Transactions, ACID & MVCC: Isolation Levels, Write Skew, Vacuum & Row Locking",
+                      "line1": "FIX RACE",
+                      "line2": "CONDITIONS",
+                      "subtitle": "MVCC Snapshots · Write Skew · SSI",
+                      "accent": "#ffc27a",
+                      "visual": "distributed-ledger",
+                      "pose": "Direct crisp studio portrait.",
+                      "bullets": [
+                              "True ACID definitions (Atomicity/Durability via WAL vs Isolation anomalies)",
+                              "Dirty Reads, Non-Repeatable Reads, Phantoms & Write Skew explained visually",
+                              "How MVCC avoids read locks (xmin/xmax snapshots + Vacuum dead-tuple bloat math)",
+                              "Read Committed vs Snapshot Isolation vs Serializable (2PL vs SSI) & FOR UPDATE SKIP LOCKED"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1637,
+                      "minsRange": "12–14 min",
+                      "chapters": [
+                              "00:00 Transactions, ACID & MVCC",
+                              "00:48 Outage Story: Double-Spending Inside an ACID Transaction",
+                              "01:33 Analogy: Dated Polaroids vs. Locking the Museum",
+                              "02:21 True ACID Definitions: Isolation vs. Atomicity & Durability",
+                              "03:14 The 4 Concurrency Read Phenomena",
+                              "04:06 Inside MVCC: xmin, xmax, Snapshots & Vacuum",
+                              "05:03 The Long-Transaction Bloat & Wraparound Trap",
+                              "05:49 Isolation Levels Compared: Read Committed to Serializable",
+                              "06:35 Write Skew: The On-Call Doctor Bug Under Snapshot Isolation",
+                              "07:29 How Serializable Works: 2PL vs. SSI",
+                              "08:18 Worked SQL Fixes: FOR UPDATE & SKIP LOCKED",
+                              "09:09 Choosing Your Concurrency Control Strategy",
+                              "09:51 Hands-On Lab: Fix a Hotel Double-Booking Race",
+                              "10:41 Senior Interview Q&A: MVCC & Isolation Traps",
+                              "11:51 Summary: Designing Safe Concurrent Transactions"
+                      ]
+              },
+              {
+                      "ep": "08",
+                      "phase": "Caching, Storage Engines & Database Scaling",
+                      "badge": "REPLICATION",
+                      "deck": "08-replication-lag-and-failover.html",
+                      "cardTitle": "Database Replication Lag, Split-Brain & Fencing Tokens",
+                      "tags": [
+                              "Read-Your-Writes",
+                              "Split-Brain",
+                              "Lab 08"
+                      ],
+                      "ytTitle": "Replication Lag & Automatic Failover: WAL Shipping, Quorums, Split-Brain & Fencing",
+                      "line1": "STOP SPLIT",
+                      "line2": "BRAIN BUGS",
+                      "subtitle": "WAL Lag · STONITH · Fencing",
+                      "accent": "#72d6cf",
+                      "visual": "consistent-hash",
+                      "pose": "Teal/amber balance; right-side card frame.",
+                      "bullets": [
+                              "Single-Leader WAL shipping & Sync vs Async vs Semi-Sync durability tradeoffs",
+                              "Fixing Read-Your-Writes, Monotonic Reads & Consistent Prefix lag bugs (with LSN SQL)",
+                              "WAL egress bandwidth & replica catch-up recovery math",
+                              "Multi-Leader conflicts, Dynamo W+R>N quorums, STONITH & storage Fencing Tokens"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1574,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Replication Lag & Automatic Failover",
+                              "00:47 Outage Story: The Split-Brain Dual-Primary Nightmare",
+                              "01:33 Analogy: Play-by-Play Broadcaster & Radio Relays",
+                              "02:19 Single-Leader Replication via WAL Shipping",
+                              "03:01 Sync vs. Async vs. Semi-Sync Replication Tradeoffs",
+                              "03:51 3 Replication Lag Bugs & How to Fix Them",
+                              "04:45 Worked Replication Bandwidth & Lag Catch-Up Math",
+                              "05:38 Multi-Leader (Active-Active) & Conflict Resolution",
+                              "06:32 Leaderless Quorums: W + R > N (Dynamo Model)",
+                              "07:23 Defeating Split-Brain: STONITH & Fencing Tokens",
+                              "08:13 Worked Pattern: LSN Watermark Read-Your-Writes",
+                              "08:57 Cascading Failover Traps After Promotion",
+                              "09:44 Hands-On Lab: Architect Multi-AZ Postgres Replication",
+                              "10:24 Senior Interview Q&A: Replication & Quorums",
+                              "11:30 Summary: Designing Lag-Tolerant, Split-Brain-Proof Systems"
+                      ]
+              },
+              {
+                      "ep": "09",
+                      "phase": "Caching, Storage Engines & Database Scaling",
+                      "badge": "SHARDING",
+                      "deck": "09-sharding-partitioning-and-consistent-hashing.html",
+                      "cardTitle": "Database Sharding, Consistent Hashing & Celebrity Skew",
+                      "tags": [
+                              "Hash Ring",
+                              "Dual-Write",
+                              "Lab 09"
+                      ],
+                      "ytTitle": "Sharding, Partitioning & Consistent Hashing: Scaling Stateful Databases",
+                      "line1": "CONSISTENT",
+                      "line2": "HASHING",
+                      "subtitle": "Virtual Nodes · Celebrity Salting",
+                      "accent": "#ffc27a",
+                      "visual": "consistent-hash",
+                      "pose": "Warm amber lighting; structured jacket.",
+                      "bullets": [
+                              "Vertical vs horizontal partitioning & why single-node DBs hit IOPS walls",
+                              "Range sharding (hot-today) vs Hash mod-N (rebalance tsunami) vs Directory routing",
+                              "Consistent hashing rings & virtual nodes (vnodes) for smooth cluster scaling",
+                              "Zero-downtime shard splitting (dual-write + backfill) & celebrity key salting"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1526,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Sharding, Partitioning & Consistent Hashing",
+                              "00:50 Outage Story: The 14-Terabyte Primary Wall",
+                              "01:37 Analogy: Splitting a City Library",
+                              "02:22 Vertical Partitioning vs. Horizontal Sharding",
+                              "03:02 Range vs. Hash mod-N vs. Directory Routing",
+                              "03:51 Why Modulo Hashing Triggers a Rebalance Tsunami",
+                              "04:42 Consistent Hashing Ring: Minimal Key Movement",
+                              "05:33 Virtual Nodes (Vnodes): Balancing the Ring",
+                              "06:24 Zero-Downtime Shard Splitting: Dual-Write & Backfill",
+                              "07:13 Cross-Shard Queries, Scatter-Gather & Secondary Indexes",
+                              "08:02 Celebrity Key Salting: Breaking Hot-Spot Shards",
+                              "08:53 How Real Production Databases Partition Data",
+                              "09:31 Hands-On Lab: Design Sharding for a 500M-User Feed",
+                              "10:10 Senior Interview Q&A: Sharding Traps",
+                              "11:05 Summary: The Sharding Decision Checklist"
+                      ]
+              },
+              {
+                      "ep": "10",
+                      "phase": "Distributed Systems Theory & Consensus",
+                      "badge": "DISTRIBUTED",
+                      "deck": "10-cap-pacelc-and-quorums.html",
+                      "cardTitle": "CAP Theorem, PACELC & Dynamo Sloppy Quorums (N, W, R)",
+                      "tags": [
+                              "W + R > N",
+                              "Merkle Sync",
+                              "Lab 10"
+                      ],
+                      "ytTitle": "CAP, PACELC & Tunable Quorums: Split Brains, N/W/R & Merkle Trees",
+                      "line1": "CAP, PACELC",
+                      "line2": "& QUORUMS",
+                      "subtitle": "W + R > N · Hinted Handoff · Merkle",
+                      "accent": "#72d6cf",
+                      "visual": "consistent-hash",
+                      "pose": "Clean minimal portrait; bottom-right framing.",
+                      "bullets": [
+                              "Why network partitions happen (asymmetric drops, split brains, GC pauses)",
+                              "Why CA fails in distributed systems & how PACELC captures healthy latency",
+                              "Dynamo-style tunable consistency (N, W, R) & W + R > N overlap proof",
+                              "Sloppy quorums, hinted handoff, read repair & Merkle tree anti-entropy"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1504,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 CAP, PACELC & Tunable Quorums",
+                              "00:54 Outage Story: Asymmetric Drops, Split Brain & GC Pauses",
+                              "01:42 Analogy: Two Event Planners, One Cut Phone Line",
+                              "02:30 Why CA Doesn't Exist in Distributed Systems",
+                              "03:17 PACELC: Latency vs. Consistency During Normal Operation",
+                              "04:06 Real Databases in the PACELC Matrix",
+                              "04:47 Dynamo Tunable Quorums: The W + R > N Proof",
+                              "05:37 Quorum Tuning Profiles: Speed vs. Fault Tolerance",
+                              "06:21 Sloppy Quorums & Hinted Handoff",
+                              "07:09 Read Repair: Healing Stale Replicas Lazily",
+                              "07:55 Merkle Trees: Anti-Entropy Sync for Cold Data",
+                              "08:42 Production Traps When Tuning Quorums",
+                              "09:33 Hands-On Lab: Tune N, W, R for Two Real Workloads",
+                              "10:10 Senior Interview Q&A: CAP, PACELC & Quorums",
+                              "10:58 Summary: CAP, PACELC & Quorum Playbook"
+                      ]
+              },
+              {
+                      "ep": "11",
+                      "phase": "Distributed Systems Theory & Consensus",
+                      "badge": "CONSENSUS",
+                      "deck": "11-consensus-raft-and-leader-election.html",
+                      "cardTitle": "Distributed Consensus & Raft Leader Election Visually",
+                      "tags": [
+                              "Raft Terms",
+                              "Quorum Commit",
+                              "Lab 11"
+                      ],
+                      "ytTitle": "Consensus, Raft & Leader Election: Terms, AppendEntries & ReadIndex",
+                      "line1": "RAFT LEADER",
+                      "line2": "EXPLAINED",
+                      "subtitle": "Split Votes · Log Commit · etcd",
+                      "accent": "#ffc27a",
+                      "visual": "consistent-hash",
+                      "pose": "Sharp black crew-neck T-shirt; warm amber highlight.",
+                      "bullets": [
+                              "Two Generals & FLP Impossibility intuition for distributed consensus",
+                              "Raft Leader Election (Follower → Candidate → Leader) & randomized timeouts",
+                              "Log replication (AppendEntries), majority commit index & safety rules",
+                              "etcd / ZooKeeper leases, ReadIndex linearizability vs stale follower reads"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1533,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Consensus, Raft & Leader Election",
+                              "00:51 Outage Story: The Phantom Dual-Leader Failover",
+                              "01:37 Two Generals & FLP Impossibility Intuition",
+                              "02:34 What Raft Actually Guarantees",
+                              "03:12 Raft States & Terms as Logical Epochs",
+                              "03:58 How Randomized Timeouts Beat Split Votes",
+                              "04:46 Log Replication & Two-Phase Majority Commit",
+                              "05:37 Log Matching & Commit Index Mechanics",
+                              "06:16 Safety Rule: Never Overwrite Committed Entries",
+                              "07:05 Healing Orphan Entries After Leader Crash",
+                              "07:51 etcd / ZooKeeper Leases, ReadIndex & Stale Reads",
+                              "08:47 Consensus in Production: etcd, ZooKeeper & Multi-Raft",
+                              "09:30 Hands-On Lab: Trace a 5-Node Raft Partition",
+                              "10:14 Senior Interview Q&A: Consensus & Raft",
+                              "11:17 Summary: Consensus & Raft Cheat Sheet"
+                      ]
+              },
+              {
+                      "ep": "12",
+                      "phase": "Distributed Systems Theory & Consensus",
+                      "badge": "TIME & IDs",
+                      "deck": "12-clocks-ordering-and-idempotency.html",
+                      "cardTitle": "Clocks (NTP/HLC), UUIDv7/Snowflake IDs & Idempotency",
+                      "tags": [
+                              "Vector Clocks",
+                              "Snowflake IDs",
+                              "Lab 12"
+                      ],
+                      "ytTitle": "Clocks, Ordering & Idempotency: HLC, Snowflake IDs & Stripe Keys",
+                      "line1": "SYSTEM TIME",
+                      "line2": "LIES TO YOU",
+                      "subtitle": "HLC · Snowflake · Idempotency",
+                      "accent": "#72d6cf",
+                      "visual": "distributed-ledger",
+                      "pose": "Cool teal contrast; analytical posture.",
+                      "bullets": [
+                              "Why Date.now() goes backward (NTP leap smearing & silent LWW data loss)",
+                              "Lamport logical clocks vs Vector Clocks for causality & conflict detection",
+                              "Google TrueTime uncertainty bounds vs Hybrid Logical Clocks (HLC)",
+                              "UUIDv4 vs UUIDv7 vs 64-bit Snowflake & Stripe-style Idempotency Keys"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1526,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Clocks, Ordering & Idempotency",
+                              "00:48 Outage Story: Silent Overwrites & Backward Leap Seconds",
+                              "01:30 Analogy: Wristwatches vs. Passing Numbered Batons",
+                              "02:09 Why NTP & Leap Smearing Break Naive Ordering",
+                              "02:59 Lamport Logical Clocks: Capturing Happened-Before",
+                              "03:48 Vector Clocks: Detecting True Concurrent Conflicts",
+                              "04:46 Google TrueTime vs. Hybrid Logical Clocks (HLC)",
+                              "05:35 How Hybrid Logical Clocks Work in Code",
+                              "06:22 Distributed IDs: UUIDv4 vs. UUIDv7 vs. 64-Bit Snowflake",
+                              "07:07 Comparing Distributed ID Strategies",
+                              "07:54 Stripe-Style Idempotency Keys: Stopping Double Charges",
+                              "08:48 Atomic Idempotency State Machine & Recovery Points",
+                              "09:25 Hands-On Lab: Double-Charge-Proof Payment API",
+                              "10:05 Senior Interview Q&A: Clocks & Idempotency",
+                              "11:05 Summary: Ordering & Idempotency Playbook"
+                      ]
+              },
+              {
+                      "ep": "13",
+                      "phase": "Distributed Systems Theory & Consensus",
+                      "badge": "LOCKS & SAGA",
+                      "deck": "13-distributed-locking-and-sagas.html",
+                      "cardTitle": "Distributed Locks, Fencing Tokens & 2PC vs. Sagas",
+                      "tags": [
+                              "Fencing Tokens",
+                              "LIFO Sagas",
+                              "Lab 13"
+                      ],
+                      "ytTitle": "Distributed Locking, Fencing Tokens & Sagas: Why Locks Fail Under GC Pauses",
+                      "line1": "DISTRIBUTED",
+                      "line2": "LOCKS & SAGAS",
+                      "subtitle": "Fencing Tokens · 2PC vs Compensate",
+                      "accent": "#ffc27a",
+                      "visual": "distributed-ledger",
+                      "pose": "Confident navy crew-neck T-shirt portrait.",
+                      "bullets": [
+                              "Optimistic CAS versioning vs distributed locks (and atomic Redis SET NX EX + Lua unlock)",
+                              "Why Redlock fails under JVM GC pauses and how storage-checked monotonic fencing tokens fix it",
+                              "Why Two-Phase Commit (2PC) blocks under coordinator crashes",
+                              "Choreography vs Orchestration Sagas with pivot steps, semantic locks & LIFO compensations"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1541,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Distributed Locking, Fencing Tokens & Sagas",
+                              "00:48 Outage Story: The 12-Second GC Freeze Overwrite",
+                              "01:45 Analogy: The Hotel Keycard Epoch Lock",
+                              "02:34 Mutual Exclusion vs. Optimistic Versioning",
+                              "03:16 Redis SET NX EX + Atomic Lua Unlock",
+                              "04:06 Why Redlock Still Fails Under Process Pauses",
+                              "04:55 Monotonic Fencing Tokens at the Storage Layer",
+                              "05:44 Two-Phase Commit (2PC) & The Coordinator Blocking Problem",
+                              "06:38 Distributed Sagas: Pivot Transactions & LIFO Rollbacks",
+                              "07:24 Choreography vs. Orchestration Sagas",
+                              "08:06 Saga State Machine & Idempotent Compensation",
+                              "08:46 4 Saga Traps: Lack of Isolation & Semantic Locks",
+                              "09:30 Hands-On Lab: Break & Fence a Distributed Lock",
+                              "10:15 Senior Interview Q&A: Locking & Sagas",
+                              "11:06 Summary: Fencing & Sagas Decision Guide"
+                      ]
+              },
+              {
+                      "ep": "14",
+                      "phase": "Event Logs, CDC, Rate Limits & Resilience",
+                      "badge": "KAFKA LOGS",
+                      "deck": "14-queues-kafka-and-event-logs.html",
+                      "cardTitle": "Message Queues vs. Event Logs (RabbitMQ vs. Kafka)",
+                      "tags": [
+                              "Zero-Copy I/O",
+                              "Consumer Groups",
+                              "Lab 14"
+                      ],
+                      "ytTitle": "Queues, Kafka & Event Logs: Push vs Pull, Zero-Copy & Poison Pills",
+                      "line1": "QUEUES vs",
+                      "line2": "KAFKA LOGS",
+                      "subtitle": "Zero-Copy · Partitions · DLQs",
+                      "accent": "#72d6cf",
+                      "visual": "kafka-stream",
+                      "pose": "Teal or cobalt jacket; energetic expression.",
+                      "bullets": [
+                              "Smart-broker push queues (RabbitMQ/SQS visibility timeouts) vs dumb-broker pull logs (Kafka)",
+                              "How sequential disk I/O and Linux sendfile() zero-copy scale Kafka throughput",
+                              "Consumer groups, partition-to-consumer mapping & cooperative rebalance pauses",
+                              "At-least-once + idempotent consumers = effectively-once, plus Retry Tiers & Dead Letter Queues"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1525,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Queues, Kafka & Event Logs",
+                              "00:48 Outage Story: The Poison Pill Retry Loop",
+                              "01:39 Analogy: Kitchen Ticket Rail vs. Newspaper Archive",
+                              "02:27 Smart-Broker Push Queues vs. Dumb-Broker Pull Logs",
+                              "03:10 SQS Visibility Timeouts & Heartbeats",
+                              "03:52 Why Kafka Is Fast: Sequential I/O & sendfile() Zero-Copy",
+                              "04:41 Partitions, Keys & Throughput Math",
+                              "05:29 Consumer Groups & Rebalance Pauses",
+                              "06:16 Delivery Guarantees: Effectively-Once Semantics",
+                              "06:57 Worked Idempotent Consumer Pattern",
+                              "07:39 Poison Pills, Retry Topics & Dead Letter Queues",
+                              "08:23 Backpressure & Consumer Lag Monitoring",
+                              "09:13 Hands-On Lab: Replayable Log & Poison-Pill DLQ",
+                              "09:57 Senior Interview Q&A: Queues & Kafka",
+                              "10:57 Summary: Designing Durable Event Pipelines"
+                      ]
+              },
+              {
+                      "ep": "15",
+                      "phase": "Event Logs, CDC, Rate Limits & Resilience",
+                      "badge": "OUTBOX & CDC",
+                      "deck": "15-transactional-outbox-and-cdc.html",
+                      "cardTitle": "Reliable Events: Dual-Write Trap, Outbox Pattern & CDC",
+                      "tags": [
+                              "Outbox Pattern",
+                              "WAL CDC",
+                              "Lab 15"
+                      ],
+                      "ytTitle": "Transactional Outbox, Debezium CDC & Schema Registry: Killing the Dual-Write Trap",
+                      "line1": "FIX DUAL",
+                      "line2": "WRITE BUGS",
+                      "subtitle": "Transactional Outbox · Debezium WAL",
+                      "accent": "#ffc27a",
+                      "visual": "kafka-stream",
+                      "pose": "Warm amber rim light.",
+                      "bullets": [
+                              "The Dual-Write Trap between Postgres and Kafka (phantom orders & ghost events)",
+                              "Atomic Transactional Outbox SQL pattern + relay polling vs Debezium WAL CDC",
+                              "Consistent snapshot handoff, aggregate partitioning & MVCC bloat prevention",
+                              "Idempotent Inbox deduplication tables + Avro/Protobuf Schema Registry compatibility"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1514,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Transactional Outbox, CDC & Schema Evolution",
+                              "00:47 Outage Story: Phantom Orders & Ghost Events",
+                              "01:40 Analogy: The Carbon-Copy Ledger & Locked Outbox",
+                              "02:26 The Transactional Outbox SQL Schema",
+                              "03:16 Relay Polling vs. Log-Based Change Data Capture (CDC)",
+                              "04:06 Inside Debezium & Postgres WAL Logical Replication",
+                              "04:54 The Idempotent Inbox Deduplication Table",
+                              "05:42 Event Ordering, CDC Snapshots & Tombstones",
+                              "06:24 Schema Registry: Avro & Protobuf Compatibility",
+                              "07:09 Worked Avro / Protobuf Wire Format & Safe Evolution",
+                              "07:54 Outbox Sizing, Partitioning & Pruning Math",
+                              "08:36 End-to-End Outbox + CDC + Inbox Architecture",
+                              "09:16 Hands-On Lab: Outbox Relay & Replay Proof",
+                              "09:58 Senior Interview Q&A: Outbox, CDC & Schemas",
+                              "10:56 Summary: Reliable Event-Driven Architecture"
+                      ]
+              },
+              {
+                      "ep": "16",
+                      "phase": "Event Logs, CDC, Rate Limits & Resilience",
+                      "badge": "RATE LIMITS",
+                      "deck": "16-rate-limiting-and-backpressure.html",
+                      "cardTitle": "Distributed Rate Limiting, Backpressure & Load Shedding",
+                      "tags": [
+                              "Redis Lua",
+                              "Little's Law",
+                              "Lab 16"
+                      ],
+                      "ytTitle": "Rate Limiting, Little's Law & Backpressure: Token Buckets, Redis Lua & AIMD",
+                      "line1": "STOP TRAFFIC",
+                      "line2": "FLOODS",
+                      "subtitle": "Token Bucket · Little's Law · Shedding",
+                      "accent": "#72d6cf",
+                      "visual": "load-balancer",
+                      "pose": "Clean sharp studio portrait.",
+                      "bullets": [
+                              "Fixed Window boundary spikes vs Sliding Window Log & Sliding Counter memory tradeoffs",
+                              "Token Bucket (bursts) vs Leaky Bucket (smooth outflow) + worked atomic Redis Lua script",
+                              "Little's Law (L = λ × W) and why static RPS limits still allow queueing collapse",
+                              "AIMD / TCP Vegas adaptive concurrency limits, priority load shedding & Full Jitter retry budgets"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1508,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Rate Limiting, Little's Law & Backpressure",
+                              "00:52 Outage Story: Boundary Spikes & Queueing Collapse",
+                              "01:39 Analogy: Freeway Ramp Meters & VIP Lanes",
+                              "02:22 Fixed Window vs. Sliding Window Log vs. Counter",
+                              "03:12 Token Bucket vs. Leaky Bucket",
+                              "04:02 Worked Atomic Redis Lua Token Bucket",
+                              "04:48 Local Buffers + Distributed Redis Shard Placement",
+                              "05:36 Little's Law (L = λ × W) & Queueing Collapse",
+                              "06:24 Adaptive Concurrency Limits (AIMD / TCP Vegas)",
+                              "07:06 Priority Load Shedding & Retry Budgets",
+                              "07:53 Backoff, Full Jitter & Retry Amplification Math",
+                              "08:33 End-to-End Defense: Rate Limit + Backpressure Stack",
+                              "09:12 Hands-On Lab: Redis Lua Limiter & AIMD Simulator",
+                              "09:51 Senior Interview Q&A: Limiting & Load Shedding",
+                              "10:54 Summary: Protect Latency, Not Just RPS"
+                      ]
+              },
+              {
+                      "ep": "17",
+                      "phase": "Event Logs, CDC, Rate Limits & Resilience",
+                      "badge": "RESILIENCE",
+                      "deck": "17-resilience-circuit-breakers-and-retries.html",
+                      "cardTitle": "Cascading Failures: Retries, Jitter, Circuit Breakers & Bulkheads",
+                      "tags": [
+                              "27× Storms",
+                              "Circuit Breaker",
+                              "Lab 17"
+                      ],
+                      "ytTitle": "Resilience, Circuit Breakers & Retries: Stop 27x Retry Storms",
+                      "line1": "BREAK RETRY",
+                      "line2": "STORMS",
+                      "subtitle": "Full Jitter · Circuit Breakers · Bulkhead",
+                      "accent": "#ffc27a",
+                      "visual": "load-balancer",
+                      "pose": "burgundy crew-neck T-shirt; serious analytical tone.",
+                      "bullets": [
+                              "How 3x3x3 retry amplification causes cascading outages across microservices",
+                              "Safe idempotent retries, retry budgets, and Exponential Backoff + Full Jitter",
+                              "Monotonic Circuit Breaker state machine (Closed -> Open -> Half-Open)",
+                              "Thread-pool vs semaphore bulkheads, deadline propagation & chaos testing"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1555,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Resilience, Circuit Breakers & Retries",
+                              "00:52 The 27× Retry Death Spiral Story",
+                              "01:47 Analogy: Circuit Breakers & Ship Bulkheads",
+                              "02:41 When to Retry & Idempotency Keys",
+                              "03:29 Exponential Backoff + Full Jitter Math",
+                              "04:15 Retry Budgets & Edge Load Shedding",
+                              "04:59 Circuit Breaker State Machine",
+                              "05:52 Code: Monotonic Clock Circuit Breaker",
+                              "06:42 Thread-Pool vs. Semaphore Bulkheads",
+                              "07:30 Timeouts & Deadline Propagation",
+                              "08:19 Graceful Degradation & Stale Fallbacks",
+                              "09:00 Fault Injection & Chaos Testing",
+                              "09:40 Hands-On Lab: Defend a 4-Tier Cascade",
+                              "10:26 Senior Interview Q&A: Resilience Tradeoffs",
+                              "11:21 Summary: Design for Graceful Survival"
+                      ]
+              },
+              {
+                      "ep": "18",
+                      "phase": "API Gateways, Real-Time & Search Engines",
+                      "badge": "API DESIGN",
+                      "deck": "18-api-gateway-graphql-grpc-and-webhooks.html",
+                      "cardTitle": "API Design at Scale: REST, gRPC, GraphQL & Webhooks",
+                      "tags": [
+                              "Keyset Paging",
+                              "gRPC Protobuf",
+                              "Lab 18"
+                      ],
+                      "ytTitle": "API Gateway, gRPC vs GraphQL, Cursor Pagination & Webhooks",
+                      "line1": "REST vs gRPC",
+                      "line2": "vs GRAPHQL",
+                      "subtitle": "Keyset Paging · Signed Webhooks",
+                      "accent": "#72d6cf",
+                      "visual": "load-balancer",
+                      "pose": "Smart crew-neck T-shirt; friendly crisp smile.",
+                      "bullets": [
+                              "API Gateway responsibilities (TLS, JWKS JWT auth, rate limits & BFF pattern)",
+                              "REST+JSON vs gRPC (Protobuf + HTTP/2) vs GraphQL (DataLoader & DoS guards)",
+                              "Why SQL OFFSET breaks at scale vs O(log N) Cursor Keyset Pagination",
+                              "Replay-safe HMAC-SHA256 webhooks, fast 200 acks & exponential retry queues"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1528,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 API Gateway, GraphQL, gRPC & Webhooks",
+                              "00:53 Outage Story: Deep OFFSET & N+1 Stampede",
+                              "01:41 Analogy: Hotel Concierge & Diplomatic Couriers",
+                              "02:35 API Gateway Core Responsibilities",
+                              "03:17 REST+JSON vs. gRPC vs. GraphQL",
+                              "04:05 Inside gRPC: Protobuf Binary & HTTP/2 Streams",
+                              "04:53 GraphQL Defense: DataLoader & Cost Guards",
+                              "05:40 Cursor Keyset Pagination vs. Broken OFFSET",
+                              "06:34 Backend for Frontend (BFF) Aggregation",
+                              "07:17 Reliable Webhook Delivery Architecture",
+                              "08:00 Code: Replay-Safe HMAC-SHA256 Webhooks",
+                              "08:44 API Evolution, Versioning & Rate-Limit Contracts",
+                              "09:24 Hands-On Lab: Edge Gateway & Webhook Design",
+                              "10:05 Senior Interview Q&A: API Architecture",
+                              "11:04 Summary: Fast, Safe API Boundaries"
+                      ]
+              },
+              {
+                      "ep": "19",
+                      "phase": "API Gateways, Real-Time & Search Engines",
+                      "badge": "REAL-TIME",
+                      "deck": "19-realtime-comms-websockets-sse-webrtc.html",
+                      "cardTitle": "Real-Time Architecture: Polling, SSE, WebSockets & WebRTC",
+                      "tags": [
+                              "epoll & L4",
+                              "Redis Pub/Sub",
+                              "Lab 19"
+                      ],
+                      "ytTitle": "Real-Time Comms: WebSockets, SSE, WebRTC & 1M Concurrent Sockets",
+                      "line1": "1M SOCKET",
+                      "line2": "ARCHITECTURE",
+                      "subtitle": "SSE · WebSockets · WebRTC",
+                      "accent": "#ffc27a",
+                      "visual": "kafka-stream",
+                      "pose": "Warm lighting over animated stream lines.",
+                      "bullets": [
+                              "Short Polling vs Long Polling vs SSE (HTTP/2 + Last-Event-ID) vs WebSockets",
+                              "Scaling 1M WebSockets: Linux epoll, ulimit file descriptors & socket memory math",
+                              "L4 balancing + Redis Pub/Sub or NATS backplane & slow-consumer OOM drop policies",
+                              "WebRTC peer-to-peer NAT traversal with SDP, ICE, STUN, TURN & SFUs"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1636,
+                      "minsRange": "12–14 min",
+                      "chapters": [
+                              "00:00 Real-Time Comms: WebSockets, SSE & WebRTC",
+                              "00:54 Outage Story: The Overtime Polling Meltdown",
+                              "01:39 Analogy: Knocking vs. Intercom vs. Walkie-Talkie",
+                              "02:32 Comparing Polling, Long Polling, SSE & WebSockets",
+                              "03:18 SSE Under the Hood: HTTP/2 & Last-Event-ID",
+                              "04:04 WebSockets: HTTP Upgrade & Heartbeats",
+                              "04:50 Scaling to 1,000,000 Concurrent Sockets on Linux",
+                              "05:47 Stateful Gateway Pods + Redis Pub/Sub / NATS Backplane",
+                              "06:42 Slow-Consumer Buffer OOM & Drop Policies",
+                              "07:36 WebRTC P2P: SDP, ICE, STUN & TURN",
+                              "08:28 Code: SSE Replay Stream & WebSocket Keepalive",
+                              "09:08 Decision Matrix & Multi-Person Video SFUs",
+                              "09:56 Hands-On Lab: 2M-Socket Live Chat Sizing",
+                              "10:41 Senior Interview Q&A: Real-Time Systems",
+                              "11:48 Summary: Scaling Live Connections"
+                      ]
+              },
+              {
+                      "ep": "20",
+                      "phase": "API Gateways, Real-Time & Search Engines",
+                      "badge": "SEARCH & TRIE",
+                      "deck": "20-search-inverted-indexes-and-typeahead.html",
+                      "cardTitle": "Search Engines (Inverted Indexes, BM25) & Typeahead",
+                      "tags": [
+                              "BM25 & Lucene",
+                              "Top-K Trie",
+                              "Lab 20"
+                      ],
+                      "ytTitle": "Search Engines, Inverted Indexes, BM25 & Typeahead Autocomplete",
+                      "line1": "INSIDE SEARCH",
+                      "line2": "& TYPEAHEAD",
+                      "subtitle": "Inverted Index · BM25 · 50ms Trie",
+                      "accent": "#72d6cf",
+                      "visual": "consistent-hash",
+                      "pose": "Clean teal crew-neck T-shirt; cool teal rim.",
+                      "bullets": [
+                              "Why SQL LIKE '%term%' triggers full table scans vs Inverted Indexes",
+                              "Skip Pointers & Roaring Bitmaps for fast sorted posting list intersection",
+                              "TF-IDF vs BM25 relevance scoring (k1 saturation & b length normalization)",
+                              "Lucene immutable segments (1s NRT refresh) & Precomputed Top-K Typeahead Tries"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1518,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Search, Inverted Indexes & Typeahead",
+                              "00:53 Outage Story: The SQL LIKE '%term%' Table Scan",
+                              "01:39 Analogy: The Index at the Back of a Textbook",
+                              "02:23 Text Analysis Pipeline & Inverted Index Construction",
+                              "03:10 Posting List Intersection: Skip Pointers & Roaring Bitmaps",
+                              "03:57 Relevance Ranking: TF-IDF vs. BM25 Math",
+                              "04:45 Lucene Immutable Segments & 1s Near-Real-Time Refresh",
+                              "05:32 Distributed Search: Scatter-Gather Query Execution",
+                              "06:21 Typeahead Autocomplete: Precomputed Top-K Trie",
+                              "07:07 Async Click-Log Aggregation & Zero-Downtime Trie Swap",
+                              "07:50 Code: Top-K Trie Lookup & Client Debounce",
+                              "08:27 Search Quality: Typos, Synonyms & Edge N-Grams",
+                              "09:13 Hands-On Lab: Size Search & Typeahead",
+                              "09:54 Senior Interview Q&A: Search & Typeahead",
+                              "10:59 Summary: Sub-50ms Search & Typeahead"
+                      ]
+              },
+              {
+                      "ep": "21",
+                      "phase": "Classic High-Scale System Case Studies",
+                      "badge": "CASE STUDY",
+                      "deck": "21-design-url-shortener-and-unique-ids.html",
+                      "cardTitle": "Design a URL Shortener & 64-Bit ID Generator (40k QPS)",
+                      "tags": [
+                              "Base62 & KGS",
+                              "301 vs 302",
+                              "Lab 21"
+                      ],
+                      "ytTitle": "Design a URL Shortener & Distributed ID Generator (100M DAU, 40k QPS)",
+                      "line1": "DESIGN URL",
+                      "line2": "SHORTENER",
+                      "subtitle": "40k QPS · Snowflake · 301 vs 302",
+                      "accent": "#ffc27a",
+                      "visual": "load-balancer",
+                      "pose": "Classic crew-neck T-shirt; whiteboard vibe.",
+                      "bullets": [
+                              "Capacity math for 100M DAU, 40,000 peak read QPS & 10 GB hot Redis working set",
+                              "Hash+Truncate vs Base62 Range Counter vs KGS pre-generated pools vs 64-bit Snowflake bit math",
+                              "HTTP 301 vs 302/307 redirect tradeoffs (edge caching vs real-time analytics & takedowns)",
+                              "Hot-key L1/singleflight protection, Bloom 404 shields, Safe Browsing & staff interview Q&A"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1558,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 URL Shortener & Distributed IDs at 40k QPS",
+                              "00:49 The Leap-Second & Hot-Link Outage Story",
+                              "01:36 Analogy: Coat-Check Stubs vs. Date-Stamped Tickets",
+                              "02:27 Requirements, Scale & API Contracts",
+                              "03:10 Capacity Math: 100M DAU & 40k Read QPS",
+                              "03:59 End-to-End Architecture: Read vs. Write Paths",
+                              "04:47 4 Short-Code & ID Generation Strategies Compared",
+                              "05:36 Inside KGS Pre-Generated Pools & Safe Leases",
+                              "06:28 64-Bit Snowflake ID Bit Math & Clock Skew",
+                              "07:18 301 Permanent vs. 302/307 Temporary Redirect",
+                              "08:06 Database Schema, Custom Aliases & TTL Cleanup",
+                              "08:54 Safe Browsing, Hot-Key Defense & Rate Limits",
+                              "09:38 Hands-On Lab: Snowflake & Base62 Stress Test",
+                              "10:21 Staff Interview Q&A: URL Shortener Traps",
+                              "11:24 Summary: URL Shortener & ID Architecture"
+                      ]
+              },
+              {
+                      "ep": "22",
+                      "phase": "Classic High-Scale System Case Studies",
+                      "badge": "CASE STUDY",
+                      "deck": "22-design-chat-system-whatsapp.html",
+                      "cardTitle": "Design a Real-Time Chat System (WhatsApp / Slack Scale)",
+                      "tags": [
+                              "200M Sockets",
+                              "Group Fan-Out",
+                              "Lab 22"
+                      ],
+                      "ytTitle": "Design a Real-Time Chat System like WhatsApp (500M DAU, E2EE & WebSockets)",
+                      "line1": "DESIGN CHAT",
+                      "line2": "(WHATSAPP)",
+                      "subtitle": "500M DAU · WebSockets · E2EE",
+                      "accent": "#72d6cf",
+                      "visual": "kafka-stream",
+                      "pose": "Modern smart casual look.",
+                      "bullets": [
+                              "Capacity math for 500M DAU, 200M persistent WebSockets & 700k peak msg QPS",
+                              "Stateless HTTP vs Stateful WS Gateways + Service Discovery & Redis Session Map",
+                              "Per-conversation causal ordering, small vs large group fan-out & Sent/Delivered/Read ACKs",
+                              "Avoiding presence heartbeat floods, pre-signed S3 media & Signal E2EE intuition"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1528,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Real-Time Chat at 500M DAU",
+                              "00:48 The Reconnection Storm & Presence Flood Story",
+                              "01:34 Analogy: Airport Check-In vs. Walkie-Talkie Towers",
+                              "02:26 Capacity Math: 500M DAU, 200M Sockets & Storage",
+                              "03:14 Stateless HTTP vs. Stateful WebSocket Gateways",
+                              "03:55 1:1 Inbox Schema & Causal Message Ordering",
+                              "04:39 Small Group Fan-Out vs. Large Channel Sync",
+                              "05:27 Offline Push & Sent → Delivered → Read ACKs",
+                              "06:22 Avoiding Presence & Last-Seen Heartbeat Floods",
+                              "07:17 Pre-Signed S3 Media & Signal E2EE Intuition",
+                              "08:07 WebSocket Frame Protocol & Multi-Device Sync",
+                              "08:47 Handling Gateway Crashes, Deploy Drains & Hot Chats",
+                              "09:30 Hands-On Lab: Ordered Chat & Idempotent Retry Sim",
+                              "10:09 Staff Interview Q&A: Real-Time Chat Traps",
+                              "11:10 Summary: Real-Time Chat Architecture"
+                      ]
+              },
+              {
+                      "ep": "23",
+                      "phase": "Classic High-Scale System Case Studies",
+                      "badge": "CASE STUDY",
+                      "deck": "23-design-news-feed-twitter.html",
+                      "cardTitle": "Design a Social News Feed (Hybrid Fan-Out at 500M DAU)",
+                      "tags": [
+                              "Push + Pull",
+                              "100M Followers",
+                              "Lab 23"
+                      ],
+                      "ytTitle": "Design a Social News Feed (500M DAU, Hybrid Fan-Out & Celebrity Hot-Keys)",
+                      "line1": "CELEBRITY",
+                      "line2": "FEED PROBLEM",
+                      "subtitle": "Hybrid Fan-Out · ML Ranker · Cursors",
+                      "accent": "#ffc27a",
+                      "visual": "kafka-stream",
+                      "pose": "Expressive curious expression.",
+                      "bullets": [
+                              "Capacity math for 500M DAU, 100k peak feed QPS & Redis SortedSet memory sizing",
+                              "Fan-Out-on-Write vs Fan-Out-on-Read vs Hybrid Fan-Out for 100M-follower celebrities",
+                              "Two-stage ML Ranker, batch Post/Media Hydration & graceful chronological fallback",
+                              "Salted celebrity read-shard defense & keyset cursor pagination vs offset drift"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1511,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Social News Feed at 500M DAU",
+                              "00:49 The Fail Whale & Celebrity Fan-Out Storm",
+                              "01:31 Analogy: Doorstep Newspaper vs. Stadium Billboard",
+                              "02:20 Chronological vs. Ranked Home Feed APIs",
+                              "03:06 Capacity Math & Redis Timeline Memory Sizing",
+                              "04:06 Fan-Out-on-Write vs. Fan-Out-on-Read vs. Hybrid",
+                              "05:00 Solving the Celebrity Hot-Key with Hybrid Merge",
+                              "05:47 Two-Stage ML Ranking & Post Hydration",
+                              "06:31 Database Schema & Social Graph Partitioning",
+                              "07:06 Cursor Pagination vs. Offset Drift",
+                              "07:51 Defending Celebrity Read Hot-Keys & Cache Rebuilds",
+                              "08:37 End-to-End Request Lifecycle & Fallback Ladder",
+                              "09:32 Hands-On Lab: Hybrid Fan-Out Merger in Redis",
+                              "10:13 Staff Interview Q&A: News Feed Tradeoffs",
+                              "11:12 Summary: Social News Feed Architecture"
+                      ]
+              },
+              {
+                      "ep": "24",
+                      "phase": "Classic High-Scale System Case Studies",
+                      "badge": "CASE STUDY",
+                      "deck": "24-design-video-streaming-netflix-youtube.html",
+                      "cardTitle": "Design Video Upload, Transcoding DAG & ABR Streaming",
+                      "tags": [
+                              "4s GOP DAG",
+                              "HLS/DASH",
+                              "Lab 24"
+                      ],
+                      "ytTitle": "Design a Video Streaming Platform like Netflix & YouTube (Upload, DAG Transcode & ABR)",
+                      "line1": "DESIGN VIDEO",
+                      "line2": "STREAMING",
+                      "subtitle": "TUS Upload · DAG Encode · ABR HLS",
+                      "accent": "#72d6cf",
+                      "visual": "kafka-stream",
+                      "pose": "Cobalt/teal crisp frame.",
+                      "bullets": [
+                              "Client-direct chunked resumable uploads via S3 pre-signed URLs & TUS protocol",
+                              "SHA-256 & perceptual video deduplication before expensive transcode compute",
+                              "DAG transcoding pipeline: 4s GOP splitting + parallel H.264/AV1 & thumbnail workers",
+                              "HLS (.m3u8) / DASH (.mpd) Adaptive Bitrate Streaming & ISP Open Connect night pre-warming"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1526,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Video Streaming Platform: Upload, Transcode & Stream",
+                              "00:47 The Premiere Surge & Monolithic Encode Crash",
+                              "01:31 Analogy: Modular Freight & Neighborhood Pantries",
+                              "02:15 Capacity Math: Upload Ingest vs. Streaming Egress",
+                              "03:02 Direct Resumable Upload: S3 Pre-Signed URLs + TUS",
+                              "03:46 SHA-256 & Perceptual Video Deduplication",
+                              "04:35 DAG Video Transcoding & GOP Segment Splitting",
+                              "05:24 Adaptive Bitrate Streaming: HLS (.m3u8) & DASH (.mpd)",
+                              "06:12 ISP Co-Located Edge Appliances (Open Connect Model)",
+                              "07:00 Metadata Schema & Playback Control APIs",
+                              "07:48 Transcoding & Streaming Bottlenecks Compared",
+                              "08:33 End-to-End Video Lifecycle: Upload to First Frame",
+                              "09:20 Hands-On Lab: FFmpeg GOP Split & HLS ABR Stream",
+                              "10:04 Staff Interview Q&A: Video Platform Tradeoffs",
+                              "11:06 Summary: Video Streaming Platform"
+                      ]
+              },
+              {
+                      "ep": "25",
+                      "phase": "Classic High-Scale System Case Studies",
+                      "badge": "CASE STUDY",
+                      "deck": "25-design-ride-hailing-and-geospatial.html",
+                      "cardTitle": "Design Ride-Hailing & Geospatial Dispatch (Uber / H3)",
+                      "tags": [
+                              "H3 Hexagons",
+                              "Atomic Offer",
+                              "Lab 25"
+                      ],
+                      "ytTitle": "Design Uber & Geospatial Dispatch: H3 Hexagons, Atomic Matching & OSRM ETAs",
+                      "line1": "DESIGN UBER",
+                      "line2": "DISPATCH",
+                      "subtitle": "H3 Hexagons · Atomic Match · ETA",
+                      "accent": "#ffc27a",
+                      "visual": "consistent-hash",
+                      "pose": "Confident editorial look.",
+                      "bullets": [
+                              "Why SQL lat/lon range scans fail at 250k GPS pings/sec",
+                              "QuadTrees vs Geohash boundary traps vs Google S2 vs Uber H3 Hexagons",
+                              "Cell-sharded in-memory Location Service with 12s TTL + atomic Lua offer leases",
+                              "Smoothed per-hex surge pricing & sub-2ms Contraction Hierarchies road-graph ETAs"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1625,
+                      "minsRange": "12–14 min",
+                      "chapters": [
+                              "00:00 Ride-Hailing & Geospatial Dispatch",
+                              "00:53 Outage Story: Midnight SQL Range-Scan Meltdown",
+                              "01:45 Analogy: Air-Traffic Radar Sectors",
+                              "02:29 Scale & Capacity Math: 1M Drivers in RAM",
+                              "03:24 Spatial Indexes: QuadTree vs Geohash vs S2 vs H3",
+                              "04:16 Geohash Boundary Trap vs. H3 Hexagons",
+                              "05:07 Cell-Sharded In-Memory Location Service + TTL",
+                              "06:00 Atomic Match & Dispatch (Zero Double-Booking)",
+                              "07:00 Driver & Trip State Machine + Atomic SQL/Lua",
+                              "07:46 Supply-Demand Surge Pricing per H3 Hex",
+                              "08:36 Road-Graph ETA: OSRM & Contraction Hierarchies",
+                              "09:28 Geospatial Outage Playbook & Edge Cases",
+                              "10:16 Hands-On Lab: Size & Lock a City Dispatch Shard",
+                              "10:58 Staff Interview Q&A: Geospatial Tradeoffs",
+                              "11:52 Summary: Geospatial Dispatch Blueprint"
+                      ]
+              },
+              {
+                      "ep": "26",
+                      "phase": "Hard Transactions, Telemetry & Staff Operations",
+                      "badge": "CASE STUDY",
+                      "deck": "26-design-payment-system-and-ledger.html",
+                      "cardTitle": "Design a Payment System & Double-Entry Immutable Ledger",
+                      "tags": [
+                              "Double-Entry",
+                              "T+1 Recon",
+                              "Lab 26"
+                      ],
+                      "ytTitle": "Design a Payment System & Double-Entry Ledger: Idempotency, State Machines & T+1 Recon",
+                      "line1": "DESIGN A",
+                      "line2": "PAYMENT LEDGER",
+                      "subtitle": "Double-Entry · Idempotency · T+1",
+                      "accent": "#72d6cf",
+                      "visual": "distributed-ledger",
+                      "pose": "Ivory or navy black crew-neck T-shirt.",
+                      "bullets": [
+                              "Why mutable balance UPDATEs silently lose money under retries & concurrency",
+                              "Append-only Double-Entry Ledger (Debit + Credit == 0) + SQL schema",
+                              "Payment Execution State Machine + End-to-End Idempotency across Client, Ledger & PSP",
+                              "Async webhook settlement, Transactional Outbox & 3-Way T+1 Reconciliation"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1539,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Payment System & Double-Entry Ledger",
+                              "00:57 Outage Story: Silent Balance Drift & Double Charge",
+                              "01:48 Analogy: Accountant's Pen-and-Ink Ledger",
+                              "02:35 Scale Math & Exact Integer Money Types",
+                              "03:28 Mutable Balance vs. Double-Entry + Balance Cache",
+                              "04:10 How Double-Entry Flows Across Marketplace Accounts",
+                              "04:54 Immutable Ledger SQL Schema & Zero-Sum Trigger",
+                              "05:37 Payment Execution State Machine",
+                              "06:26 End-to-End Idempotency Across Client, Ledger & PSP",
+                              "07:23 Async Webhook Settlement & Transactional Outbox",
+                              "08:09 Daily 3-Way T+1 Reconciliation (Fixing Phantom Money)",
+                              "08:54 Payment Failure Playbook: 4 Silent Money Traps",
+                              "09:38 Hands-On Lab: Double-Entry Split & Partial Refund",
+                              "10:18 Staff Interview Q&A: Ledger & Consistency",
+                              "11:17 Summary: Zero-Loss Payment Architecture"
+                      ]
+              },
+              {
+                      "ep": "27",
+                      "phase": "Hard Transactions, Telemetry & Staff Operations",
+                      "badge": "CASE STUDY",
+                      "deck": "27-design-rate-limited-web-crawler-and-metrics.html",
+                      "cardTitle": "Design a Polite Web Crawler & Gorilla Time-Series TSDB",
+                      "tags": [
+                              "SimHash Dedup",
+                              "Gorilla 10×",
+                              "Lab 27"
+                      ],
+                      "ytTitle": "Design a Web Crawler & Time-Series Metrics System: Mercator, SimHash & Gorilla TSDB",
+                      "line1": "WEB CRAWLER",
+                      "line2": "& METRICS TSDB",
+                      "subtitle": "Mercator · SimHash · Gorilla XOR",
+                      "accent": "#ffc27a",
+                      "visual": "kafka-stream",
+                      "pose": "Focused analytical look.",
+                      "bullets": [
+                              "Mercator Front & Back queues for strict per-domain crawl politeness",
+                              "Async DNS resolver bottlenecks, crawler traps, Bloom filters & 64-bit SimHash",
+                              "Pull vs Push telemetry & avoiding TSDB Inverted Label Index cardinality OOM",
+                              "Gorilla Delta-of-Delta & XOR float compression (10x savings) + 2h rollup blocks"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1517,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Web Crawler & Time-Series Metrics",
+                              "00:53 Outage Stories: Accidental DDoS & Label Bomb",
+                              "01:37 Analogies: Polite Archivist & Black-Box Tape",
+                              "02:24 Capacity Math: Billion-Page Crawl & 2M Samples/s TSDB",
+                              "03:21 Design A: Mercator Politeness Frontier Queues",
+                              "04:04 Design A: Async DNS Bottlenecks & Crawler Traps",
+                              "04:48 Design A: Bloom URL Dedup & SimHash Near-Duplicates",
+                              "05:31 Design B: Pull vs. Push & Cardinality Explosion",
+                              "06:16 Design B: Gorilla Delta-of-Delta & XOR Compression",
+                              "07:08 Design B: TSDB WAL, 2-Hour Blocks & Rollup Downsampling",
+                              "07:53 Code & Layout: SimHash Banding & Gorilla Bit Stream",
+                              "08:41 Outage Playbook: Crawler & TSDB Failure Traps",
+                              "09:25 Hands-On Lab: Size a Bloom Filter & Gorilla Window",
+                              "10:05 Staff Interview Q&A: Crawler & TSDB Tradeoffs",
+                              "11:06 Summary: Polite Crawling & 10× Telemetry"
+                      ]
+              },
+              {
+                      "ep": "28",
+                      "phase": "Hard Transactions, Telemetry & Staff Operations",
+                      "badge": "STAFF MASTERY",
+                      "deck": "28-multi-region-dr-observability-and-interview.html",
+                      "cardTitle": "Multi-Region DR, Cell Architecture & Staff Interview Playbook",
+                      "tags": [
+                              "Active-Active",
+                              "W3C Tracing",
+                              "Capstone 28"
+                      ],
+                      "ytTitle": "Multi-Region DR, Cell Architectures, Distributed Tracing & Staff Interview Mastery",
+                      "line1": "MULTI-REGION",
+                      "line2": "& INTERVIEWS",
+                      "subtitle": "Active-Active · Cells · W3C Trace",
+                      "accent": "#72d6cf",
+                      "visual": "distributed-ledger",
+                      "pose": "Celebratory finale crew-neck T-shirt.",
+                      "bullets": [
+                              "RPO vs RTO budgets: Pilot-Light, Warm-Standby & Multi-Region Active-Active",
+                              "GeoDNS/Anycast routing, GDPR data residency pinning, CRDTs vs Cell Architectures",
+                              "End-to-end Distributed Tracing (W3C traceparent) & Tail-Based Anomaly Sampling",
+                              "Complete 45-Minute Staff System Design Interview Scorecard & Capstone Walkthrough"
+                      ],
+                      "slidesCount": 15,
+                      "words": 1535,
+                      "minsRange": "11–13 min",
+                      "chapters": [
+                              "00:00 Multi-Region DR, Tracing & Staff Mastery",
+                              "00:46 Outage Story: Regional Control-Plane Blackout",
+                              "01:34 Analogy: Submarine Bulkheads & Customs Passports",
+                              "02:13 RPO vs. RTO Budgets & Disaster Recovery Tiers",
+                              "03:03 Pilot-Light & Warm-Standby vs. Active-Active",
+                              "03:54 Active-Active: GeoDNS, Conflicts & GDPR Residency",
+                              "04:46 CRDTs vs. Cell-Based Architectures (Stripe / AWS)",
+                              "05:35 End-to-End Distributed Tracing (W3C traceparent)",
+                              "06:25 Head-Based vs. Tail-Based Anomaly Sampling",
+                              "07:15 Code & Config: Cell Routing & Tail-Sampling Policy",
+                              "07:52 45-Minute Staff System Design Interview Scorecard",
+                              "08:40 Whiteboard Capstone Walkthrough: Global Fintech Stack",
+                              "09:18 Hands-On Lab: 45-Minute Capstone Design Drill",
+                              "10:02 Staff Interview Q&A: Multi-Region & Tracing",
+                              "11:06 Summary: Complete 28-Deck System Design Mastery"
+                      ]
+              }
+      ];
+
+      function buildDescription(item) {
+        return [
+          `In this video, we break down ${item.ytTitle.split(":")[0]} from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.`,
+          ``,
+          `What you'll learn:`,
+          ...item.bullets.map((b) => `• ${b}`),
+          ``,
+          `Timestamps:`,
+          ...(item.chapters || []),
+          ``,
+          `Interactive animated slides + worked lab:`,
+          `https://arpithamurthy.github.io/video-slides/system-design/${item.deck}`,
+          ``,
+          `Explore all 28 standalone System Design decks & interview prep:`,
+          `https://arpithamurthy.github.io/video-slides/system-design/`,
+          ``,
+          `#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview`,
+        ].join("\n");
+      }
+
+      const cardsEl = document.querySelector("#cards");
+      const searchEl = document.querySelector("#search");
+      const countEl = document.querySelector("#match-count");
+
+      function render(filter = "") {
+        const q = filter.trim().toLowerCase();
+        const filtered = EPISODES.filter((e) => {
+          if (!q) return true;
+          return [e.ep, e.phase, e.ytTitle, e.line1, e.line2, e.subtitle, ...e.bullets]
+            .join(" ")
+            .toLowerCase()
+            .includes(q);
+        });
+        countEl.textContent = `Showing ${filtered.length} of ${EPISODES.length} topics`;
+        cardsEl.innerHTML = "";
+
+        filtered.forEach((item) => {
+          const desc = buildDescription(item);
+          const card = document.createElement("article");
+          card.className = "ep-card";
+          const coolClass = item.accent === "#72d6cf" ? "cool-theme" : "";
+          card.innerHTML = `
+            <div>
+              <div class="thumb-mock ${coolClass}">
+                <span class="thumb-badge">${item.badge || item.phase.toUpperCase()}</span>
+                <div class="thumb-l1">${item.line1}</div>
+                <div class="thumb-l2">${item.line2}</div>
+                <div class="thumb-sub">${item.subtitle}</div>
+              </div>
+              <p class="pose-note"><strong>Suggested photo/outfit vibe:</strong> ${item.pose}</p>
+            </div>
+            <div class="meta-col">
+              <div class="meta-head">
+                <span class="ep-tag">Topic ${item.ep} · ${item.phase}</span>
+              </div>
+              <h2 class="yt-title"></h2>
+              <pre class="yt-desc"></pre>
+              <div class="card-actions">
+                <button type="button" data-copy="title">Copy Title</button>
+                <button type="button" data-copy="desc">Copy Description</button>
+                <a class="btn primary" href="../thumbnail-builder.html?track=sd&ep=${item.ep}">Open in Thumbnail Builder →</a>
+                <a class="btn" href="./${item.deck}">Open Slides</a>
+              </div>
+            </div>
+          `;
+          card.querySelector(".yt-title").textContent = item.ytTitle;
+          card.querySelector(".yt-desc").textContent = desc;
+
+          card.querySelector('[data-copy="title"]').addEventListener("click", (ev) => {
+            copyTextSafe(item.ytTitle);
+            ev.target.textContent = "Copied Title ✓";
+            setTimeout(() => { ev.target.textContent = "Copy Title"; }, 1400);
+          });
+          card.querySelector('[data-copy="desc"]').addEventListener("click", (ev) => {
+            copyTextSafe(desc);
+            ev.target.textContent = "Copied Description ✓";
+            setTimeout(() => { ev.target.textContent = "Copy Description"; }, 1400);
+          });
+
+          cardsEl.append(card);
+        });
+      }
+
+      document.querySelector("#download-md").addEventListener("click", () => {
+        const md = EPISODES.map((item) => [
+          `## ${item.ep}. ${item.ytTitle}`,
+          `- **Thumbnail Line 1 (White):** ${item.line1}`,
+          `- **Thumbnail Line 2 (Accent):** ${item.line2}`,
+          `- **Thumbnail Pill:** ${item.subtitle}`,
+          `- **Accent:** ${item.accent}`,
+          `- **Pose/Outfit Vibe:** ${item.pose}`,
+          ``,
+          "### YouTube Description",
+          "```text",
+          buildDescription(item),
+          "```",
+          "",
+        ].join("\n")).join("\n---\n\n");
+
+        const blob = new Blob([`# System Design Series — YouTube Titles, Descriptions & Thumbnails\n\n${md}`], { type: "text/markdown;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "system-designing-youtube-pack-28-episodes.md";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      });
+
+      searchEl.addEventListener("input", () => render(searchEl.value));
+      render();
+    </script>
+  </body>
+</html>

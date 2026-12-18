@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111827" />
+    <title>Runnable Companion Labs · Postgres, pgvector, Redis, Python</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #0f1726;
+        color: #f4f7fb;
+        --panel: #151e2c;
+        --card: #1d293b;
+        --line: #39465a;
+        --muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; min-height: 100vh;
+        background: radial-gradient(ellipse at 86% 10%, rgb(255 194 122 / 10%), transparent 35%), #0f1726;
+      }
+      a { color: inherit; text-decoration: none; }
+      button { font: inherit; color: inherit; }
+
+      .topbar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+        padding: 0.9rem clamp(1rem, 3vw, 2.2rem); border-bottom: 1px solid var(--line); background: #111827;
+      }
+      .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      .nav-pill, .btn {
+        padding: 0.42rem 0.85rem; border: 1px solid var(--line); border-radius: 999px;
+        background: var(--card); font-size: 0.8rem; font-weight: 650; cursor: pointer;
+      }
+      .nav-pill:hover, .btn:hover { border-color: var(--accent); }
+      .btn.active { border-color: var(--accent); background: rgb(255 194 122 / 16%); color: var(--accent); }
+      .btn.cool { border-color: var(--cool); color: var(--cool); }
+
+      .wrap { width: min(100% - 2rem, 1140px); margin: 0 auto; padding: 1.8rem 0 4rem; display: grid; gap: 1.25rem; }
+      h1 { margin: 0; font-size: clamp(1.7rem, 3.3vw, 2.6rem); letter-spacing: -0.03em; }
+      h1 span { color: var(--accent); }
+      .lead { margin: 0; color: var(--muted); max-width: 72ch; font-size: 0.96rem; line-height: 1.55; }
+
+      .quick-cmd {
+        padding: 0.85rem 1.1rem; border: 1px solid rgb(114 214 207 / 45%); border-radius: 0.95rem;
+        background: #0b1220; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.84rem;
+        color: var(--cool); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.65rem;
+      }
+
+      .code-box {
+        border: 1px solid var(--line); border-radius: 1.1rem; background: var(--panel); overflow: hidden;
+      }
+      .code-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.65rem;
+        padding: 0.75rem 1rem; border-bottom: 1px solid var(--line); background: #141f30;
+      }
+      pre {
+        margin: 0; padding: 1rem 1.15rem; overflow: auto; max-height: 540px;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.8rem; line-height: 1.52;
+        color: #dce8f4; background: #0b1220;
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="row">
+        <a class="nav-pill" href="../index.html">← Hub</a>
+        <a class="nav-pill" href="../sandbox.html">Interactive Sandbox</a>
+        <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+        <a class="nav-pill" href="../quiz.html">60s Interview Quiz</a>
+      </div>
+      <span style="color:var(--muted);font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;">Hands-On Lab Kit</span>
+    </header>
+
+    <main class="wrap">
+      <div>
+        <h1>Runnable <span>SQL, Redis &amp; Python Labs</span></h1>
+        <p class="lead">Prove concurrency races, atomic Redis rate limiters, pgvector 0.8 hybrid search + ACLs, bounded ReAct agents, and deterministic eval metrics on your own machine.</p>
+      </div>
+
+      <div class="quick-cmd">
+        <span># Spin up local Postgres 16 (with pgvector) + Redis 7 in one command:<br>docker compose up -d</span>
+        <button class="btn cool" type="button" id="copy-up">Copy Command</button>
+      </div>
+
+      <div class="row" id="file-tabs">
+        <button class="btn active" type="button" data-file="docker-compose.yml">docker-compose.yml</button>
+        <button class="btn" type="button" data-file="lab01_double_booking_mvcc.sql">Lab 01 · MVCC &amp; Locks (SQL)</button>
+        <button class="btn" type="button" data-file="lab02_redis_lua_ratelimit.py">Lab 02 · Redis Lua Limiter</button>
+        <button class="btn" type="button" data-file="lab03_hybrid_rag_rrf.sql">Lab 03 · pgvector RRF &amp; ACLs</button>
+        <button class="btn" type="button" data-file="lab04_bounded_react_agent.py">Lab 04 · Bounded ReAct Agent</button>
+        <button class="btn" type="button" data-file="lab05_golden_eval_runner.py">Lab 05 · Eval &amp; pass^k Runner</button>
+      </div>
+
+      <section class="code-box">
+        <div class="code-head">
+          <strong id="active-name">docker-compose.yml</strong>
+          <div class="row">
+            <button class="btn cool" type="button" id="btn-copy">Copy File</button>
+            <a class="nav-pill" id="btn-download" href="./docker-compose.yml" download>Download File</a>
+          </div>
+        </div>
+        <pre id="code-view">Loading...</pre>
+      </section>
+    </main>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const LAB_FILES = {"docker-compose.yml":"services:\n  postgres:\n    image: pgvector/pgvector:pg16\n    container_name: sys-ai-postgres\n    environment:\n      POSTGRES_USER: lab\n      POSTGRES_PASSWORD: labpass\n      POSTGRES_DB: aisystems\n    ports:\n      - \"5432:5432\"\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U lab -d aisystems\"]\n      interval: 5s\n      timeout: 5s\n      retries: 5\n\n  redis:\n    image: redis:7-alpine\n    container_name: sys-ai-redis\n    ports:\n      - \"6379:6379\"\n","lab01_double_booking_mvcc.sql":"-- Lab 01: MVCC Write Skew, Double-Booking & Safe Row Locking in Postgres\n-- Run with:\n--   psql postgresql://lab:labpass@localhost:5432/aisystems -f lab01_double_booking_mvcc.sql\n\nCREATE EXTENSION IF NOT EXISTS btree_gist;\n\nDROP TABLE IF EXISTS seat_holds;\nDROP TABLE IF EXISTS doctor_shifts;\n\n-- 1. Preventing High-Contention Seat / Room Double-Booking at the Storage Layer\nCREATE TABLE seat_holds (\n  hold_id     BIGSERIAL PRIMARY KEY,\n  event_id    BIGINT NOT NULL,\n  seat_code   TEXT NOT NULL,\n  user_id     BIGINT NOT NULL,\n  hold_window TSTZRANGE NOT NULL,\n  status      TEXT NOT NULL CHECK (status IN ('held', 'confirmed', 'released'))\n);\n\n-- Exclusion constraint guarantees overlapping held/confirmed intervals fail atomically:\nALTER TABLE seat_holds\n  ADD CONSTRAINT no_double_seat_hold\n  EXCLUDE USING gist (\n    event_id WITH =,\n    seat_code WITH =,\n    hold_window WITH &&\n  ) WHERE (status IN ('held', 'confirmed'));\n\n-- Worker queue pattern: claim next free seat without blocking competing transactions\n-- BEGIN;\n-- SELECT hold_id FROM seat_holds\n--  WHERE event_id = 42 AND status = 'released'\n--  ORDER BY hold_id\n--  FOR UPDATE SKIP LOCKED\n--  LIMIT 1;\n-- COMMIT;\n\n-- 2. Reproducing Write Skew (why Snapshot Isolation isn't enough)\nCREATE TABLE doctor_shifts (\n  doctor_id INT PRIMARY KEY,\n  shift_day DATE NOT NULL,\n  on_call   BOOLEAN NOT NULL\n);\n\nINSERT INTO doctor_shifts VALUES (1, '2026-12-20', TRUE), (2, '2026-12-20', TRUE);\n\n-- Try running these two sessions concurrently in separate psql terminals under REPEATABLE READ vs SERIALIZABLE:\n-- Session A:\n--   BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;\n--   SELECT count(*) FROM doctor_shifts WHERE shift_day = '2026-12-20' AND on_call; -- sees 2\n--   UPDATE doctor_shifts SET on_call = FALSE WHERE doctor_id = 1;\n-- Session B (before A commits):\n--   BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE;\n--   SELECT count(*) FROM doctor_shifts WHERE shift_day = '2026-12-20' AND on_call; -- sees 2\n--   UPDATE doctor_shifts SET on_call = FALSE WHERE doctor_id = 2;\n--   COMMIT;  -- Session A succeeds; Session B aborts with SQLSTATE 40001 (could not serialize access)!\n","lab02_redis_lua_ratelimit.py":"\"\"\"Lab 02: Atomic Redis Lua Token Bucket + Exponential Backoff with Full Jitter.\n\nPrereq: pip install redis\nRun:    python3 lab02_redis_lua_ratelimit.py\n\"\"\"\nfrom __future__ import annotations\n\nimport random\nimport time\nimport redis\n\nTOKEN_BUCKET_LUA = \"\"\"\nlocal key = KEYS[1]\nlocal capacity = tonumber(ARGV[1])\nlocal refill_per_ms = tonumber(ARGV[2])\nlocal now_ms = tonumber(ARGV[3])\nlocal requested = tonumber(ARGV[4])\n\nlocal data = redis.call(\"HMGET\", key, \"tokens\", \"last_ms\")\nlocal tokens = tonumber(data[1])\nlocal last_ms = tonumber(data[2])\n\nif tokens == nil then\n  tokens = capacity\n  last_ms = now_ms\nelse\n  local elapsed = math.max(0, now_ms - last_ms)\n  tokens = math.min(capacity, tokens + elapsed * refill_per_ms)\n  last_ms = now_ms\nend\n\nlocal allowed = 0\nif tokens >= requested then\n  tokens = tokens - requested\n  allowed = 1\nend\n\nredis.call(\"HMSET\", key, \"tokens\", tokens, \"last_ms\", last_ms)\nredis.call(\"PEXPIRE\", key, math.ceil(capacity / refill_per_ms) * 2)\nreturn {allowed, tostring(tokens)}\n\"\"\"\n\n\ndef full_jitter_sleep(attempt: int, base: float = 0.05, cap: float = 2.0) -> float:\n    \"\"\"Spread client retries uniformly across [0, min(cap, base * 2^attempt)].\"\"\"\n    ceiling = min(cap, base * (2 ** attempt))\n    return random.uniform(0.0, ceiling)\n\n\ndef main() -> None:\n    r = redis.Redis(host=\"localhost\", port=6379, decode_responses=True)\n    bucket = r.register_script(TOKEN_BUCKET_LUA)\n\n    key = \"ratelimit:user:1042\"\n    r.delete(key)\n\n    capacity = 5\n    refill_per_sec = 2.0\n    for i in range(1, 10):\n        now_ms = int(time.monotonic() * 1000)\n        allowed, rem = bucket(keys=[key], args=[capacity, refill_per_sec / 1000.0, now_ms, 1])\n        status = \"200 OK\" if int(allowed) == 1 else \"429 RATE_LIMITED\"\n        print(f\"Req {i:02d}: {status:16s} | remaining_tokens={float(rem):.2f}\")\n        if int(allowed) == 0:\n            delay = full_jitter_sleep(attempt=1)\n            print(f\"  -> backing off {delay*1000:.0f}ms (Full Jitter)\")\n            time.sleep(delay)\n\n\nif __name__ == \"__main__\":\n    main()\n","lab03_hybrid_rag_rrf.sql":"-- Lab 03: Production Hybrid Search (pgvector 0.8 + tsvector BM25 + RRF + Tenant ACLs)\n-- Run with:\n--   psql postgresql://lab:labpass@localhost:5432/aisystems -f lab03_hybrid_rag_rrf.sql\n\nCREATE EXTENSION IF NOT EXISTS vector;\n\nDROP TABLE IF EXISTS rag_chunks;\n\nCREATE TABLE rag_chunks (\n  chunk_id    BIGSERIAL PRIMARY KEY,\n  tenant_id   TEXT NOT NULL,\n  acl_groups  TEXT[] NOT NULL,\n  status      TEXT NOT NULL DEFAULT 'active',\n  doc_title   TEXT NOT NULL,\n  content     TEXT NOT NULL,\n  embedding   vector(4) NOT NULL,\n  fts         tsvector GENERATED ALWAYS AS (to_tsvector('english', doc_title || ' ' || content)) STORED\n);\n\nCREATE INDEX idx_rag_fts ON rag_chunks USING GIN (fts);\nCREATE INDEX idx_rag_hnsw ON rag_chunks USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64);\n\nINSERT INTO rag_chunks (tenant_id, acl_groups, status, doc_title, content, embedding) VALUES\n  ('acme', ARRAY['eng', 'oncall'], 'active', 'Webhook Runbook', 'ERR_TLS_13_HANDSHAKE_RESET occurs when upstream cipher suites reject TLS 1.3.', '[0.1, 0.8, 0.2, 0.1]'),\n  ('acme', ARRAY['eng'],           'active', 'TLS Primer',      'Transport Layer Security uses certificates and symmetric session keys.',       '[0.2, 0.9, 0.1, 0.0]'),\n  ('acme', ARRAY['exec-only'],     'active', 'M&A Draft',       'Confidential acquisition ERR_TLS notes strictly for executives.',              '[0.1, 0.8, 0.2, 0.1]'),\n  ('beta', ARRAY['eng'],           'active', 'Beta Secrets',    'Other tenant data that acme must never see regardless of similarity score.',    '[0.1, 0.8, 0.2, 0.1]');\n\nBEGIN;\n-- Prevents HNSW post-filtering from returning fewer than top-K results on selective ACL predicates (pgvector >= 0.8.0)\nSET LOCAL hnsw.iterative_scan = strict_order;\n\nWITH params AS (\n  SELECT\n    'acme'::text AS tenant,\n    ARRAY['eng']::text[] AS roles,\n    websearch_to_tsquery('english', 'ERR_TLS_13_HANDSHAKE_RESET') AS q,\n    '[0.1, 0.8, 0.2, 0.1]'::vector(4) AS q_vec\n),\ndense AS (\n  SELECT c.chunk_id, ROW_NUMBER() OVER (ORDER BY c.embedding <=> p.q_vec) AS r_vec\n  FROM rag_chunks c, params p\n  WHERE c.tenant_id = p.tenant\n    AND c.status = 'active'\n    AND c.acl_groups && p.roles\n  ORDER BY c.embedding <=> p.q_vec\n  LIMIT 50\n),\nsparse AS (\n  SELECT c.chunk_id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(c.fts, p.q) DESC) AS r_bm25\n  FROM rag_chunks c, params p\n  WHERE c.tenant_id = p.tenant\n    AND c.status = 'active'\n    AND c.acl_groups && p.roles\n    AND c.fts @@ p.q\n  ORDER BY ts_rank_cd(c.fts, p.q) DESC\n  LIMIT 50\n)\nSELECT\n  rc.chunk_id,\n  rc.doc_title,\n  d.r_vec,\n  s.r_bm25,\n  ROUND((COALESCE(1.0 / (60 + d.r_vec), 0) + COALESCE(1.0 / (60 + s.r_bm25), 0))::numeric, 6) AS rrf_score\nFROM dense d\nFULL OUTER JOIN sparse s ON d.chunk_id = s.chunk_id\nJOIN rag_chunks rc ON rc.chunk_id = COALESCE(d.chunk_id, s.chunk_id)\nORDER BY rrf_score DESC\nLIMIT 5;\nCOMMIT;\n","lab04_bounded_react_agent.py":"\"\"\"Lab 04: Production Bounded ReAct Loop + Per-Provider Monotonic CircuitBreaker.\n\nDemonstrates:\n- Per-provider dataclass CircuitBreaker with time.monotonic()\n- Bounded max_steps, cumulative token_budget, wall-clock deadline & duplicate-call breaker\n- Safe JSONDecodeError recovery & msg.model_dump(exclude_none=True) history append\n\"\"\"\nfrom __future__ import annotations\n\nfrom dataclasses import dataclass\nimport json\nimport time\nfrom typing import Any\n\n\n@dataclass\nclass CircuitBreaker:\n    fail_threshold: int = 5\n    cooldown_sec: float = 30.0\n    failures: int = 0\n    open_until: float = 0.0\n\n    def allow_request(self) -> bool:\n        return time.monotonic() >= self.open_until\n\n    def record_success(self) -> None:\n        self.failures = 0\n\n    def record_failure(self) -> None:\n        self.failures += 1\n        if self.failures >= self.fail_threshold:\n            self.open_until = time.monotonic() + self.cooldown_sec\n\n\ndef run_bounded_react(\n    client: Any,\n    model: str,\n    tools: list[dict[str, Any]],\n    tool_registry: dict[str, Any],\n    user_prompt: str,\n    breaker: CircuitBreaker,\n    max_steps: int = 6,\n    token_budget: int = 12000,\n    timeout_sec: float = 20.0,\n) -> dict[str, Any]:\n    msgs: list[dict[str, Any]] = [\n        {\"role\": \"system\", \"content\": \"Solve using tools. Stop once verified.\"},\n        {\"role\": \"user\", \"content\": user_prompt},\n    ]\n    seen_calls: set[tuple[str, str]] = set()\n    tokens_used = 0\n    deadline = time.monotonic() + timeout_sec\n\n    for step in range(1, max_steps + 1):\n        if time.monotonic() > deadline:\n            return {\"answer\": None, \"stop_reason\": \"deadline_exceeded\", \"steps\": step - 1}\n        if not breaker.allow_request():\n            return {\"answer\": None, \"stop_reason\": \"circuit_open\", \"steps\": step - 1}\n\n        try:\n            resp = client.chat.completions.create(\n                model=model,\n                messages=msgs,\n                tools=tools,\n                temperature=0.0,\n            )\n            breaker.record_success()\n        except Exception as exc:\n            breaker.record_failure()\n            return {\"answer\": None, \"stop_reason\": f\"provider_error:{type(exc).__name__}\", \"steps\": step}\n\n        tokens_used += getattr(resp.usage, \"total_tokens\", 0)\n        msg = resp.choices[0].message\n        msgs.append(msg.model_dump(exclude_none=True))\n\n        if not msg.tool_calls:\n            return {\"answer\": msg.content, \"stop_reason\": \"completed\", \"steps\": step, \"tokens\": tokens_used}\n\n        for tc in msg.tool_calls:\n            try:\n                args = json.loads(tc.function.arguments)\n                sig = (tc.function.name, json.dumps(args, sort_keys=True))\n            except json.JSONDecodeError as err:\n                msgs.append({\n                    \"role\": \"tool\",\n                    \"tool_call_id\": tc.id,\n                    \"content\": json.dumps({\"error\": f\"Invalid JSON arguments: {err}\"}),\n                })\n                continue\n\n            if sig in seen_calls:\n                return {\"answer\": None, \"stop_reason\": \"duplicate_tool_loop\", \"steps\": step}\n            seen_calls.add(sig)\n\n            fn = tool_registry.get(tc.function.name)\n            result = fn(**args) if fn else {\"error\": f\"Unknown tool: {tc.function.name}\"}\n            msgs.append({\"role\": \"tool\", \"tool_call_id\": tc.id, \"content\": json.dumps(result)})\n\n        if tokens_used > token_budget:\n            return {\"answer\": None, \"stop_reason\": \"token_budget_exceeded\", \"steps\": step}\n\n    return {\"answer\": None, \"stop_reason\": \"max_steps\", \"steps\": max_steps}\n","lab05_golden_eval_runner.py":"\"\"\"Lab 05: Deterministic AI Eval Runner + Retrieval Metrics + pass^k Reliability Check.\n\nRun standalone with zero external dependencies:\n    python3 lab05_golden_eval_runner.py\n\"\"\"\nfrom __future__ import annotations\n\nimport math\n\n\ndef retrieval_metrics(retrieved_ids: list[str], gold_ids: set[str], k: int = 5) -> dict[str, float]:\n    top_k = retrieved_ids[:k]\n    hits = [idx + 1 for idx, doc_id in enumerate(top_k) if doc_id in gold_ids]\n    precision_at_k = len(hits) / max(1, len(top_k))\n    recall_at_k = len(hits) / max(1, len(gold_ids))\n    mrr = (1.0 / hits[0]) if hits else 0.0\n    return {\"precision@k\": precision_at_k, \"recall@k\": recall_at_k, \"mrr\": mrr}\n\n\ndef reliability_curves(single_trial_pass: float, k: int) -> dict[str, float]:\n    pass_at_k = 1.0 - (1.0 - single_trial_pass) ** k\n    pass_pow_k = single_trial_pass ** k\n    return {f\"pass@{k}\": pass_at_k, f\"pass^{k}\": pass_pow_k}\n\n\ndef safe_p95(latencies_ms: list[float]) -> float:\n    if not latencies_ms:\n        return 0.0\n    ordered = sorted(latencies_ms)\n    idx = max(0, int(0.95 * (len(ordered) - 1)))\n    return ordered[idx]\n\n\ndef main() -> None:\n    cases = [\n        {\"retrieved\": [\"d4\", \"d2\", \"d9\", \"d1\", \"d7\"], \"gold\": {\"d2\", \"d7\"}, \"ok\": True,  \"ms\": 140},\n        {\"retrieved\": [\"d8\", \"d1\", \"d3\", \"d5\", \"d6\"], \"gold\": {\"d1\"},       \"ok\": True,  \"ms\": 210},\n        {\"retrieved\": [\"d9\", \"d8\", \"d4\", \"d5\", \"d6\"], \"gold\": {\"d2\"},       \"ok\": False, \"ms\": 890},\n    ]\n    recalls = [retrieval_metrics(c[\"retrieved\"], c[\"gold\"], k=5)[\"recall@k\"] for c in cases]\n    mrrs = [retrieval_metrics(c[\"retrieved\"], c[\"gold\"], k=5)[\"mrr\"] for c in cases]\n    pass_rate = sum(1 for c in cases if c[\"ok\"]) / len(cases)\n    p95 = safe_p95([c[\"ms\"] for c in cases])\n\n    print(f\"Mean Recall@5: {sum(recalls)/len(recalls):.2%}\")\n    print(f\"Mean MRR:      {sum(mrrs)/len(mrrs):.3f}\")\n    print(f\"Pass Rate:     {pass_rate:.1%} | P95 Latency: {p95:.0f}ms\")\n    print(\"At p=0.85, k=5:\", reliability_curves(0.85, 5))\n\n\nif __name__ == \"__main__\":\n    main()\n"};
+      let currentFile = "docker-compose.yml";
+      const codeView = document.querySelector("#code-view");
+      const activeName = document.querySelector("#active-name");
+      const btnDownload = document.querySelector("#btn-download");
+      const btnCopy = document.querySelector("#btn-copy");
+
+      async function loadFile(name) {
+        currentFile = name;
+        activeName.textContent = name;
+        btnDownload.href = "./" + name;
+        btnDownload.setAttribute("download", name);
+        if (LAB_FILES[name]) { codeView.textContent = LAB_FILES[name]; return; }
+        try { const res = await fetch("./" + name); if (res.ok) codeView.textContent = await res.text(); } catch {}
+      }
+
+      document.querySelectorAll("[data-file]").forEach((b) => {
+        b.addEventListener("click", () => {
+          document.querySelectorAll("[data-file]").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          loadFile(b.dataset.file);
+        });
+      });
+
+      btnCopy.addEventListener("click", () => {
+        copyTextSafe(codeView.textContent);
+        btnCopy.textContent = "Copied ✓";
+        setTimeout(() => { btnCopy.textContent = "Copy File"; }, 1400);
+      });
+
+      document.querySelector("#copy-up").addEventListener("click", (ev) => {
+        copyTextSafe("docker compose up -d");
+        ev.target.textContent = "Copied ✓";
+        setTimeout(() => { ev.target.textContent = "Copy Command"; }, 1400);
+      });
+
+      loadFile(currentFile);
+    </script>
+  </body>
+</html>

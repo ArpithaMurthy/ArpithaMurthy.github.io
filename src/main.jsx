@@ -6,14 +6,13 @@ import { siteConfig } from "./siteConfig";
 import "./styles.css";
 
 const navItems = [
+  { label: "Studio", id: "studio" },
   { label: "About", id: "about" },
-  { label: "Videos", id: "videos" },
+  { label: "Stories", id: "videos" },
   { label: "Notes", id: "notes" },
   { label: "Learning paths", id: "paths" },
   { label: "History", id: "history" },
-  { label: "Foundations", id: "foundations" },
   { label: "AI", id: "ai" },
-  { label: "AI tools", id: "ai-tools" },
 ];
 const videoStories = [
   {
@@ -40,6 +39,57 @@ const videoStories = [
     title: "Why AI Forgets — And How It Reads Your Files",
     description: "Understand context limits, file search, and how retrieved information helps AI answer.",
     file: "how-ai-reads-your-files-animation.html",
+  },
+];
+const masteryTracks = [
+  {
+    tag: "SYSTEM DESIGN · 28 DECKS",
+    title: "System Design Mastery",
+    description: "420 animated slides covering scaling math, caching, B+Trees vs LSM, Raft consensus, Kafka/CDC, URL shortener, WhatsApp, Social Feed, Uber H3, and Payment Ledgers.",
+    href: "video-slides/system-design/",
+    cta: "Open 28 decks",
+  },
+  {
+    tag: "AI ENGINEERING · 28 DECKS",
+    title: "AI Engineering Mastery",
+    description: "415 animated slides covering transformers, KV cache VRAM, reasoning APIs, quantization, strict schemas, hybrid RAG + ACLs, ReAct agents, MCP, LoRA, security, and evals.",
+    href: "video-slides/ai-engineer/",
+    cta: "Open 28 decks",
+  },
+  {
+    tag: "INTERACTIVE SANDBOX · 6 LABS",
+    title: "Systems & AI Web Sandbox",
+    description: "Turn up traffic to 100k QPS until the DB saturates, explore Consistent Hashing virtual nodes, break (N, W, R) Quorums, and tune LLM Softmax & Hybrid BM25+RRF live.",
+    href: "video-slides/sandbox.html",
+    cta: "Launch simulator",
+  },
+  {
+    tag: "WHITEBOARD + 45M COACH",
+    title: "Architecture Interview Whiteboard",
+    description: "Drag-and-drop system blocks, wire animated arrows, freehand sketch, run QPS capacity math, and practice with a 45-minute mock interview timer and scorecard.",
+    href: "video-slides/whiteboard.html",
+    cta: "Open whiteboard",
+  },
+  {
+    tag: "167 SENIOR Q&As · 60S TIMER",
+    title: "Interview Defense Flashcards",
+    description: "Test active recall with 167 real senior/staff interview questions, a 60-second spoken countdown timer, scratchpad, and mastery tracking.",
+    href: "video-slides/quiz.html",
+    cta: "Start 60s drill",
+  },
+  {
+    tag: "DOCKER · SQL · PYTHON",
+    title: "Runnable Companion Labs",
+    description: "Local Postgres + pgvector + Redis stack with hands-on MVCC locks, atomic Redis Lua rate limiting, pgvector 0.8 RRF SQL, bounded ReAct agents, and eval runners.",
+    href: "video-slides/labs/",
+    cta: "Open lab files",
+  },
+  {
+    tag: "REELS · SHORTS · X · 56 TOPICS",
+    title: "9:16 Vertical Shorts Studio",
+    description: "Animated vertical reels teleprompter with 35–45s scripts, 3-second scroll-stopping hooks, IG captions, and X/Twitter posts for all 56 topics.",
+    href: "video-slides/shorts.html",
+    cta: "Open reels studio",
   },
 ];
 const featuredArticleSlugs = ["wellbeing", "software-history"];
@@ -247,8 +297,56 @@ function App() {
 
     {selectedArticle ? <main id="top" className="article-page"><a className="back-link" href={articleBackLink}>← {articleBackLabel}</a><article className="article-shell">{selectedArticle.date && <p className="article-date">{selectedArticle.date}</p>}<div className="article-body" dangerouslySetInnerHTML={{ __html: renderArticle(selectedArticle.content) }} /><nav className="article-pagination" aria-label="Article navigation">{previousArticle ? <a className="article-pagination-link article-pagination-previous" href={`/articles/${previousArticle.slug}/`} aria-label={`Previous article: ${previousArticle.title}`}><ChevronLeft size={18} aria-hidden="true" /><span><small>Previous</small>{previousArticle.title}</span></a> : <span />}<a className="article-pagination-all" href={articleBackLink}>{learningSeriesForArticle?.title || articleBackLabel}</a>{nextArticle ? <a className="article-pagination-link article-pagination-next" href={`/articles/${nextArticle.slug}/`} aria-label={`Next article: ${nextArticle.title}`}><span><small>Next</small>{nextArticle.title}</span><ChevronRight size={18} aria-hidden="true" /></a> : <span />}</nav></article></main> : <main id="top">
       <section className="hero section-grid" aria-labelledby="hero-title">
-        <div className="hero-copy"><h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1><p className="hero-intro">I’m a software engineer who enjoys understanding how things work, building along the way, and sharing what I learn.</p><div className="hero-actions"><a className="button button-primary" href={siteConfig.linkedin} target="_blank" rel="noreferrer">Let’s connect <ArrowUpRight size={17} /></a><a className="text-link" href="#videos">Explore animated stories <span>↓</span></a></div></div>
-        <div className="hero-aside" aria-label="Personal principles"><div className="aside-index" aria-hidden="true">AM</div><div className="aside-card"><p className="card-label">I try to live by</p><ul className="card-values"><li>Stay curious.</li><li>Build with care.</li><li>Share what I learn.</li></ul></div></div>
+        <div className="hero-copy">
+          <p className="eyebrow">Software Engineer · Systems &amp; AI Educator</p>
+          <h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1>
+          <p className="hero-intro">I turn opaque distributed systems and AI engineering concepts into visual mental models, live interactive sandboxes, and interview-ready architectures—completely free and open to practice.</p>
+          <div className="hero-actions">
+            <a className="button button-primary" href={`${import.meta.env.BASE_URL}video-slides/`}>Enter Learning Studio <ArrowUpRight size={17} /></a>
+            <a className="button button-outline" href={`${import.meta.env.BASE_URL}video-slides/whiteboard.html`}>Practice Whiteboard <ArrowUpRight size={17} /></a>
+            <a className="text-link" href="#studio">Browse 56 decks <span>↓</span></a>
+          </div>
+        </div>
+        <div className="hero-aside" aria-label="Curriculum scale and principles">
+          <div className="aside-index" aria-hidden="true">AM</div>
+          <div className="aside-card">
+            <p className="card-label">Open Engineering Academy</p>
+            <ul className="card-values">
+              <li>First principles.</li>
+              <li>Real code &amp; math.</li>
+              <li>Zero fluff.</li>
+            </ul>
+            <div className="hero-aside-meta">
+              <span>56 Decks</span><span>·</span><span>835 Slides</span><span>·</span><span>6 Live Labs</span><span>·</span><span>167 Q&amp;As</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="studio" className="studio-section section-rule" aria-labelledby="studio-title">
+        <div className="studio-header">
+          <div>
+            <p className="history-kicker">Interactive Curriculum &amp; Interview Studio</p>
+            <h2 id="studio-title">Systems &amp; AI Engineering, <span>Built to Practice</span></h2>
+          </div>
+          <p className="studio-sub">Every module pairs animated architecture visuals, everyday analogies, outage case studies, and senior-interview defense drills—plus interactive sandboxes and a 45-minute practice whiteboard.</p>
+        </div>
+        <div className="studio-metrics" aria-label="Curriculum highlights">
+          <div><strong>56</strong><span>Standalone Decks</span></div>
+          <div><strong>835</strong><span>Animated Slides</span></div>
+          <div><strong>~11.6 hrs</strong><span>Guided Narration</span></div>
+          <div><strong>6</strong><span>Interactive Simulators</span></div>
+          <div><strong>167</strong><span>Senior Interview Q&amp;As</span></div>
+          <div><strong>56</strong><span>9:16 Promotion Reels</span></div>
+        </div>
+        <div className="studio-grid">
+          {masteryTracks.map((item) => <a className="studio-card" href={`${import.meta.env.BASE_URL}${item.href}`} key={item.href}>
+            <span className="studio-tag">{item.tag}</span>
+            <h3 className="studio-card-title">{item.title}</h3>
+            <p className="studio-card-desc">{item.description}</p>
+            <span className="studio-card-link">{item.cta} <ArrowUpRight size={15} aria-hidden="true" /></span>
+          </a>)}
+        </div>
       </section>
 
       <section id="about" className="about section-rule" aria-labelledby="about-title"><div className="about-content"><h2 id="about-title">I’m interested in the space between <span>people, ideas,</span> and <span>technology.</span></h2><div className="about-columns"><p>I like working through unclear problems until I can explain them simply and build something useful from them. Perpetually learning how to do it better.</p><p>Outside work, I’m usually reading a book, listening to a podcast, watching a series, or spending time with family. I also tend to notice the small details that make products easier to use.</p></div></div></section>

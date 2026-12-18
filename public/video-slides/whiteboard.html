@@ -1,0 +1,775 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0f1726" />
+    <title>System Design &amp; AI Interview Whiteboard · 45-Min Practice Studio</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #0b1220;
+        color: #f4f7fb;
+        --bg: #0b1220;
+        --panel: #151e2c;
+        --card: #1d293b;
+        --line: #39465a;
+        --muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; height: 100vh; display: grid; grid-template-rows: auto 1fr; overflow: hidden; background: var(--bg); }
+      button, input, select, textarea { font: inherit; color: inherit; }
+      a { color: inherit; text-decoration: none; }
+
+      .topbar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.65rem; padding: 0.65rem 1rem; border-bottom: 1px solid var(--line); background: #111827;
+      }
+      .bar-left, .bar-mid, .bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 0.42rem; }
+      .nav-pill, .tool-btn {
+        padding: 0.38rem 0.72rem; border: 1px solid var(--line); border-radius: 999px;
+        background: var(--card); font-size: 0.78rem; font-weight: 650; cursor: pointer;
+      }
+      .nav-pill:hover, .tool-btn:hover { border-color: var(--accent); }
+      .tool-btn.active { border-color: var(--accent); background: rgb(255 194 122 / 16%); color: var(--accent); }
+      .tool-btn.primary { border-color: var(--accent); background: var(--accent); color: #111827; font-weight: 750; }
+      .tool-btn.cool { border-color: var(--cool); color: var(--cool); }
+      .tool-btn.danger { border-color: var(--rose); color: var(--rose); }
+
+      .timer-pill {
+        display: inline-flex; align-items: center; gap: 0.45rem;
+        padding: 0.32rem 0.75rem; border: 1px solid rgb(114 214 207 / 55%);
+        border-radius: 999px; background: #151e2c; font-size: 0.82rem; font-weight: 750;
+      }
+      .timer-readout { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--cool); font-size: 0.92rem; }
+
+      .workspace { display: grid; grid-template-columns: 220px minmax(0, 1fr) 340px; min-height: 0; height: 100%; }
+      .workspace.coach-hidden { grid-template-columns: 220px minmax(0, 1fr); }
+      .workspace.coach-hidden .coach-col { display: none; }
+
+      .palette-col, .coach-col {
+        background: var(--panel); border-right: 1px solid var(--line); padding: 0.85rem;
+        overflow-y: auto; display: flex; flex-direction: column; gap: 0.85rem; min-height: 0;
+      }
+      .coach-col { border-right: 0; border-left: 1px solid var(--line); }
+
+      .sec-title { color: var(--accent); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.11em; text-transform: uppercase; }
+      .muted { color: var(--muted); font-size: 0.78rem; line-height: 1.45; margin: 0; }
+
+      .comp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+      .comp-btn {
+        display: grid; gap: 0.15rem; text-align: left; padding: 0.48rem 0.55rem;
+        border: 1px solid #39465a; border-radius: 0.65rem; background: var(--card);
+        font-size: 0.74rem; font-weight: 650; cursor: pointer;
+      }
+      .comp-btn:hover { border-color: var(--cool); background: #223045; }
+      .comp-btn span { color: var(--muted); font-size: 0.66rem; font-weight: 500; }
+
+      .board-wrap {
+        position: relative; overflow: hidden; background-color: #0b1220;
+        background-image:
+          radial-gradient(circle, rgb(170 180 196 / 14%) 1px, transparent 1px);
+        background-size: 24px 24px;
+        user-select: none;
+      }
+
+      #edge-svg, #sketch-canvas, #nodes-layer {
+        position: absolute; inset: 0; width: 100%; height: 100%;
+      }
+      #edge-svg { pointer-events: none; z-index: 1; }
+      #nodes-layer { z-index: 2; }
+      #sketch-canvas { z-index: 3; pointer-events: none; }
+      .board-wrap.mode-pen #sketch-canvas { pointer-events: auto; cursor: crosshair; }
+      .board-wrap.mode-connect { cursor: cell; }
+
+      .wb-node {
+        position: absolute; min-width: 144px; max-width: 220px; padding: 0.55rem 0.75rem;
+        border: 2px solid var(--cool); border-radius: 0.8rem; background: rgb(21 30 44 / 94%);
+        box-shadow: 0 10px 26px rgb(0 0 0 / 35%); cursor: grab;
+        display: grid; gap: 0.16rem;
+      }
+      .wb-node:active { cursor: grabbing; }
+      .wb-node.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(255 194 122 / 25%); }
+      .wb-node.connect-src { border-color: #4ade80; box-shadow: 0 0 0 3px rgb(74 222 128 / 28%); }
+      .wb-node.tone-warm { border-color: var(--accent); }
+      .wb-node.tone-rose { border-color: var(--rose); }
+      .wb-node-tag { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--cool); }
+      .wb-node.tone-warm .wb-node-tag { color: var(--accent); }
+      .wb-node.tone-rose .wb-node-tag { color: var(--rose); }
+      .wb-node-title { font-size: 0.85rem; font-weight: 750; outline: none; }
+      .wb-node-sub { font-size: 0.72rem; color: var(--muted); outline: none; }
+      .wb-del {
+        position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; border-radius: 999px;
+        border: 1px solid var(--rose); background: #1f1219; color: var(--rose);
+        font-size: 0.7rem; line-height: 1; display: none; align-items: center; justify-content: center; cursor: pointer;
+      }
+      .wb-node:hover .wb-del, .wb-node.selected .wb-del { display: flex; }
+
+      .board-hint {
+        position: absolute; left: 12px; bottom: 12px; z-index: 4;
+        padding: 0.42rem 0.75rem; border-radius: 999px; border: 1px solid var(--line);
+        background: rgb(17 24 39 / 88%); color: var(--muted); font-size: 0.74rem; pointer-events: none;
+      }
+
+      .coach-box {
+        padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.85rem;
+        background: #0f1726; display: grid; gap: 0.5rem;
+      }
+      select.inp, input.inp, textarea.inp {
+        width: 100%; padding: 0.45rem 0.6rem; border: 1px solid var(--line);
+        border-radius: 0.55rem; background: #151e2c; font-size: 0.8rem;
+      }
+      textarea.inp { resize: vertical; min-height: 60px; }
+
+      .calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+      .calc-grid label { display: grid; gap: 0.2rem; font-size: 0.7rem; color: var(--muted); }
+      .calc-out {
+        padding: 0.55rem; border-radius: 0.6rem; background: #151e2c; border: 1px solid #2b384c;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; color: var(--cool); line-height: 1.5;
+      }
+
+      .phase-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.25rem; }
+      .phase-chip {
+        padding: 0.28rem 0.3rem; border-radius: 0.4rem; border: 1px solid #2b384c;
+        font-size: 0.65rem; text-align: center; color: var(--muted);
+      }
+      .phase-chip.on { border-color: var(--accent); color: var(--accent); background: rgb(255 194 122 / 12%); font-weight: 700; }
+
+      .check-list { display: grid; gap: 0.35rem; font-size: 0.77rem; }
+      .check-list label { display: flex; gap: 0.45rem; align-items: center; cursor: pointer; color: #d7e1ed; }
+      .check-list input { accent-color: var(--cool); }
+
+      .hints-panel {
+        padding: 0.55rem; border-radius: 0.6rem; background: rgb(27 47 60 / 35%);
+        border: 1px solid rgb(114 214 207 / 35%); font-size: 0.76rem; line-height: 1.48; color: #d7e1ed;
+      }
+      .hints-panel[hidden] { display: none; }
+
+      @keyframes dash-flow { to { stroke-dashoffset: -28; } }
+      .edge-flow { stroke-dasharray: 8 6; animation: dash-flow 1.4s linear infinite; }
+
+      @media (max-width: 1050px) {
+        body { height: auto; overflow: auto; }
+        .workspace { grid-template-columns: 1fr; height: auto; }
+        .board-wrap { height: 520px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+        .palette-col, .coach-col { border: 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="bar-left">
+        <a class="nav-pill" href="./index.html">← Hub</a>
+        <a class="nav-pill" href="./sandbox.html">Sandbox</a>
+        <a class="nav-pill" href="./quiz.html">60s Quiz</a>
+        <a class="nav-pill" href="./shorts.html">56 Shorts</a>
+        <a class="nav-pill" href="./labs/index.html">Labs</a>
+        <span style="font-weight:750;font-size:0.92rem;margin-left:0.25rem;">Interview Whiteboard</span>
+      </div>
+      <div class="bar-mid">
+        <button class="tool-btn active" type="button" id="tool-select">Move / Edit (V)</button>
+        <button class="tool-btn" type="button" id="tool-connect">Connect Arrow (C)</button>
+        <button class="tool-btn" type="button" id="tool-pen">Sketch Pen (P)</button>
+        <button class="tool-btn" type="button" id="btn-undo">Undo Sketch</button>
+        <button class="tool-btn" type="button" id="btn-clear-sketch">Clear Pen</button>
+        <button class="tool-btn danger" type="button" id="btn-reset-board">Reset Board</button>
+      </div>
+      <div class="bar-right">
+        <div class="timer-pill">
+          <span>45m Timer</span>
+          <span class="timer-readout" id="timer-display">45:00</span>
+          <button class="tool-btn cool" style="padding:0.2rem 0.55rem;" type="button" id="timer-toggle">Start</button>
+          <button class="tool-btn" style="padding:0.2rem 0.5rem;" type="button" id="timer-reset">↺</button>
+        </div>
+        <button class="tool-btn" type="button" id="toggle-coach">Hide Coach</button>
+        <button class="tool-btn primary" type="button" id="btn-export-png">Export PNG</button>
+      </div>
+    </header>
+
+    <div class="workspace" id="workspace">
+      <!-- LEFT PALETTE -->
+      <aside class="palette-col" aria-label="Architecture component palette">
+        <div>
+          <div class="sec-title">Click to Add Component</div>
+          <p class="muted" style="margin-top:0.25rem;">Double-click any box text to rename. Switch to Connect (C) and click two boxes to draw animated flows.</p>
+        </div>
+
+        <div class="sec-title">Edge &amp; Compute</div>
+        <div class="comp-grid">
+          <button class="comp-btn" type="button" data-add="Client|Web / Mobile|Edge|cool">Client<span>Users / App</span></button>
+          <button class="comp-btn" type="button" data-add="Edge CDN|Anycast PoPs|Network|cool">Edge CDN<span>Static &amp; Cache</span></button>
+          <button class="comp-btn" type="button" data-add="L7 Load Balancer|TLS + Peak EWMA|Network|cool">L4/L7 LB<span>Health &amp; Route</span></button>
+          <button class="comp-btn" type="button" data-add="API Gateway|Auth &amp; Rate Limit|Gateway|warm">API Gateway<span>Quota + Auth</span></button>
+          <button class="comp-btn" type="button" data-add="Stateless API|Horizontally Scaled|Compute|cool">API Service<span>Compute Pods</span></button>
+          <button class="comp-btn" type="button" data-add="Worker Pool|Async Consumers|Workers|warm">Worker Pool<span>Batch / DAG</span></button>
+        </div>
+
+        <div class="sec-title">Storage, Cache &amp; Async</div>
+        <div class="comp-grid">
+          <button class="comp-btn" type="button" data-add="Redis Cache|&lt;2ms Hot Reads|Cache|warm">Redis Cache<span>Hot Keys / Locks</span></button>
+          <button class="comp-btn" type="button" data-add="Primary DB|ACID + WAL|Storage|warm">Primary DB<span>Postgres / MySQL</span></button>
+          <button class="comp-btn" type="button" data-add="Read Replicas|LSN Async Sync|Storage|cool">Read Replicas<span>Read Scale</span></button>
+          <button class="comp-btn" type="button" data-add="Sharded DB|Consistent Hash|Storage|warm">Sharded DB<span>Write Scale</span></button>
+          <button class="comp-btn" type="button" data-add="Kafka Log|Partitioned Stream|Messaging|cool">Kafka Queue<span>Outbox / CDC</span></button>
+          <button class="comp-btn" type="button" data-add="S3 Object Store|Blobs + Media|Storage|cool">Object Store<span>Blobs / Video</span></button>
+        </div>
+
+        <div class="sec-title">AI &amp; Decision Notes</div>
+        <div class="comp-grid">
+          <button class="comp-btn" type="button" data-add="Vector DB|HNSW + BM25 + ACLs|Retrieval|cool">Vector DB<span>Hybrid RAG</span></button>
+          <button class="comp-btn" type="button" data-add="LLM / GPU Pool|GQA + Prefix Cache|AI Core|warm">LLM Inference<span>Model Router</span></button>
+          <button class="comp-btn" type="button" data-add="Guardrail / Eval|PII + Schema Check|Safety|rose">Safety Gate<span>ACLs / HITL</span></button>
+          <button class="comp-btn" type="button" data-add="Decision Note|Tradeoff note here|Note|warm">Text Note<span>Callout / Math</span></button>
+        </div>
+      </aside>
+
+      <!-- CENTER WHITEBOARD -->
+      <main class="board-wrap" id="board-wrap">
+        <svg id="edge-svg" aria-hidden="true"></svg>
+        <div id="nodes-layer"></div>
+        <canvas id="sketch-canvas"></canvas>
+        <div class="board-hint" id="board-hint">Mode: Move / Edit · Drag boxes freely · Double-click text to edit · Press C to wire arrows · Press P to sketch</div>
+      </main>
+
+      <!-- RIGHT INTERVIEW COACH -->
+      <aside class="coach-col" aria-label="Interview coach and capacity calculator">
+        <div class="coach-box">
+          <div class="sec-title">1. Pick Interview Prompt</div>
+          <select id="prompt-select" class="inp" aria-label="Choose interview prompt"></select>
+          <p class="muted" id="prompt-goal"></p>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap;">
+            <button class="tool-btn cool" type="button" id="btn-toggle-hints">Reveal Hints &amp; Traps</button>
+            <button class="tool-btn" type="button" id="btn-load-starter">Load Starter</button>
+          </div>
+          <div class="hints-panel" id="hints-panel" hidden></div>
+        </div>
+
+        <div class="coach-box">
+          <div class="sec-title">2. 45-Min Pacing Guide</div>
+          <div class="phase-bar" id="phase-bar">
+            <div class="phase-chip on" data-ph="0">0–5m<br>Scope</div>
+            <div class="phase-chip" data-ph="1">5–10m<br>Math</div>
+            <div class="phase-chip" data-ph="2">10–25m<br>Flow</div>
+            <div class="phase-chip" data-ph="3">25–45m<br>Deep Dive</div>
+          </div>
+        </div>
+
+        <div class="coach-box">
+          <div class="sec-title">3. Quick Capacity Calculator</div>
+          <div class="calc-grid">
+            <label>DAU (Millions)<input id="c-dau" class="inp" type="number" value="100" min="1" /></label>
+            <label>Actions / User / Day<input id="c-act" class="inp" type="number" value="10" min="1" /></label>
+            <label>Peak Multiplier<input id="c-peak" class="inp" type="number" value="4" min="1" /></label>
+            <label>Payload (KB)<input id="c-kb" class="inp" type="number" value="1" min="0.1" step="0.5" /></label>
+          </div>
+          <div class="calc-out" id="calc-out"></div>
+        </div>
+
+        <div class="coach-box">
+          <div class="sec-title">4. Tradeoff Justification Sentence</div>
+          <textarea id="tradeoff-note" class="inp" placeholder="We chose [X] to solve [bottleneck], accepting [tradeoff Y], mitigated by [Z]..."></textarea>
+        </div>
+
+        <div class="coach-box">
+          <div class="sec-title">5. Self-Check Scorecard</div>
+          <div class="check-list">
+            <label><input type="checkbox" /> Clarified scope, Read:Write ratio &amp; SLOs</label>
+            <label><input type="checkbox" /> Calculated Avg QPS, Peak QPS &amp; 5-yr Storage</label>
+            <label><input type="checkbox" /> Traced clean API contracts + schema</label>
+            <label><input type="checkbox" /> Handled hot keys, sharding &amp; replication lag</label>
+            <label><input type="checkbox" /> Explained retries, idempotency &amp; failover</label>
+            <label><input type="checkbox" /> Defined P99 alerts &amp; graceful degradation</label>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <script>
+      const PROMPTS = [
+        {
+          id: "url",
+          title: "Design a URL Shortener + ID Generator (100M DAU)",
+          goal: "100:1 read-heavy, <20ms P99 redirect, unique short codes with zero collisions, optional custom aliases & analytics.",
+          hints: "Estimate 10k avg / 40k peak read QPS, ~10 GB hot working set in Redis. Address KGS/Base62/Snowflake tradeoffs, 301 vs 302 analytics trap, Bloom filters against 404 scans, and L1 + Singleflight against viral link stampedes.",
+          starter: [
+            { x: 60, y: 180, tag: "Edge", title: "Client Browser", sub: "40k Peak QPS", tone: "cool" },
+            { x: 260, y: 180, tag: "Network", title: "Edge CDN + LB", sub: "TLS & Route", tone: "cool" },
+            { x: 470, y: 180, tag: "Compute", title: "Redirect API", sub: "Singleflight + Bloom", tone: "cool" },
+            { x: 470, y: 40, tag: "Cache", title: "Redis Cluster", sub: "10 GB Hot URLs", tone: "warm" },
+            { x: 690, y: 180, tag: "Storage", title: "Sharded Postgres / KGS", sub: "Base62 + Replicas", tone: "warm" },
+          ],
+          edges: [[0,1,"HTTPS"],[1,2,"Miss"],[2,3,"GET <2ms"],[2,4,"Insert / Cold"]],
+        },
+        {
+          id: "chat",
+          title: "Design Real-Time Chat like WhatsApp (500M DAU)",
+          goal: "Low-latency 1:1 & group delivery, offline push queues, Sent/Delivered/Read receipts, causal message ordering.",
+          hints: "Separate stateless HTTP auth/media services from stateful WebSocket Gateways mapped via Redis/etcd. Watch presence online/last-seen heartbeat storms, use per-chat sequence IDs (Snowflake/HLC), and pre-signed S3 URLs for media.",
+          starter: [
+            { x: 50, y: 170, tag: "Edge", title: "Alice Mobile", sub: "Persistent WS", tone: "cool" },
+            { x: 250, y: 170, tag: "Network", title: "L4 WS Gateway", sub: "200M Sockets", tone: "cool" },
+            { x: 465, y: 70, tag: "State", title: "Redis Session Map", sub: "user → gw_host", tone: "warm" },
+            { x: 465, y: 270, tag: "Messaging", title: "Kafka + Push Workers", sub: "Group Fan-Out / APNs", tone: "cool" },
+            { x: 690, y: 170, tag: "Storage", title: "Inbox Store (LSM)", sub: "Shard by chat_id", tone: "warm" },
+          ],
+          edges: [[0,1,"WS Frame"],[1,2,"Lookup Peer"],[1,3,"Enqueue"],[3,4,"Persist"]],
+        },
+        {
+          id: "feed",
+          title: "Design Social News Feed (500M DAU + Celebrities)",
+          goal: "Instant <200ms home feed scroll, chronological + ML ranking, handle users with 100M followers cleanly.",
+          hints: "Hybrid Fan-Out: push post_id into Redis SortedSets for normal authors (<50k followers), pull-at-read-time from salted celebrity caches for mega-accounts. Use batch MGET hydration and cursor pagination (no OFFSET!).",
+          starter: [
+            { x: 55, y: 110, tag: "Compute", title: "Post Service", sub: "Write + Media", tone: "cool" },
+            { x: 265, y: 110, tag: "Messaging", title: "Kafka Fan-Out", sub: "<50k Push · >=50k Skip", tone: "cool" },
+            { x: 495, y: 60, tag: "Cache", title: "Redis Timelines", sub: "SortedSet IDs", tone: "warm" },
+            { x: 495, y: 230, tag: "Compute", title: "Feed Read + Merger", sub: "Hydrate + Rank", tone: "cool" },
+            { x: 710, y: 140, tag: "Storage", title: "Post + Graph DB", sub: "Salted Celebs", tone: "warm" },
+          ],
+          edges: [[0,1,"Publish"],[1,2,"Push Followers"],[3,2,"MGET Feed"],[3,4,"Pull Celebs"]],
+        },
+        {
+          id: "uber",
+          title: "Design Ride-Hailing Dispatch (Uber Scale)",
+          goal: "Ingest 250k+ driver GPS updates/sec, find nearest drivers cleanly, prevent double-booking one driver to two riders.",
+          hints: "Use Uber H3 Hexagons (or S2 cells) instead of raw SQL lat/lon or Geohash edge traps. Cell-sharded in-memory Location Service with 12s TTL; atomic Redis/partitioned Match Actor lock when extending a 15-sec offer.",
+          starter: [
+            { x: 55, y: 170, tag: "Edge", title: "Driver GPS Ping", sub: "Every 4s", tone: "cool" },
+            { x: 270, y: 170, tag: "Network", title: "Ingestion LB", sub: "Cell-Routed", tone: "cool" },
+            { x: 490, y: 70, tag: "Geo Cache", title: "H3 Location Ring", sub: "In-Memory + 12s TTL", tone: "warm" },
+            { x: 490, y: 250, tag: "State", title: "Dispatch Matcher", sub: "Atomic Offer Lock", tone: "warm" },
+            { x: 700, y: 170, tag: "Compute", title: "OSRM ETA & Surge", sub: "Hex Supply/Demand", tone: "cool" },
+          ],
+          edges: [[0,1,"Ping"],[1,2,"Update H3"],[3,2,"k-Ring Search"],[3,4,"ETA + Lock"]],
+        },
+        {
+          id: "payment",
+          title: "Design Payment System & Double-Entry Ledger",
+          goal: "Zero lost money under retries or crashes, idempotent PSP checkout, full auditability & settlement reconciliation.",
+          hints: "Never overwrite mutable account balances—use append-only Double-Entry rows (SUM(Debit + Credit) == 0). Enforce Idempotency-Key + request hash DB lock, Transactional Outbox to PSP workers, and 3-way T+1 settlement reconciliation.",
+          starter: [
+            { x: 55, y: 170, tag: "Gateway", title: "Checkout API", sub: "Idempotency-Key", tone: "warm" },
+            { x: 270, y: 170, tag: "Storage", title: "Double-Entry DB", sub: "Debit+Credit=0 + Outbox", tone: "warm" },
+            { x: 495, y: 90, tag: "Messaging", title: "CDC / Outbox Relay", sub: "Exactly-Once Dispatch", tone: "cool" },
+            { x: 495, y: 250, tag: "Workers", title: "PSP Adapter Worker", sub: "Stripe / Adyen", tone: "cool" },
+            { x: 710, y: 170, tag: "Safety", title: "T+1 Reconciliation", sub: "Ledger vs Settlement", tone: "rose" },
+          ],
+          edges: [[0,1,"ACID Tx"],[1,2,"WAL Outbox"],[2,3,"Async Charge"],[3,4,"Compare Files"]],
+        },
+        {
+          id: "rag",
+          title: "Design Enterprise ACL RAG Assistant (10M Docs)",
+          goal: "Zero cross-tenant data leaks, cite sources with verbatim verification, debug retrieval vs. generation accurately.",
+          hints: "Never enforce permissions in prompts—filter tenant_id/acl_groups INSIDE Postgres/Vector index before top-k selection (watch pgvector 0.8 iterative_scan!). Pair Hybrid BM25 + Vector + RRF + Cross-Encoder, prefix caching, and abstain floors.",
+          starter: [
+            { x: 55, y: 170, tag: "Gateway", title: "Tenant Query + JWT", sub: "Extract ACLs", tone: "cool" },
+            { x: 265, y: 170, tag: "Retrieval", title: "Hybrid Search + RRF", sub: "BM25 + HNSW + ACL Filter", tone: "cool" },
+            { x: 485, y: 70, tag: "Compute", title: "Cross-Encoder Rerank", sub: "Top 50 → Top 5", tone: "warm" },
+            { x: 485, y: 250, tag: "AI Core", title: "LLM (Prefix Cached)", sub: "Static Rules First", tone: "warm" },
+            { x: 705, y: 170, tag: "Safety", title: "Citation & Substring Check", sub: "Abstain if Empty", tone: "rose" },
+          ],
+          edges: [[0,1,"Query + ACL"],[1,2,"Candidates"],[2,3,"Top 5 Chunks"],[3,4,"Verify [S1]"]],
+        },
+        {
+          id: "agent",
+          title: "Design Autonomous Tool-Calling AI Agent Runtime",
+          goal: "Bounded ReAct loop, schema-validated tool execution, Human-in-the-Loop approvals, and prompt-injection isolation.",
+          hints: "Tool calls from the LLM are untrusted proposals. Enforce max_steps + token budget breakers, durable checkpoints (run_id, step) for crash resume, Idempotency-Key + HITL interrupt before mutations, Dual-LLM quarantine for untrusted docs, and OTel tracing.",
+          starter: [
+            { x: 55, y: 170, tag: "AI Core", title: "Planner LLM", sub: "Strict JSON Proposal", tone: "warm" },
+            { x: 270, y: 170, tag: "Safety", title: "Policy & HITL Gate", sub: "Pydantic + Budget", tone: "rose" },
+            { x: 485, y: 75, tag: "Workers", title: "Sandboxed Tool / MCP", sub: "MicroVM + Idempotent", tone: "cool" },
+            { x: 485, y: 255, tag: "State", title: "Checkpoint Store", sub: "Postgres + Masking", tone: "warm" },
+            { x: 705, y: 170, tag: "Safety", title: "OTel + Golden Evals", sub: "pass^k Tracing", tone: "cool" },
+          ],
+          edges: [[0,1,"Tool Proposal"],[1,2,"Approved Call"],[2,3,"Observation"],[3,0,"Next Step"],[1,4,"Emit Span"]],
+        },
+        {
+          id: "ticketmaster",
+          title: "Design High-Contention Event Ticketing (Ticketmaster)",
+          goal: "1M fans hitting buy at 10:00:00 AM for 20,000 stadium seats; 10-minute checkout hold; zero double-sold seats.",
+          hints: "Virtual Waiting Room queue (Redis sorted set + token) absorbs opening flood. Reserve seats cleanly using Postgres row locks (`SELECT ... FOR UPDATE SKIP LOCKED`) or TTL hold rows with fencing tokens; release expired holds after 10 min via worker.",
+          starter: [
+            { x: 55, y: 170, tag: "Edge", title: "1M Fans at 10:00", sub: "Waitroom Queue", tone: "cool" },
+            { x: 270, y: 170, tag: "Gateway", title: "Virtual Queue Token", sub: "Smooth 5k/s Admission", tone: "warm" },
+            { x: 485, y: 170, tag: "Storage", title: "Seat Hold DB", sub: "10-Min TTL Lease + Row Lock", tone: "warm" },
+            { x: 705, y: 170, tag: "Workers", title: "Payment + Expiry Sweeper", sub: "Outbox Settlement", tone: "cool" },
+          ],
+          edges: [[0,1,"Queue"],[1,2,"Admit"],[2,3,"Lock Seat"]],
+        },
+      ];
+
+      const STORAGE_KEY = "arpitha-wb-studio-v1";
+      const workspaceEl = document.querySelector("#workspace");
+      const boardWrap = document.querySelector("#board-wrap");
+      const nodesLayer = document.querySelector("#nodes-layer");
+      const edgeSvg = document.querySelector("#edge-svg");
+      const sketchCanvas = document.querySelector("#sketch-canvas");
+      const sketchCtx = sketchCanvas.getContext("2d");
+      const hintEl = document.querySelector("#board-hint");
+
+      let nodes = [];
+      let edges = [];
+      let sketchStrokes = [];
+      let mode = "select";
+      let selectedIdx = -1;
+      let connectFromIdx = -1;
+      let dragIdx = -1;
+      let dragOffX = 0, dragOffY = 0;
+      let drawing = false;
+      let currentStroke = null;
+
+      function resizeCanvas() {
+        const rect = boardWrap.getBoundingClientRect();
+        sketchCanvas.width = Math.max(300, Math.round(rect.width));
+        sketchCanvas.height = Math.max(300, Math.round(rect.height));
+        redrawSketch();
+      }
+      window.addEventListener("resize", resizeCanvas);
+
+      function setMode(m) {
+        mode = m;
+        connectFromIdx = -1;
+        boardWrap.classList.toggle("mode-pen", m === "pen");
+        boardWrap.classList.toggle("mode-connect", m === "connect");
+        document.querySelector("#tool-select").classList.toggle("active", m === "select");
+        document.querySelector("#tool-connect").classList.toggle("active", m === "connect");
+        document.querySelector("#tool-pen").classList.toggle("active", m === "pen");
+        hintEl.textContent = m === "pen"
+          ? "Mode: Freehand Sketch · Draw directly on the board · Click Undo or V to return to Select"
+          : m === "connect"
+            ? "Mode: Connect Arrows · Click source box, then click destination box"
+            : "Mode: Move / Edit · Drag boxes freely · Double-click text to edit · Press C to connect · Press P to sketch";
+        renderBoard();
+      }
+
+      function escWb(s) {
+        return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function nodeCenter(idx) {
+        const n = nodes[idx];
+        const dom = nodesLayer.children[idx];
+        const w = dom ? dom.offsetWidth : 164;
+        const h = dom ? dom.offsetHeight : 68;
+        return { x: n.x + w / 2, y: n.y + h / 2, w, h };
+      }
+
+      function renderEdges() {
+        const defs = `<defs><marker id="wb-arrow" markerWidth="9" markerHeight="7" refX="8" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#ffc27a"/></marker></defs>`;
+        const lines = edges.map((e) => {
+          const a = nodes[e.from];
+          const b = nodes[e.to];
+          if (!a || !b) return "";
+          const ca = nodeCenter(e.from);
+          const cb = nodeCenter(e.to);
+          const ax = ca.x, ay = ca.y, bx = cb.x, by = cb.y;
+          const mx = (ax + bx) / 2, my = (ay + by) / 2 - 22;
+          const lblText = escWb(e.label || "");
+          const lblW = Math.max(54, lblText.length * 6.5 + 16);
+          const lbl = lblText ? `<rect x="${mx - lblW / 2}" y="${my - 11}" width="${lblW}" height="18" rx="6" fill="#0b1220" stroke="#39465a"/><text x="${mx}" y="${my + 2}" text-anchor="middle" fill="#72d6cf" font-size="10.5" font-weight="700">${lblText}</text>` : "";
+          return `<path class="edge-flow" d="M ${ax} ${ay} Q ${mx} ${my} ${bx} ${by}" fill="none" stroke="#ffc27a" stroke-width="2.6" marker-end="url(#wb-arrow)"/>${lbl}`;
+        }).join("");
+        edgeSvg.innerHTML = defs + lines;
+      }
+
+      function renderBoard() {
+        nodesLayer.innerHTML = "";
+        nodes.forEach((n, idx) => {
+          const el = document.createElement("div");
+          el.className = "wb-node" +
+            (n.tone ? " tone-" + n.tone : "") +
+            (idx === selectedIdx ? " selected" : "") +
+            (idx === connectFromIdx ? " connect-src" : "");
+          el.style.left = n.x + "px";
+          el.style.top = n.y + "px";
+          el.innerHTML = `
+            <button class="wb-del" type="button" title="Delete box">×</button>
+            <span class="wb-node-tag">${escWb(n.tag || "Node")}</span>
+            <div class="wb-node-title">${escWb(n.title)}</div>
+            <div class="wb-node-sub">${escWb(n.sub)}</div>
+          `;
+          el.querySelector(".wb-del").addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            nodes.splice(idx, 1);
+            edges = edges.filter((e) => e.from !== idx && e.to !== idx).map((e) => ({
+              ...e,
+              from: e.from > idx ? e.from - 1 : e.from,
+              to: e.to > idx ? e.to - 1 : e.to,
+            }));
+            selectedIdx = -1;
+            connectFromIdx = -1;
+            saveBoard();
+            renderBoard();
+          });
+
+          const titleEl = el.querySelector(".wb-node-title");
+          const subEl = el.querySelector(".wb-node-sub");
+          [titleEl, subEl].forEach((field, fIdx) => {
+            field.addEventListener("dblclick", (ev) => {
+              ev.stopPropagation();
+              dragIdx = -1;
+              field.contentEditable = "true";
+              field.focus();
+            });
+            field.addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter") { ev.preventDefault(); field.blur(); }
+            });
+            field.addEventListener("blur", () => {
+              field.contentEditable = "false";
+              if (fIdx === 0) n.title = field.textContent.trim() || "Component";
+              else n.sub = field.textContent.trim();
+              saveBoard();
+              renderEdges();
+            });
+          });
+
+          el.addEventListener("mousedown", (ev) => {
+            if (ev.target.isContentEditable) return;
+            if (mode === "connect") {
+              ev.stopPropagation();
+              if (connectFromIdx === -1) { connectFromIdx = idx; renderBoard(); }
+              else if (connectFromIdx === idx) { connectFromIdx = -1; renderBoard(); }
+              else {
+                const lbl = window.prompt("Optional arrow label (e.g. Read <2ms, Async Kafka):", "Flow") || "";
+                edges.push({ from: connectFromIdx, to: idx, label: lbl.trim().slice(0, 18) });
+                connectFromIdx = -1;
+                saveBoard();
+                renderBoard();
+              }
+              return;
+            }
+            if (mode === "select") {
+              selectedIdx = idx;
+              dragIdx = idx;
+              const rect = boardWrap.getBoundingClientRect();
+              dragOffX = ev.clientX - rect.left - n.x;
+              dragOffY = ev.clientY - rect.top - n.y;
+              renderBoard();
+            }
+          });
+          nodesLayer.append(el);
+        });
+        renderEdges();
+      }
+
+      window.addEventListener("mousemove", (ev) => {
+        if (dragIdx === -1) return;
+        const rect = boardWrap.getBoundingClientRect();
+        nodes[dragIdx].x = Math.max(8, Math.round((ev.clientX - rect.left - dragOffX) / 12) * 12);
+        nodes[dragIdx].y = Math.max(8, Math.round((ev.clientY - rect.top - dragOffY) / 12) * 12);
+        const domNode = nodesLayer.children[dragIdx];
+        if (domNode) { domNode.style.left = nodes[dragIdx].x + "px"; domNode.style.top = nodes[dragIdx].y + "px"; }
+        renderEdges();
+      });
+
+      window.addEventListener("mouseup", () => {
+        if (dragIdx !== -1) { dragIdx = -1; saveBoard(); }
+      });
+
+      function redrawSketch() {
+        sketchCtx.clearRect(0, 0, sketchCanvas.width, sketchCanvas.height);
+        sketchCtx.strokeStyle = "#ffc27a";
+        sketchCtx.lineWidth = 3;
+        sketchCtx.lineCap = "round";
+        sketchCtx.lineJoin = "round";
+        for (const s of sketchStrokes) {
+          if (s.length < 2) continue;
+          sketchCtx.beginPath();
+          sketchCtx.moveTo(s[0][0], s[0][1]);
+          for (let i = 1; i < s.length; i++) sketchCtx.lineTo(s[i][0], s[i][1]);
+          sketchCtx.stroke();
+        }
+      }
+
+      sketchCanvas.addEventListener("mousedown", (ev) => {
+        if (mode !== "pen") return;
+        drawing = true;
+        const rect = sketchCanvas.getBoundingClientRect();
+        currentStroke = [[ev.clientX - rect.left, ev.clientY - rect.top]];
+        sketchStrokes.push(currentStroke);
+      });
+      sketchCanvas.addEventListener("mousemove", (ev) => {
+        if (!drawing || !currentStroke) return;
+        const rect = sketchCanvas.getBoundingClientRect();
+        currentStroke.push([ev.clientX - rect.left, ev.clientY - rect.top]);
+        redrawSketch();
+      });
+      window.addEventListener("mouseup", () => {
+        if (drawing) { drawing = false; currentStroke = null; saveBoard(); }
+      });
+
+      document.querySelectorAll("[data-add]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const [title, sub, tag, tone] = b.dataset.add.split("|");
+          const col = (nodes.length % 4) * 190 + 48;
+          const row = Math.floor(nodes.length / 4) * 108 + 48;
+          nodes.push({ x: col, y: row, title, sub, tag, tone });
+          setMode("select");
+          saveBoard();
+          renderBoard();
+        });
+      });
+
+      document.querySelector("#tool-select").addEventListener("click", () => setMode("select"));
+      document.querySelector("#tool-connect").addEventListener("click", () => setMode("connect"));
+      document.querySelector("#tool-pen").addEventListener("click", () => setMode("pen"));
+      document.querySelector("#btn-undo").addEventListener("click", () => { sketchStrokes.pop(); redrawSketch(); saveBoard(); });
+      document.querySelector("#btn-clear-sketch").addEventListener("click", () => { sketchStrokes = []; redrawSketch(); saveBoard(); });
+      document.querySelector("#btn-reset-board").addEventListener("click", () => {
+        if (!window.confirm("Clear all boxes, arrows, and sketches on the whiteboard?")) return;
+        nodes = []; edges = []; sketchStrokes = []; redrawSketch(); saveBoard(); renderBoard();
+      });
+
+      document.querySelector("#toggle-coach").addEventListener("click", (ev) => {
+        const hidden = workspaceEl.classList.toggle("coach-hidden");
+        ev.target.textContent = hidden ? "Show Coach" : "Hide Coach";
+        setTimeout(resizeCanvas, 50);
+      });
+
+      document.querySelector("#btn-export-png").addEventListener("click", () => {
+        const out = document.createElement("canvas");
+        out.width = sketchCanvas.width; out.height = sketchCanvas.height;
+        const c = out.getContext("2d");
+        c.fillStyle = "#0b1220"; c.fillRect(0, 0, out.width, out.height);
+        edges.forEach((e) => {
+          if (!nodes[e.from] || !nodes[e.to]) return;
+          const ca = nodeCenter(e.from), cb = nodeCenter(e.to);
+          const mx = (ca.x + cb.x) / 2, my = (ca.y + cb.y) / 2 - 22;
+          c.beginPath(); c.moveTo(ca.x, ca.y); c.quadraticCurveTo(mx, my, cb.x, cb.y);
+          c.strokeStyle = "#ffc27a"; c.lineWidth = 2.5; c.stroke();
+          if (e.label) {
+            c.font = "700 11px Inter, sans-serif";
+            const lw = Math.max(48, c.measureText(e.label).width + 14);
+            c.fillStyle = "#0b1220"; c.strokeStyle = "#39465a"; c.lineWidth = 1.5;
+            c.beginPath(); c.roundRect(mx - lw / 2, my - 10, lw, 18, 6); c.fill(); c.stroke();
+            c.fillStyle = "#72d6cf"; c.textAlign = "center"; c.textBaseline = "middle";
+            c.fillText(e.label, mx, my);
+          }
+        });
+        nodes.forEach((n, idx) => {
+          const nc = nodeCenter(idx);
+          c.fillStyle = "#151e2c"; c.strokeStyle = n.tone === "warm" ? "#ffc27a" : n.tone === "rose" ? "#fb7185" : "#72d6cf";
+          c.lineWidth = 2.5; c.beginPath(); c.roundRect(n.x, n.y, nc.w, nc.h, 10); c.fill(); c.stroke();
+          c.textAlign = "left"; c.textBaseline = "alphabetic";
+          c.fillStyle = "#f4f7fb"; c.font = "700 13px Inter, sans-serif"; c.fillText(n.title, n.x + 12, n.y + 32, nc.w - 24);
+          c.fillStyle = "#aab4c4"; c.font = "11px Inter, sans-serif"; c.fillText(n.sub, n.x + 12, n.y + 52, nc.w - 24);
+        });
+        c.drawImage(sketchCanvas, 0, 0);
+        out.toBlob((blob) => {
+          if (!blob) return;
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob); a.download = "architecture-whiteboard.png";
+          a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        });
+      });
+
+      // Coach prompts + starter loaders
+      const promptSelect = document.querySelector("#prompt-select");
+      const promptGoal = document.querySelector("#prompt-goal");
+      const hintsPanel = document.querySelector("#hints-panel");
+      PROMPTS.forEach((p, i) => {
+        const opt = document.createElement("option");
+        opt.value = i; opt.textContent = p.title; promptSelect.append(opt);
+      });
+      function syncPrompt() {
+        const p = PROMPTS[Number(promptSelect.value) || 0];
+        promptGoal.textContent = p.goal;
+        hintsPanel.textContent = p.hints;
+      }
+      promptSelect.addEventListener("change", () => { hintsPanel.hidden = true; document.querySelector("#btn-toggle-hints").textContent = "Reveal Hints & Traps"; syncPrompt(); });
+      document.querySelector("#btn-toggle-hints").addEventListener("click", (ev) => {
+        hintsPanel.hidden = !hintsPanel.hidden;
+        ev.target.textContent = hintsPanel.hidden ? "Reveal Hints & Traps" : "Hide Hints";
+      });
+      document.querySelector("#btn-load-starter").addEventListener("click", () => {
+        const p = PROMPTS[Number(promptSelect.value) || 0];
+        nodes = p.starter.map((s) => ({ ...s }));
+        edges = p.edges.map(([from, to, label]) => ({ from, to, label }));
+        saveBoard(); renderBoard();
+      });
+
+      // Timer (45:00 countdown)
+      let timerSec = 45 * 60, timerRunning = false, timerIv = null;
+      const timerDisplay = document.querySelector("#timer-display");
+      const timerToggle = document.querySelector("#timer-toggle");
+      function renderTimer() {
+        const m = Math.floor(timerSec / 60), s = timerSec % 60;
+        timerDisplay.textContent = String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+        const elapsedMin = 45 - timerSec / 60;
+        const ph = elapsedMin < 5 ? 0 : elapsedMin < 10 ? 1 : elapsedMin < 25 ? 2 : 3;
+        document.querySelectorAll(".phase-chip").forEach((c) => c.classList.toggle("on", Number(c.dataset.ph) === ph));
+      }
+      timerToggle.addEventListener("click", () => {
+        timerRunning = !timerRunning;
+        timerToggle.textContent = timerRunning ? "Pause" : "Start";
+        if (timerRunning) {
+          timerIv = setInterval(() => { if (timerSec > 0) { timerSec--; renderTimer(); } }, 1000);
+        } else clearInterval(timerIv);
+      });
+      document.querySelector("#timer-reset").addEventListener("click", () => {
+        clearInterval(timerIv); timerRunning = false; timerToggle.textContent = "Start"; timerSec = 45 * 60; renderTimer();
+      });
+
+      // Quick Capacity Calculator
+      function updateCalc() {
+        const dau = Number(document.querySelector("#c-dau").value) * 1e6;
+        const act = Number(document.querySelector("#c-act").value);
+        const peak = Number(document.querySelector("#c-peak").value);
+        const kb = Number(document.querySelector("#c-kb").value);
+        const avgQps = (dau * act) / 100000;
+        const peakQps = avgQps * peak;
+        const gbDay = (dau * act * kb) / (1024 * 1024);
+        const tb5yr = (gbDay * 365 * 5) / 1024;
+        const mbps = (peakQps * kb * 8) / 1024;
+        document.querySelector("#calc-out").innerHTML =
+          `Avg QPS: ${Math.round(avgQps).toLocaleString()}/s<br>` +
+          `Peak QPS (${peak}×): ${Math.round(peakQps).toLocaleString()}/s<br>` +
+          `Daily Ingest: ${gbDay >= 1024 ? (gbDay / 1024).toFixed(2) + " TB/day" : gbDay.toFixed(1) + " GB/day"}<br>` +
+          `5-Yr Raw Disk: ${tb5yr.toFixed(1)} TB | Egress: ${mbps.toFixed(1)} Mbps`;
+      }
+      ["#c-dau", "#c-act", "#c-peak", "#c-kb"].forEach((id) => document.querySelector(id).addEventListener("input", updateCalc));
+
+      function saveBoard() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ nodes, edges, sketchStrokes, tradeoff: document.querySelector("#tradeoff-note").value })); }
+        catch { /* ignore */ }
+      }
+      function loadBoard() {
+        try {
+          const d = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+          if (d && Array.isArray(d.nodes) && d.nodes.length) {
+            nodes = d.nodes; edges = d.edges || []; sketchStrokes = d.sketchStrokes || [];
+            if (d.tradeoff) document.querySelector("#tradeoff-note").value = d.tradeoff;
+          } else {
+            nodes = PROMPTS[0].starter.map((s) => ({ ...s }));
+            edges = PROMPTS[0].edges.map(([from, to, label]) => ({ from, to, label }));
+          }
+        } catch {
+          nodes = PROMPTS[0].starter.map((s) => ({ ...s }));
+          edges = PROMPTS[0].edges.map(([from, to, label]) => ({ from, to, label }));
+        }
+      }
+      document.querySelector("#tradeoff-note").addEventListener("input", saveBoard);
+
+      document.addEventListener("keydown", (ev) => {
+        if (ev.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(ev.target.tagName)) return;
+        const k = ev.key.toLowerCase();
+        if (k === "v") setMode("select");
+        else if (k === "c") setMode("connect");
+        else if (k === "p") setMode("pen");
+      });
+
+      syncPrompt();
+      loadBoard();
+      renderTimer();
+      updateCalc();
+      resizeCanvas();
+      renderBoard();
+    </script>
+  </body>
+</html>

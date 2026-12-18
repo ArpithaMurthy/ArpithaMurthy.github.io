@@ -1,0 +1,1179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transactional Outbox, CDC &amp; Schema Evolution | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      /* High-end animated SVG primitives */
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#scale">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Transactional Outbox, CDC &amp; Schema Evolution</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="Transactional Outbox, CDC &amp; Schema Evolution" data-notes="Every backend engineer eventually writes these two innocent lines: save the new order to Postgres, then publish an OrderCreated event to Kafka. It passes every unit test—until a network timeout, pod restart, or Kafka leader election hits right between those two calls. Suddenly you have paid orders that never ship, or warehouse shipments for orders that rolled back. In this video, we dismantle the dual-write trap, build the Transactional Outbox pattern step by step, compare relay polling with log-based Change Data Capture using Debezium and the Postgres WAL, wire up an idempotent inbox table, and enforce safe Avro and Protobuf schema evolution.">
+          <div class="eyebrow">Tech, one story at a time · System Design</div>
+          <h1>Transactional <span class="accent">Outbox</span>, CDC &amp; Schema Registry</h1>
+          <p class="lede">Eliminate phantom orders and ghost Kafka events by coupling domain writes and event publishing inside a single local ACID commit.</p>
+          <div class="title-meta">
+            <span>The Dual-Write Trap</span><span>·</span><span>Outbox SQL Pattern</span><span>·</span><span>Debezium WAL CDC</span><span>·</span><span>Avro / Protobuf Schemas</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="Outage Story: Phantom Orders &amp; Ghost Events" data-notes="Consider what happens in production when an API pod performs two separate network writes without a shared transaction. In scenario A, the pod commits the order row to Postgres, then attempts to publish OrderCreated to Kafka right as a broker restarts or the pod gets OOM-killed. The customer sees a receipt, their card is charged, and the warehouse never receives an event—a silent black hole that support only catches days later. Flip the order in scenario B: publish to Kafka first, then try saving to Postgres. If Postgres rejects a foreign-key constraint or rolls back on deadlock, fulfillment ships a box for an order that does not exist anywhere in your database—a ghost event.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Production Outage</div>
+            <h1>Two separate writes create <span class="rose">phantom orders</span> or <span class="rose">ghost events.</span></h1>
+            <p class="lede">Postgres and Kafka do not share a transaction boundary—any crash or timeout between them permanently splits your truth.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Dual-write failure showing Postgres commit succeeding while Kafka publish crashes, and the reverse ghost-event failure">
+              <defs>
+                <path id="sd15-db" d="M 162 128 L 365 76" />
+                <path id="sd15-kf" d="M 162 172 L 365 224" />
+                <path id="sd15-ghost" d="M 520 224 L 700 224" />
+              </defs>
+              <rect class="svg-chip" x="28" y="96" width="136" height="108" rx="14" />
+              <text x="96" y="136" text-anchor="middle" fill="#ffc27a" font-size="13.5" font-weight="700">Order API Pod</text>
+              <text x="96" y="158" text-anchor="middle" fill="#d7e1ed" font-size="11">1. INSERT orders</text>
+              <text x="96" y="178" text-anchor="middle" fill="#fb7185" font-size="11">2. Kafka.send() ✕</text>
+
+              <path class="svg-wire svg-flow cool" d="M 164 128 L 365 76" />
+              <circle class="svg-packet cool" r="5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd15-db" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow rose" d="M 164 172 L 365 224" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#sd15-kf" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="368" y="36" width="160" height="82" rx="14" />
+              <text x="448" y="70" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="700">Postgres DB ✓</text>
+              <text x="448" y="92" text-anchor="middle" fill="#d7e1ed" font-size="11">Order #8841 Committed</text>
+
+              <circle class="svg-pulse" cx="448" cy="224" r="56" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="368" y="182" width="160" height="84" rx="14" />
+              <text x="448" y="216" text-anchor="middle" fill="#fb7185" font-size="13" font-weight="700">Kafka Broker ✕</text>
+              <text x="448" y="238" text-anchor="middle" fill="#fecdd3" font-size="11">Pod Crash / Timeout</text>
+
+              <path class="svg-wire svg-flow rose" d="M 528 224 L 698 224" />
+              <circle class="svg-packet rose" r="4.5"><animateMotion dur="2s" repeatCount="indefinite"><mpath href="#sd15-ghost" /></animateMotion></circle>
+
+              <rect class="svg-device" x="664" y="88" width="228" height="154" rx="14" />
+              <text x="778" y="128" text-anchor="middle" fill="#f4f7fb" font-size="13.5" font-weight="700">Silent Drift</text>
+              <text x="778" y="156" text-anchor="middle" fill="#ffc27a" font-size="11.5">DB ✓ + Kafka ✕ = Lost Shipment</text>
+              <text x="778" y="180" text-anchor="middle" fill="#fb7185" font-size="11.5">Kafka ✓ + DB ✕ = Ghost Ship</text>
+              <text x="778" y="206" text-anchor="middle" fill="#aab4c4" font-size="10.5">No retry catches mid-crash!</text>
+            </svg>
+            <figcaption>Dual writes fail whenever one transport succeeds and the other crashes, rolls back, or times out.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: The Carbon-Copy Ledger &amp; Locked Outbox" data-notes="Imagine a bank teller before computers. Instead of writing a deposit into the customer ledger and then walking across the street to hand a memo to the clearinghouse—where they might drop the memo in the rain—the teller stamps one carbon-copy page inside their own desk ledger. The top sheet stays in the ledger, and the carbon sheet drops straight into a locked outbox tray on their desk in the exact same pen stroke. Even if the teller goes home sick, a dedicated mail courier empties that locked outbox tray reliably later. That single pen stroke is your local database ACID transaction.">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>One pen stroke into a <span class="accent">carbon-copy outbox</span>.</h2>
+            <p class="lede">Record the business mutation and the outbound event in the exact same local transaction—then let an async relay ship the copy.</p>
+            <ul class="takeaway-list">
+              <li><strong>Atomic Pen Stroke:</strong> Domain row + outbox row either commit together or roll back together.</li>
+              <li><strong>Zero Mid-Flight Loss:</strong> No external network call runs inside the open DB transaction.</li>
+              <li><strong>Dedicated Courier:</strong> A separate relay reads the outbox and retries Kafka until ACKed.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Carbon-copy outbox analogy showing single atomic DB transaction writing orders and outbox tables before async relay pushes to Kafka">
+              <defs>
+                <path id="sd15-tx" d="M 102 150 L 180 150" />
+                <path id="sd15-rel" d="M 294 198 L 352 198" />
+                <path id="sd15-kaf" d="M 352 158 L 352 84" />
+              </defs>
+              <rect class="svg-chip" x="14" y="114" width="90" height="72" rx="12" />
+              <text x="59" y="146" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Order API</text>
+              <text x="59" y="164" text-anchor="middle" fill="#d7e1ed" font-size="10">1 Local TX</text>
+
+              <path class="svg-wire svg-flow" d="M 104 150 L 178 150" />
+              <circle class="svg-packet" r="4.5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd15-tx" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="180" y="54" width="124" height="192" rx="14" />
+              <text x="242" y="80" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Postgres ACID</text>
+              <rect x="194" y="96" width="96" height="54" rx="8" fill="#141f30" stroke="#72d6cf" />
+              <text x="242" y="120" text-anchor="middle" fill="#d7e1ed" font-size="10.5" font-weight="700">orders</text>
+              <text x="242" y="137" text-anchor="middle" fill="#aab4c4" font-size="9.5">id=8841, PAID</text>
+              <rect x="194" y="168" width="96" height="60" rx="8" fill="#141f30" stroke="#ffc27a" />
+              <text x="242" y="194" text-anchor="middle" fill="#ffc27a" font-size="10.5" font-weight="700">outbox</text>
+              <text x="242" y="211" text-anchor="middle" fill="#aab4c4" font-size="9.5">OrderCreated</text>
+
+              <path class="svg-wire svg-flow cool" d="M 304 198 L 352 198" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd15-rel" /></animateMotion></circle>
+
+              <rect class="svg-device" x="352" y="164" width="102" height="68" rx="12" />
+              <text x="403" y="194" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">CDC Relay</text>
+              <text x="403" y="212" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Reads WAL</text>
+
+              <path class="svg-wire svg-flow" d="M 403 164 L 403 116" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd15-kaf" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="352" y="46" width="102" height="70" rx="12" />
+              <text x="403" y="77" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Kafka Topic</text>
+              <text x="403" y="95" text-anchor="middle" fill="#d7e1ed" font-size="9.5">At-Least-Once</text>
+            </svg>
+            <figcaption>Both tables commit atomically in Postgres; the async relay decouples broker availability from checkout latency.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide visual-slide" data-title="The Transactional Outbox SQL Schema" data-notes="Here is the exact SQL pattern you can drop into Postgres, MySQL, or any ACID relational store today. Open a transaction with BEGIN, insert your new domain record into the orders table, and in the very same transaction insert a JSON or Protobuf row into the outbox table—including a unique event UUID, aggregate_id for Kafka partition routing, event_type, and payload—then COMMIT. Never call Kafka inside that transaction! Because both inserts live in the same database write-ahead log commit, if anything fails, neither row exists. If it commits, the event is durably persisted on disk and your HTTP API returns 201 Created immediately without waiting on broker round trips.">
+          <div class="slide-copy">
+            <div class="eyebrow">Core Pattern</div>
+            <h2>One Atomic <span class="cool">BEGIN ... COMMIT</span></h2>
+            <p class="lede">Store the exact Kafka partition key, event type, and serialized payload inside an <code>outbox</code> table in the same DB transaction.</p>
+            <ul class="takeaway-list">
+              <li><code>aggregate_id</code> becomes the Kafka message key so all events for one order stay strictly ordered.</li>
+              <li><code>event_id</code> (UUID) travels in headers for downstream inbox deduplication.</li>
+              <li>Keep HTTP latency tight: zero broker round trips inside your database lock window.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">BEGIN</span>;
+
+<span class="k">INSERT INTO</span> orders (id, customer_id, total_cents, status)
+<span class="k">VALUES</span> (<span class="v">'ord_8841'</span>, <span class="v">'cust_19'</span>, <span class="v">4900</span>, <span class="v">'CONFIRMED'</span>);
+
+<span class="k">INSERT INTO</span> outbox (
+  id, aggregate_type, aggregate_id, event_type, payload
+) <span class="k">VALUES</span> (
+  <span class="v">'evt_f3a9'</span>, <span class="v">'Order'</span>, <span class="v">'ord_8841'</span>, <span class="v">'OrderConfirmed'</span>,
+  <span class="v">'{"order_id":"ord_8841","total_cents":4900}'</span>::jsonb
+);
+
+<span class="k">COMMIT</span>;</pre>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide" data-title="Relay Polling vs. Log-Based Change Data Capture (CDC)" data-notes="Once rows sit inside your outbox table, how do they reach Kafka? Option one is Polling Publisher: a background worker wakes up every 500 milliseconds, selects unpublished rows ordered by sequence ID using SKIP LOCKED, sends them to Kafka, and marks them published or deletes them. Polling is dead simple on day one, yet under high write throughput, polling hammers Postgres indexes and introduces tail lag. Option two is Log-based Change Data Capture, or CDC, using Debezium. Instead of running SQL SELECT queries against live tables, Debezium attaches as a Postgres logical replication slot, tails the Write-Ahead Log sequentially as events commit, and streams them into Kafka in milliseconds.">
+          <div class="eyebrow">Relay Mechanics</div>
+          <h2><span class="accent">Polling Publisher</span> vs. <span class="cool">Log-Based CDC</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Simple · Day 1</span>
+              <h3>Polling Publisher</h3>
+              <p>Cron/worker polls <code>SELECT ... WHERE published=false FOR UPDATE SKIP LOCKED</code>. Zero extra infra, easy to debug, but adds read IOPS and 100ms–1s polling latency.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">High Scale · Low Latency</span>
+              <h3>Log-Based CDC (Debezium)</h3>
+              <p>Tails Postgres Write-Ahead Log (WAL) via logical replication slot. Sub-20ms latency, zero <code>SELECT</code> load on DB tables, and captures exact commit order.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">WAL Bloat Guard</span>
+              <h3>Delete-After-Commit Trick</h3>
+              <p>With CDC, you can immediately <code>DELETE</code> the outbox row inside or right after emit—Debezium still sees the <code>INSERT</code> in the WAL stream while the table stays tiny!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide visual-slide" data-title="Inside Debezium &amp; Postgres WAL Logical Replication" data-notes="Watch what happens inside Postgres when Debezium reads the Write-Ahead Log. Every time a transaction commits, Postgres appends the physical changes to its sequential WAL segment files. A logical decoding plugin—pgoutput—translates those low-level binary pages into clean row-change records and streams them over a replication slot to Debezium. Debezium extracts the outbox payload, routes it to the target Kafka topic using aggregate_id as the partition key, and advances its Log Sequence Number, or LSN, checkpoint. Watch one operational hazard: if Debezium crashes for days while holding an inactive replication slot, Postgres refuses to recycle old WAL files and your primary disk can fill up!">
+          <div class="slide-copy">
+            <div class="eyebrow">Under the Hood</div>
+            <h2>How <span class="cool">Debezium</span> Streams the Postgres WAL</h2>
+            <p class="lede">Logical replication turns Postgres commit logs into ordered Kafka events without querying your live tables.</p>
+            <ul class="takeaway-list">
+              <li><strong>LSN Bookmark:</strong> Debezium persists the last Kafka-ACKed Log Sequence Number (<code>LSN</code>) in Kafka Connect offsets.</li>
+              <li><strong>Outbox Event Router:</strong> Single SMT transform unwraps <code>outbox</code> rows into clean domain topics (<code>orders.events</code>).</li>
+              <li><strong>Disk Hazard:</strong> Monitor <code>pg_replication_slots</code> lag—a stalled CDC consumer pins WAL segments on disk!</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated Postgres WAL streaming through pgoutput logical replication slot and Debezium SMT into Kafka partitions">
+              <defs>
+                <path id="sd15-wal1" d="M 118 96 L 194 96" />
+                <path id="sd15-wal2" d="M 294 96 L 352 96" />
+                <path id="sd15-wal3" d="M 352 140 L 245 215" />
+              </defs>
+              <rect class="svg-cool-box" x="14" y="54" width="106" height="84" rx="12" />
+              <text x="67" y="86" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Postgres WAL</text>
+              <text x="67" y="106" text-anchor="middle" fill="#d7e1ed" font-size="10">LSN 0/1A4F0</text>
+              <text x="67" y="122" text-anchor="middle" fill="#aab4c4" font-size="9.5">pgoutput slot</text>
+
+              <path class="svg-wire svg-flow cool" d="M 120 96 L 194 96" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd15-wal1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="196" y="54" width="100" height="84" rx="12" />
+              <text x="246" y="86" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Debezium</text>
+              <text x="246" y="106" text-anchor="middle" fill="#d7e1ed" font-size="10">Outbox SMT</text>
+              <text x="246" y="122" text-anchor="middle" fill="#aab4c4" font-size="9.5">Tracks LSN</text>
+
+              <path class="svg-wire svg-flow" d="M 296 96 L 352 96" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd15-wal2" /></animateMotion></circle>
+
+              <rect class="svg-device" x="354" y="54" width="102" height="84" rx="12" />
+              <text x="405" y="86" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Kafka Topic</text>
+              <text x="405" y="106" text-anchor="middle" fill="#72d6cf" font-size="10">key=ord_8841</text>
+              <text x="405" y="122" text-anchor="middle" fill="#aab4c4" font-size="9.5">Ordered Part.</text>
+
+              <rect class="svg-warn-box" x="108" y="190" width="256" height="72" rx="12" />
+              <text x="236" y="218" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">Ops Guard: max_slot_wal_keep_size</text>
+              <text x="236" y="238" text-anchor="middle" fill="#fecdd3" font-size="10">Cap retained WAL so a dead Debezium pod</text>
+              <text x="236" y="252" text-anchor="middle" fill="#fecdd3" font-size="10">never fills primary Postgres storage!</text>
+            </svg>
+            <figcaption>CDC preserves exact WAL commit ordering with zero query overhead—provided replication lag is capped and alerted.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide visual-slide" data-title="The Idempotent Inbox Deduplication Table" data-notes="Notice something crucial: both polling publishers and Debezium CDC deliver at-least-once, not strict exactly-once. If Debezium writes OrderConfirmed to Kafka and crashes milliseconds before recording its new LSN offset, on restart it replays that exact event again. Therefore, every downstream service must pair the Transactional Outbox with the Transactional Inbox pattern. When the Inventory service consumes an event, it inserts event_id into an inbox table with a primary key constraint inside the same database transaction that deducts stock. If the row already exists, Postgres raises a conflict or returns zero inserted rows, and Inventory skips the duplicate cleanly before committing its Kafka offset.">
+          <div class="slide-copy">
+            <div class="eyebrow">Receiver Symmetry</div>
+            <h2>The <span class="accent">Idempotent Inbox</span> Pattern</h2>
+            <p class="lede">Outbox guarantees at-least-once publishing; an Inbox table guarantees at-most-once side effects on the receiving service.</p>
+            <ul class="takeaway-list">
+              <li><strong>Single Atomic Guard:</strong> Primary key on <code>event_id</code> rejects replays in the same DB commit.</li>
+              <li><strong>Outbox + Inbox = End-to-End Safety:</strong> Survives broker restarts, network retries, and Debezium replays.</li>
+              <li><strong>Retention Cleanup:</strong> Partition inbox by week/day and drop old partitions instead of heavy row deletes.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">-- Receiver Service (Inventory DB) Atomic Deduplication</span>
+<span class="k">BEGIN</span>;
+
+<span class="k">INSERT INTO</span> inbox_events (event_id, received_at)
+<span class="k">VALUES</span> (<span class="v">'evt_f3a9'</span>, NOW())
+<span class="k">ON CONFLICT</span> (event_id) <span class="k">DO NOTHING</span>
+<span class="k">RETURNING</span> event_id;
+
+<span class="c">-- Application checks: if 1 row returned, apply mutation;</span>
+<span class="c">-- if 0 rows returned, skip business logic and COMMIT + ACK!</span>
+<span class="k">UPDATE</span> stock <span class="k">SET</span> reserved = reserved + <span class="v">1</span> <span class="k">WHERE</span> sku = <span class="v">'SKU-42'</span>;
+<span class="k">COMMIT</span>;</pre>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide visual-slide" data-title="Event Ordering, CDC Snapshots &amp; Tombstones" data-notes="Teams often hit two subtle ordering traps with CDC. Trap one: bootstrapping a brand-new topic from an existing ten-million-row Postgres table. Debezium performs an initial consistent snapshot using a repeatable-read transaction, records the exact WAL position, emits snapshot rows, and seamlessly switches to live WAL streaming without missing or duplicating rows. Trap two: event ordering across tables. Never publish orders and line_items to different topics if a consumer expects both together—use one aggregate outbox payload keyed by order_id so every transition for an order lands sequentially in the exact same Kafka partition.">
+          <div class="slide-copy">
+            <div class="eyebrow">Ordering &amp; Bootstrap</div>
+            <h2>Consistent <span class="cool">Snapshots</span> &amp; Aggregate Keys</h2>
+            <p class="lede">Avoid race conditions between multi-table writes by emitting self-contained domain events keyed by aggregate root.</p>
+            <ul class="takeaway-list">
+              <li><strong>Snapshot + Stream Handoff:</strong> Initial snapshot captures historical rows up to <code>LSN_0</code>, then resumes WAL from <code>LSN_0</code>.</li>
+              <li><strong>Self-Contained Outbox Payload:</strong> Pack order header + items into one event rather than splitting across 2 topics.</li>
+              <li><strong>Log Compaction:</strong> Use entity-state topics with Kafka compaction and <code>null</code> tombstone records for deletes.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Snapshot and live WAL handoff into a single ordered Kafka partition keyed by order_id">
+              <defs>
+                <path id="sd15-snap" d="M 134 78 L 280 120" />
+                <path id="sd15-live" d="M 134 214 L 280 172" />
+                <path id="sd15-out" d="M 390 146 L 452 146" />
+              </defs>
+              <rect class="svg-device" x="16" y="42" width="118" height="72" rx="10" />
+              <text x="75" y="72" text-anchor="middle" fill="#d7e1ed" font-size="11" font-weight="700">1. Consistent</text>
+              <text x="75" y="90" text-anchor="middle" fill="#72d6cf" font-size="10.5">Snapshot ≤ LSN₀</text>
+
+              <rect class="svg-cool-box" x="16" y="178" width="118" height="72" rx="10" />
+              <text x="75" y="208" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">2. Live WAL</text>
+              <text x="75" y="226" text-anchor="middle" fill="#ffc27a" font-size="10.5">Stream &gt; LSN₀</text>
+
+              <path class="svg-wire svg-flow cool" d="M 134 78 L 280 120" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#sd15-snap" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow" d="M 134 214 L 280 172" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd15-live" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="282" y="98" width="112" height="96" rx="12" />
+              <text x="338" y="130" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Partition P₂</text>
+              <text x="338" y="150" text-anchor="middle" fill="#d7e1ed" font-size="10">key = ord_8841</text>
+              <text x="338" y="168" text-anchor="middle" fill="#72d6cf" font-size="9.5">Strict FIFO Order</text>
+
+              <path class="svg-wire svg-flow" d="M 394 146 L 452 146" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd15-out" /></animateMotion></circle>
+            </svg>
+            <figcaption>Snapshot-to-WAL handoff seeds new consumers seamlessly without missing commits or scrambling aggregate order.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide" data-title="Schema Registry: Avro &amp; Protobuf Compatibility" data-notes="An outbox pipeline fails fast if producers silently change JSON shapes—renaming total_cents to amount_cents breaks ten downstream billing and analytics consumers overnight. Enter a Schema Registry using Avro or Protobuf. Instead of embedding bulky field names in every Kafka message, the producer registers the schema, gets a compact four-byte schema ID, and prepends that ID to binary payloads. Before publishing, the Schema Registry enforces compatibility rules: Backward compatibility lets new consumers read old events, Forward compatibility lets old consumers skip new optional fields, and Full compatibility enforces both so producers and consumers can deploy in any order.">
+          <div class="eyebrow">Contract Governance</div>
+          <h2>Schema Registry: <span class="accent">Avro &amp; Protobuf</span> Evolution</h2>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Backward Compatible</span>
+              <h3>New Reads Old</h3>
+              <p>Upgrade consumers first. Safe changes: add an optional field with a default value, or delete an unused field. New code parses historical Kafka events cleanly.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Forward Compatible</span>
+              <h3>Old Reads New</h3>
+              <p>Upgrade producers first. Old consumers ignore unknown newly added fields safely (requires Protobuf field numbers or Avro writer/reader resolution).</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Full · Gold Standard</span>
+              <h3>Upgrade in Any Order</h3>
+              <p>Enforce <code>FULL_TRANSITIVE</code> compatibility: only add optional fields with defaults, never rename fields or reuse Protobuf tag numbers.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide visual-slide" data-title="Worked Avro / Protobuf Wire Format &amp; Safe Evolution" data-notes="Look at what actually travels on the wire when you pair Kafka with a Schema Registry. Byte zero is a magic byte, bytes one through four hold the integer schema ID—say, schema ID 42—and the remaining bytes are tightly packed binary Avro or Protobuf fields without repeated JSON key strings. That alone cuts payload size by 50 to 70 percent! When you need a breaking change—like splitting a string price into integer cents plus currency—never mutate field 3 in place. Add field 4 and 5 with defaults, dual-write during migration, drain old consumers, and then deprecate.">
+          <div class="slide-copy">
+            <div class="eyebrow">Wire Contract</div>
+            <h2>4-Byte <span class="cool">Schema ID</span> &amp; Zero-Downtime Edits</h2>
+            <p class="lede">Strip JSON keys off the wire and let the Schema Registry block breaking changes in CI before they ever reach Kafka.</p>
+            <ul class="takeaway-list">
+              <li><strong>50–70% Smaller Payloads:</strong> Binary encoding + 4-byte schema ID replaces verbose JSON keys.</li>
+              <li><strong>CI Gatekeeping:</strong> Registry rejects incompatible schema PRs automatically before deploy.</li>
+              <li><strong>Never Rename in Place:</strong> Add new fields with defaults; deprecate old ones after retention expires.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">// Protobuf Wire Evolution (FULL Compatible)</span>
+<span class="k">message</span> <span class="v">OrderConfirmed</span> {
+  <span class="k">string</span> order_id    = <span class="v">1</span>;
+  <span class="k">int64</span>  total_cents = <span class="v">2</span>;
+  <span class="k">string</span> currency    = <span class="v">3</span>;  <span class="c">// added optional in v2 (default "")</span>
+  <span class="c">// NEVER reuse tag 2 or change int64 → string!</span>
+}
+
+<span class="c">// Kafka Value Frame Layout:</span>
+<span class="c">// [0x00 Magic] [4-byte Schema ID = 42] [Binary Protobuf Bytes]</span></pre>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide" data-title="Outbox Sizing, Partitioning &amp; Pruning Math" data-notes="What happens when an outbox table receives five thousand inserts per second? At one kilobyte per row, that equals five megabytes per second—over 430 gigabytes per day if you never clean it up! Never run unindexed DELETE FROM outbox WHERE published = true on a billion-row table, because Postgres MVCC leaves dead tuples behind and vacuum falls behind. Instead, choose one of two clean lifecycles: with Debezium CDC, delete the row immediately or emit and partition by day so dropping yesterday's partition is an instant metadata operation with zero vacuum overhead.">
+          <div class="eyebrow">Operations &amp; Pruning</div>
+          <h2>Keep Outbox Tables Tiny: <span class="accent">Avoid MVCC Bloat</span></h2>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Traffic Math (5k writes/s × 1 KB)</strong><span>432 GB/day of raw rows if unpruned—table bloat destroys index scans</span></div>
+            <div class="flow-step"><strong>2. CDC Immediate Delete Pattern</strong><span><code>INSERT outbox</code> then <code>DELETE outbox</code> in same TX: WAL captures insert, table stays empty!</span></div>
+            <div class="flow-step"><strong>3. Daily Partition Drop (Polling)</strong><span>Partition <code>outbox</code> by <code>created_date</code>; <code>DROP TABLE outbox_2026_04_01</code> in 1ms</span></div>
+            <div class="flow-step"><strong>4. Partial Index for Unsent Rows</strong><span><code>CREATE INDEX idx_unsent ON outbox(id) WHERE sent_at IS NULL</code></span></div>
+          </div>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide visual-slide" data-title="End-to-End Outbox + CDC + Inbox Architecture" data-notes="Zoom out and trace the complete end-to-end guarantee across two microservices. Order Service receives checkout, validates inventory, and writes both the orders row and the outbox row inside one Postgres ACID transaction—returning 201 Created to the shopper immediately. Debezium reads the committed WAL entry via logical replication, validates the event against the Schema Registry, and pushes it to Kafka partitioned by order_id. Inventory Service pulls the batch, inserts event_id into its local inbox_events table inside its own ACID transaction, updates stock once, and commits its Kafka offset.">
+          <div class="slide-copy">
+            <div class="eyebrow">Full Pipeline</div>
+            <h2>End-to-End <span class="cool">Outbox + CDC + Inbox</span></h2>
+            <p class="lede">Every hop has a clear durability boundary—zero distributed two-phase locks and zero lost or duplicated side effects.</p>
+            <ul class="takeaway-list">
+              <li><strong>Producer DB:</strong> Local ACID commit writes <code>orders</code> + <code>outbox</code> together.</li>
+              <li><strong>Transport:</strong> Debezium WAL stream → Schema Registry check → Kafka topic.</li>
+              <li><strong>Consumer DB:</strong> Local ACID commit writes <code>inbox_events</code> + <code>stock</code> together.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Full animated pipeline from Order DB outbox through Debezium WAL and Kafka to Inventory DB inbox">
+              <defs>
+                <path id="sd15-e1" d="M 110 86 L 182 86" />
+                <path id="sd15-e2" d="M 284 86 L 352 86" />
+                <path id="sd15-e3" d="M 402 126 L 402 184" />
+                <path id="sd15-e4" d="M 352 222 L 284 222" />
+              </defs>
+              <rect class="svg-cool-box" x="14" y="48" width="98" height="76" rx="10" />
+              <text x="63" y="80" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Order DB</text>
+              <text x="63" y="98" text-anchor="middle" fill="#d7e1ed" font-size="9.5">orders + outbox</text>
+
+              <path class="svg-wire svg-flow cool" d="M 112 86 L 182 86" />
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd15-e1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="184" y="48" width="100" height="76" rx="10" />
+              <text x="234" y="80" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Debezium</text>
+              <text x="234" y="98" text-anchor="middle" fill="#d7e1ed" font-size="9.5">WAL + Schema</text>
+
+              <path class="svg-wire svg-flow" d="M 284 86 L 352 86" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.3s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd15-e2" /></animateMotion></circle>
+
+              <rect class="svg-device" x="354" y="48" width="98" height="76" rx="10" />
+              <text x="403" y="80" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Kafka</text>
+              <text x="403" y="98" text-anchor="middle" fill="#72d6cf" font-size="9.5">key=order_id</text>
+
+              <path class="svg-wire svg-flow cool" d="M 402 126 L 402 184" />
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.3s" begin="0.6s" repeatCount="indefinite"><mpath href="#sd15-e3" /></animateMotion></circle>
+
+              <rect class="svg-device" x="354" y="186" width="98" height="72" rx="10" />
+              <text x="403" y="216" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Consumer</text>
+              <text x="403" y="234" text-anchor="middle" fill="#ffc27a" font-size="9.5">Manual Offset</text>
+
+              <path class="svg-wire svg-flow cool" d="M 352 222 L 284 222" />
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.3s" begin="0.9s" repeatCount="indefinite"><mpath href="#sd15-e4" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="148" y="186" width="136" height="72" rx="10" />
+              <text x="216" y="216" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Inventory DB</text>
+              <text x="216" y="234" text-anchor="middle" fill="#d7e1ed" font-size="9.5">inbox_events + stock</text>
+            </svg>
+            <figcaption>Local ACID outbox on the left plus local ACID inbox on the right yields end-to-end reliability without 2PC.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Outbox Relay &amp; Replay Proof" data-notes="Verify this architecture yourself in fifteen minutes with Postgres and Python or Docker. Create an orders table and an outbox table in Postgres. Run a script that inserts fifty orders with matching outbox rows inside single transactions, and intentionally kill your Kafka broker midway through publishing. Watch the orders stay safe in Postgres, restart Kafka, let your relay or Debezium catch up, and deliberately replay the same batch twice against a consumer armed with an inbox_events primary key. Confirm that Inventory stock reflects exactly fifty deductions—zero missing orders and zero double-counts.">
+          <div class="eyebrow">Practice Lab</div>
+          <h2>Hands-On Lab: <span class="cool">Prove Zero Lost or Double Events</span></h2>
+          <div class="lab-card">
+            <h3>15-Minute Outbox + Inbox Drill</h3>
+            <p><strong>Setup:</strong> Spin up Postgres + Kafka (or Redpanda). Create tables <code>orders</code>, <code>outbox(id, aggregate_id, payload, sent_at)</code>, and <code>inbox_events(event_id PRIMARY KEY)</code>.</p>
+            <p><strong>Chaos Test 1 (Broker Outage):</strong> Stop Kafka, submit 50 checkouts via API, verify all 50 rows sit in both <code>orders</code> and <code>outbox</code>. Restart Kafka and verify the relay/Debezium delivers all 50.</p>
+            <p><strong>Chaos Test 2 (Duplicate Replay):</strong> Re-send the same 50 Kafka messages twice. Confirm <code>inbox_events</code> blocks every duplicate and <code>stock</code> decreases by exactly 50.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Senior Interview Q&amp;A: Outbox, CDC &amp; Schemas" data-notes="Three rapid-fire interview questions on reliable event publishing. Question one: why not just use a database trigger or listen-notify instead of an outbox table? Answer: LISTEN/NOTIFY is fire-and-forget in memory—if the listener disconnects for two seconds, notifications vanish permanently, whereas an outbox table is durable on disk. Question two: if you delete outbox rows immediately after inserting inside the same transaction, how does Debezium still publish them? Answer: Postgres writes both the INSERT and DELETE records into the WAL, and Debezium ignores tombstones for the outbox table while still publishing the INSERT event. Question three: why use a Schema Registry instead of flexible JSON? Answer: silent producer renames break downstream consumers in production—a registry enforces backward/forward compatibility in CI and shrinks wire size with 4-byte IDs.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Durability</span>
+              <h3>Why not Postgres <code>LISTEN / NOTIFY</code>?</h3>
+              <p><code>NOTIFY</code> is ephemeral in-memory signaling—if the relay restarts for 1 second, events are lost forever. Only a durable outbox table or WAL stream survives crashes.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Zero-Bloat Trick</span>
+              <h3>How can CDC publish a deleted outbox row?</h3>
+              <p>Running <code>INSERT</code> then <code>DELETE</code> in one transaction still records the <code>INSERT</code> inside the Postgres WAL. Debezium reads the WAL insert while the live table stays empty.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Contracts</span>
+              <h3>Why Schema Registry over raw JSON?</h3>
+              <p>Enforces <code>BACKWARD</code> / <code>FULL</code> compatibility at build time so schema drift cannot crash consumers, while replacing repeated JSON keys with a 4-byte schema ID.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Reliable Event-Driven Architecture" data-notes="Whenever an action must update a database and notify another service, never rely on two separate network calls. Commit your domain row and your outbox row together inside a single local ACID transaction, stream changes out via polling or log-based Debezium CDC while capping WAL replication lag, enforce backwards-and-forwards compatible Avro or Protobuf contracts via a Schema Registry, and protect every consumer with an atomic inbox deduplication table. That four-part loop turns messy distributed state into rock-solid, crash-proof pipelines. Press N to tailor the narration script or Y to grab your YouTube chapters.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Never dual-write; <span class="accent">commit once, stream safely.</span></h2>
+            <p class="lede">Transactional Outbox, WAL-based CDC, Schema Registry, and Inbox deduplication give you bulletproof service decoupling.</p>
+            <p class="closing-note">Next topic: Rate Limiting &amp; Backpressure — token buckets, Redis Lua limits, Little's Law, and adaptive load shedding.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Kill Dual-Writes</strong><span><code>BEGIN; INSERT domain; INSERT outbox; COMMIT;</code> in 1 DB</span></div>
+            <div class="flow-step"><strong>2. Stream via CDC</strong><span>Debezium tails Postgres WAL by LSN with bounded slot retention</span></div>
+            <div class="flow-step"><strong>3. Deduplicate Reads</strong><span>Consumer writes <code>inbox_events(event_id)</code> in its local ACID TX</span></div>
+            <div class="flow-step"><strong>4. Govern Schemas</strong><span>Avro/Protobuf + Schema Registry enforcing <code>FULL</code> compatibility</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"15-transactional-outbox-and-cdc.html","ytTitle":"Transactional Outbox, Debezium CDC & Schema Registry: Killing the Dual-Write Trap","bullets":["The Dual-Write Trap between Postgres and Kafka (phantom orders & ghost events)","Atomic Transactional Outbox SQL pattern + relay polling vs Debezium WAL CDC","Consistent snapshot handoff, aggregate partitioning & MVCC bloat prevention","Idempotent Inbox deduplication tables + Avro/Protobuf Schema Registry compatibility"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-15-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "15-transactional-outbox-and-cdc-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

@@ -119,7 +119,7 @@
           radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
           rgb(11 18 32 / 58%);
       }
-      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
       .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
 
       .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
@@ -266,6 +266,17 @@
       body.presentation-mode .topbar,
       body.presentation-mode .controls,
       body.presentation-mode .notes { display: none !important; }
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      body.presentation-mode .yt-drawer { display: none !important; }
       body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
       body.presentation-mode .slide {
         width: 100vw;
@@ -278,6 +289,23 @@
         border-radius: 0;
         box-shadow: none;
       }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
 
       @media (max-width: 820px) {
         .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
@@ -303,6 +331,8 @@
         <div>
           <div class="brand-row">
             <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#llm">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
             <span class="brand">Tech, one story at a time · AI Engineering</span>
           </div>
           <div class="deck-title">Agent Memory, Context Compaction &amp; Frameworks</div>
@@ -315,17 +345,18 @@
           <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
           <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
           <button id="download-copy" type="button">Download copy</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
           <button id="reset-edits" type="button">Reset edits</button>
         </div>
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide" data-title="Agent Memory, Compaction & Frameworks" data-notes="Imagine working at a tiny desk while an over-eager assistant drops sixty pages of raw printer logs on top of your notepad every time you ask a simple question—by step five, your desk is buried and you can't even find your original sticky note. That is what happens inside an AI agent's context window. Quick context so this video stands on its own: an AI agent runs a ReAct loop—repeating Reason, Act, Observe, and Decide—where the model inspects the goal, calls a tool, reads the result, and loops until finished. Because LLM APIs are stateless, every prior tool response stays piled on the desk on every turn. Today we'll clear that desk with Observation Masking (filing raw logs away and leaving a 1-line sticky note) and seventy-percent rolling compaction; separate long-term memory into semantic facts (like knowing a friend's favorite coffee) versus episodic memory (remembering the espresso machine broke last Tuesday) with poisoning defenses; see why multi-agent context isolation works like sending an intern to read twenty files and return a one-page brief; and walk through an honest, hype-free guide to agent frameworks.">
+        <section class="slide active title-slide" data-title="Agent Memory, Compaction & Frameworks" data-notes="Imagine working at a tiny desk while an over-eager assistant drops sixty pages of raw printer logs on top of your notepad every time you ask a simple question—by step five, your desk is buried and you can't even find your original sticky note. That is what happens inside an AI agent's context window. Quick context so this video stands on its own: an AI agent runs a ReAct loop—repeating Reason, Act, Observe, and Decide—where the model inspects the goal, calls a tool, reads the result, and loops until finished. Because LLM APIs are stateless, every prior tool response stays piled on the desk on every turn. Today we'll clear that desk with Observation Masking (filing raw logs away and leaving a 1-line sticky note) and seventy-percent rolling compaction; separate long-term memory into semantic, episodic, and procedural stores with poisoning defenses; resolve temporal contradictions like 'moved from NYC to SF' using bi-temporal graph edges and MemGPT-style OS paging; see why multi-agent context isolation works like sending an intern to read twenty files and return a one-page brief; and walk through an honest, hype-free guide to agent frameworks.">
           <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
           <h1>Agent Memory, <span class="accent">Context Compaction</span> &amp; Frameworks</h1>
-          <p class="lede">Clearing a cluttered desk with observation masking, safe long-term memory write-backs, intern-style subagent isolation, and an honest framework guide.</p>
+          <p class="lede">Clearing a cluttered desk with observation masking, temporal graph memory &amp; MemGPT paging, intern-style subagent isolation, and an honest framework guide.</p>
           <div class="title-meta">
-            <span>Context Explosion</span><span>·</span><span>Observation Masking</span><span>·</span><span>Semantic / Episodic / Procedural</span><span>·</span><span>Framework Tradeoffs</span>
+            <span>Observation Masking</span><span>·</span><span>Temporal Graph &amp; Paging</span><span>·</span><span>Poisoning Defense</span><span>·</span><span>Framework Tradeoffs</span>
           </div>
         </section>
 
@@ -498,6 +529,31 @@
     <span class="k">return</span> <span class="k">True</span></pre>
         </section>
 
+        <section class="slide visual-slide" data-title="Temporal Contradictions & MemGPT Memory Hierarchy" data-notes="What happens when a user says 'I moved from NYC to SF' six months after telling you they live in NYC? In an append-only vector store, cosine similarity has no sense of time—both chunks score equally high and your agent hallucinates conflicting cities! Solve temporal contradictions by storing bi-temporal entity edges (like Zep or Graphiti) with valid_from, valid_to, and superseded_by timestamps: writing the SF edge automatically closes the NYC edge's valid_to timestamp so default queries filter valid_to IS NULL while preserving audit history. Second, borrow MemGPT's operating-system memory hierarchy: treat the prompt context window like fast RAM (pinned core persona plus recent turns) and Postgres or vector DBs like archival Disk, giving the agent explicit paging tools like core_memory_replace and archival_memory_search.">
+          <div class="slide-copy">
+            <div class="eyebrow">Time &amp; Hierarchy</div>
+            <h2>Temporal graphs &amp; <span class="accent">MemGPT memory paging</span></h2>
+            <p class="lede">Vector similarity has no clock—stamp outdated facts as superseded and page archival memory like an OS swaps RAM and disk.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Temporal Contradictions</span>
+              <h3>Bi-Temporal Edges</h3>
+              <p>Vector search returns both <code>"Lives in NYC"</code> and <code>"Moved to SF"</code>! Version facts with <code>valid_from</code>, <code>valid_to</code> &amp; <code>superseded_by</code>; query <code>valid_to IS NULL</code> for current truth.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">OS Hierarchy (MemGPT)</span>
+              <h3>RAM vs. Archival Disk</h3>
+              <p>Keep pinned persona + recent turns in fast <strong>RAM</strong> (context window); store history on <strong>Disk</strong> (SQL/Vector) via explicit <code>core_memory_replace</code> &amp; <code>archival_search</code> tools.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Audit + Multi-Hop</span>
+              <h3>Entity Graph Relations</h3>
+              <p>Edges like <code>(User)-[LIVES_IN]-&gt;(SF)</code> support time-travel queries (<code>"Where did I live in 2024?"</code>) without polluting current answers.</p>
+            </div>
+          </div>
+        </section>
+
         <section class="slide cinematic-slide" data-title="Single Agent vs Multi-Agent Handoffs" data-notes="Should you build a multi-agent swarm of Researcher, Writer, Critic, and Manager personas? Almost always, no. Multi-agent handoffs add serialization overhead, lose subtle nuance across boundaries, and make tracing twice as hard. Default to a single agent with eight to twelve well-scoped tools—it handles ninety percent of production workloads with lower latency. Only split into multiple agents for two concrete architectural reasons: first, Context Isolation—like sending an intern into the archive room to read twenty noisy files and bring back a crisp one-page brief so the main planner's desk stays clean; or second, Distinct Permission Scopes—when a read-only web reader and a privileged billing agent must run under separate credentials and prompts.">
           <div class="cinematic-heading">
             <div class="eyebrow">Agent Topology</div>
@@ -614,6 +670,31 @@
           </div>
         </section>
 
+        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's examine three senior interview questions on agent memory and orchestration. First: why do multi-agent systems often perform WORSE than one well-tooled agent? Every agent-to-agent handoff acts like a lossy game of telephone—dropping subtle user constraints, duplicating tool calls, multiplying latency and token cost two to four times, and splitting observability traces. Stay single-agent unless you specifically need context isolation or separate credential permissions. Second: compare Observation Masking versus Rolling Summarization. Masking replaces old bulky tool payloads with one-line placeholders at zero extra LLM cost while preserving recent raw outputs; rolling summarization calls an LLM around seventy percent budget to compress older turns, yielding higher compression at the cost of latency and potential loss of exact IDs. Third: when do you actually need LangGraph versus a 40-line Python loop? Use plain Python for fast synchronous loops; reach for LangGraph or Temporal when you need durable checkpoints for multi-hour approvals, crash recovery, or cyclic state replay.">
+          <div class="slide-copy">
+            <div class="eyebrow">Senior Interview Q&amp;A</div>
+            <h2>3 questions on <span class="accent">memory &amp; frameworks</span></h2>
+            <p class="lede">Explain why multi-agent swarms regress, how compaction tradeoffs work, and when orchestration frameworks earn their keep.</p>
+          </div>
+          <div class="compare-grid" style="grid-template-columns:1fr;gap:0.62rem;">
+            <div class="compare-card highlight" style="padding:0.7rem 0.9rem;gap:0.28rem;">
+              <span class="compare-tag">Q1 · Topology</span>
+              <h3>Why do multi-agent systems often perform WORSE than one well-tooled agent?</h3>
+              <p>Handoffs create a lossy "telephone game": subagents drop nuanced constraints, repeat tool calls, add 2–4× latency/cost, and fragment traces. Split <strong>only</strong> for context isolation (intern reading 20 files) or separate permission scopes.</p>
+            </div>
+            <div class="compare-card cool-card" style="padding:0.7rem 0.9rem;gap:0.28rem;">
+              <span class="compare-tag">Q2 · Compaction</span>
+              <h3>Compare Observation Masking vs. Rolling Summarization.</h3>
+              <p><strong>Masking</strong> swaps old tool outputs (<code>&gt;K</code> turns) for 1-line placeholders at <strong>0 LLM cost</strong> while keeping reasoning raw. <strong>Rolling Summarization</strong> calls an LLM at ~70% budget for deeper compression, but adds latency and risks dropping exact IDs.</p>
+            </div>
+            <div class="compare-card" style="padding:0.7rem 0.9rem;gap:0.28rem;">
+              <span class="compare-tag">Q3 · Frameworks</span>
+              <h3>When do you actually need LangGraph vs. a 40-line Python loop?</h3>
+              <p>Use a 40-line Python loop for fast sync workflows and 5–10 step ReAct tasks. Adopt <strong>LangGraph</strong> (or Temporal) when you need <strong>durable state checkpoints</strong> across multi-hour HITL pauses, worker crash recovery, or time-travel replay.</p>
+            </div>
+          </div>
+        </section>
+
         <section class="slide visual-slide" data-title="Key Takeaways & Related Topics" data-notes="Let's recap the key takeaways. Agent context explodes because every tool dump stays piled on the desk on every turn; tame working memory with zero-cost observation masking (filing logs away and leaving a one-line sticky note) plus rolling compaction around seventy percent of your context budget. Separate long-term memory into semantic facts (favorite coffee), episodic trajectories (last Tuesday's broken espresso machine), and procedural skills, and guard write-backs with provenance checks to block memory poisoning. Stay single-agent by default, splitting only for intern-style context isolation or distinct permission scopes, and pick frameworks like LangGraph, Pydantic AI, or Vercel AI SDK for real infrastructure needs. Want to standardize how those agents plug into external tools and data? Explore the Model Context Protocol (MCP) Deep Dive next.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
@@ -632,8 +713,8 @@
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 13</span>
-          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
@@ -648,7 +729,43 @@
       <p id="notes-content"></p>
     </aside>
 
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"19-agent-memory-and-frameworks.html","ytTitle":"Agent Memory & Frameworks (LangGraph, Pydantic AI, Vercel AI SDK, CrewAI)","bullets":["Fixing 60k-token context explosion via observation masking","Semantic vs. Episodic vs. Procedural long-term memory","When multi-agent handoffs actually help (and hurt)","Honest comparison: Raw SDKs vs. LangGraph/Pydantic AI/Mastra","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+
     <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
       const slides = [...document.querySelectorAll(".slide")];
       const counter = document.querySelector("#counter");
       const progress = document.querySelector("#progress");
@@ -748,6 +865,7 @@
           if (editMode) setEditMode(false);
           notes.hidden = true;
           notesToggle.setAttribute("aria-expanded", "false");
+          if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
           stage.focus({ preventScroll: true });
         } else {
           presentToggle.focus({ preventScroll: true });
@@ -784,6 +902,7 @@
       }
 
       function toggleNotes() {
+        if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
         if (presentationMode) return;
         const open = notes.hidden;
         notes.hidden = !open;
@@ -799,6 +918,7 @@
         copy.querySelector("body").classList.remove("edit-mode");
         copy.querySelector("#speaker-notes").hidden = true;
         copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle"); if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
         const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
@@ -859,12 +979,94 @@
           event.preventDefault();
           showSlide(current - 1);
         } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
         else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
         else if (event.key.toLowerCase() === "f") toggleFullscreen();
         else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
         else if (event.key === "Home") showSlide(0);
         else if (event.key === "End") showSlide(slides.length - 1);
       });
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we go beyond buzzwords and break down " + topicHead + " using intuitive analogies, worked production code, real failure modes, a hands-on lab, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked code + hands-on lab:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone AI Engineering decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/",
+          "",
+          "#AIEngineering #LLM #SoftwareEngineering #MachineLearning #TechExplained",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      if (ytToggle) ytToggle.addEventListener("click", toggleYtDrawer);
+      if (copyYtTitleBtn) copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      if (copyYtDescBtn) copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      refreshYtDrawer();
+
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);

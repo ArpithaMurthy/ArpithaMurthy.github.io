@@ -299,6 +299,23 @@
     </div>
 
     <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
       const EPISODES = [
         {
           ep: "01",
@@ -311,7 +328,7 @@
           subtitle: "Role · Prerequisites · First Typed Call",
           accent: "#ffc27a",
           visual: "ai-patterns",
-          pose: "Confident studio blazer/smart-casual pose pointing slightly left toward text.",
+          pose: "Confident studio crew-neck T-shirt pose pointing slightly left toward text.",
           bullets: ["AI Engineer vs. ML Engineer vs. Researcher", "AI vs. GenAI vs. AGI (what LLMs actually are)", "The 7-layer production AI application stack", "When NOT to use an LLM + Lab 01 starter call"],
         },
         {
@@ -339,7 +356,7 @@
           subtitle: "Softmax Math · Top-K / Top-P",
           accent: "#ffc27a",
           visual: "ai-patterns",
-          pose: "Expressive analytical pose; teal or navy structured top.",
+          pose: "Expressive analytical pose; teal or navy crew-neck T-shirt.",
           bullets: ["Worked Softmax logit math with real numbers", "Temperature vs. Top-K vs. Top-P (nucleus sampling)", "Why seed & batching still cause tiny variance", "Root causes of hallucinations & code-side verification"],
         },
         {
@@ -353,7 +370,7 @@
           subtitle: "KV Cache · Unit Economics",
           accent: "#72d6cf",
           visual: "ai-patterns",
-          pose: "Clean dark blazer or emerald/teal outfit matching cool accent.",
+          pose: "Clean emerald-teal crew-neck T-shirt matching cool accent.",
           bullets: ["Context window budget formula & VRAM scaling", "How KV Caching avoids O(N²) recomputation", "Lost in the Middle U-shaped recall curve", "Prefill (TTFT) vs. Decode (TPOT) & monthly cost math"],
         },
         {
@@ -367,7 +384,7 @@
           subtitle: "5-Axis Selection · 80/15/5 Routing",
           accent: "#ffc27a",
           visual: "ai-patterns",
-          pose: "Two-sided comparison posture; smart business-casual dress.",
+          pose: "Two-sided comparison posture; black crew-neck T-shirt.",
           bullets: ["OpenAI, Anthropic Claude, Google Gemini, Cohere & Mistral", "Standard chat models vs. test-time reasoning models", "5-axis model evaluation matrix (cost, TTFT, ZDR)", "Pluggable ModelAdapter & 80/15/5 traffic routing"],
         },
         {
@@ -395,7 +412,7 @@
           subtitle: "Safetensors · Q4_K_M · VRAM Math",
           accent: "#ffc27a",
           visual: "ai-patterns",
-          pose: "Warm casual-professional top; curious raised eyebrow.",
+          pose: "Warm burgundy crew-neck T-shirt; curious raised eyebrow.",
           bullets: ["Llama, Qwen, DeepSeek, Mistral & Gemma licenses", "Safetensors vs. GGUF vs. AWQ/GPTQ formats", "Exact VRAM sizing for weights + multi-user KV cache", "Self-hosting utilization break-even vs. cloud APIs"],
         },
         {
@@ -409,7 +426,7 @@
           subtitle: "Ollama · vLLM PagedAttention · WebGPU",
           accent: "#72d6cf",
           visual: "tap-send",
-          pose: "Tech-creator sweater/blazer; cool teal glow.",
+          pose: "Tech-creator cobalt crew-neck T-shirt; cool teal glow.",
           bullets: ["Local OpenAI-compatible dev with Ollama (:11434)", "LM Studio GGUF inspection & GPU layer offloading", "vLLM PagedAttention & continuous batching in prod", "Zero-backend WebGPU AI with Transformers.js"],
         },
         {
@@ -423,7 +440,7 @@
           subtitle: "XML Tags · Boundary Few-Shot · CoT",
           accent: "#ffc27a",
           visual: "ai-patterns",
-          pose: "Direct, confident gaze; clean tailored jacket.",
+          pose: "Direct, confident gaze; clean crew-neck T-shirt.",
           bullets: ["Treating prompts as versioned PromptSpec interfaces", "Instruction hierarchy & XML delimiters", "Curating negative & sarcasm boundary few-shot pairs", "JSON field-ordering trick (reasoning before verdict)"],
         },
         {
@@ -437,7 +454,7 @@
           subtitle: "Prefix Caching · Observation Masking",
           accent: "#72d6cf",
           visual: "rag-pipeline",
-          pose: "Sharp minimal dress/top; bottom-right framing.",
+          pose: "Sharp white crew-neck T-shirt; bottom-right framing.",
           bullets: ["Why dumping 100k noisy tokens causes context rot", "Static-first layout for OpenAI/Anthropic prefix caching", "Sliding windows vs. rolling summarization", "Observation masking for bloated tool histories"],
         },
         {
@@ -465,7 +482,7 @@
           subtitle: "Cosine · MRL · Semantic Caching",
           accent: "#72d6cf",
           visual: "rag-pipeline",
-          pose: "Clean dark or jewel-tone dress; thoughtful expression.",
+          pose: "Clean dark or teal crew-neck T-shirt; thoughtful expression.",
           bullets: ["Keyword search failures vs. semantic vector space", "Worked Cosine, Dot Product & Euclidean L2 math", "Asymmetric query/doc prefixes & MRL 6× RAM savings", "Semantic caching, 5ms routing, clustering & dedup"],
         },
         {
@@ -479,7 +496,7 @@
           subtitle: "HNSW Tuning · Post-Filter Trap",
           accent: "#ffc27a",
           visual: "rag-pipeline",
-          pose: "Smart blazer; bottom-right circle over HNSW diagram.",
+          pose: "Smart crew-neck T-shirt; bottom-right circle over HNSW diagram.",
           bullets: ["Brute-force Flat scan vs. HNSW layered graphs", "Tuning M, ef_construction, and ef_search", "The Post-Filtering trap that silently returns 0 docs", "pgvector vs. Qdrant vs. Pinecone vs. Chroma vs. FAISS"],
         },
         {
@@ -507,7 +524,7 @@
           subtitle: "BM25 + Vector · pgvector RRF SQL",
           accent: "#72d6cf",
           visual: "rag-pipeline",
-          pose: "Teal or slate tailored outfit; confident smile.",
+          pose: "Teal or slate teal crew-neck T-shirt; confident smile.",
           bullets: ["Contextual query rewriting & HyDE", "Why vectors miss exact error codes (BM25 rescue)", "Worked Reciprocal Rank Fusion math + pgvector SQL", "Two-stage Bi-Encoder Top-50 → Cross-Encoder Top-5"],
         },
         {
@@ -521,7 +538,7 @@
           subtitle: "ACLs · Abstention · Debug Tree",
           accent: "#ffc27a",
           visual: "rag-pipeline",
-          pose: "Structured professional dress; clean right-side frame.",
+          pose: "Structured navy crew-neck T-shirt; clean right-side frame.",
           bullets: ["Post-generation [S1] citation verification in code", "Confidence-floor abstention ('Not in sources')", "Enforcing tenant ACLs at retrieval time (never prompts)", "Corrective RAG vs. GraphRAG & 4-step debugging tree"],
         },
         {
@@ -535,7 +552,7 @@
           subtitle: "5 Patterns · 40-Line ReAct · 0.95²⁰",
           accent: "#72d6cf",
           visual: "agent-loop",
-          pose: "Modern smart-casual blazer; cool teal accent.",
+          pose: "Modern cobalt crew-neck T-shirt; cool teal accent.",
           bullets: ["When NOT to build an autonomous agent", "5 canonical patterns: Chain, Route, Parallel, Orchestrate, Eval", "From-scratch 40-line bounded ReAct Python loop", "Why compounding reliability drops (0.95²⁰ = 36%)"],
         },
         {
@@ -577,7 +594,7 @@
           subtitle: "Host/Client/Server · stdio · Security",
           accent: "#ffc27a",
           visual: "agent-loop",
-          pose: "Sharp editorial blazer; warm amber highlight.",
+          pose: "Sharp black crew-neck T-shirt; warm amber highlight.",
           bullets: ["Turning N×M integrations into N+M connectors", "Host, 1:1 Client & Server over stdio vs. Streamable HTTP", "Tools vs. Resources vs. Prompts + FastMCP code", "Tool context bloat & Tool Poisoning / Rug Pull defenses"],
         },
         {
@@ -591,7 +608,7 @@
           subtitle: "Visual Tokens · OCR · Async Media",
           accent: "#72d6cf",
           visual: "ai-patterns",
-          pose: "Bright editorial outfit; right-side frame.",
+          pose: "Bright white crew-neck T-shirt; right-side frame.",
           bullets: ["How ViT slices images into visual tokens", "detail:'low' (85 tok) vs. 'high' (1,500+ tok) cost math", "Extracting structured JSON from messy invoices & charts", "Async 202 queues for diffusion image generation + C2PA"],
         },
         {
@@ -619,7 +636,7 @@
           subtitle: "SFT · LoRA / QLoRA · DPO",
           accent: "#72d6cf",
           visual: "ai-patterns",
-          pose: "Classic structured dress/blazer; cool teal glow.",
+          pose: "Classic burgundy crew-neck T-shirt; cool teal glow.",
           bullets: ["Prompting vs. RAG vs. Fine-Tuning decision matrix", "Why 500 clean SFT pairs beat 50k noisy logs", "LoRA low-rank adapter math (W + B·A) & QLoRA 4-bit", "RLHF vs. DPO (chosen/rejected) preference tuning"],
         },
         {
@@ -633,7 +650,7 @@
           subtitle: "5 Trust Zones · Markdown Exfil · XSS",
           accent: "#ffc27a",
           visual: "eval-ops",
-          pose: "Serious focused expression; dark crisp blazer.",
+          pose: "Serious focused expression; dark black crew-neck T-shirt.",
           bullets: ["The 5 trust zones in every AI system", "Direct injection vs. indirect injection in PDFs & emails", "Markdown image URL data-exfiltration & XSS exploits", "Architectural defenses: sanitizers, allowlists & HITL"],
         },
         {
@@ -675,7 +692,7 @@
           subtitle: "Calibrated Judges · Langfuse Spans",
           accent: "#72d6cf",
           visual: "eval-ops",
-          pose: "Smart tailored top; bottom-right over trace waterfall.",
+          pose: "Smart cobalt crew-neck T-shirt; bottom-right over trace waterfall.",
           bullets: ["Binary & 3-point rubrics with reasoning before score", "Fixing position, verbosity & self-preference bias", "50-sample human calibration (Cohen's κ = 0.80)", "PII-scrubbed tracing waterfalls & Trace → Eval flywheel"],
         },
         {
@@ -696,7 +713,7 @@
 
       function buildDescription(item) {
         return [
-          `In this video, we go beyond buzzwords and break down ${item.ytTitle.split(":")[0]} using simple mental models, worked code, real failure modes, and a hands-on exercise you can try yourself.`,
+          `In this video, we go beyond buzzwords and break down ${item.ytTitle.split(":")[0]} using intuitive analogies, worked production code, real failure modes, a hands-on lab, and senior-interview Q&A.`,
           ``,
           `What you'll learn:`,
           ...item.bullets.map((b) => `• ${b}`),
@@ -760,12 +777,12 @@
           card.querySelector(".yt-desc").textContent = desc;
 
           card.querySelector('[data-copy="title"]').addEventListener("click", (ev) => {
-            navigator.clipboard?.writeText(item.ytTitle);
+            copyTextSafe(item.ytTitle);
             ev.target.textContent = "Copied Title ✓";
             setTimeout(() => { ev.target.textContent = "Copy Title"; }, 1400);
           });
           card.querySelector('[data-copy="desc"]').addEventListener("click", (ev) => {
-            navigator.clipboard?.writeText(desc);
+            copyTextSafe(desc);
             ev.target.textContent = "Copied Description ✓";
             setTimeout(() => { ev.target.textContent = "Copy Description"; }, 1400);
           });

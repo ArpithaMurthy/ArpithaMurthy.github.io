@@ -1,0 +1,1218 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CDN, Edge Caching &amp; Anycast | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      /* High-end animated SVG primitives */
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#scale">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">CDNs, Edge Caching, Origin Shielding &amp; Cache Invalidation</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="CDN, Edge Caching &amp; Anycast" data-notes="Nothing beats moving data closer to the user. A single Content Delivery Network absorbs ninety to ninety-nine percent of static assets, video chunks, and cacheable API responses before a packet ever touches your origin database—cutting round trips from two hundred milliseconds across an ocean down to twelve milliseconds from a nearby neighborhood Point of Presence. Yet CDNs also introduce sharp traps: synchronized TTL expirations that stampede your origin, Cache-Control headers that accidentally leak private user data, and stale JavaScript bundles breaking live checkouts. In this video, we break down Anycast Edge PoPs, Pull versus Push CDNs, Origin Shielding and Request Coalescing, HTTP caching headers, and bulletproof cache invalidation and poisoning defenses.">
+          <div class="eyebrow">Tech, one story at a time · System Design</div>
+          <h1>CDN, <span class="accent">Edge Caching</span> &amp; Anycast</h1>
+          <p class="lede">Offload 95%+ of origin traffic using Anycast Edge PoPs, Origin Shielding, Request Coalescing, crisp HTTP headers, and content-hashed invalidation.</p>
+          <div class="title-meta">
+            <span>Anycast Edge PoPs</span><span>·</span><span>Origin Shielding</span><span>·</span><span>Cache-Control &amp; ETag</span><span>·</span><span>Poisoning Defense</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="The Midnight Purge &amp; Thundering Herd Stampede" data-notes="Imagine a major retail platform pushing a midnight flash-sale deployment and running a global wildcard cache purge across two hundred Edge Points of Presence at 12:00 AM sharp. Within two seconds, fifty thousand concurrent shoppers reload the homepage. Without Request Coalescing or an Origin Shield, every single Edge PoP sees a cold cache miss and forwards thousands of duplicate origin requests simultaneously—turning a normally calm 200 RPS backend into a 150,000 RPS thundering herd! Database read replicas lock up, origin timeouts return HTTP 504s, and worse yet, those empty error pages can even get cached if error-caching rules are misconfigured.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Real-World Outage</div>
+            <h1>A global purge turns <span class="rose">200 Edge PoPs</span> into a firing squad.</h1>
+            <p class="lede">When every PoP expires or purges simultaneously without Origin Shielding or coalescing, millions of identical misses slam your origin.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated outage showing 200 Edge PoPs forwarding simultaneous cache misses directly into an overwhelmed origin">
+              <defs>
+                <path id="sd04-h1" d="M 152 150 L 320 68" />
+                <path id="sd04-h2" d="M 152 150 L 320 150" />
+                <path id="sd04-h3" d="M 152 150 L 320 232" />
+                <path id="sd04-o1" d="M 480 68 L 664 140" />
+                <path id="sd04-o2" d="M 480 150 L 664 150" />
+                <path id="sd04-o3" d="M 480 232 L 664 160" />
+              </defs>
+              <rect class="svg-device" x="28" y="98" width="124" height="104" rx="16" />
+              <text x="90" y="138" text-anchor="middle" fill="#f4f7fb" font-size="13.5" font-weight="700">150k Users</text>
+              <text x="90" y="160" text-anchor="middle" fill="#ffc27a" font-size="12">12:00 AM Surge</text>
+              <text x="90" y="180" text-anchor="middle" fill="#aab4c4" font-size="10.5">GET /home</text>
+
+              <path class="svg-wire svg-flow" d="M 152 150 L 320 68" />
+              <path class="svg-wire svg-flow" d="M 152 150 L 320 150" />
+              <path class="svg-wire svg-flow" d="M 152 150 L 320 232" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.0s" repeatCount="indefinite"><mpath href="#sd04-h1" /></animateMotion></circle>
+              <circle class="svg-packet" r="4"><animateMotion dur="1.0s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd04-h2" /></animateMotion></circle>
+              <circle class="svg-packet" r="4"><animateMotion dur="1.0s" begin="0.6s" repeatCount="indefinite"><mpath href="#sd04-h3" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="322" y="38" width="158" height="58" rx="12" />
+              <text x="401" y="64" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">PoP Tokyo · MISS</text>
+              <text x="401" y="82" text-anchor="middle" fill="#fb7185" font-size="10.5">750 concurrent reqs</text>
+
+              <rect class="svg-chip" x="322" y="121" width="158" height="58" rx="12" />
+              <text x="401" y="147" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">PoP London · MISS</text>
+              <text x="401" y="165" text-anchor="middle" fill="#fb7185" font-size="10.5">750 concurrent reqs</text>
+
+              <rect class="svg-chip" x="322" y="204" width="158" height="58" rx="12" />
+              <text x="401" y="230" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">PoP NYC · MISS</text>
+              <text x="401" y="248" text-anchor="middle" fill="#fb7185" font-size="10.5">750 concurrent reqs</text>
+
+              <path class="svg-wire svg-flow rose" d="M 480 68 L 664 140" />
+              <path class="svg-wire svg-flow rose" d="M 480 150 L 664 150" />
+              <path class="svg-wire svg-flow rose" d="M 480 232 L 664 160" />
+              <circle class="svg-packet rose" r="4.5"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd04-o1" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="4.5"><animateMotion dur="1.1s" begin="0.2s" repeatCount="indefinite"><mpath href="#sd04-o2" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="4.5"><animateMotion dur="1.1s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd04-o3" /></animateMotion></circle>
+
+              <circle class="svg-pulse" cx="766" cy="150" r="76" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="666" y="88" width="204" height="124" rx="16" />
+              <text x="768" y="130" text-anchor="middle" fill="#fecdd3" font-size="14" font-weight="700">Origin Cluster</text>
+              <text x="768" y="153" text-anchor="middle" fill="#fb7185" font-size="12">150k Duplicate Misses!</text>
+              <text x="768" y="175" text-anchor="middle" fill="#aab4c4" font-size="11">HTTP 504 Cascade</text>
+            </svg>
+            <figcaption>Unshielded CDN PoPs amplify cache misses across every metro simultaneously during purges or synced TTL expiry.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: Neighborhood Coffee Shops &amp; Central Roastery" data-notes="Picture a global coffee chain roasting beans at one single plant in Colombia. If every commuter in Tokyo, London, and New York had to fly to Colombia for a morning espresso, lines would span continents. Instead, the chain puts two hundred neighborhood kiosks—your Edge PoPs—minutes from every customer. When a local kiosk runs out of beans, two hundred kiosks do not individually send delivery trucks all the way back to Colombia; they restock from one regional warehouse—your Origin Shield—which makes a single bulk trip to the roastery only when truly necessary.">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>Neighborhood kiosks &amp; a <span class="cool">regional warehouse</span>.</h2>
+            <p class="lede">Edge PoPs serve 95% of shoppers from blocks away; an Origin Shield consolidates restocks so the main plant never gets flooded.</p>
+            <ul class="takeaway-list">
+              <li><strong>Edge PoPs (Kiosks):</strong> Serve hot NVMe/RAM hits in <code>5–15 ms</code> over local fiber.</li>
+              <li><strong>Origin Shield (Warehouse):</strong> Sits beside the origin, merging misses from 200 PoPs into <code>1</code> fetch.</li>
+              <li><strong>Origin (Roastery):</strong> Focuses purely on unique writes and authoritative state.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Coffee kiosk analogy showing edge PoPs serving users locally while restocking through one regional origin shield">
+              <defs>
+                <path id="sd04-k1" d="M 88 80 L 178 80" />
+                <path id="sd04-k2" d="M 88 210 L 178 210" />
+                <path id="sd04-s1" d="M 272 95 L 332 145" />
+                <path id="sd04-s2" d="M 272 200 L 332 155" />
+              </defs>
+              <rect class="svg-device" x="14" y="50" width="74" height="58" rx="10" />
+              <text x="51" y="76" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Tokyo</text>
+              <text x="51" y="94" text-anchor="middle" fill="#72d6cf" font-size="9.5">8ms Hit</text>
+
+              <rect class="svg-device" x="14" y="182" width="74" height="58" rx="10" />
+              <text x="51" y="208" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">London</text>
+              <text x="51" y="226" text-anchor="middle" fill="#72d6cf" font-size="9.5">11ms Hit</text>
+
+              <path class="svg-wire svg-flow cool" d="M 88 80 L 178 80" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#sd04-k1" /></animateMotion></circle>
+              <path class="svg-wire svg-flow cool" d="M 88 210 L 178 210" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="0.9s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd04-k2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="178" y="48" width="96" height="64" rx="11" />
+              <text x="226" y="76" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Edge PoP</text>
+              <text x="226" y="94" text-anchor="middle" fill="#d7e1ed" font-size="10">Local Cache</text>
+
+              <rect class="svg-cool-box" x="178" y="180" width="96" height="64" rx="11" />
+              <text x="226" y="208" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Edge PoP</text>
+              <text x="226" y="226" text-anchor="middle" fill="#d7e1ed" font-size="10">Local Cache</text>
+
+              <path class="svg-wire svg-flow" d="M 274 95 L 332 145" />
+              <circle class="svg-packet" r="3.6"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#sd04-s1" /></animateMotion></circle>
+              <path class="svg-wire svg-flow" d="M 274 200 L 332 155" />
+              <circle class="svg-packet" r="3.6"><animateMotion dur="1.7s" begin="0.8s" repeatCount="indefinite"><mpath href="#sd04-s2" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="332" y="108" width="124" height="84" rx="12" />
+              <text x="394" y="138" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Origin Shield</text>
+              <text x="394" y="156" text-anchor="middle" fill="#d7e1ed" font-size="10">1 Fetch → Origin</text>
+              <text x="394" y="174" text-anchor="middle" fill="#72d6cf" font-size="9.5">99% Miss Collapse</text>
+            </svg>
+            <figcaption>Two-tier edge caching keeps global reads fast while insulating your origin database from global cache churn.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide visual-slide" data-title="How Anycast Routes Every User to the Nearest Edge PoP" data-notes="How does a single domain reach the nearest Edge PoP across 300 cities without running 300 different IP addresses? Through BGP Anycast. Every CDN Point of Presence around the globe announces the exact same IP prefix over Border Gateway Protocol. When a user in São Paulo opens a TCP or QUIC connection to that shared Virtual IP, internet backbone routers naturally pick the shortest AS-path—landing in São Paulo in ten milliseconds. If that São Paulo PoP goes offline for maintenance or gets flooded by a DDoS wave, its BGP route withdraws within seconds and traffic smoothly drains to the next closest PoP automatically.">
+          <div class="slide-copy">
+            <div class="eyebrow">Global Edge Ingress</div>
+            <h2>BGP Anycast: <span class="accent">1 IP Address</span>, 300 Cities</h2>
+            <p class="lede">Every CDN PoP announces the exact same IP prefix. Internet routers steer packets to the nearest healthy PoP automatically.</p>
+            <ul class="takeaway-list">
+              <li><strong>Zero DNS Failover Lag:</strong> If a PoP fails, BGP withdraws its route in seconds without waiting for DNS TTLs.</li>
+              <li><strong>Built-In DDoS Absorption:</strong> Volumetric attacks stay localized to the nearest PoPs instead of saturating one datacenter.</li>
+              <li><strong>Edge TLS Termination:</strong> TCP/QUIC handshakes finish 10ms away, while warm persistent tunnels feed the origin.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated BGP Anycast diagram showing users in US, Europe, and Asia routing to the same VIP at their nearest Edge PoP">
+              <defs>
+                <path id="sd04-any1" d="M 96 66 L 236 66" />
+                <path id="sd04-any2" d="M 96 150 L 236 150" />
+                <path id="sd04-any3" d="M 96 234 L 236 234" />
+                <path id="sd04-b1" d="M 332 150 L 382 150" />
+              </defs>
+              <rect class="svg-device" x="14" y="42" width="84" height="48" rx="10" />
+              <text x="56" y="64" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">NYC User</text>
+              <text x="56" y="80" text-anchor="middle" fill="#72d6cf" font-size="9.5">203.0.113.10</text>
+
+              <rect class="svg-device" x="14" y="126" width="84" height="48" rx="10" />
+              <text x="56" y="148" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">London User</text>
+              <text x="56" y="164" text-anchor="middle" fill="#72d6cf" font-size="9.5">203.0.113.10</text>
+
+              <rect class="svg-device" x="14" y="210" width="84" height="48" rx="10" />
+              <text x="56" y="232" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Tokyo User</text>
+              <text x="56" y="248" text-anchor="middle" fill="#72d6cf" font-size="9.5">203.0.113.10</text>
+
+              <path class="svg-wire svg-flow cool" d="M 98 66 L 234 66" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.0s" repeatCount="indefinite"><mpath href="#sd04-any1" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow cool" d="M 98 150 L 234 150" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.0s" begin="0.35s" repeatCount="indefinite"><mpath href="#sd04-any2" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow cool" d="M 98 234 L 234 234" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.0s" begin="0.7s" repeatCount="indefinite"><mpath href="#sd04-any3" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="234" y="40" width="102" height="52" rx="10" />
+              <text x="285" y="64" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">IAD PoP (9ms)</text>
+              <text x="285" y="80" text-anchor="middle" fill="#d7e1ed" font-size="9.5">BGP VIP .10</text>
+
+              <rect class="svg-cool-box" x="234" y="124" width="102" height="52" rx="10" />
+              <text x="285" y="148" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">LHR PoP (11ms)</text>
+              <text x="285" y="164" text-anchor="middle" fill="#d7e1ed" font-size="9.5">BGP VIP .10</text>
+
+              <rect class="svg-cool-box" x="234" y="208" width="102" height="52" rx="10" />
+              <text x="285" y="232" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">NRT PoP (7ms)</text>
+              <text x="285" y="248" text-anchor="middle" fill="#d7e1ed" font-size="9.5">BGP VIP .10</text>
+
+              <path class="svg-wire svg-flow" d="M 336 150 L 380 150" />
+              <rect class="svg-chip" x="380" y="96" width="76" height="108" rx="12" />
+              <text x="418" y="144" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Origin</text>
+              <text x="418" y="162" text-anchor="middle" fill="#aab4c4" font-size="9.5">Misses Only</text>
+            </svg>
+            <figcaption>Shared Anycast VIPs let BGP shortest-path routing handle global geo-steering and PoP failover in seconds.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide" data-title="Pull CDN vs. Push CDN: When to Use Each" data-notes="CDNs populate their edge disks in two ways: Pull or Push. A Pull CDN behaves like a lazy read-through cache: you point DNS at the CDN, and on the very first request for slash-hero.webp, the PoP fetches it from your origin, stores it according to your Cache-Control header, and serves the next million users locally. Pull CDNs need zero custom upload pipelines and automatically expire cold files—making them ideal for websites, APIs, and dynamic images. A Push CDN flips the flow: you proactively upload huge 5-gigabyte game patches or pre-encoded 4K movie libraries straight into CDN storage before users ever click download, avoiding cold-start misses on massive files.">
+          <div class="eyebrow">Content Ingestion Models</div>
+          <h2>Pull CDN vs. <span class="accent">Push CDN</span></h2>
+          <p class="lede">Choose lazy Pull caching for general web/API traffic, and proactive Push seeding for huge predictable media drops.</p>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Lazy Read-Through</span>
+              <h3>Pull CDN (Most Apps)</h3>
+              <p>PoP fetches from origin on first cache miss and caches by <code>Cache-Control</code>. Zero upload sync code, auto-evicts cold tail files, effortless origin migration.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Proactive Pre-Warm</span>
+              <h3>Push CDN (Bulk Media)</h3>
+              <p>Your build pipeline uploads multi-GB game patches, ISOs, or 4K VOD assets directly to CDN storage ahead of launch. Zero first-user miss penalty.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Hybrid Pattern</span>
+              <h3>Pull + Origin Object Store</h3>
+              <p>Store canonical assets in S3/GCS, front them with a Pull CDN + Origin Shield, and pre-warm only the top 1% launch manifests via API.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide cinematic-slide" data-title="Origin Shielding &amp; Request Coalescing" data-notes="Now watch how two features—Request Coalescing and Origin Shielding—completely defuse thundering herds. Suppose ten thousand users in Tokyo click the exact same uncached product page at the same instant. With Request Coalescing, also known as collapsed forwarding or singleflight, the Tokyo PoP pauses requests 2 through 10,000 for fifty milliseconds, sends just one upstream fetch, and fans out the response to all ten thousand callers. Multiply that across fifty PoPs worldwide: fifty PoPs would still send fifty fetches to your origin, unless you place an Origin Shield in front of the origin. The Origin Shield coalesces all fifty PoP fetches down to one single origin query!">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Thundering Herd Defense</div>
+            <h1>Coalescing + <span class="cool">Origin Shield</span> collapse 50,000 misses into <span class="accent">1.</span></h1>
+            <p class="lede">Edge PoPs coalesce concurrent local misses into 1 upstream fetch; the Origin Shield collapses all PoPs into 1 origin call.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated diagram showing Request Coalescing per PoP and Origin Shield reducing 50,000 concurrent misses to 1 origin request">
+              <defs>
+                <path id="sd04-c1" d="M 148 150 L 298 66" />
+                <path id="sd04-c2" d="M 148 150 L 298 150" />
+                <path id="sd04-c3" d="M 148 150 L 298 234" />
+                <path id="sd04-sh1" d="M 454 66 L 566 136" />
+                <path id="sd04-sh2" d="M 454 150 L 566 150" />
+                <path id="sd04-sh3" d="M 454 234 L 566 164" />
+                <path id="sd04-orig" d="M 702 150 L 774 150" />
+              </defs>
+              <rect class="svg-device" x="24" y="96" width="124" height="108" rx="16" />
+              <text x="86" y="136" text-anchor="middle" fill="#f4f7fb" font-size="13.5" font-weight="700">50k Misses</text>
+              <text x="86" y="158" text-anchor="middle" fill="#ffc27a" font-size="11.5">50 Cities</text>
+              <text x="86" y="178" text-anchor="middle" fill="#aab4c4" font-size="10.5">Same URL</text>
+
+              <path class="svg-wire svg-flow" d="M 148 150 L 298 66" />
+              <path class="svg-wire svg-flow" d="M 148 150 L 298 150" />
+              <path class="svg-wire svg-flow" d="M 148 150 L 298 234" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.0s" repeatCount="indefinite"><mpath href="#sd04-c1" /></animateMotion></circle>
+              <circle class="svg-packet" r="4"><animateMotion dur="1.0s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd04-c2" /></animateMotion></circle>
+              <circle class="svg-packet" r="4"><animateMotion dur="1.0s" begin="0.6s" repeatCount="indefinite"><mpath href="#sd04-c3" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="300" y="38" width="154" height="56" rx="12" />
+              <text x="377" y="62" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">PoP 1 · Coalesce</text>
+              <text x="377" y="80" text-anchor="middle" fill="#d7e1ed" font-size="10">1,000 reqs → 1 fetch</text>
+
+              <rect class="svg-cool-box" x="300" y="122" width="154" height="56" rx="12" />
+              <text x="377" y="146" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">PoP 2 · Coalesce</text>
+              <text x="377" y="164" text-anchor="middle" fill="#d7e1ed" font-size="10">1,000 reqs → 1 fetch</text>
+
+              <rect class="svg-cool-box" x="300" y="206" width="154" height="56" rx="12" />
+              <text x="377" y="230" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">PoP 50 · Coalesce</text>
+              <text x="377" y="248" text-anchor="middle" fill="#d7e1ed" font-size="10">1,000 reqs → 1 fetch</text>
+
+              <path class="svg-wire svg-flow cool" d="M 454 66 L 566 136" />
+              <path class="svg-wire svg-flow cool" d="M 454 150 L 566 150" />
+              <path class="svg-wire svg-flow cool" d="M 454 234 L 566 164" />
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd04-sh1" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.4s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd04-sh2" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.4s" begin="0.8s" repeatCount="indefinite"><mpath href="#sd04-sh3" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="568" y="94" width="134" height="112" rx="16" />
+              <text x="635" y="132" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="700">Origin Shield</text>
+              <text x="635" y="154" text-anchor="middle" fill="#72d6cf" font-size="11">50 PoPs → 1</text>
+              <text x="635" y="174" text-anchor="middle" fill="#d7e1ed" font-size="10">Near Origin AZ</text>
+
+              <path class="svg-wire svg-flow" d="M 702 150 L 774 150" />
+              <circle class="svg-packet" r="5"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd04-orig" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="776" y="98" width="118" height="104" rx="16" />
+              <text x="835" y="138" text-anchor="middle" fill="#72d6cf" font-size="13.5" font-weight="700">Origin DB</text>
+              <text x="835" y="160" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">1 Query Only!</text>
+              <text x="835" y="180" text-anchor="middle" fill="#d7e1ed" font-size="10">99.998% Offload</text>
+            </svg>
+            <figcaption>Note: disable Request Coalescing on uncacheable streaming or dynamic endpoints so non-cacheable callers do not serialize.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide visual-slide" data-title="Worked CDN Offload &amp; Egress Cost Math" data-notes="Let us quantify why CDNs pay for themselves on day one. Suppose your news or media app serves 40,000 requests per second at peak for 200-kilobyte pages and images. Multiplying 40,000 by 200 kilobytes by 8 bits equals 64 gigabits per second of continuous egress—which would melt a modest cloud origin and rack up nearly two hundred thousand dollars a month in cloud data-transfer bills alone. Push a 96 percent CDN cache hit rate and origin egress collapses to 2.5 gigabits per second. Add an Origin Shield cutting regional cache misses by another tenfold, and your origin serves just 250 megabits per second while global users enjoy 10-millisecond loads.">
+          <div class="slide-copy">
+            <div class="eyebrow">Worked Economics Math</div>
+            <h2>Why 96% Hit Rate + Shield <span class="accent">Saves 99% Egress</span></h2>
+            <p class="lede">Cloud origin egress is expensive and brittle. Edge caching shrinks both bandwidth bills and database compute simultaneously.</p>
+            <ul class="takeaway-list">
+              <li><strong>No CDN:</strong> <code>40k RPS × 200 KB = 64 Gbps</code> straight off origin servers.</li>
+              <li><strong>96% Edge Hit Rate:</strong> Drops origin egress 25× down to <code>2.56 Gbps</code>.</li>
+              <li><strong>+ Origin Shield:</strong> Collapses regional PoP misses down to <code>~0.26 Gbps</code> (<code>99.6%</code> offload).</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Peak Traffic: 40,000 RPS × 200 KB avg payload</span>
+<span class="k">raw_egress</span>       = <span class="v">40,000 × 200 KB × 8</span> = <span class="v">64 Gbps</span>
+<span class="k">monthly_tb</span>       ≈ <span class="v">~15,000 TB/mo</span>      <span class="c">(at avg 20 Gbps)</span>
+
+<span class="c"># With Global CDN (96% Edge Cache Hit Ratio)</span>
+<span class="k">edge_miss_bw</span>     = <span class="v">64 Gbps × 4%</span>       = <span class="v">2.56 Gbps</span>
+<span class="k">with_shield_10x</span>  = <span class="v">2.56 Gbps / 10</span>     = <span class="v">0.26 Gbps</span> <span class="c">(260 Mbps!)</span>
+
+<span class="c"># Latency Win (US-West Origin → EU User)</span>
+<span class="k">origin_ttfb</span> = <span class="v">180 ms</span>  →  <span class="k">edge_hit_ttfb</span> = <span class="v">12 ms</span> <span class="c">(15× faster)</span></pre>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide visual-slide" data-title="HTTP Cache Headers That Control Every Tier" data-notes="CDNs do not guess how long to hold your responses—they obey standard HTTP cache headers emitted by your origin. Cache-Control public tells shared edge caches they may store the object; max-age sets browser cache life, while s-maxage overrides it specifically for shared CDNs! Add stale-while-revalidate so users keep receiving instant 10-millisecond cached hits even while the Edge PoP refreshes expired bytes asynchronously in the background. Pair that with Vary Accept-Encoding so Brotli and Gzip stay separate without splitting keys per browser, and an ETag validator so conditional requests return lightweight 304 Not Modified responses.">
+          <div class="slide-copy">
+            <div class="eyebrow">HTTP Control Plane</div>
+            <h2>The 4 Cache Headers <span class="cool">Every Backend Must Master</span></h2>
+            <p class="lede">Separate browser TTL from CDN TTL, mask revalidation latency with background refresh, and keep cache keys tight.</p>
+            <ul class="takeaway-list">
+              <li><code>s-maxage=3600</code> vs <code>max-age=60</code>: Cache 1 hr at CDN, 1 min in browsers for fast purge recovery.</li>
+              <li><code>stale-while-revalidate=600</code>: Serve instant stale bytes while refreshing asynchronously.</li>
+              <li><code>ETag</code> + <code>If-None-Match</code>: Validate unchanged objects with zero-body <code>304</code> replies.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Ideal Response Headers for Dynamic-ish Public Content</span>
+<span class="k">Cache-Control:</span> <span class="v">public, max-age=60, s-maxage=3600, stale-while-revalidate=600, stale-if-error=86400</span>
+<span class="k">ETag:</span>          <span class="v">"catalog-v42-9f81c"</span>
+<span class="k">Vary:</span>          <span class="v">Accept-Encoding</span>
+
+<span class="c"># Strictly Private / Authenticated User Endpoints</span>
+<span class="k">Cache-Control:</span> <span class="v">private, no-store</span>
+
+<span class="c"># Content-Hashed Static JS / CSS / Images</span>
+<span class="k">Cache-Control:</span> <span class="v">public, max-age=31536000, immutable</span></pre>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide" data-title="Deep Dive: s-maxage, Stale-While-Revalidate &amp; Vary" data-notes="Let us examine why those three directives work so smoothly together. First, s-maxage overrides max-age exclusively inside shared caches like CDNs—letting you purge the CDN cleanly in seconds while ensuring user browsers recheck every minute instead of trapping stale UIs for a year. Second, stale-while-revalidate eliminates tail latency spikes on cache expiry: when an object crosses its s-maxage, the lucky user still receives the cached response immediately while the edge fetches a fresh copy asynchronously, and stale-if-error keeps serving cached content if your origin temporarily goes down. Third, guard Vary closely: Vary Accept-Encoding creates just two clean variants, whereas Vary User-Agent creates ten thousand shards and destroys your hit ratio.">
+          <div class="eyebrow">Header Nuances</div>
+          <h2>Tuning <span class="accent">s-maxage</span>, SWR &amp; Vary Safely</h2>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Two-Speed TTL</span>
+              <h3><code>max-age</code> vs. <code>s-maxage</code></h3>
+              <p>Keep browser <code>max-age=60</code> short so users see updates fast, while <code>s-maxage=3600</code> lets your CDN absorb traffic—since you can purge the CDN via API, never user browsers.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Zero-Wait Refresh</span>
+              <h3><code>stale-while-revalidate</code></h3>
+              <p>Avoids blocking a user on origin revalidation when TTL expires: serve the stale cached copy in 10ms while refreshing silently in the background. Pair with <code>stale-if-error</code>.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Key Cardinality</span>
+              <h3>The <code>Vary</code> Trap</h3>
+              <p><code>Vary: Accept-Encoding</code> safely splits gzip/brotli (2 variants). <code>Vary: User-Agent</code> or <code>Vary: Cookie</code> fractures cache keys across thousands of strings and drops hit rates to near 0%.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide visual-slide" data-title="Cache Invalidation: Content-Hashed URLs vs. Purge APIs" data-notes="Phil Karlton famously joked that cache invalidation is one of the two hardest problems in computer science—unless you eliminate invalidation altogether for static bundles. Instead of overwriting main.js in place and racing purge APIs across three hundred Edge PoPs, embed a cryptographic SHA hash directly into the filename, such as app.8f3c9a.js, and mark it immutable for one full year. Meanwhile, keep index.html on a short 30-second TTL or revalidated with ETag. When you deploy a release, index.html points to the brand-new hashed filename, so old users never crash mid-session and new users fetch the new bundle immediately.">
+          <div class="slide-copy">
+            <div class="eyebrow">Zero-Skew Deployments</div>
+            <h2>Never purge <code>app.js</code>—use <span class="accent">content hashes</span>.</h2>
+            <p class="lede">Versioned immutable assets eliminate race conditions between HTML, JS, and CSS across 300 global Edge PoPs.</p>
+            <ul class="takeaway-list">
+              <li><strong>Hashed Assets:</strong> <code>app.8f3c9a.js</code> gets <code>max-age=31536000, immutable</code> forever.</li>
+              <li><strong>Short Entrypoint:</strong> <code>index.html</code> gets <code>max-age=0, s-maxage=30</code> (or instant surrogate-key purge).</li>
+              <li><strong>Surrogate Keys:</strong> Tag dynamic pages with <code>Cache-Tag: product-42</code> to purge surgical groups in &lt;150ms.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated deployment flow showing short-TTL index.html pointing to immutable content-hashed JavaScript bundles">
+              <defs>
+                <path id="sd04-dep1" d="M 105 90 L 210 90" />
+                <path id="sd04-dep2" d="M 275 118 L 350 185" />
+                <path id="sd04-dep3" d="M 105 225 L 285 225" />
+              </defs>
+              <rect class="svg-device" x="16" y="54" width="90" height="72" rx="12" />
+              <text x="61" y="86" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Browser</text>
+              <text x="61" y="104" text-anchor="middle" fill="#ffc27a" font-size="10">GET /</text>
+
+              <path class="svg-wire svg-flow" d="M 106 90 L 182 90" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd04-dep1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="184" y="48" width="144" height="84" rx="12" />
+              <text x="256" y="76" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">index.html (v2)</text>
+              <text x="256" y="95" text-anchor="middle" fill="#d7e1ed" font-size="10">s-maxage=30s · ETag</text>
+              <text x="256" y="113" text-anchor="middle" fill="#72d6cf" font-size="9.5">Refs app.9d1b4e.js</text>
+
+              <path class="svg-wire svg-flow cool" d="M 275 132 L 348 188" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd04-dep2" /></animateMotion></circle>
+
+              <rect class="svg-device" x="16" y="188" width="90" height="72" rx="12" />
+              <text x="61" y="218" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Old Tab v1</text>
+              <text x="61" y="236" text-anchor="middle" fill="#aab4c4" font-size="9.5">Still Works!</text>
+
+              <path class="svg-wire" d="M 106 224 L 292 224" stroke-dasharray="4 6" />
+
+              <rect class="svg-cool-box" x="292" y="182" width="164" height="84" rx="12" />
+              <text x="374" y="210" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">app.9d1b4e.js (v2)</text>
+              <text x="374" y="228" text-anchor="middle" fill="#d7e1ed" font-size="10">app.8f3c9a.js (v1 kept)</text>
+              <text x="374" y="246" text-anchor="middle" fill="#ffc27a" font-size="9.5">max-age=1yr, immutable</text>
+            </svg>
+            <figcaption>Content hashing keeps old and new deployments coexisting side by side with zero global cache-purge race conditions.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide" data-title="4 Critical CDN &amp; Edge Caching Security Traps" data-notes="Edge caching is a shared multi-tenant storage tier, which means security mistakes scale to millions of users in seconds. Trap one is caching personalized responses: if an endpoint sets a cookie or returns a user's email without Cache-Control private or no-store, the next visitor gets someone else's account page! Trap two is web cache poisoning via unkeyed headers like X-Forwarded-Host. Trap three is cache deception: an attacker tricks a logged-in victim into visiting slash-account-slash-avatar.css, fooling a naive path-extension rule into caching private JSON. Trap four is caching 500 error pages for an hour.">
+          <div class="eyebrow">Security &amp; Correctness</div>
+          <h2>4 Edge Caching <span class="rose">Failure &amp; Security Traps</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Trap 1 · Data Leak</span>
+              <h3>Caching Private Pages</h3>
+              <p>A personalized API missing <code>Cache-Control: private, no-store</code> gets stored at the edge—exposing User A's profile to User B.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Trap 2 · XSS Injection</span>
+              <h3>Unkeyed Header Poisoning</h3>
+              <p>Origin reflects <code>X-Forwarded-Host</code> into a script URL while the CDN keys cache only on <code>(Host, Path)</code>—poisoning every clean visitor.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Trap 3 · Extension Rule</span>
+              <h3>Web Cache Deception</h3>
+              <p>Naive rules caching any URL ending in <code>.css</code> or <code>.jpg</code> save dynamic HTML/JSON when attackers lure victims to <code>/profile/x.css</code>.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Trap 4 · Sticky Outage</span>
+              <h3>Negative Caching 5xx</h3>
+              <p>Caching <code>500</code> or <code>404</code> errors with long TTLs keeps your site broken long after the origin recovers. Bound negative TTLs to 1–5s max.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide" data-title="Anatomy of Unkeyed-Header Cache Poisoning" data-notes="Let us trace how an attacker poisons a CDN cache in four clean steps—and how easy it is to prevent. Step one: the attacker finds a page whose cache key is simply Host plus Path, ignoring extra headers like X-Forwarded-Host. Step two: the attacker sends a cache-busting query string along with X-Forwarded-Host set to evil.example. Step three: the origin framework blindly renders that header into a script tag or canonical link and returns Cache-Control public. Step four: the Edge PoP stores the poisoned HTML under the clean cache key and serves malicious JavaScript to every user for the next hour. Defense: strip untrusted forwarding headers at the edge and never reflect unkeyed headers into responses.">
+          <div class="eyebrow">Attack Trace &amp; Defense</div>
+          <h2>How <span class="rose">Cache Poisoning</span> Works (And How to Stop It)</h2>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Unkeyed Input Found</strong><span>CDN keys cache by <code>(Host, Path)</code> only; ignores <code>X-Forwarded-Host</code></span></div>
+            <div class="flow-step"><strong>2. Probe Sent on Cache Miss</strong><span>Attacker sends <code>GET /en?cb=1</code> + <code>X-Forwarded-Host: evil.test</code></span></div>
+            <div class="flow-step"><strong>3. Origin Reflects + Caches</strong><span>App emits <code>&lt;script src="//evil.test/app.js"&gt;</code> with <code>max-age=3600</code></span></div>
+            <div class="flow-step"><strong>4. Edge Lock-Down Fix</strong><span>Overwrite/strip untrusted forwarding headers at edge; cache only by explicit safe keys</span></div>
+          </div>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Inspect Edge Cache Headers Live" data-notes="Open your terminal for a five-minute exercise on any major CDN-backed website or your own CloudFront or Cloudflare distribution. Use curl dash-I twice in a row on a static asset and an HTML document, watching three headers: Cache-Control, Age, and X-Cache or CF-Cache-Status. On the first hit you may see MISS with Age 0; on the second hit you will see HIT with an incrementing Age counter in seconds. Then pass the asset's exact ETag inside an If-None-Match request header and confirm the edge replies with HTTP 304 Not Modified and zero body bytes.">
+          <div class="eyebrow">Practice Exercise</div>
+          <h2>Hands-On Lab: <span class="cool">Audit Edge Hits, Age &amp; 304s</span></h2>
+          <div class="lab-card">
+            <h3>5-Minute Live Header Inspection</h3>
+            <p><strong>Step 1 (Hit vs. Miss):</strong> Run <code>curl -sI https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js</code> twice. Inspect <code>cache-control</code>, <code>age</code>, <code>etag</code>, and <code>x-cache</code> (<code>MISS</code> → <code>HIT</code>) plus immutable 1-year TTLs.</p>
+            <p><strong>Step 2 (Conditional 304):</strong> Copy the returned <code>ETag</code> and send <code>curl -sI -H 'If-None-Match: "PASTE_ETAG"' https://...</code> to verify <code>HTTP/2 304</code> returns zero payload bytes.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Senior Interview Q&amp;A: CDN &amp; Caching Decisions" data-notes="Three common CDN questions in system design interviews and how to answer them crisply. First: why do we need Origin Shield if every Edge PoP already has a cache? Answer: long-tail assets and synchronized TTL expiries cause hundreds of regional PoPs to miss independently; an Origin Shield consolidates those PoP misses into one single regional cache and reduces origin database hits by an order of magnitude. Second: why set s-maxage separately from max-age? Answer: you control the CDN via purge APIs, whereas browsers hold max-age stubbornly until expiry—short max-age prevents trapping users on stale UIs. Third: how do you invalidate a global frontend deploy cleanly? Answer: content-hashed immutable bundles paired with short-TTL or surrogate-key-purged HTML entrypoints.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Origin Protection</span>
+              <h3>Why add Origin Shield on top of Edge PoPs?</h3>
+              <p>200 PoPs each miss independently on cold tail objects or global purges. An Origin Shield collapses 200 regional fetches into 1 origin fetch via Request Coalescing.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Two-Tier TTLs</span>
+              <h3>Why split <code>max-age</code> and <code>s-maxage</code>?</h3>
+              <p>You can purge CDN edges in 150ms, not user browsers. Use short <code>max-age=60</code> for browsers and longer <code>s-maxage=3600</code> + <code>stale-while-revalidate</code> at the CDN.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Zero-Skew Rollouts</span>
+              <h3>How to deploy JS/CSS without stale crashes?</h3>
+              <p>Serve content-hashed filenames (<code>app.9d1b4e.js</code>) as <code>immutable</code> for 1 year, keep old hashes alive during rollout, and update short-TTL <code>index.html</code>.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Keeping Data Close &amp; Origins Calm" data-notes="Everything we covered in edge caching boils down to four habits. First, put Anycast Edge PoPs in front of users so TLS handshakes and hot reads finish in ten milliseconds. Second, protect your origin against synchronized expirations and purges with Request Coalescing plus an Origin Shield. Third, write intentional Cache-Control headers—separating max-age from s-maxage, using stale-while-revalidate, keeping Vary tight, and marking user-specific data private. Fourth, ship immutable content-hashed assets instead of racing global purge APIs, and lock down unkeyed headers against cache poisoning. Up next, we cross into the data layer to explore distributed caching with Redis, eviction policies, and hot-key defenses.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Cache near users, <span class="accent">shield your origin.</span></h2>
+            <p class="lede">Thoughtful CDN architecture slashes 95%+ of egress cost and tail latency without risking stale UIs or data leaks.</p>
+            <p class="closing-note">Next up in the series: Distributed Caching (Redis &amp; Memcached) — cache-aside vs. write-through, eviction, and celebrity hot-key defenses.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Anycast Edge</strong><span>Route users to the nearest PoP via BGP VIP; terminate TLS 10ms away</span></div>
+            <div class="flow-step"><strong>2. Shield &amp; Coalesce</strong><span>Collapse thundering herds across PoPs down to 1 origin request</span></div>
+            <div class="flow-step"><strong>3. Explicit Headers</strong><span>Split <code>max-age</code>/<code>s-maxage</code>, add <code>SWR</code>, keep <code>Vary</code> tight, mark PII <code>private</code></span></div>
+            <div class="flow-step"><strong>4. Hash &amp; Harden</strong><span>Use immutable content hashes for assets; strip unkeyed headers against poisoning</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"04-cdn-edge-caching-and-anycast.html","ytTitle":"CDNs & Edge Caching: Anycast, Origin Shielding, Cache-Control, Coalescing & Poisoning","bullets":["BGP Anycast Edge PoPs & Pull vs Push CDN ingestion architectures","Origin Shielding & Request Coalescing to collapse 50k thundering-herd misses","HTTP Cache-Control (max-age, s-maxage, stale-while-revalidate), Vary & ETag","Content-hashed immutable bundles, surrogate keys & cache poisoning defense"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-04-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "04-cdn-edge-caching-and-anycast-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

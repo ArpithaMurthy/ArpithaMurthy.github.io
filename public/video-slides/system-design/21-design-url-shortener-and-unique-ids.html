@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Design a URL Shortener &amp; Distributed ID Generator | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      /* High-end animated SVG primitives */
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#scale">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Design a URL Shortener &amp; Distributed ID Generator</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="URL Shortener &amp; Distributed IDs at 40k QPS" data-notes="A URL shortener looks like a twenty-line weekend app until you run it at one hundred million daily active users and forty thousand redirects every second. Suddenly every tiny decision explodes: picking the wrong HTTP status code blinds your analytics, hashing URLs causes unpredictable collision retries under load, and relying on wall-clock timestamps for unique IDs can crash an entire fleet during a single leap-second clock jump. Today we are designing a production-grade URL shortener and distributed ID generator from first principles, comparing collision-prone hashing against Key Generation Services and 64-bit Snowflake bit math, defending hot keys with Redis, and catching malware before links go live.">
+          <div class="eyebrow">Tech, one story at a time · System Design</div>
+          <h1>Design a <span class="accent">URL Shortener</span> &amp; Distributed ID Generator</h1>
+          <p class="lede">Engineer 40,000 redirect QPS, sub-10ms hot reads, collision-free 7-char Base62 keys, and 64-bit Snowflake IDs that survive NTP clock drift.</p>
+          <div class="title-meta">
+            <span>100M DAU · 40k Peak QPS</span><span>·</span><span>KGS vs. Snowflake</span><span>·</span><span>301 vs. 302/307</span><span>·</span><span>Hot Redis &amp; Safe Browsing</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="The Leap-Second &amp; Hot-Link Outage Story" data-notes="Two real failure modes haunt URL shorteners and ID generators in production. First, when Cloudflare suffered a DNS and proxy outage during the 2016-to-2017 New Year's leap second, a Go service computed negative elapsed time because wall clocks stepped backward by one second. Any naive ID generator tied directly to system clock time either panics on negative deltas or issues duplicate IDs! Second, picture a viral Super Bowl link tweeted to fifty million viewers at once: if your redirect service skips an in-memory cache or leaks 404 brute-force scans straight to Postgres, connection pools saturate and legitimate redirects fail across the entire platform.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Why Naive Designs Break</div>
+            <h1>A 1-second <span class="rose">clock jump</span> or viral link floods uncached cores.</h1>
+            <p class="lede">Leap-second NTP rollbacks break wall-clock IDs, while a single viral <code>/x9Kp2Qa</code> link can pin primary DB CPU if hot keys miss cache.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated outage showing NTP clock rollback breaking ID generation and viral clicks saturating primary DB">
+              <defs>
+                <path id="sd21-ntp" d="M 185 88 L 365 88" />
+                <path id="sd21-viral" d="M 185 212 L 365 212" />
+                <path id="sd21-db" d="M 520 150 L 675 150" />
+              </defs>
+              <rect class="svg-warn-box" x="30" y="42" width="155" height="92" rx="14" />
+              <text x="107" y="78" text-anchor="middle" fill="#fecdd3" font-size="13.5" font-weight="700">NTP Leap Second</text>
+              <text x="107" y="100" text-anchor="middle" fill="#fb7185" font-size="12">Clock -1000 ms</text>
+              <text x="107" y="118" text-anchor="middle" fill="#aab4c4" font-size="10.5">Non-monotonic step</text>
+
+              <rect class="svg-device" x="30" y="166" width="155" height="92" rx="14" />
+              <text x="107" y="202" text-anchor="middle" fill="#f4f7fb" font-size="13.5" font-weight="700">Viral Link Spike</text>
+              <text x="107" y="224" text-anchor="middle" fill="#ffc27a" font-size="12">40k Clicks/sec</text>
+              <text x="107" y="242" text-anchor="middle" fill="#aab4c4" font-size="10.5">+ 404 Scanner Bots</text>
+
+              <path class="svg-wire svg-flow rose" d="M 185 88 L 365 88" />
+              <circle class="svg-packet rose" r="4.5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd21-ntp" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow" d="M 185 212 L 365 212" />
+              <circle class="svg-packet" r="5"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#sd21-viral" /></animateMotion></circle>
+              <circle class="svg-packet" r="5"><animateMotion dur="0.9s" begin="0.45s" repeatCount="indefinite"><mpath href="#sd21-viral" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="365" y="64" width="158" height="172" rx="16" />
+              <text x="444" y="106" text-anchor="middle" fill="#ffc27a" font-size="13.5" font-weight="700">Naive App Tier</text>
+              <text x="444" y="132" text-anchor="middle" fill="#fb7185" font-size="11.5">ID Panic / Collision</text>
+              <text x="444" y="156" text-anchor="middle" fill="#fb7185" font-size="11.5">No Hot Cache / Bloom</text>
+              <text x="444" y="182" text-anchor="middle" fill="#d7e1ed" font-size="11">Every GET hits SQL</text>
+              <text x="444" y="206" text-anchor="middle" fill="#aab4c4" font-size="10.5">Pool Exhausted</text>
+
+              <path class="svg-wire svg-flow rose" d="M 523 150 L 675 150" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd21-db" /></animateMotion></circle>
+
+              <circle class="svg-pulse" cx="780" cy="150" r="78" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="678" y="88" width="204" height="124" rx="16" />
+              <text x="780" y="128" text-anchor="middle" fill="#fecdd3" font-size="14" font-weight="700">Single Primary DB</text>
+              <text x="780" y="152" text-anchor="middle" fill="#fb7185" font-size="12">Duplicate Key / 100% CPU</text>
+              <text x="780" y="176" text-anchor="middle" fill="#aab4c4" font-size="11">Global 503 Cascade</text>
+            </svg>
+            <figcaption>Both the write path (ID uniqueness under clock skew) and the read path (hot-key + 404 cache protection) must be isolated from primary storage.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: Coat-Check Stubs vs. Date-Stamped Tickets" data-notes="Think of generating short URLs like running a busy theater coat check for ten thousand guests. You have two clean strategies. Option one is a Key Generation Service: an assistant sits backstage all afternoon pre-printing random, non-guessable seven-character stubs and stacking fresh rolls into each attendant's drawer. When a guest hands over a coat, the attendant grabs the next stub in zero milliseconds—zero collisions, zero math on the spot. Option two is Snowflake: each booth stamps a ticket live using the exact millisecond on a synchronized stopwatch, its own booth number, and a tiny clicker counter from zero to four thousand ninety-five. Both scale without talking to a central judge.">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>Pre-printed <span class="cool">coat stubs</span> vs. <span class="accent">stamped</span> booth tickets.</h2>
+            <p class="lede">You never ask every coat-check attendant to invent a random code and shout across the lobby to verify nobody else picked it.</p>
+            <ul class="takeaway-list">
+              <li><strong>Pre-printed rolls (KGS):</strong> Background workers mint random 7-char codes ahead of time; booths grab unused batches.</li>
+              <li><strong>Stamped tickets (Snowflake):</strong> Each worker builds a 64-bit ID locally from time + booth ID + sequence counter.</li>
+              <li><strong>Result:</strong> Zero cross-node locks on the hot write path.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Coat check analogy comparing pre-printed KGS ticket rolls with local Snowflake booth stampers">
+              <defs>
+                <path id="sd21-kgs" d="M 105 90 L 340 90" />
+                <path id="sd21-sf" d="M 105 212 L 340 212" />
+              </defs>
+              <rect class="svg-cool-box" x="16" y="48" width="118" height="84" rx="12" />
+              <text x="75" y="82" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Backstage KGS</text>
+              <text x="75" y="102" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Pre-mints rolls</text>
+              <text x="75" y="118" text-anchor="middle" fill="#aab4c4" font-size="10">x9Kp2Qa, mT4...</text>
+
+              <path class="svg-wire svg-flow cool" d="M 134 90 L 330 90" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#sd21-kgs" /></animateMotion></circle>
+
+              <rect class="svg-device" x="330" y="54" width="124" height="72" rx="12" />
+              <text x="392" y="84" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">API Booth A</text>
+              <text x="392" y="104" text-anchor="middle" fill="#72d6cf" font-size="10.5">Pops RAM batch</text>
+
+              <rect class="svg-chip" x="16" y="170" width="118" height="84" rx="12" />
+              <text x="75" y="204" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Clock + Booth #</text>
+              <text x="75" y="224" text-anchor="middle" fill="#d7e1ed" font-size="10.5">41b | 10b | 12b</text>
+              <text x="75" y="240" text-anchor="middle" fill="#aab4c4" font-size="10">Zero coordination</text>
+
+              <path class="svg-wire svg-flow" d="M 134 212 L 330 212" />
+              <circle class="svg-packet" r="4.5"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd21-sf" /></animateMotion></circle>
+
+              <rect class="svg-device" x="330" y="176" width="124" height="72" rx="12" />
+              <text x="392" y="206" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">API Booth B</text>
+              <text x="392" y="226" text-anchor="middle" fill="#ffc27a" font-size="10.5">4,096 IDs / ms</text>
+            </svg>
+            <figcaption>Both KGS pre-allocation and Snowflake bit packing remove central database locking from link creation.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide visual-slide" data-title="Requirements, Scale &amp; API Contracts" data-notes="Before drawing databases, lock down the requirements and clean HTTP contracts. Functional scope covers shortening a long URL with optional custom alias and expiration TTL, fast HTTP redirect on lookup, malware safety screening, and asynchronous click analytics. Non-functional targets: 99.99% availability on redirects, sub-10 millisecond P99 cache hit latency, and non-guessable short codes so competitors cannot scrape daily creation volume. Notice the two core endpoints: POST /v1/urls accepts a long URL, validates it against Safe Browsing, and returns 201 Created with the short link; GET /{short_code} resolves the target and issues a redirect.">
+          <div class="slide-copy">
+            <div class="eyebrow">Step 1 · Scope &amp; APIs</div>
+            <h2>Core Contracts &amp; <span class="accent">Non-Functional</span> SLOs</h2>
+            <p class="lede">Separate link creation (write path, ~400 peak QPS) from redirect resolution (read path, 40,000 peak QPS) with strict latency budgets.</p>
+            <ul class="takeaway-list">
+              <li><strong>Availability:</strong> 99.99% redirect uptime (reads survive even if write DB lags).</li>
+              <li><strong>Latency SLO:</strong> P99 &lt; 15ms on hot redirect lookups; &lt; 120ms on link creation.</li>
+              <li><strong>Security:</strong> Non-sequential codes, custom alias reservation, Safe Browsing check.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Create Short URL (Write Path)</span>
+<span class="k">POST</span> /v1/urls
+{
+  <span class="k">"long_url"</span>:     <span class="v">"https://docs.example.com/arch/v2"</span>,
+  <span class="k">"custom_alias"</span>: <span class="v">"sys-v2"</span>,       <span class="c">// optional, 4..32 chars</span>
+  <span class="k">"ttl_seconds"</span>:  <span class="v">31536000</span>        <span class="c">// optional expiration</span>
+}
+→ <span class="v">201 Created</span>  { <span class="k">"short_url"</span>: <span class="v">"https://sho.rt/x9Kp2Qa"</span> }
+
+<span class="c"># Resolve Short URL (Read Path)</span>
+<span class="k">GET</span> /{short_code}
+→ <span class="v">302 Found</span>  <span class="c">// or 301 if analytics disabled</span>
+  <span class="k">Location:</span> https://docs.example.com/arch/v2
+  <span class="k">Cache-Control:</span> private, max-age=0</pre>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide visual-slide" data-title="Capacity Math: 100M DAU &amp; 40k Read QPS" data-notes="Let us turn 100 million daily active users into concrete hardware numbers. Assume each user clicks ten short links per day, giving one billion reads daily. Divide by 100,000 seconds in a day: average read QPS is 10,000, and with a 4x peak multiplier, redirect servers must absorb 40,000 QPS. At a 100-to-1 read-to-write ratio, writes average only 100 QPS—just 10 million new links per day. Storing 18.25 billion rows over five years at 500 bytes per record takes roughly 9.1 terabytes—easily handled by a modest sharded store. Better yet, caching the top 20 percent of daily read URLs takes just 10 gigabytes of Redis RAM!">
+          <div class="slide-copy">
+            <div class="eyebrow">Step 2 · Capacity Estimation</div>
+            <h2>Back-of-the-Envelope <span class="accent">Scale Math</span></h2>
+            <p class="lede">40,000 read QPS sounds huge, yet the entire 5-year corpus is only ~9 TB and the hot working set fits in 10 GB of Redis.</p>
+            <ul class="takeaway-list">
+              <li><strong>Code space:</strong> Base62 7-char keys give <code>62⁷ = 3.52 trillion</code> unique URLs.</li>
+              <li><strong>100:1 Read:Write:</strong> 10,000 avg read QPS (40k peak) vs. 100 avg write QPS (400 peak).</li>
+              <li><strong>Hot RAM:</strong> 20% of 100M daily distinct reads × 500 B ≈ <code>10 GB</code> Redis memory.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Traffic (100M DAU, 100:1 Read:Write)</span>
+<span class="k">daily_reads</span>   = <span class="v">100M × 10</span>         = <span class="v">1B redirects/day</span>
+<span class="k">avg_read_qps</span>  = <span class="v">10⁹ / 10⁵</span>         = <span class="v">10,000 QPS</span>
+<span class="k">peak_read_qps</span> = <span class="v">10,000 × 4</span>        = <span class="v">40,000 QPS</span>
+<span class="k">write_qps</span>     = <span class="v">10,000 / 100</span>      = <span class="v">100 QPS</span> <span class="c">(10M/day, 400 peak)</span>
+
+<span class="c"># 5-Year Storage &amp; Key Space</span>
+<span class="k">base62_7char</span>  = <span class="v">62⁷</span>               = <span class="v">3.52 × 10¹² keys</span>
+<span class="k">5yr_records</span>   = <span class="v">10M × 365 × 5</span>     = <span class="v">18.25B rows</span>
+<span class="k">5yr_disk</span>      = <span class="v">18.25B × 500 B</span>    ≈ <span class="v">9.1 TB</span> <span class="c">(~27 TB w/ 3× rep)</span>
+<span class="k">hot_redis_ram</span> = <span class="v">20% × 100M × 500 B</span>≈ <span class="v">10 GB</span>  <span class="c">(fits 1 shard pair!)</span></pre>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide visual-slide" data-title="End-to-End Architecture: Read vs. Write Paths" data-notes="Trace how clean separation shields our durable storage. On the write path, a create request passes the API gateway, runs a fast URL syntax and Safe Browsing check, pulls an unused 7-character key from the in-memory Key Generation Service lease or Snowflake allocator, writes the row to the sharded URL database, and returns 201 Created. On the 40,000 QPS read path, the redirect service first checks a local Bloom filter to drop garbage 404 probes in nanoseconds, then checks Redis—serving over 95% of traffic in under two milliseconds—falling back to read replicas only on cold misses while pushing click events asynchronously to Kafka.">
+          <div class="slide-copy">
+            <div class="eyebrow">Step 3 · High-Level Flow</div>
+            <h2>Separate <span class="cool">Hot Redirects</span> from <span class="accent">Write Creation</span></h2>
+            <p class="lede">The 40k QPS read tier never touches the write allocator, and click analytics stream out-of-band through Kafka.</p>
+            <ul class="takeaway-list">
+              <li><strong>Bloom Filter + Negative Cache:</strong> Reject nonexistent 404 scans before touching Redis or DB.</li>
+              <li><strong>Redis Cache-Aside:</strong> Serves 95%+ hot redirects in &lt;2ms with read-replica fallback.</li>
+              <li><strong>Async Click Pipeline:</strong> Fire-and-forget redirect metadata to Kafka → ClickHouse.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated URL shortener architecture separating 40k QPS read cache path from write KGS and Kafka analytics">
+              <defs>
+                <path id="sd21-r1" d="M 85 92 L 168 92" />
+                <path id="sd21-r2" d="M 255 92 L 340 92" />
+                <path id="sd21-w1" d="M 212 130 L 212 212" />
+                <path id="sd21-k1" d="M 255 244 L 340 244" />
+              </defs>
+              <rect class="svg-device" x="15" y="58" width="70" height="68" rx="10" />
+              <text x="50" y="88" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Client</text>
+              <text x="50" y="106" text-anchor="middle" fill="#72d6cf" font-size="10">40k QPS</text>
+
+              <path class="svg-wire svg-flow cool" d="M 85 92 L 168 92" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd21-r1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="168" y="54" width="90" height="76" rx="10" />
+              <text x="213" y="84" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Redirect API</text>
+              <text x="213" y="102" text-anchor="middle" fill="#d7e1ed" font-size="10">Bloom + Auth</text>
+              <text x="213" y="118" text-anchor="middle" fill="#72d6cf" font-size="9.5">Safe Check</text>
+
+              <path class="svg-wire svg-flow cool" d="M 258 92 L 340 92" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd21-r2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="340" y="54" width="114" height="76" rx="10" />
+              <text x="397" y="86" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Redis Cluster</text>
+              <text x="397" y="104" text-anchor="middle" fill="#d7e1ed" font-size="10">10 GB Hot Keys</text>
+              <text x="397" y="120" text-anchor="middle" fill="#aab4c4" font-size="9.5">&lt;2ms P99</text>
+
+              <path class="svg-wire svg-flow" d="M 213 130 L 213 212" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd21-w1" /></animateMotion></circle>
+
+              <rect class="svg-device" x="155" y="212" width="116" height="64" rx="10" />
+              <text x="213" y="240" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Sharded URL DB</text>
+              <text x="213" y="258" text-anchor="middle" fill="#d7e1ed" font-size="9.5">9.1 TB · KGS Pool</text>
+
+              <path class="svg-wire svg-flow" d="M 271 244 L 340 244" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#sd21-k1" /></animateMotion></circle>
+
+              <rect class="svg-device" x="340" y="212" width="114" height="64" rx="10" />
+              <text x="397" y="240" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Kafka + OLAP</text>
+              <text x="397" y="258" text-anchor="middle" fill="#72d6cf" font-size="9.5">Async Click Stats</text>
+            </svg>
+            <figcaption>Reads stay strictly in-memory on Redis while writes and click telemetry scale asynchronously behind the API tier.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide" data-title="4 Short-Code &amp; ID Generation Strategies Compared" data-notes="How should we mint the short code or unique ID? Let us compare all four production contenders. First, hash and truncate—computing MD5 or SHA-256 of the long URL and taking the first 42 bits in Base62—suffers birthday-paradox collisions, forcing a check-and-retry loop with a random salt on every insert. Second, a distributed Base62 counter assigns non-overlapping numeric ranges from ZooKeeper or etcd to each server, which is fast and collision-free, though raw sequential codes expose your creation rate unless scrambled with a secret Feistel permutation. Third, a Key Generation Service pre-populates unused random 7-char codes. Fourth, 64-bit Snowflake builds time-ordered IDs locally with zero network coordination.">
+          <div class="eyebrow">Deep Dive · ID Generation</div>
+          <h2>4 Key &amp; ID Strategies: <span class="accent">Collisions vs. Coordination</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Option 1 · Risky</span>
+              <h3>Hash + Truncate</h3>
+              <p>Take first 7 Base62 chars of SHA-256(long_url). Collisions require DB lookup + salt retry loop, adding extra write latency and race conditions.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Option 2 · Sequential</span>
+              <h3>Base62 Range Counter</h3>
+              <p>Each server leases a 1M block from etcd/ZooKeeper and Base62-encodes an atomic counter. Fast, but sequential IDs leak business volume unless obfuscated.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Option 3 · Best for 7-Char</span>
+              <h3>Key Generation (KGS)</h3>
+              <p>Offline workers pre-mint random unused 7-char codes into DB; API nodes lease 1,000-key batches into RAM. Zero collisions, unpredictable codes.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Option 4 · Best for 64-bit IDs</span>
+              <h3>Snowflake 64-bit ID</h3>
+              <p><code>1 + 41 + 10 + 12</code> bits packed locally per worker. Time-sortable primary keys at 4.09M IDs/sec/node with zero DB locks—needs NTP care.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide visual-slide" data-title="Inside KGS Pre-Generated Pools &amp; Safe Leases" data-notes="Look closely at how a Key Generation Service eliminates both collisions and runtime database bottlenecks. Background generator workers continuously mint random seven-character Base62 strings, check uniqueness once offline, and insert them into an unused_keys table. When an API pod boots or runs low, a single KGS coordinator atomically moves a batch of one thousand keys from unused_keys to used_keys inside a short transaction—or uses PostgreSQL SELECT FOR UPDATE SKIP LOCKED—and loads those one thousand strings straight into the API pod's RAM. What if an API pod crashes before using its remaining eight hundred keys? Those few keys are simply discarded—out of 3.52 trillion keys, losing a thousand on a crash is completely negligible.">
+          <div class="slide-copy">
+            <div class="eyebrow">Deep Dive · Key Generation Service</div>
+            <h2>KGS: Zero-Collision <span class="cool">Pre-Generated Pools</span></h2>
+            <p class="lede">Move uniqueness checks completely off the user request path by leasing pre-minted key batches into API server memory.</p>
+            <ul class="takeaway-list">
+              <li><strong>Atomic Lease:</strong> KGS moves 1,000 keys from <code>unused_keys</code> → <code>used_keys</code> under a single lock.</li>
+              <li><strong>O(1) Allocation:</strong> API nodes pop the next short code from a local thread-safe ring buffer.</li>
+              <li><strong>Crash-Safe:</strong> If an API pod dies, losing &lt;1,000 out of 3.52 trillion keys is harmless.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated KGS workflow moving 1000-key batches from unused DB table into API server RAM">
+              <defs>
+                <path id="sd21-kgs1" d="M 110 85 L 188 85" />
+                <path id="sd21-kgs2" d="M 278 85 L 352 85" />
+                <path id="sd21-kgs3" d="M 233 125 L 233 200" />
+              </defs>
+              <rect class="svg-device" x="14" y="48" width="96" height="74" rx="10" />
+              <text x="62" y="80" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Mint Worker</text>
+              <text x="62" y="98" text-anchor="middle" fill="#72d6cf" font-size="10">Offline Gen</text>
+
+              <path class="svg-wire svg-flow cool" d="M 110 85 L 188 85" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd21-kgs1" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="188" y="48" width="92" height="76" rx="10" />
+              <text x="234" y="80" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Unused Pool</text>
+              <text x="234" y="98" text-anchor="middle" fill="#d7e1ed" font-size="10">10M Ready</text>
+
+              <path class="svg-wire svg-flow" d="M 280 85 L 352 85" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd21-kgs2" /></animateMotion></circle>
+
+              <rect class="svg-device" x="352" y="48" width="102" height="76" rx="10" />
+              <text x="403" y="80" text-anchor="middle" fill="#aab4c4" font-size="11" font-weight="700">Used Keys</text>
+              <text x="403" y="98" text-anchor="middle" fill="#ffc27a" font-size="10">Marked Taken</text>
+
+              <path class="svg-wire svg-flow" d="M 234 124 L 234 200" />
+              <circle class="svg-packet" r="4.5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd21-kgs3" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="115" y="200" width="238" height="74" rx="12" />
+              <text x="234" y="229" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">API Pod Local RAM Batch (1,000 keys)</text>
+              <text x="234" y="250" text-anchor="middle" fill="#d7e1ed" font-size="10.5">0.001 ms pop · Zero write-path collisions</text>
+            </svg>
+            <figcaption>Pre-marking leased batches as used before handing them to API memory guarantees two pods never issue the same short code.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide visual-slide" data-title="64-Bit Snowflake ID Bit Math &amp; Clock Skew" data-notes="When you need globally unique, roughly time-ordered 64-bit integer primary keys for database rows, messages, or sharded IDs—and 11 characters of Base62 is acceptable—Snowflake wins cleanly. Pack four fields into 64 bits: 1 sign bit always set to zero so signed SQL integers stay positive; 41 bits of millisecond timestamp relative to a custom epoch, lasting 69.7 years; 10 bits for datacenter and worker ID, supporting 1,024 independent nodes; and 12 sequence bits per millisecond, yielding 4,096 IDs per millisecond per worker—over 4 million IDs per second on one box! If NTP nudges the clock backward slightly, spin-wait until time catches up or fail closed rather than emitting duplicates.">
+          <div class="slide-copy">
+            <div class="eyebrow">Deep Dive · Distributed ID Math</div>
+            <h2>64-Bit <span class="accent">Snowflake</span> Bit Packing</h2>
+            <p class="lede"><code>1 + 41 + 10 + 12 = 64 bits</code> gives k-ordered B-tree locality and 4.09M IDs/sec per worker without a central lock.</p>
+            <ul class="takeaway-list">
+              <li><strong>41-bit Timestamp:</strong> <code>2⁴¹ ms ≈ 69.7 years</code> from custom epoch (e.g., 2024-01-01).</li>
+              <li><strong>10-bit Worker ID:</strong> 5-bit datacenter + 5-bit machine = <code>1,024</code> concurrent generators.</li>
+              <li><strong>12-bit Sequence:</strong> <code>4,096 IDs / ms / node</code>; pause or switch logical epoch on clock drift.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">// 64-bit Snowflake Layout (MSB → LSB)</span>
+[<span class="v">0</span> (1b)] [<span class="k">timestamp_ms - EPOCH</span> (41b)] [<span class="v">worker_id</span> (10b)] [<span class="k">seq</span> (12b)]
+
+<span class="k">function</span> nextSnowflakeId(workerId) {
+  <span class="k">let</span> now = monotonicNowMs();
+  <span class="k">if</span> (now &lt; lastMs) {
+    <span class="k">if</span> (lastMs - now &lt;= <span class="v">5</span>) now = waitUntil(lastMs); <span class="c">// small NTP drift</span>
+    <span class="k">else throw</span> Error(<span class="v">"Clock rollback exceeds 5ms"</span>);
+  }
+  seq = (now === lastMs) ? (seq + <span class="v">1</span>) &amp; <span class="v">0xFFF</span> : <span class="v">0</span>;
+  <span class="k">if</span> (seq === <span class="v">0</span> &amp;&amp; now === lastMs) now = waitUntil(lastMs + <span class="v">1</span>);
+  lastMs = now;
+  <span class="k">return</span> ((now - EPOCH) &lt;&lt; <span class="v">22n</span>) | (workerId &lt;&lt; <span class="v">12n</span>) | seq;
+}</pre>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide visual-slide" data-title="301 Permanent vs. 302/307 Temporary Redirect" data-notes="One of the highest-signal questions in a URL shortener design is choosing between HTTP 301 and 302 or 307. With 301 Moved Permanently, browsers and intermediate proxies cache the destination URL aggressively. After the first click, subsequent clicks jump directly from browser cache to the target site—slashing your origin read QPS, but completely blinding your click counter, geographic breakdown, and ability to deactivate a malicious link. With 302 Found or 307 Temporary Redirect, every click checks your edge server first, preserving real-time analytics, device routing, and instant takedowns. Most commercial shorteners return 302 or 307 by default and offer 301 only when analytics are disabled.">
+          <div class="slide-copy">
+            <div class="eyebrow">HTTP Semantics Tradeoff</div>
+            <h2><code>301</code> Cache Savings vs. <span class="cool"><code>302 / 307</code> Analytics</span></h2>
+            <p class="lede">Returning <code>301</code> saves server CPU at the cost of going blind on clicks and losing the power to revoke a bad link.</p>
+            <ul class="takeaway-list">
+              <li><strong><code>301 Moved Permanently</code>:</strong> Browser caches redirect locally; repeat clicks skip your server.</li>
+              <li><strong><code>302 Found / 307 Temp</code>:</strong> Client re-hits your edge every time—full click telemetry + instant kill switch.</li>
+              <li><strong><code>307</code> bonus:</strong> Strictly preserves HTTP method (<code>POST</code> stays <code>POST</code>) for API webhooks.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated comparison of 301 browser cached redirect bypassing server vs 302 hitting redirect edge for analytics">
+              <defs>
+                <path id="sd21-301" d="M 110 86 L 342 86" />
+                <path id="sd21-302a" d="M 110 212 L 210 212" />
+                <path id="sd21-302b" d="M 272 212 L 342 212" />
+              </defs>
+              <rect class="svg-device" x="16" y="48" width="96" height="76" rx="10" />
+              <text x="64" y="80" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Browser (301)</text>
+              <text x="64" y="99" text-anchor="middle" fill="#ffc27a" font-size="10">Cached locally</text>
+
+              <path class="svg-wire svg-flow" d="M 112 86 L 342 86" />
+              <circle class="svg-packet" r="4.5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd21-301" /></animateMotion></circle>
+              <text x="227" y="72" text-anchor="middle" fill="#fb7185" font-size="10.5" font-weight="700">Bypasses Origin · 0 Analytics!</text>
+
+              <rect class="svg-device" x="342" y="48" width="112" height="76" rx="10" />
+              <text x="398" y="80" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Target Site</text>
+              <text x="398" y="99" text-anchor="middle" fill="#aab4c4" font-size="10">Cannot revoke</text>
+
+              <rect class="svg-cool-box" x="16" y="174" width="96" height="76" rx="10" />
+              <text x="64" y="206" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Browser (302)</text>
+              <text x="64" y="225" text-anchor="middle" fill="#d7e1ed" font-size="10">Always asks</text>
+
+              <path class="svg-wire svg-flow cool" d="M 112 212 L 195 212" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd21-302a" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="195" y="174" width="94" height="76" rx="10" />
+              <text x="242" y="204" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Redirect Edge</text>
+              <text x="242" y="222" text-anchor="middle" fill="#72d6cf" font-size="9.5">+Kafka Event</text>
+
+              <path class="svg-wire svg-flow cool" d="M 289 212 L 342 212" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.1s" begin="0.5s" repeatCount="indefinite"><mpath href="#sd21-302b" /></animateMotion></circle>
+
+              <rect class="svg-device" x="342" y="174" width="112" height="76" rx="10" />
+              <text x="398" y="206" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Target Site</text>
+              <text x="398" y="225" text-anchor="middle" fill="#72d6cf" font-size="10">Kill switch ready</text>
+            </svg>
+            <figcaption>Choose 302/307 whenever click tracking, geo routing, or instant abuse takedowns matter.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide visual-slide" data-title="Database Schema, Custom Aliases &amp; TTL Cleanup" data-notes="Let us design the storage schema and handle custom aliases cleanly. Store urls partitioned by hash of short_code across a distributed key-value or sharded SQL store, because 99.9% of queries are single-key point lookups by short_code. Enforce a strict character allowlist and length cap of 4 to 32 characters on custom aliases, and check reservation before falling back to KGS so users cannot hijack generated codes. For expired links, never block user reads on garbage collection: check expires_at lazily on read, return HTTP 410 Gone, delete the Redis key, and run a low-priority background TTL sweeper during off-peak hours to reclaim disk space.">
+          <div class="slide-copy">
+            <div class="eyebrow">Storage &amp; Lifecycle</div>
+            <h2>DB Schema, <span class="accent">Custom Aliases</span> &amp; Lazy TTL</h2>
+            <p class="lede">Point lookups by <code>short_code</code> scale horizontally with consistent hash sharding and zero cross-shard joins.</p>
+            <ul class="takeaway-list">
+              <li><strong>Shard Key:</strong> Hash partition on <code>short_code</code> (uniform distribution, no range hot-spots).</li>
+              <li><strong>Custom Alias Guard:</strong> Reserve distinct prefix/length or unique constraint so aliases never collide with KGS pools.</li>
+              <li><strong>Lazy + Batch Expiry:</strong> Check <code>expires_at &lt; NOW()</code> on read → return <code>410 Gone</code>; sweep tombstones async.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">CREATE TABLE</span> urls (
+  short_code   <span class="v">VARCHAR(32)</span>  <span class="k">PRIMARY KEY</span>, <span class="c">-- hash shard key</span>
+  long_url     <span class="v">VARCHAR(2048)</span> <span class="k">NOT NULL</span>,
+  user_id      <span class="v">BIGINT</span>        <span class="k">NULL</span>,
+  is_custom    <span class="v">BOOLEAN</span>       <span class="k">DEFAULT FALSE</span>,
+  safety_state <span class="v">SMALLINT</span>      <span class="k">DEFAULT 1</span>,   <span class="c">-- 1=OK, 2=BLOCKED</span>
+  created_at   <span class="v">TIMESTAMP</span>     <span class="k">NOT NULL</span>,
+  expires_at   <span class="v">TIMESTAMP</span>     <span class="k">NULL</span>         <span class="c">-- TTL index</span>
+);
+
+<span class="c">-- Secondary lookup only for user dashboard "My Links"</span>
+<span class="k">CREATE INDEX</span> idx_user_links <span class="k">ON</span> urls (user_id, created_at <span class="k">DESC</span>);</pre>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide visual-slide" data-title="Safe Browsing, Hot-Key Defense &amp; Rate Limits" data-notes="Now stress-test the system against abuse and viral hot keys. First, malware defense: check every submitted long_url synchronously against a local Google Safe Browsing prefix table and re-scan active links asynchronously—if a clean site turns into phishing overnight, flip safety_state to blocked and purge its Redis cache entry via pub/sub. Second, viral hot keys: if one link draws 25,000 QPS, even a single Redis shard NIC can saturate; add a tiny 3-second L1 in-process LRU cache inside every API pod plus singleflight request coalescing on cache misses so a stampede sends only one DB query.">
+          <div class="slide-copy">
+            <div class="eyebrow">Step 4 · Bottlenecks &amp; Security</div>
+            <h2>Defending <span class="rose">Malware</span>, 404 Floods &amp; <span class="accent">Hot Shards</span></h2>
+            <p class="lede">Combine local L1 pod caching, singleflight miss coalescing, Bloom filters, and Safe Browsing prefix tables.</p>
+            <ul class="takeaway-list">
+              <li><strong>Safe Browsing:</strong> Local hash-prefix filter blocks phishing at <code>POST</code>; async scanner revokes compromised domains.</li>
+              <li><strong>Hot-Key Stampede:</strong> 3-sec L1 in-process cache + singleflight collapses 10k concurrent misses into 1 DB read.</li>
+              <li><strong>Rate Limiting:</strong> Token bucket per IP/API key on <code>POST /v1/urls</code> stops pool-exhaustion spam.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated multi-layer defense showing Safe Browsing filter, L1 pod cache, singleflight, and Redis">
+              <defs>
+                <path id="sd21-def1" d="M 92 90 L 178 90" />
+                <path id="sd21-def2" d="M 272 90 L 352 90" />
+                <path id="sd21-def3" d="M 225 130 L 225 208" />
+              </defs>
+              <rect class="svg-device" x="14" y="54" width="78" height="72" rx="10" />
+              <text x="53" y="84" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">25k QPS</text>
+              <text x="53" y="102" text-anchor="middle" fill="#ffc27a" font-size="10">1 Viral Key</text>
+
+              <path class="svg-wire svg-flow cool" d="M 92 90 L 178 90" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#sd21-def1" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="178" y="52" width="96" height="76" rx="10" />
+              <text x="226" y="82" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">L1 Pod LRU</text>
+              <text x="226" y="100" text-anchor="middle" fill="#d7e1ed" font-size="9.5">3s Local Cache</text>
+              <text x="226" y="115" text-anchor="middle" fill="#aab4c4" font-size="9">Absorbs Hot Key</text>
+
+              <path class="svg-wire svg-flow" d="M 274 90 L 352 90" />
+              <circle class="svg-packet" r="3.5"><animateMotion dur="2.2s" repeatCount="indefinite"><mpath href="#sd21-def2" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="352" y="52" width="102" height="76" rx="10" />
+              <text x="403" y="82" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Redis + SF</text>
+              <text x="403" y="100" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Singleflight</text>
+              <text x="403" y="115" text-anchor="middle" fill="#aab4c4" font-size="9">1 miss → 1 DB</text>
+
+              <path class="svg-wire svg-flow rose" d="M 226 128 L 226 208" />
+              <circle class="svg-packet rose" r="4"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#sd21-def3" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="112" y="208" width="234" height="66" rx="12" />
+              <text x="229" y="236" text-anchor="middle" fill="#fecdd3" font-size="11.5" font-weight="700">Safe Browsing + Bloom 404 Shield</text>
+              <text x="229" y="256" text-anchor="middle" fill="#d7e1ed" font-size="10">Drops phishing URLs &amp; brute-force misses instantly</text>
+            </svg>
+            <figcaption>Three seconds of L1 in-memory pod caching shields Redis from single-key viral storms without stale long-lived state.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Snowflake &amp; Base62 Stress Test" data-notes="Put this design into practice in ten minutes. Write a small Node or Python generator that implements the 64-bit Snowflake bit-packer using a custom epoch, worker ID, and 12-bit sequence counter, then Base62-encodes the result. First, benchmark how many IDs one thread generates inside a single millisecond—verify it cleanly spins into the next millisecond when sequence overflows 4,095. Second, inject a simulated 3-millisecond NTP backward clock jump and verify your guard pauses instead of emitting a duplicate ID. Third, check how many Base62 characters a 64-bit ID uses compared to a 42-bit KGS code.">
+          <div class="eyebrow">Practice Exercise</div>
+          <h2>Hands-On Lab: <span class="cool">Benchmark Snowflake + Base62</span></h2>
+          <div class="lab-card">
+            <h3>10-Minute Implementation Challenge</h3>
+            <p><strong>Build:</strong> A 40-line Snowflake generator (<code>1 + 41 + 10 + 12</code> bits) paired with a <code>base62Encode(id)</code> helper.</p>
+            <p><strong>Verify 3 edge cases:</strong> (1) Mint 10,000 IDs in a tight loop and confirm zero duplicates when <code>seq</code> wraps past <code>4095</code>, (2) Simulate a <code>-3ms</code> NTP clock step and verify your spin-wait recovers cleanly, and (3) Compare 64-bit Base62 length (11 chars) vs. 7-char KGS codes (<code>62⁷</code>).</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Staff Interview Q&amp;A: URL Shortener Traps" data-notes="Three rapid-fire questions senior interviewers love to ask on this design. First: why not just auto-increment a primary key and Base62-encode it? Answer: sequential IDs leak your exact daily growth rate to competitors, create write contention on a single sequence generator, and let attackers enumerate every private link by incrementing by one. Second: what happens when two users shorten the exact same long URL? Answer: either issue distinct short codes so each user owns independent click analytics and TTLs, or deduplicate only for anonymous public links—never share one short code across different owners who can edit or delete it. Third: how do you survive a regional Redis cluster failure? Answer: fail open to read replicas behind rate-limited singleflight, pre-warm top 100k hot links from S3 snapshots on new Redis nodes, and route DNS via multi-region active-active.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Predictability</span>
+              <h3>Why not Base62(auto_increment)?</h3>
+              <p>Sequential codes leak exact company growth metrics, allow trivial URL enumeration scraping, and bottleneck writes on one primary sequence.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Deduplication</span>
+              <h3>Same long URL → Same short code?</h3>
+              <p>Usually <strong>no</strong>: per-user analytics, custom TTLs, and delete ownership require unique short rows per creation; dedup only anonymous public caches if desired.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Cache Failure</span>
+              <h3>What if Redis crashes at 40k QPS?</h3>
+              <p>L1 3s pod cache absorbs hot viral links, singleflight collapses cold misses onto read replicas, and multi-region DNS shifts traffic while cold caches warm.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: URL Shortener &amp; ID Architecture" data-notes="To recap everything we engineered: separate the 40,000 QPS read path from the 400 QPS write path; use a Key Generation Service for random collision-free 7-character codes or 64-bit Snowflake when you need time-ordered distributed integer IDs; choose 302 or 307 redirects whenever analytics and link revocation matter; shield primary storage with Bloom filters, 10 GB of Redis, and 3-second L1 hot-key caches; and guard every created link with Safe Browsing checks and lazy TTL cleanup.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Fast reads in RAM, <span class="accent">collision-free IDs</span> off the hot path.</h2>
+            <p class="lede">A 100M DAU shortener needs zero exotic tech—just clean KGS/Snowflake ID math, 302 vs. 301 discipline, and layered caching.</p>
+            <p class="closing-note">Next up: Real-Time Chat Systems (WebSockets, HLC Ordering, Group Fan-Out &amp; Signal E2EE).</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Collision-Free Keys</strong><span>KGS pre-minted 7-char pools or 64-bit Snowflake with NTP drift guards</span></div>
+            <div class="flow-step"><strong>2. Redirect Semantics</strong><span>302/307 preserves analytics &amp; takedowns; 301 trades telemetry for edge caching</span></div>
+            <div class="flow-step"><strong>3. Multi-Layer Reads</strong><span>Bloom 404 filter → 3s L1 pod cache → 10 GB Redis → sharded DB replicas</span></div>
+            <div class="flow-step"><strong>4. Trust &amp; Lifecycle</strong><span>Safe Browsing screening, custom alias isolation, and lazy TTL + async sweeps</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"21-design-url-shortener-and-unique-ids.html","ytTitle":"Design a URL Shortener & Distributed ID Generator (100M DAU, 40k QPS)","bullets":["Capacity math for 100M DAU, 40,000 peak read QPS & 10 GB hot Redis working set","Hash+Truncate vs Base62 Range Counter vs KGS pre-generated pools vs 64-bit Snowflake bit math","HTTP 301 vs 302/307 redirect tradeoffs (edge caching vs real-time analytics & takedowns)","Hot-key L1/singleflight protection, Bloom 404 shields, Safe Browsing & staff interview Q&A"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-21-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "21-design-url-shortener-and-unique-ids-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

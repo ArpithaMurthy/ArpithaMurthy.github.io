@@ -1,0 +1,1140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transactions, ACID &amp; MVCC | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      /* High-end animated SVG primitives */
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#scale">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Transactions, ACID, MVCC &amp; Isolation Levels</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="Transactions, ACID &amp; MVCC" data-notes="Developers often assume that wrapping SQL statements inside BEGIN and COMMIT magically prevents double spending, lost updates, or double-booked seats. In reality, every major SQL database defaults to an isolation level that trades strict serializability for speed—leaving subtle concurrency bugs wide open under load. In this deep dive, we unpack a real double-withdrawal bug under Read Committed, clarify what Atomicity, Consistency, Isolation, and Durability actually guarantee at the WAL layer, visualize lock-free MVCC row versioning with xmin and xmax, trace Write Skew under Snapshot Isolation, compare Two-Phase Locking against Serializable Snapshot Isolation, and write production SQL fixes using FOR UPDATE and SKIP LOCKED.">
+          <div class="eyebrow">Tech, one story at a time · System Design</div>
+          <h1>Transactions, <span class="accent">ACID</span> &amp; <span class="cool">MVCC</span> Internals</h1>
+          <p class="lede">Why default SQL isolation levels still allow double-spending and Write Skew—and how MVCC, vacuum, SSI, and row locks keep state safe without stalling readers.</p>
+          <div class="title-meta">
+            <span>True ACID &amp; WAL</span><span>·</span><span>4 Read Phenomena</span><span>·</span><span>MVCC xmin/xmax &amp; Vacuum</span><span>·</span><span>FOR UPDATE SKIP LOCKED</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="Outage Story: Double-Spending Inside an ACID Transaction" data-notes="Picture a real payment bug that hits fintech and ticketing startups every single month. A wallet holds one hundred dollars. Two mobile taps arrive at the same millisecond to withdraw eighty dollars each. Both handlers open a Postgres transaction using BEGIN, run SELECT balance FROM wallets, receive one hundred, verify that one hundred is greater than eighty, and issue UPDATE wallets SET balance = 20. Because Postgres defaults to Read Committed, neither transaction blocks the other's SELECT. Transaction A commits twenty; Transaction B immediately overwrites the same row to twenty—giving away one hundred sixty dollars while only deducting eighty!">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Real-World Bug Pattern</div>
+            <h1>Two <span class="rose">ACID transactions</span> both withdrew $80 from a $100 wallet.</h1>
+            <p class="lede">Default <code>READ COMMITTED</code> snapshots don't lock rows you read—so concurrent read-modify-write handlers silently overwrite each other.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated lost update race where Tx A and Tx B both read balance 100 and overwrite to 20">
+              <defs>
+                <path id="sd07-txa" d="M 162 86 L 380 140" />
+                <path id="sd07-txb" d="M 162 214 L 380 160" />
+                <path id="sd07-bad" d="M 555 150 L 700 150" />
+              </defs>
+              <rect class="svg-device" x="26" y="46" width="138" height="80" rx="12" />
+              <text x="95" y="78" text-anchor="middle" fill="#f4f7fb" font-size="12.5" font-weight="700">Tx A (Tap #1)</text>
+              <text x="95" y="98" text-anchor="middle" fill="#72d6cf" font-size="11">Reads $100 → Sets $20</text>
+
+              <rect class="svg-device" x="26" y="174" width="138" height="80" rx="12" />
+              <text x="95" y="206" text-anchor="middle" fill="#f4f7fb" font-size="12.5" font-weight="700">Tx B (Tap #2)</text>
+              <text x="95" y="226" text-anchor="middle" fill="#ffc27a" font-size="11">Reads $100 → Sets $20</text>
+
+              <path class="svg-wire svg-flow cool" d="M 164 86 L 380 140" />
+              <path class="svg-wire svg-flow" d="M 164 214 L 380 160" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd07-txa" /></animateMotion></circle>
+              <circle class="svg-packet" r="4.5"><animateMotion dur="1.3s" begin="0.2s" repeatCount="indefinite"><mpath href="#sd07-txb" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="382" y="92" width="174" height="116" rx="14" />
+              <text x="469" y="130" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="700">READ COMMITTED</text>
+              <text x="469" y="152" text-anchor="middle" fill="#d7e1ed" font-size="11">Plain SELECT = 0 Locks</text>
+              <text x="469" y="172" text-anchor="middle" fill="#fb7185" font-size="10.5">Tx B overwrites Tx A!</text>
+
+              <path class="svg-wire svg-flow rose" d="M 556 150 L 700 150" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd07-bad" /></animateMotion></circle>
+
+              <circle class="svg-pulse" cx="792" cy="150" r="72" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="702" y="94" width="180" height="112" rx="14" />
+              <text x="792" y="132" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="700">Lost Update!</text>
+              <text x="792" y="154" text-anchor="middle" fill="#fb7185" font-size="11.5">$160 Paid Out</text>
+              <text x="792" y="174" text-anchor="middle" fill="#aab4c4" font-size="10.5">DB Balance Still $20</text>
+            </svg>
+            <figcaption>ACID Isolation is not binary—without row locking or higher isolation, read-then-write races slip right past BEGIN/COMMIT.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: Dated Polaroids vs. Locking the Museum" data-notes="How does a modern database allow ten thousand analytics readers to scan a table while hundreds of writers update rows—without blocking anyone? Think of an art gallery. With old-fashioned read locks, every visitor standing in front of a painting forces painters to freeze in the hallway until the gallery empties. With Multi-Version Concurrency Control, every visitor entering at 2:00 PM receives an immutable Polaroid snapshot taken at 2:00 PM. Meanwhile, painters tape a new numbered layer labeled 2:01 PM directly beside the old canvas. Readers at 2:00 PM see a consistent picture without waiting on painters, and painters never wait on slow tourists!">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>Dated <span class="cool">Polaroids</span> vs. Locking the Art Gallery</h2>
+            <p class="lede">Instead of blocking readers with locks, MVCC hands every transaction a timestamped snapshot while writers append newer versions.</p>
+            <ul class="takeaway-list">
+              <li><strong>Readers never block writers:</strong> A 10-second report reads old versions calmly.</li>
+              <li><strong>Writers never block readers:</strong> Updates create a new row version without erasing the old one yet.</li>
+              <li><strong>Cleanup crew (Vacuum):</strong> Sweeps away superseded Polaroids once no active visitor needs them.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated MVCC snapshot showing Reader 103 reading v1 while Writer 105 creates v2 concurrently">
+              <defs>
+                <path id="sd07-r1" d="M 108 92 L 235 92" />
+                <path id="sd07-w1" d="M 108 212 L 235 212" />
+              </defs>
+              <rect class="svg-cool-box" x="18" y="54" width="90" height="76" rx="12" />
+              <text x="63" y="88" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Reader 103</text>
+              <text x="63" y="106" text-anchor="middle" fill="#d7e1ed" font-size="10">Snap ≤ 103</text>
+
+              <path class="svg-wire svg-flow cool" d="M 108 92 L 235 92" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd07-r1" /></animateMotion></circle>
+
+              <rect class="svg-device" x="238" y="48" width="212" height="86" rx="12" />
+              <text x="344" y="78" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">Tuple v1 ($100)</text>
+              <text x="344" y="98" text-anchor="middle" fill="#72d6cf" font-size="10.5">xmin=100 · xmax=105</text>
+              <text x="344" y="116" text-anchor="middle" fill="#aab4c4" font-size="10">Visible to Tx 103 (0 locks!)</text>
+
+              <rect class="svg-chip" x="18" y="174" width="90" height="76" rx="12" />
+              <text x="63" y="208" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Writer 105</text>
+              <text x="63" y="226" text-anchor="middle" fill="#d7e1ed" font-size="10">Appends v2</text>
+
+              <path class="svg-wire svg-flow" d="M 108 212 L 235 212" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.3s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd07-w1" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="238" y="168" width="212" height="86" rx="12" />
+              <text x="344" y="198" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Tuple v2 ($20)</text>
+              <text x="344" y="218" text-anchor="middle" fill="#d7e1ed" font-size="10.5">xmin=105 · xmax=∞</text>
+              <text x="344" y="236" text-anchor="middle" fill="#aab4c4" font-size="10">Visible to Tx ≥ 105</text>
+            </svg>
+            <figcaption>Multiple immutable row versions coexist in the heap so snapshots never stall concurrent updates.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide" data-title="True ACID Definitions: Isolation vs. Atomicity &amp; Durability" data-notes="ACID is one of the most misunderstood acronyms in software engineering. Atomicity has nothing to do with thread safety—it strictly means all-or-nothing crash recovery: if a transaction updates three rows and crashes or rolls back, undo or rollback mechanics ensure zero partial changes survive. Consistency in ACID means your application's business invariants—like foreign keys and non-negative balances—hold true before and after a transaction, which is distinct from CAP theorem consistency. Isolation governs how concurrent transactions hide intermediate state from one another—and databases offer tunable levels from Read Committed up to Serializable. Finally, Durability means once COMMIT returns OK, the sequential WAL has been fsynced to non-volatile disk so a power loss never erases committed work.">
+          <div class="eyebrow">First Principles</div>
+          <h2>What <span class="accent">ACID</span> Really Guarantees Under the Hood</h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">A · All or Nothing</span>
+              <h3>Atomicity</h3>
+              <p>If a crash or <code>ROLLBACK</code> hits mid-transaction, WAL/Undo logs ensure zero partial writes leak—it is about abort recovery, not concurrency.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">C · App Invariants</span>
+              <h3>Consistency</h3>
+              <p>Valid state transitions (FKs, <code>CHECK</code> constraints, debits = credits). Mostly your schema + app logic's job, distinct from CAP consistency.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">I · Concurrency Shield</span>
+              <h3>Isolation</h3>
+              <p>Controls what concurrent transactions see of each other. Weak defaults cause lost updates and write skew; strict isolation costs retries or locks.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">D · Crash Survival</span>
+              <h3>Durability</h3>
+              <p>Committed changes survive power loss via <code>fsync()</code> on the sequential WAL redo log before acknowledging <code>COMMIT</code> to the client.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide" data-title="The 4 Concurrency Read Phenomena" data-notes="To pick an isolation level knowingly, you must recognize four classic concurrency anomalies. First, a Dirty Read happens when Transaction A reads uncommitted changes from Transaction B, and B later rolls back—almost no modern database allows this. Second, a Non-Repeatable Read occurs when you read a row twice inside one transaction and see different values because another committed transaction modified it in between. Third, a Phantom Read occurs when running the exact same WHERE range query twice returns new rows inserted by another committed transaction. Fourth, Write Skew is the trickiest anomaly: two transactions read overlapping rows, verify a shared rule, and update completely disjoint rows—breaking an invariant without ever touching the same row.">
+          <div class="eyebrow">Concurrency Anomalies</div>
+          <h2>4 Read &amp; Write <span class="rose">Phenomena</span> to Defeat</h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Blocked Everywhere</span>
+              <h3>Dirty Read</h3>
+              <p>Reading uncommitted bytes from an in-flight transaction that later aborts. Blocked by <code>READ COMMITTED</code> and all MVCC engines.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Same Row Changes</span>
+              <h3>Non-Repeatable Read</h3>
+              <p>Reading row <code>id=7</code> twice inside one transaction returns <code>$100</code> then <code>$20</code> after a concurrent commit. Allowed in <code>READ COMMITTED</code>.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Range Grows</span>
+              <h3>Phantom Read</h3>
+              <p>Re-running <code>WHERE status='open'</code> finds extra rows committed mid-tx. Stopped by Snapshot Isolation (Postgres) or InnoDB gap locks.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Disjoint Rows Break Rule</span>
+              <h3>Write Skew</h3>
+              <p>Tx A updates row 1 and Tx B updates row 2 after both read the same snapshot count. Only <code>SERIALIZABLE</code> (or explicit locks) blocks it!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide cinematic-slide" data-title="Inside MVCC: xmin, xmax, Snapshots &amp; Vacuum" data-notes="Let us look directly inside PostgreSQL's heap page layout to see how MVCC runs lock-free. Every row tuple carries hidden system columns: xmin is the transaction ID that created this version, and xmax is the transaction ID that deleted or superseded it, defaulting to zero while live. When your transaction begins, Postgres assigns a monotonic transaction ID and hands you a snapshot recording the lowest active transaction and an array of still-running transactions. Whenever your query scans a heap page, a row version is visible only if its xmin committed before your snapshot and its xmax is either zero or uncommitted in your snapshot. Updates never overwrite old bytes—they write a brand-new tuple version, leaving dead versions for AUTOVACUUM to sweep later.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Postgres MVCC Mechanics</div>
+            <h1>How <span class="cool">xmin / xmax</span> Visibility Works Without Read Locks</h1>
+            <p class="lede">Every tuple stores birth (<code>xmin</code>) and death (<code>xmax</code>) transaction IDs; readers evaluate visibility locally against their snapshot.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated PostgreSQL MVCC heap tuple chain showing xmin, xmax, ctid pointers, and Autovacuum reclamation">
+              <defs>
+                <path id="sd07-mv1" d="M 155 96 L 265 96" />
+                <path id="sd07-mv2" d="M 472 96 L 560 96" />
+                <path id="sd07-vac" d="M 368 156 L 368 214" />
+              </defs>
+              <rect class="svg-cool-box" x="24" y="54" width="132" height="84" rx="12" />
+              <text x="90" y="88" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Snap(tx=106)</text>
+              <text x="90" y="108" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Active: [ ]</text>
+              <text x="90" y="124" text-anchor="middle" fill="#aab4c4" font-size="10">Max Done: 105</text>
+
+              <path class="svg-wire svg-flow cool" d="M 156 96 L 265 96" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd07-mv1" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="268" y="48" width="204" height="106" rx="12" />
+              <text x="370" y="78" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">Heap Tuple v1 (Dead)</text>
+              <text x="370" y="99" text-anchor="middle" fill="#d7e1ed" font-size="11">xmin=100 · xmax=105</text>
+              <text x="370" y="118" text-anchor="middle" fill="#fb7185" font-size="10.5">ctid → (0, 2) · Skip for 106!</text>
+              <text x="370" y="138" text-anchor="middle" fill="#aab4c4" font-size="10">Still visible to Tx ≤ 104</text>
+
+              <path class="svg-wire svg-flow" d="M 472 96 L 560 96" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.2s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd07-mv2" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="562" y="48" width="214" height="106" rx="12" />
+              <text x="669" y="78" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Heap Tuple v2 (Live)</text>
+              <text x="669" y="99" text-anchor="middle" fill="#d7e1ed" font-size="11">xmin=105 · xmax=0</text>
+              <text x="669" y="118" text-anchor="middle" fill="#72d6cf" font-size="10.5">Visible to Tx ≥ 105!</text>
+              <text x="669" y="138" text-anchor="middle" fill="#aab4c4" font-size="10">Balance = $20</text>
+
+              <path class="svg-wire svg-flow rose" d="M 370 154 L 370 214" />
+              <circle class="svg-packet rose" r="4"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd07-vac" /></animateMotion></circle>
+
+              <rect class="svg-device" x="236" y="216" width="268" height="58" rx="10" />
+              <text x="370" y="241" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">AUTOVACUUM Reclaims v1</text>
+              <text x="370" y="259" text-anchor="middle" fill="#72d6cf" font-size="10.5">Only when oldest active txid &gt; 105!</text>
+            </svg>
+            <figcaption>Postgres stores old versions inline in heap pages (whereas InnoDB moves old versions to an Undo Log), requiring Vacuum to reclaim space.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide visual-slide" data-title="The Long-Transaction Bloat &amp; Wraparound Trap" data-notes="MVCC's biggest operational pitfall comes directly from that Vacuum rule: Autovacuum can never delete a dead tuple version whose xmax is newer than the oldest open transaction anywhere on the server—even if that transaction is just a forgotten analytics notebook sitting idle in transaction! Suppose your hot orders table sees five thousand updates per second at five hundred bytes per tuple. If one stale transaction stays open for two hours, Vacuum cannot reclaim a single dead tuple: thirty-six million dead versions pile up, bloating your table by eighteen gigabytes and tanking cache hit ratios. Always enforce idle_in_transaction_session_timeout and statement_timeout in Postgres!">
+          <div class="slide-copy">
+            <div class="eyebrow">MVCC Ops Trap</div>
+            <h2>How One <span class="rose">Idle Transaction</span> Bloats Your Entire DB</h2>
+            <p class="lede"><code>AUTOVACUUM</code> cannot prune dead tuples newer than the oldest open <code>xmin</code> horizon—turning hot tables into dead-tuple swamps.</p>
+            <ul class="takeaway-list">
+              <li><strong>Tuple Churn Math:</strong> 5,000 updates/s × 2 hrs = 36M un-reclaimable dead tuples!</li>
+              <li><strong>Index &amp; Seq-Scan Slowdown:</strong> Queries still walk bloated dead heap slots until pruned.</li>
+              <li><strong>Defense:</strong> Set <code>idle_in_transaction_session_timeout = '30s'</code> + monitor <code>xid</code> age.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Dead Tuple Bloat Under 1 Forgotten 2-Hour Transaction</span>
+<span class="k">update_rate</span>   = <span class="v">5,000 updates/sec</span>
+<span class="k">stalled_time</span>  = <span class="v">2 hours (7,200 sec)</span>
+<span class="k">dead_tuples</span>   = <span class="v">5,000 × 7,200</span> = <span class="v">36,000,000 dead versions</span>
+<span class="k">table_bloat</span>   = <span class="v">36M × 500 B</span>   = <span class="v">+18 GB dead heap</span> (+ indexes!)
+
+<span class="c">-- Mandatory Postgres Guardrails in postgresql.conf</span>
+<span class="k">SET</span> idle_in_transaction_session_timeout = <span class="v">'30s'</span>;
+<span class="k">SET</span> lock_timeout = <span class="v">'2s'</span>;
+<span class="k">SET</span> statement_timeout = <span class="v">'15s'</span>;</pre>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide" data-title="Isolation Levels Compared: Read Committed to Serializable" data-notes="Now connect MVCC snapshots to the three isolation levels you actually choose in production. Read Committed, default in Postgres and Oracle, takes a brand-new MVCC snapshot at the start of every single SQL statement—blocking dirty reads, yet allowing two SELECTs in the same transaction to see different values and allowing lost updates. Repeatable Read, also called Snapshot Isolation in Postgres and default in MySQL InnoDB, locks in one snapshot when the transaction starts—making every read repeatable, preventing lost updates on the same row via First-Committer-Wins, yet still permitting Write Skew across separate rows! Only Serializable closes every anomaly completely.">
+          <div class="eyebrow">Isolation Spectrum</div>
+          <h2>Comparing <span class="accent">Isolation Levels</span> in Real Databases</h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Postgres / Oracle Default</span>
+              <h3>Read Committed</h3>
+              <p>Fresh snapshot <strong>per statement</strong>. Blocks Dirty Reads only; allows Non-Repeatable Reads, Phantoms, and Lost Updates on plain read-modify-write.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">InnoDB Default / Snapshot</span>
+              <h3>Repeatable Read</h3>
+              <p>Single snapshot for the <strong>whole transaction</strong>. Postgres MVCC blocks Non-Repeatable &amp; Phantom reads + same-row Lost Updates, yet allows <strong>Write Skew</strong>.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Zero Anomalies</span>
+              <h3>Serializable</h3>
+              <p>Outcomes match some serial one-at-a-time execution order. Blocks Write Skew via 2PL locks or optimistic SSI aborts (<code>40001</code> retries needed).</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide visual-slide" data-title="Write Skew: The On-Call Doctor Bug Under Snapshot Isolation" data-notes="Look closely at Write Skew, because it catches even senior engineers running Repeatable Read. Hospital policy requires at least one doctor on call at all times. Right now both Alice and Bob are on call. At 3:00 PM, Alice and Bob both catch a fever and simultaneously click Leave Shift in the app. Transaction 1 runs under Snapshot Isolation: it checks the count of on-call doctors, sees two, and updates Alice's row to off-call. At the exact same instant, Transaction 2 sees two on-call doctors in its snapshot and updates Bob's row to off-call. Because Transaction 1 touched Alice's row and Transaction 2 touched Bob's row, First-Committer-Wins detects zero row overlap—both commit, leaving zero doctors on call!">
+          <div class="slide-copy">
+            <div class="eyebrow">Snapshot Isolation Gap</div>
+            <h2><span class="rose">Write Skew</span>: Disjoint Writes Break Shared Rules</h2>
+            <p class="lede">Under Snapshot Isolation, two transactions read the same premise, update <em>different</em> rows, and both commit—violating an invariant.</p>
+            <ul class="takeaway-list">
+              <li><strong>Shared Premise:</strong> Both Tx A &amp; Tx B read <code>COUNT(on_call) = 2</code>.</li>
+              <li><strong>Disjoint Rows:</strong> Tx A updates <code>Alice</code>; Tx B updates <code>Bob</code> (no write-write conflict!).</li>
+              <li><strong>Fix:</strong> Use <code>SERIALIZABLE</code> (SSI detects rw-dependency cycle) or lock a parent shift row.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated Write Skew where Alice and Bob both leave on-call duty leaving zero doctors">
+              <defs>
+                <path id="sd07-ws1" d="M 118 82 L 245 82 L 352 128" />
+                <path id="sd07-ws2" d="M 118 218 L 245 218 L 352 172" />
+              </defs>
+              <rect class="svg-cool-box" x="18" y="46" width="102" height="72" rx="10" />
+              <text x="69" y="76" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Tx 1 (Alice)</text>
+              <text x="69" y="96" text-anchor="middle" fill="#d7e1ed" font-size="10">Sees Count=2</text>
+
+              <rect class="svg-chip" x="18" y="182" width="102" height="72" rx="10" />
+              <text x="69" y="212" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Tx 2 (Bob)</text>
+              <text x="69" y="232" text-anchor="middle" fill="#d7e1ed" font-size="10">Sees Count=2</text>
+
+              <path class="svg-wire svg-flow cool" d="M 120 82 L 245 82 L 352 128" />
+              <path class="svg-wire svg-flow" d="M 120 218 L 245 218 L 352 172" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd07-ws1" /></animateMotion></circle>
+              <circle class="svg-packet" r="4"><animateMotion dur="1.6s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd07-ws2" /></animateMotion></circle>
+
+              <rect class="svg-device" x="188" y="54" width="112" height="54" rx="8" />
+              <text x="244" y="78" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Row: Alice</text>
+              <text x="244" y="95" text-anchor="middle" fill="#72d6cf" font-size="10">Set off_call=true</text>
+
+              <rect class="svg-device" x="188" y="192" width="112" height="54" rx="8" />
+              <text x="244" y="216" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Row: Bob</text>
+              <text x="244" y="233" text-anchor="middle" fill="#ffc27a" font-size="10">Set off_call=true</text>
+
+              <rect class="svg-warn-box" x="342" y="102" width="114" height="96" rx="12" />
+              <text x="399" y="138" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">0 On Call!</text>
+              <text x="399" y="158" text-anchor="middle" fill="#fb7185" font-size="10.5">No Row Overlap</text>
+              <text x="399" y="176" text-anchor="middle" fill="#aab4c4" font-size="9.5">Both Committed!</text>
+            </svg>
+            <figcaption>Snapshot Isolation catches same-row collisions, but misses multi-row invariants unless you upgrade to Serializable or lock a common row.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide" data-title="How Serializable Works: 2PL vs. SSI" data-notes="Databases implement true Serializable isolation using two wildly different strategies. Traditional Strict Two-Phase Locking—used in SQL Server and MySQL InnoDB's Serializable mode—turns reads into shared locks and writes into exclusive plus gap locks, holding all locks until commit. Readers block writers, writers block readers, and lock graphs deadlock frequently. PostgreSQL and CockroachDB use Serializable Snapshot Isolation, or SSI: reads remain completely lock-free on MVCC snapshots, while the engine tracks lightweight SIREAD predicate flags to detect dangerous read-write dependency cycles—like Alice reading Bob's row before Bob writes it and vice versa. When a cycle completes, SSI aborts one transaction with SQLSTATE 40001 so your client cleanly retries.">
+          <div class="eyebrow">True Serializability</div>
+          <h2>Pessimistic <span class="accent">2PL</span> vs. Optimistic <span class="cool">SSI</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Pessimistic · InnoDB / SQL Server</span>
+              <h3>Strict Two-Phase Locking (2PL)</h3>
+              <p>Acquires shared locks on reads and exclusive + next-key gap locks on writes until <code>COMMIT</code>. Blocks readers behind writers and risks deadlocks under contention.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Optimistic · Postgres / CockroachDB</span>
+              <h3>Serializable Snapshot Isolation (SSI)</h3>
+              <p>Keeps lock-free MVCC reads! Tracks lightweight <code>SIREAD</code> locks for rw-antidependency cycles and aborts one conflicting tx (<code>40001</code>) for safe client retry.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide visual-slide" data-title="Worked SQL Fixes: FOR UPDATE &amp; SKIP LOCKED" data-notes="Let us fix our opening double-booking bug and build a scalable job queue using production SQL. For the wallet or last-seat checkout, stay in fast Read Committed, yet attach FOR UPDATE to the initial SELECT. Postgres locks that exact row exclusively until COMMIT, forcing the second concurrent tap to wait, re-read the newly committed balance of twenty dollars, fail the balance check cleanly, and never double-spend. Now consider fifty background workers polling a Postgres jobs table: plain FOR UPDATE stalls forty-nine workers waiting behind worker one on row one! Adding SKIP LOCKED tells each worker to skip locked rows and immediately claim the next free job with zero lock pile-ups.">
+          <div class="slide-copy">
+            <div class="eyebrow">Production SQL Patterns</div>
+            <h2>Fixing Double-Booking with <span class="cool">FOR UPDATE</span> &amp; <span class="accent">SKIP LOCKED</span></h2>
+            <p class="lede">Acquire an explicit exclusive row lock on the read step for contested balances—and skip locked rows for concurrent worker queues.</p>
+            <ul class="takeaway-list">
+              <li><code>SELECT ... FOR UPDATE</code>: Serializes concurrent writers on one row while keeping other rows fast.</li>
+              <li><code>FOR UPDATE SKIP LOCKED</code>: Eliminates head-of-line lock contention in DB-backed queues.</li>
+              <li><strong>Single Atomic UPDATE:</strong> Even faster when no external logic sits in between: <code>WHERE balance &gt;= 80</code>.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">-- 1. Prevent Double Withdrawal / Double Seat Booking</span>
+<span class="k">BEGIN</span>;
+<span class="k">SELECT</span> balance <span class="k">FROM</span> wallets <span class="k">WHERE</span> id = <span class="v">42</span> <span class="k">FOR UPDATE</span>;
+<span class="c">-- App verifies balance &gt;= 80; concurrent tx waits here!</span>
+<span class="k">UPDATE</span> wallets <span class="k">SET</span> balance = balance - <span class="v">80</span> <span class="k">WHERE</span> id = <span class="v">42</span>;
+<span class="k">COMMIT</span>;
+
+<span class="c">-- 2. Lock-Free Contention Queue for 50 Parallel Workers</span>
+<span class="k">UPDATE</span> jobs <span class="k">SET</span> status = <span class="v">'running'</span>, worker = <span class="v">$1</span>
+<span class="k">WHERE</span> id = (
+  <span class="k">SELECT</span> id <span class="k">FROM</span> jobs <span class="k">WHERE</span> status = <span class="v">'queued'</span>
+  <span class="k">ORDER BY</span> created_at <span class="k">LIMIT</span> <span class="v">1</span> <span class="k">FOR UPDATE SKIP LOCKED</span>
+) <span class="k">RETURNING</span> *;</pre>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide" data-title="Choosing Your Concurrency Control Strategy" data-notes="When a design needs concurrency safety, pick the lightest tool that guarantees correctness. If a rule lives inside one row—like deducting inventory or balance—a single atomic conditional UPDATE checking that stock is at least the requested quantity avoids round-trip locks completely. If multiple reads or external logic sit between read and write on a known row, use SELECT FOR UPDATE or Optimistic Concurrency Control with a version column. If a rule spans ranges of rows—like non-overlapping hotel room dates—use database UNIQUE or GiST exclusion constraints, or run SERIALIZABLE with bounded retry loops.">
+          <div class="eyebrow">Decision Playbook</div>
+          <h2>4-Tier Concurrency Control <span class="accent">Hierarchy</span></h2>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Single Atomic Predicate</strong><span><code>UPDATE inventory SET qty = qty - 1 WHERE id = $1 AND qty &gt;= 1</code> (zero lock wait in app)</span></div>
+            <div class="flow-step"><strong>2. Optimistic Versioning (OCC)</strong><span><code>UPDATE docs SET body = $2, ver = ver + 1 WHERE id = $1 AND ver = $v</code> (great for low contention)</span></div>
+            <div class="flow-step"><strong>3. Pessimistic Row Lock</strong><span><code>SELECT ... FOR UPDATE</code> (or <code>SKIP LOCKED</code>) when contention is high &amp; retries are costly</span></div>
+            <div class="flow-step"><strong>4. Constraints + Serializable SSI</strong><span>Unique / Exclusion constraints or <code>SERIALIZABLE</code> with <code>40001</code> retry loop for multi-row rules</span></div>
+          </div>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Fix a Hotel Double-Booking Race" data-notes="Put these isolation mechanics into practice in a ten-minute SQL lab. Consider a hotel reservation table storing room ID, check-in date, and check-out date. Your legacy endpoint checks SELECT COUNT(*) FROM bookings WHERE room_id = 101 AND daterange overlaps, then inserts a new row if count equals zero. Under Load testing, two guests book overlapping dates for Room 101 simultaneously under both Read Committed and Repeatable Read. Explain why Snapshot Isolation fails to stop this Phantom-style Write Skew, then design and write two distinct production fixes: one using Postgres SERIALIZABLE with a safe client retry helper, and a second lock-free schema fix using an EXCLUDE USING gist constraint.">
+          <div class="eyebrow">Practice Exercise</div>
+          <h2>Hands-On Lab: <span class="cool">Fix a Room Double-Booking Race</span></h2>
+          <div class="lab-card">
+            <h3>10-Minute Concurrency &amp; SQL Lab</h3>
+            <p><strong>Buggy Handler:</strong> <code>BEGIN; SELECT count(*) FROM bookings WHERE room_id = 101 AND stay &amp;&amp; $range;</code> → if <code>0</code>, <code>INSERT INTO bookings ...; COMMIT;</code></p>
+            <p><strong>Tasks:</strong> (1) Explain why <code>REPEATABLE READ</code> (Snapshot Isolation) still allows two guests to double-book overlapping dates on Room 101. (2) Fix it with <code>SERIALIZABLE</code> + idempotent <code>40001</code> retry loop. (3) Write a zero-application-lock schema guarantee using Postgres <code>EXCLUDE USING gist (room_id WITH =, stay WITH &amp;&amp;)</code>.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Senior Interview Q&amp;A: MVCC &amp; Isolation Traps" data-notes="These three questions test whether an engineer truly understands transaction internals beyond textbook acronyms. First: how does Postgres MVCC differ mechanically from MySQL InnoDB MVCC? Answer: Postgres appends new versions directly into the main Heap table and relies on Autovacuum cleanup, whereas InnoDB updates rows in place inside the clustered primary B+Tree and writes previous versions into a separate Undo Log rollback segment—so InnoDB needs no table Vacuum, yet suffers huge rollbacks on long uncommitted writes. Second: why do you need retry logic whenever you enable Serializable in Postgres? Answer: SSI detects conflict cycles optimistically and throws SQLSTATE 40001 rather than blocking—your app must wrap transactions in a bounded retry helper. Third: why does Read Committed sometimes return zero rows during a scan while another transaction updates a primary key? Answer: it re-evaluates the updated tuple version cleanly using EvalPlanQual, whereas Repeatable Read throws a serialization error immediately on concurrent row updates.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Senior Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Engine Internals</span>
+              <h3>Postgres vs. InnoDB MVCC storage?</h3>
+              <p>Postgres stores old + new row versions inline in the Heap (requiring <code>VACUUM</code>). InnoDB updates the clustered B+Tree in place and stores old images in an <strong>Undo Log</strong>.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · SSI Operations</span>
+              <h3>What breaks if you turn on Serializable blindly?</h3>
+              <p>SSI aborts conflicting transactions with <code>SQLSTATE 40001</code> instead of blocking. Without an application retry loop (with jitter), users see failed requests!</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Locking Scope</span>
+              <h3>Why use SKIP LOCKED for queues instead of Redis?</h3>
+              <p>When jobs must commit atomically alongside DB state changes (Transactional Outbox), <code>SKIP LOCKED</code> prevents dual-write drift while eliminating lock stalls.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Designing Safe Concurrent Transactions" data-notes="Carry these four concurrency habits into every database schema and service you design. First, remember that default Read Committed never protects read-then-write flows—either push logic into an atomic conditional UPDATE or lock rows explicitly with FOR UPDATE. Second, respect MVCC lifecycle physics by keeping transactions short and bounding idle sessions so Vacuum never falls behind on dead tuples. Third, watch out for disjoint Write Skew under Snapshot Isolation whenever an invariant spans multiple rows. Fourth, enforce critical business invariants directly inside database constraints alongside retryable Serializable or row locks so no race condition can corrupt truth.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Never confuse <span class="accent">BEGIN/COMMIT</span> with concurrency safety.</h2>
+            <p class="lede">Combine MVCC awareness, short transaction horizons, explicit row locks, and DB constraints to make double-spending impossible.</p>
+            <p class="closing-note">Next up: what happens once a single primary isn't enough—Replication Lag, Multi-Leader Conflicts &amp; Split-Brain Failover.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Know Your Default</strong><span><code>READ COMMITTED</code> gives fresh per-statement snapshots and zero read locks</span></div>
+            <div class="flow-step"><strong>2. Guard MVCC Vacuum</strong><span>Keep transactions short; enforce <code>idle_in_transaction_session_timeout</code></span></div>
+            <div class="flow-step"><strong>3. Stop Write Skew</strong><span>Use <code>SERIALIZABLE</code> (SSI + retry), <code>FOR UPDATE</code>, or GiST exclusion constraints</span></div>
+            <div class="flow-step"><strong>4. Scale Worker Queues</strong><span>Pair Transactional Outbox tables with <code>FOR UPDATE SKIP LOCKED</code></span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"07-transactions-acid-and-mvcc.html","ytTitle":"Transactions, ACID & MVCC: Isolation Levels, Write Skew, Vacuum & Row Locking","bullets":["True ACID definitions (Atomicity/Durability via WAL vs Isolation anomalies)","Dirty Reads, Non-Repeatable Reads, Phantoms & Write Skew explained visually","How MVCC avoids read locks (xmin/xmax snapshots + Vacuum dead-tuple bloat math)","Read Committed vs Snapshot Isolation vs Serializable (2PL vs SSI) & FOR UPDATE SKIP LOCKED"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-07-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "07-transactions-acid-and-mvcc-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

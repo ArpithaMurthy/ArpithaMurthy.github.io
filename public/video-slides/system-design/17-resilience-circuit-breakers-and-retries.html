@@ -1,0 +1,1191 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resilience, Circuit Breakers &amp; Retries | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      /* High-end animated SVG primitives */
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#ratelimit">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Resilience, Circuit Breakers, Retries, Jitter &amp; Bulkheads</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="Resilience, Circuit Breakers &amp; Retries" data-notes="Picture a quiet Friday afternoon when a payments database experiences a brief two-second garbage-collection pause. You expect two seconds of slight sluggishness followed by total recovery. Instead, every single microservice above that database panics, retries three times simultaneously, multiplies traffic twenty-seven-fold, and drags your entire company offline for forty-five minutes. That catastrophe is not caused by failing hardware—it is caused by unguarded resilience code turning a tiny hiccup into a self-inflicted denial-of-service storm. In this deep dive, you will learn how retry amplification kills clusters, how exponential backoff with full jitter stops thundering herds, how monotonic circuit breakers and bulkheads isolate blast radius, and how chaos testing proves recovery before users notice.">
+          <div class="eyebrow">Tech, one story at a time · System Design</div>
+          <h1>Resilience, <span class="accent">Circuit Breakers</span> &amp; Retries</h1>
+          <p class="lede">Stop benign 2-second blips from becoming 45-minute cascading outages using retry budgets, full jitter, monotonic circuit breakers, and bulkhead isolation.</p>
+          <div class="title-meta">
+            <span>Retry Amplification</span><span>·</span><span>Full Jitter Math</span><span>·</span><span>Circuit State Machine</span><span>·</span><span>Bulkheads &amp; Chaos</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="The 27× Retry Death Spiral Story" data-notes="Let us trace why a well-meaning retry loop becomes lethal across microservices. Suppose your API Gateway, Orders service, and Inventory service each configure a polite default: retry failed calls up to three times. When Inventory's database slows down for just two seconds, one thousand incoming user checkouts fail at the gateway. The gateway retries three times—producing three thousand requests into Orders. Each of those three thousand requests times out calling Inventory, so Orders retries three times—pushing nine thousand requests into Inventory. Inventory then retries three times against its struggling database—slamming it with twenty-seven thousand requests per second. Even after the original glitch clears, the database stays pinned at 100% CPU under self-inflicted retry traffic until engineers manually shed load.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Real Outage Anatomy</div>
+            <h1>Three polite retries per hop create a <span class="rose">27× death spiral.</span></h1>
+            <p class="lede">When 3 chained services each configure 3 retries, a brief database brownout turns 1,000 QPS into 27,000 QPS and blocks recovery.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated 3x3x3 retry amplification multiplying 1,000 QPS into 27,000 QPS across 3 service hops">
+              <defs>
+                <path id="sd17-h1" d="M 150 140 L 292 140" />
+                <path id="sd17-h2" d="M 412 140 L 552 140" />
+                <path id="sd17-h3" d="M 672 140 L 792 140" />
+                <path id="sd17-back" d="M 792 195 C 620 262, 310 262, 150 195" />
+              </defs>
+              <rect class="svg-device" x="24" y="88" width="126" height="104" rx="14" />
+              <text x="87" y="128" text-anchor="middle" fill="#f4f7fb" font-size="13.5" font-weight="700">Gateway</text>
+              <text x="87" y="150" text-anchor="middle" fill="#72d6cf" font-size="12">1,000 QPS</text>
+              <text x="87" y="170" text-anchor="middle" fill="#ffc27a" font-size="11">× 3 retries</text>
+
+              <path class="svg-wire svg-flow" d="M 150 140 L 292 140" />
+              <circle class="svg-packet" r="5"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd17-h1" /></animateMotion></circle>
+              <text x="221" y="124" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">3,000 QPS</text>
+
+              <rect class="svg-chip" x="292" y="88" width="120" height="104" rx="14" />
+              <text x="352" y="128" text-anchor="middle" fill="#f4f7fb" font-size="13.5" font-weight="700">Orders</text>
+              <text x="352" y="150" text-anchor="middle" fill="#ffc27a" font-size="12">3× overload</text>
+              <text x="352" y="170" text-anchor="middle" fill="#fb7185" font-size="11">× 3 retries</text>
+
+              <path class="svg-wire svg-flow rose" d="M 412 140 L 552 140" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#sd17-h2" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="5"><animateMotion dur="0.9s" begin="0.45s" repeatCount="indefinite"><mpath href="#sd17-h2" /></animateMotion></circle>
+              <text x="482" y="124" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">9,000 QPS</text>
+
+              <rect class="svg-warn-box" x="552" y="88" width="120" height="104" rx="14" />
+              <text x="612" y="128" text-anchor="middle" fill="#fecdd3" font-size="13.5" font-weight="700">Inventory</text>
+              <text x="612" y="150" text-anchor="middle" fill="#fb7185" font-size="12">9× overload</text>
+              <text x="612" y="170" text-anchor="middle" fill="#fb7185" font-size="11">× 3 retries</text>
+
+              <path class="svg-wire svg-flow rose" d="M 672 140 L 792 140" />
+              <circle class="svg-packet rose" r="5.5"><animateMotion dur="0.7s" repeatCount="indefinite"><mpath href="#sd17-h3" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="5.5"><animateMotion dur="0.7s" begin="0.23s" repeatCount="indefinite"><mpath href="#sd17-h3" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="5.5"><animateMotion dur="0.7s" begin="0.46s" repeatCount="indefinite"><mpath href="#sd17-h3" /></animateMotion></circle>
+              <text x="732" y="124" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">27,000 QPS</text>
+
+              <circle class="svg-pulse" cx="848" cy="140" r="56" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="792" y="82" width="112" height="116" rx="14" />
+              <text x="848" y="126" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="700">Payment DB</text>
+              <text x="848" y="148" text-anchor="middle" fill="#fb7185" font-size="12">27× Storm</text>
+              <text x="848" y="168" text-anchor="middle" fill="#aab4c4" font-size="10.5">Pools Exhausted</text>
+
+              <path class="svg-wire svg-flow rose" d="M 792 195 C 620 262, 310 262, 150 195" />
+              <text x="470" y="264" text-anchor="middle" fill="#fb7185" font-size="12" font-weight="700">504 Timeouts Propagate Backward → Recovery Never Begins</text>
+            </svg>
+            <figcaption>Multiplicative retries across N layers scale load exponentially (Rᴺ), pinning saturated dependencies indefinitely.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: Circuit Breakers &amp; Ship Bulkheads" data-notes="Two physical engineering inventions explain distributed resilience effortlessly. First, consider the electrical breaker panel in your hallway. When a faulty toaster draws forty amps of current, the breaker does not politely wait for the wires behind your drywall to melt—it trips open in milliseconds, sacrificing one outlet so the house stays safe. Second, picture the watertight compartments inside a ship hull, called bulkheads. If a reef tears a hole in compartment three, steel doors seal compartment three off from compartments one, two, and four. The ship tilts slightly, yet keeps floating to port. In software, circuit breakers trip fast on failing dependencies, and bulkheads dedicate isolated thread pools so one broken feature cannot sink the whole API server.">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>House <span class="accent">Breakers</span> &amp; Ship <span class="cool">Bulkheads</span></h2>
+            <p class="lede">Electrical panels trip in milliseconds to save the wiring; watertight ship hulls seal off one flooded room so the rest of the vessel stays afloat.</p>
+            <ul class="takeaway-list">
+              <li><strong>Breaker = Fast Failure:</strong> Stop sending traffic to an obviously broken service so threads return in &lt;1ms.</li>
+              <li><strong>Bulkhead = Blast Radius Cap:</strong> Give risky integrations separate resource pools so a flood stays contained.</li>
+              <li><strong>Golden rule:</strong> One non-critical subsystem must never take down core user traffic.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Ship bulkhead isolating flooded compartment while healthy compartments continue operating">
+              <defs>
+                <path id="sd17-good" d="M 55 85 L 415 85" />
+                <path id="sd17-dead" d="M 55 215 L 185 215" />
+              </defs>
+              <rect class="svg-cool-box" x="28" y="42" width="414" height="90" rx="14" />
+              <text x="235" y="70" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="700">Bulkhead A: Core Checkout Pool (40 Threads)</text>
+              <path class="svg-wire svg-flow cool" d="M 55 100 L 415 100" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd17-good" /></animateMotion></circle>
+              <text x="235" y="119" text-anchor="middle" fill="#d7e1ed" font-size="11">Healthy · 18ms P99 · 100% Revenue Intact</text>
+
+              <line x1="28" y1="150" x2="442" y2="150" stroke="#ffc27a" stroke-width="3" stroke-dasharray="8 6" />
+              <text x="235" y="145" text-anchor="middle" fill="#ffc27a" font-size="10.5" font-weight="700">STEEL BULKHEAD WALL (ZERO SHARED THREADS)</text>
+
+              <rect class="svg-warn-box" x="28" y="168" width="210" height="96" rx="14" />
+              <text x="133" y="198" text-anchor="middle" fill="#fecdd3" font-size="12.5" font-weight="700">Bulkhead B: Recs Pool</text>
+              <text x="133" y="218" text-anchor="middle" fill="#fb7185" font-size="11.5">10/10 Threads Saturated</text>
+              <text x="133" y="238" text-anchor="middle" fill="#aab4c4" font-size="10.5">Flood contained here!</text>
+
+              <rect class="svg-chip" x="262" y="168" width="180" height="96" rx="14" />
+              <text x="352" y="198" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="700">Breaker: OPEN</text>
+              <text x="352" y="218" text-anchor="middle" fill="#d7e1ed" font-size="11">Return Cached Top-10</text>
+              <text x="352" y="238" text-anchor="middle" fill="#72d6cf" font-size="10.5">0ms Fallback Latency</text>
+            </svg>
+            <figcaption>Bulkheads cap the pool size per dependency; circuit breakers short-circuit calls to an instant fallback.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide" data-title="When to Retry &amp; Idempotency Keys" data-notes="Before writing a single backoff timer, answer the most overlooked question in resilience: is this failure actually safe to retry? Never retry client errors like HTTP 400 Bad Request, 401 Unauthorized, 403 Forbidden, or 422 Validation Error—repeating a bad payload one hundred times gives one hundred errors while burning CPU. Only retry transient faults: connection resets, DNS timeouts, HTTP 429 Too Many Requests, or 503 Service Unavailable. Even then, retrying a non-idempotent POST charge endpoint risks billing a customer twice if the first payment succeeded right before the network dropped. Every mutating retry MUST send an Idempotency-Key UUID stored atomically alongside the transaction result.">
+          <div class="eyebrow">Safety First</div>
+          <h2>Never Retry <span class="rose">4xx Bugs</span> — Enforce <span class="cool">Idempotency</span></h2>
+          <p class="lede">Blindly retrying every error wastes capacity on permanent failures and double-executes payments when replies drop in flight.</p>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Safe to Retry</span>
+              <h3>Transient Faults</h3>
+              <p>Retry <code>429</code>, <code>502</code>, <code>503</code>, <code>504</code>, TCP resets, and connect timeouts. Respect any server-supplied <code>Retry-After</code> header before scheduling.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Abort Immediately</span>
+              <h3>Permanent 4xx Errors</h3>
+              <p>Never retry <code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>422</code>, or schema failures. Retrying deterministic rejections amplifies noise for zero chance of success.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Required for Writes</span>
+              <h3>Idempotency-Key</h3>
+              <p>Attach a client-generated UUID (<code>Idempotency-Key</code>) on <code>POST</code>/<code>PATCH</code>. Server deduplicates via atomic Redis/DB key and replays the original response.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide visual-slide" data-title="Exponential Backoff + Full Jitter Math" data-notes="Suppose ten thousand mobile clients lose connection during a one-second load balancer reload. If every client uses identical fixed backoff—say, wait two seconds—or even pure exponential backoff—wait one, then two, then four seconds—all ten thousand clients wake up at the exact same millisecond in a synchronized thundering herd. Adding Full Jitter solves this mathematically. Instead of sleeping the full exponential window, pick a uniformly random duration between zero and the capped exponential ceiling. That spreads the ten thousand wakeups smoothly across the entire timeline, slashing peak collision load by more than half while shortening average recovery time for lucky callers.">
+          <div class="slide-copy">
+            <div class="eyebrow">Breaking Synchronization</div>
+            <h2>Exponential Backoff + <span class="accent">Full Jitter</span></h2>
+            <p class="lede">Deterministic backoff still fires synchronized waves. Randomizing between <code>0</code> and the exponential cap flattens the thundering herd.</p>
+            <ul class="takeaway-list">
+              <li><strong>Pure Exponential:</strong> Wait <code>min(cap, base × 2ⁿ)</code> — clients still collide in lockstep waves.</li>
+              <li><strong>Full Jitter:</strong> <code>random(0, min(cap, base × 2ⁿ))</code> — cuts completion work by ~50% in benchmarks.</li>
+              <li><strong>Decorrelated Jitter:</strong> <code>min(cap, random(base, prev_sleep × 3))</code> — smooth continuous spread.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># AWS-proven Full Jitter retry delay (milliseconds)</span>
+<span class="k">def</span> <span class="v">compute_backoff_ms</span>(attempt: int, base=100, cap=10_000) -> float:
+    exp_ceiling = min(cap, base * (2 ** attempt))
+    <span class="k">return</span> random.uniform(0, exp_ceiling)
+
+<span class="c"># Example trace (10,000 clients retrying after outage):</span>
+<span class="c"># Attempt 0: ceiling = 100ms   → spread [0ms .. 100ms]</span>
+<span class="c"># Attempt 1: ceiling = 200ms   → spread [0ms .. 200ms]</span>
+<span class="c"># Attempt 2: ceiling = 400ms   → spread [0ms .. 400ms]</span>
+<span class="c"># Attempt 3: ceiling = 800ms   → spread [0ms .. 800ms]</span>
+<span class="c"># Result: smooth trickle instead of 10k-req spike waves!</span></pre>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide visual-slide" data-title="Retry Budgets &amp; Edge Load Shedding" data-notes="Jitter fixes synchronization, yet even jittered retries will crush a service during a prolonged outage unless you cap total retry volume with a Retry Budget. Instead of letting every request blindly retry three times—which turns one hundred percent failure into four hundred percent load—track a rolling ratio of retries to first-attempt requests inside each caller. Allow retries only while extra retry traffic stays below a tight ceiling, typically ten percent of normal throughput. Once the retry budget empties, fail fast at the caller and pair it with edge load shedding so healthy traffic still finishes.">
+          <div class="slide-copy">
+            <div class="eyebrow">Capping Total Blast</div>
+            <h2>Enforce a <span class="cool">10% Retry Budget</span></h2>
+            <p class="lede">Per-request retry counts scale unboundedly with outage duration; a global retry budget caps total amplification across the cluster.</p>
+            <ul class="takeaway-list">
+              <li><strong>Token ratio:</strong> Deposit <code>+1</code> token per normal request; withdraw <code>10</code> tokens per retry (10% max overhead).</li>
+              <li><strong>Retry only at the edge:</strong> Prefer retrying at the top caller or client rather than every intermediate hop.</li>
+              <li><strong>Load shedding:</strong> Drop low-priority requests (<code>503</code>) before queue latency exceeds user SLOs.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Retry budget token meter allowing 10% retry volume and rejecting excess retry storm traffic">
+              <defs>
+                <path id="sd17-rb1" d="M 35 90 L 185 90" />
+                <path id="sd17-rb2" d="M 300 85 L 435 85" />
+                <path id="sd17-rb3" d="M 245 140 L 245 245" />
+              </defs>
+              <rect class="svg-device" x="20" y="55" width="110" height="72" rx="12" />
+              <text x="75" y="86" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Failed Calls</text>
+              <text x="75" y="106" text-anchor="middle" fill="#ffc27a" font-size="10.5">1,000 req/s</text>
+
+              <path class="svg-wire svg-flow" d="M 130 91 L 190 91" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd17-rb1" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="190" y="42" width="120" height="98" rx="12" />
+              <text x="250" y="74" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Retry Budget</text>
+              <text x="250" y="95" text-anchor="middle" fill="#ffc27a" font-size="11">Cap: 10% QPS</text>
+              <text x="250" y="116" text-anchor="middle" fill="#d7e1ed" font-size="10.5">100 retries/sec max</text>
+
+              <path class="svg-wire svg-flow cool" d="M 310 85 L 435 85" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd17-rb2" /></animateMotion></circle>
+              <text x="372" y="72" text-anchor="middle" fill="#72d6cf" font-size="10.5" font-weight="700">10% Allowed</text>
+
+              <rect class="svg-device" x="355" y="55" width="95" height="62" rx="10" />
+              <text x="402" y="84" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Downstream</text>
+              <text x="402" y="100" text-anchor="middle" fill="#72d6cf" font-size="10">Protected</text>
+
+              <path class="svg-wire svg-flow rose" d="M 250 140 L 250 218" />
+              <circle class="svg-packet rose" r="4"><animateMotion dur="1.0s" repeatCount="indefinite"><mpath href="#sd17-rb3" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="155" y="218" width="190" height="58" rx="12" />
+              <text x="250" y="244" text-anchor="middle" fill="#fecdd3" font-size="11.5" font-weight="700">Budget Empty → Fail Fast</text>
+              <text x="250" y="262" text-anchor="middle" fill="#fb7185" font-size="10.5">Return 503 + Retry-After immediately</text>
+            </svg>
+            <figcaption>A cluster-wide retry budget bounds extra load to +10% regardless of how many downstream hops fail.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide cinematic-slide" data-title="Circuit Breaker State Machine" data-notes="A circuit breaker wraps downstream calls in a three-state state machine. Normally it sits in the Closed state, passing traffic through while tracking recent failures inside a sliding count or time window. Once the error rate crosses a threshold—for instance, greater than fifty percent failures across at least twenty requests—the breaker trips Open. In Open state, all calls fail instantaneously in microseconds without touching the network, giving the bruised dependency breathing room to drain queues and recover. After a cooldown duration measured strictly on a monotonic clock, the breaker transitions to Half-Open and lets a small probe batch through. If probes succeed, the breaker closes; if any probe fails, it snaps right back Open.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">State Machine</div>
+            <h1>Closed → Open → Half-Open with <span class="cool">Monotonic Clocks</span></h1>
+            <p class="lede">Evaluate failure rate over a minimum sample window, short-circuit immediately when Open, and probe gently before restoring full load.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 290" role="img" aria-label="Animated Circuit Breaker state machine transitioning between Closed, Open, and Half-Open">
+              <defs>
+                <path id="sd17-co" d="M 255 120 L 405 120" />
+                <path id="sd17-oh" d="M 595 120 L 710 120" />
+                <path id="sd17-hc" d="M 790 190 C 660 272, 260 272, 165 190" />
+                <path id="sd17-ho" d="M 710 155 L 595 155" />
+              </defs>
+              <rect class="svg-cool-box" x="65" y="75" width="190" height="115" rx="16" />
+              <text x="160" y="114" text-anchor="middle" fill="#72d6cf" font-size="16" font-weight="700">CLOSED</text>
+              <text x="160" y="138" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Normal traffic flows</text>
+              <text x="160" y="158" text-anchor="middle" fill="#aab4c4" font-size="11">Sliding window: N ≥ 20</text>
+
+              <path class="svg-wire svg-flow rose" d="M 255 120 L 405 120" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd17-co" /></animateMotion></circle>
+              <text x="330" y="102" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">Err &gt; 50%</text>
+
+              <circle class="svg-pulse" cx="500" cy="132" r="68" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="405" y="75" width="190" height="115" rx="16" />
+              <text x="500" y="114" text-anchor="middle" fill="#fecdd3" font-size="16" font-weight="700">OPEN</text>
+              <text x="500" y="138" text-anchor="middle" fill="#fb7185" font-size="11.5">Fail fast in &lt;0.1ms</text>
+              <text x="500" y="158" text-anchor="middle" fill="#aab4c4" font-size="11">Cooldown: 15s monotonic</text>
+
+              <path class="svg-wire svg-flow" d="M 595 120 L 710 120" />
+              <circle class="svg-packet" r="5"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#sd17-oh" /></animateMotion></circle>
+              <text x="652" y="102" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Timer Exp.</text>
+
+              <rect class="svg-chip" x="710" y="75" width="175" height="115" rx="16" />
+              <text x="797" y="114" text-anchor="middle" fill="#ffc27a" font-size="16" font-weight="700">HALF-OPEN</text>
+              <text x="797" y="138" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Allow 3 probe calls</text>
+              <text x="797" y="158" text-anchor="middle" fill="#72d6cf" font-size="11">Test recovery safely</text>
+
+              <path class="svg-wire svg-flow rose" d="M 710 155 L 595 155" />
+              <text x="652" y="176" text-anchor="middle" fill="#fb7185" font-size="10.5" font-weight="700">Probe Fails</text>
+
+              <path class="svg-wire svg-flow cool" d="M 790 190 C 660 272, 260 272, 165 190" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#sd17-hc" /></animateMotion></circle>
+              <text x="480" y="258" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">All 3 Probes Succeed → Reset Counters &amp; Return to CLOSED</text>
+            </svg>
+            <figcaption>Notice the minimum sample threshold (N ≥ 20): a single stray timeout at 3 AM must never trip a production breaker.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide visual-slide" data-title="Code: Monotonic Clock Circuit Breaker" data-notes="Notice two subtle production bugs engineers hit when coding a circuit breaker from scratch. Bug number one: using wall-clock time like Date.now or time.time for the open-state cooldown. If NTP syncs the server clock backward by twenty seconds, your breaker stays stuck Open longer than expected—or snaps shut prematurely if the clock jumps forward. Always use a monotonic clock such as time.monotonic in Python or process.hrtime in Node. Bug number two: letting fifty concurrent threads flood the Half-Open state simultaneously when the timer expires. Use an atomic probe slot counter so only one to three probe requests test the dependency while everyone else still receives the fast fallback.">
+          <div class="slide-copy">
+            <div class="eyebrow">Production Implementation</div>
+            <h2>Avoid <span class="accent">Wall-Clock</span> &amp; Half-Open Stampedes</h2>
+            <p class="lede">Small timing bugs turn circuit breakers into outages: always measure cooldowns monotonically and gate Half-Open probes.</p>
+            <ul class="takeaway-list">
+              <li><code>time.monotonic()</code> never leaps backward during NTP sync or leap-second adjustments.</li>
+              <li><strong>Single-probe guard:</strong> Only let <code>max_probes</code> requests through in Half-Open; fast-fail the rest.</li>
+              <li><strong>Treat slow as failure:</strong> Count downstream timeouts identically to HTTP <code>500</code> errors.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">class</span> <span class="v">CircuitBreaker</span>:
+    <span class="k">def</span> __init__(self, fail_pct=0.5, min_calls=20, cooldown_s=15):
+        self.state, self.opened_at = <span class="v">"CLOSED"</span>, 0.0
+        self.window = deque(maxlen=50)  <span class="c"># sliding outcomes</span>
+        self.probes_in_flight = 0
+
+    <span class="k">def</span> <span class="v">allow_request</span>(self) -> bool:
+        now = time.monotonic()  <span class="c"># immune to NTP clock jumps!</span>
+        <span class="k">if</span> self.state == <span class="v">"OPEN"</span>:
+            <span class="k">if</span> now - self.opened_at &lt; self.cooldown_s: <span class="k">return False</span>
+            self.state = <span class="v">"HALF_OPEN"</span>
+        <span class="k">if</span> self.state == <span class="v">"HALF_OPEN"</span>:
+            <span class="k">if</span> self.probes_in_flight &gt;= 1: <span class="k">return False</span>
+            self.probes_in_flight += 1
+        <span class="k">return True</span></pre>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide visual-slide" data-title="Thread-Pool vs. Semaphore Bulkheads" data-notes="Circuit breakers react after failures start happening; Bulkheads prevent failure from spreading in the very first place. Suppose one API pod holds two hundred worker threads. If you let every handler share that global pool, one hanging third-party tax API with a ten-second timeout will trap all two hundred threads within seconds—freezing login, health checks, and product browsing simultaneously. A Thread-Pool Bulkhead assigns a tiny, isolated worker pool—say fifteen threads—exclusively to the tax client, while a Semaphore Bulkhead caps concurrent in-flight requests using a lightweight atomic counter without thread-switch overhead. When the bulkhead fills, new calls fail immediately without starving the rest of your service.">
+          <div class="slide-copy">
+            <div class="eyebrow">Isolation Architecture</div>
+            <h2>Thread-Pool vs. <span class="cool">Semaphore</span> Bulkheads</h2>
+            <p class="lede">Cap concurrency per downstream dependency so one sluggish vendor never locks up your entire web server's thread pool.</p>
+            <ul class="takeaway-list">
+              <li><strong>Thread-Pool Bulkhead:</strong> Separate queues + worker threads; supports hard caller timeouts &amp; cancellation, costs context-switch RAM.</li>
+              <li><strong>Semaphore Bulkhead:</strong> Lightweight atomic counter (<code>in_flight &lt; max</code>); zero thread overhead, best for async/non-blocking I/O.</li>
+              <li><strong>Per-tenant bulkheads:</strong> Isolate noisy whale tenants from impacting shared multi-tenant pools.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Shared thread pool exhaustion compared with isolated bulkhead concurrency caps">
+              <defs>
+                <path id="sd17-bh1" d="M 105 90 L 230 90" />
+                <path id="sd17-bh2" d="M 105 210 L 230 210" />
+              </defs>
+              <rect class="svg-device" x="18" y="96" width="90" height="108" rx="12" />
+              <text x="63" y="144" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">API Pod</text>
+              <text x="63" y="164" text-anchor="middle" fill="#72d6cf" font-size="10.5">200 Workers</text>
+
+              <path class="svg-wire svg-flow cool" d="M 108 130 L 165 90 L 232 90" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd17-bh1" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="232" y="42" width="214" height="92" rx="12" />
+              <text x="339" y="72" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Pool 1: Auth + Orders (150)</text>
+              <text x="339" y="94" text-anchor="middle" fill="#d7e1ed" font-size="11">45/150 busy · 12ms latency</text>
+              <text x="339" y="114" text-anchor="middle" fill="#72d6cf" font-size="10.5">Health probes stay green ✓</text>
+
+              <path class="svg-wire svg-flow rose" d="M 108 170 L 165 210 L 232 210" />
+              <circle class="svg-packet rose" r="4"><animateMotion dur="1.9s" repeatCount="indefinite"><mpath href="#sd17-bh2" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="232" y="164" width="214" height="92" rx="12" />
+              <text x="339" y="194" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">Pool 2: Slow Tax API (20)</text>
+              <text x="339" y="216" text-anchor="middle" fill="#fb7185" font-size="11">20/20 full · 21st rejected fast</text>
+              <text x="339" y="236" text-anchor="middle" fill="#ffc27a" font-size="10.5">Max blast = 10% of pod</text>
+            </svg>
+            <figcaption>Isolating external calls into bounded semaphores or dedicated pools preserves 90% of pod capacity during partner outages.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide" data-title="Timeouts &amp; Deadline Propagation" data-notes="Timeouts are the oxygen of resilient systems—never rely on infinite library defaults, which in many HTTP clients still default to zero or no timeout at all. Split timeouts into connect timeout—fast, maybe three hundred milliseconds—and read timeout—tight, matched to your SLO. Better yet, pass an absolute request deadline across service hops using headers or gRPC metadata. Suppose the API Gateway has a one-second user budget. After spending four hundred milliseconds in Auth and Fraud, only six hundred milliseconds remain. When Orders calls Inventory, it forwards that remaining six-hundred-millisecond budget so the database aborts stale work instead of computing answers for a client that already gave up.">
+          <div class="eyebrow">Stopping Zombie Work</div>
+          <h2>Explicit <span class="accent">Timeouts</span> &amp; Deadline Propagation</h2>
+          <p class="lede">Never let a downstream database grind for 5 seconds on a query whose edge caller already timed out at 800ms.</p>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Connection Phase</span>
+              <h3>Connect Timeout (≤300ms)</h3>
+              <p>TCP SYN + TLS handshake should succeed in milliseconds inside a datacenter. Fail unreachable hosts quickly instead of waiting 60s OS defaults.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Execution Phase</span>
+              <h3>Read / Request Timeout</h3>
+              <p>Set slightly above downstream P99.9 (never infinite!). Combine with connection-pool acquire timeout so waiting callers fail cleanly.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Cross-Hop Budget</span>
+              <h3>Deadline Propagation</h3>
+              <p>Propagate <code>grpc-timeout</code> or <code>X-Request-Deadline</code>. Each hop subtracts elapsed time so dead requests cancel down to the DB.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide visual-slide" data-title="Graceful Degradation &amp; Stale Fallbacks" data-notes="When a circuit breaker opens, what should the user actually experience? Great teams design deliberate fallback ladders instead of displaying raw 500 error screens. On an e-commerce product page, only inventory count and checkout are strictly critical; reviews, personalized recommendations, and recently viewed carousels are non-critical enrichments. If the recommendations service trips its breaker, fall back first to a cached regional top-sellers list in Redis, or second to a static baked-in list—or simply hide that optional widget gracefully. Users finish buying without ever knowing a downstream cluster went dark.">
+          <div class="slide-copy">
+            <div class="eyebrow">User Experience Under Stress</div>
+            <h2>Graceful <span class="accent">Degradation</span> &amp; Fallback Tiers</h2>
+            <p class="lede">Design explicit degradation paths so non-critical dependencies drop silently while core transactions keep converting.</p>
+            <ul class="takeaway-list">
+              <li><strong>Tier 1 (Primary):</strong> Live personalized ML recommendations (&lt;80ms budget).</li>
+              <li><strong>Tier 2 (Stale-While-Error):</strong> Serve last known cached response from Redis even past TTL.</li>
+              <li><strong>Tier 3 (Static / Omit):</strong> Return curated default items or omit optional widget cleanly.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Fallback cascade from Live API to Stale Cache to Static Default when breaker opens">
+              <defs>
+                <path id="sd17-fb1" d="M 110 80 L 235 80" />
+                <path id="sd17-fb2" d="M 110 155 L 235 155" />
+                <path id="sd17-fb3" d="M 110 230 L 235 230" />
+              </defs>
+              <rect class="svg-device" x="18" y="105" width="94" height="90" rx="12" />
+              <text x="65" y="146" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Product</text>
+              <text x="65" y="164" text-anchor="middle" fill="#72d6cf" font-size="10.5">Composer</text>
+
+              <path class="svg-wire svg-flow rose" d="M 112 125 L 175 80 L 235 80" />
+              <rect class="svg-warn-box" x="235" y="45" width="215" height="62" rx="11" />
+              <text x="342" y="72" text-anchor="middle" fill="#fecdd3" font-size="11.5" font-weight="700">1. Live ML Service (OPEN ✕)</text>
+              <text x="342" y="90" text-anchor="middle" fill="#fb7185" font-size="10">Skipped in 0.05ms</text>
+
+              <path class="svg-wire svg-flow cool" d="M 112 152 L 235 152" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd17-fb2" /></animateMotion></circle>
+              <rect class="svg-cool-box" x="235" y="122" width="215" height="62" rx="11" />
+              <text x="342" y="149" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">2. Stale Cache Fallback (✓)</text>
+              <text x="342" y="167" text-anchor="middle" fill="#d7e1ed" font-size="10">Last good list served in 1.5ms</text>
+
+              <path class="svg-wire" d="M 112 178 L 175 230 L 235 230" />
+              <rect class="svg-chip" x="235" y="198" width="215" height="62" rx="11" />
+              <text x="342" y="225" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">3. Static / Empty Widget</text>
+              <text x="342" y="243" text-anchor="middle" fill="#aab4c4" font-size="10">Page still hits 200 OK checkout</text>
+            </svg>
+            <figcaption>Stale-if-error caching turns a dependency outage into an invisible cosmetic degradation.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide" data-title="Fault Injection &amp; Chaos Testing" data-notes="Untested circuit breakers are almost always misconfigured circuit breakers. Teams frequently discover during an actual outage that their timeout was longer than the load balancer timeout, or their fallback path accidentally called the exact same failing database. Fault injection and chaos engineering test recovery proactively. Start with a crisp steady-state hypothesis, inject realistic failure—such as adding two hundred milliseconds of jittered latency, dropping five percent of packets, or blackholing one availability zone—inside a minimal blast radius with an automatic kill switch, and verify dashboards turn green automatically.">
+          <div class="eyebrow">Continuous Verification</div>
+          <h2>Verify Recovery Before Outages via <span class="cool">Chaos Testing</span></h2>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Define Steady State</strong><span>Lock measurable baselines: 99.95% checkout success &amp; P99 &lt; 250ms</span></div>
+            <div class="flow-step"><strong>2. Inject Realistic Faults</strong><span>Simulate 400ms downstream lag, HTTP 503 bursts, DNS failures, or AZ drops</span></div>
+            <div class="flow-step"><strong>3. Bound the Blast Radius</strong><span>Target 1% canary traffic with an automated abort trigger on SLO breach</span></div>
+            <div class="flow-step"><strong>4. Fix Hidden Couplings</strong><span>Catch shared thread pools, missing timeouts, and untested fallback bugs</span></div>
+          </div>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Defend a 4-Tier Cascade" data-notes="Put these numbers into practice with a ten-minute resilience design drill. Imagine a checkout flow spanning Edge Gateway, Checkout API, Pricing Service, and Tax DB running at 1,500 requests per second. Currently every tier retries three times with zero jitter and shares one 100-thread pool. First, compute worst-case amplification when Tax DB stalls. Second, specify which tier owns retries and compute a 10% retry budget. Third, write out Full Jitter bounds for three attempts starting at 50 milliseconds capped at 800 milliseconds. Finally, partition the 100 threads into safe bulkheads and define a fallback when Tax DB trips open.">
+          <div class="eyebrow">Practice Exercise</div>
+          <h2>Hands-On Lab: <span class="cool">Defuse a 1,500 QPS Retry Cascade</span></h2>
+          <div class="lab-card">
+            <h3>10-Minute Resilience Audit</h3>
+            <p><strong>Current setup:</strong> <code>Gateway → Checkout → Pricing → Tax DB</code> at <code>1,500 QPS</code>. Every hop has <code>retries = 3</code> (no jitter), <code>30s</code> HTTP default timeout, and 1 shared <code>100-thread</code> worker pool.</p>
+            <p><strong>Redesign:</strong> (1) Calculate current worst-case Tax DB QPS during a 2s stall, (2) Design a <code>10%</code> edge retry budget + <code>Idempotency-Key</code> rule, (3) Compute Full Jitter windows for <code>base=50ms, cap=800ms</code>, and (4) Allocate isolated bulkhead pool sizes + Open circuit fallback.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Senior Interview Q&amp;A: Resilience Tradeoffs" data-notes="Three sharp follow-ups interviewers use to verify whether you truly understand production resilience. First: why does Full Jitter beat Equal Jitter or fixed backoff? Answer: Full Jitter distributes wakeups uniformly from zero up to the exponential cap, eliminating synchronized collision waves while cutting total server work roughly in half. Second: why do circuit breakers fail subtly when built with standard system clocks? Answer: wall clocks jump backward or forward on NTP adjustments; only monotonic clocks guarantee accurate cooldown intervals. Third: when should you pick a Semaphore bulkhead over a Thread-Pool bulkhead? Answer: semaphores add near-zero memory or thread-switching overhead in async event loops, whereas thread pools are worth the cost when wrapping blocking third-party SDKs that lack async cancellation.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Jitter Math</span>
+              <h3>Why Full Jitter over Equal Jitter?</h3>
+              <p>Equal Jitter still waits at least half the window, creating tighter wakeup clusters. Full Jitter spreads retries across <code>[0, cap]</code>, halving contention under high concurrency.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Clock Bugs</span>
+              <h3>Why use monotonic clocks in breakers?</h3>
+              <p><code>Date.now()</code> shifts during NTP corrections, locking breakers Open too long or closing early. <code>time.monotonic()</code> only ticks forward steadily.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Bulkhead Type</span>
+              <h3>Thread-pool vs. Semaphore bulkhead?</h3>
+              <p>Use <strong>Semaphores</strong> for non-blocking async I/O (zero thread overhead). Use <strong>Thread Pools</strong> for blocking legacy SDKs so you can enforce hard timeouts.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Design for Graceful Survival" data-notes="Resilient systems do not pretend hardware or networks are flawless—they assume downstream services will stall and contain the damage automatically. Bound retries with idempotency keys, full jitter, and a strict retry budget; wrap flaky hops inside monotonic circuit breakers with explicit timeouts and deadline propagation; isolate blast radius using bulkheads and stale fallbacks; and prove your assumptions continuously with controlled chaos tests. Press N to adapt these speaker notes, or explore the next system design module from the topic index.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Fail fast, <span class="accent">shed early,</span> isolate everything.</h2>
+            <p class="lede">Resilience is not retrying harder—it is bounding load, breaking dependency loops early, and degrading gracefully when neighbors fail.</p>
+            <p class="closing-note">Next up in the series: API Gateways, GraphQL vs. gRPC, Cursor Pagination, and Reliable Webhooks.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Safe Bounded Retries</strong><span>Idempotency keys + never retry 4xx + Full Jitter + 10% retry budget</span></div>
+            <div class="flow-step"><strong>2. Monotonic Breakers</strong><span>Closed → Open → Half-Open with minimum N samples &amp; probe caps</span></div>
+            <div class="flow-step"><strong>3. Bulkheads &amp; Deadlines</strong><span>Isolate pools per dependency and propagate remaining request budgets</span></div>
+            <div class="flow-step"><strong>4. Fallbacks &amp; Chaos</strong><span>Serve stale-if-error responses and inject faults before traffic does</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"17-resilience-circuit-breakers-and-retries.html","ytTitle":"Resilience, Circuit Breakers & Retries: Stop 27x Retry Storms","bullets":["How 3x3x3 retry amplification causes cascading outages across microservices","Safe idempotent retries, retry budgets, and Exponential Backoff + Full Jitter","Monotonic Circuit Breaker state machine (Closed -> Open -> Half-Open)","Thread-pool vs semaphore bulkheads, deadline propagation & chaos testing"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-17-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "17-resilience-circuit-breakers-and-retries-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

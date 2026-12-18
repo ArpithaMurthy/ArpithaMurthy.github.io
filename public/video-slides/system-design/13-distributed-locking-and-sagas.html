@@ -1,0 +1,1203 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Distributed Locking, Fencing Tokens &amp; Sagas | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      /* High-end animated SVG primitives */
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#scale">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Distributed Locking, Fencing Tokens &amp; Sagas</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="Distributed Locking, Fencing Tokens &amp; Sagas" data-notes="Imagine two checkout workers grabbing the same ten-second Redis lock on the final concert ticket. The first worker acquires the lock cleanly, then freezes for twelve seconds during a routine garbage collection pause. Redis expires the lease, hands the exact same lock to the second worker, and suddenly both workers charge a card and overwrite the seat record. In this video, you will learn why naive distributed locks fail even with multi-node quorums, how optimistic versioning and storage-layer fencing tokens close the correctness gap, why Two-Phase Commit blocks under coordinator crashes, and how Orchestration and Choreography Sagas coordinate multi-service transactions safely without holding global locks.">
+          <div class="eyebrow">Tech, one story at a time · System Design</div>
+          <h1>Distributed Locking, <span class="accent">Fencing Tokens</span> &amp; Sagas</h1>
+          <p class="lede">Coordinate concurrent writes and multi-service workflows without split-brain overwrites, GC-pause races, or blocking Two-Phase Commit stalls.</p>
+          <div class="title-meta">
+            <span>Optimistic CAS vs. Locks</span><span>·</span><span>Redlock &amp; GC Pauses</span><span>·</span><span>Monotonic Fencing</span><span>·</span><span>LIFO Sagas</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="Outage Story: The 12-Second GC Freeze Overwrite" data-notes="Let us trace a real production incident seen on flash-sale and booking platforms. Worker A acquires a ten-second lock in Redis for seat 42A. Milliseconds before issuing its database update, Worker A hits a twelve-second stop-the-world JVM garbage collection pause. To Redis, Worker A has gone silent, so at second ten the TTL expires and Worker B cleanly acquires the lock and books seat 42A for Alice. At second twelve, Worker A wakes up from its pause, still believing it holds the lock, and overwrites seat 42A for Bob while deleting Worker B's lock key. Nothing crashed, every health check looked green, and monitoring showed zero exceptions—yet customer inventory was silently corrupted and two buyers received confirmation emails for the exact same seat.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Production Outage</div>
+            <h1>A single <span class="rose">12s GC pause</span> breaks a 10s Redis lease.</h1>
+            <p class="lede">Worker A wakes up oblivious that its lease expired—overwriting Worker B's committed booking and deleting B's live lock.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated timeline showing Worker A freezing in GC pause, lock expiring, Worker B writing, and Worker A waking to corrupt storage">
+              <defs>
+                <path id="sd13-w1" d="M 162 85 L 365 85" />
+                <path id="sd13-w2" d="M 162 215 L 365 215" />
+                <path id="sd13-stale" d="M 495 85 L 685 135" />
+                <path id="sd13-fresh" d="M 495 215 L 685 165" />
+              </defs>
+              <rect class="svg-chip" x="28" y="45" width="134" height="80" rx="14" />
+              <text x="95" y="78" text-anchor="middle" fill="#ffc27a" font-size="13.5" font-weight="700">Worker A</text>
+              <text x="95" y="99" text-anchor="middle" fill="#fb7185" font-size="11.5">GC Pause (12s)</text>
+              <text x="95" y="116" text-anchor="middle" fill="#aab4c4" font-size="10.5">Lease TTL = 10s</text>
+
+              <rect class="svg-cool-box" x="28" y="175" width="134" height="80" rx="14" />
+              <text x="95" y="208" text-anchor="middle" fill="#72d6cf" font-size="13.5" font-weight="700">Worker B</text>
+              <text x="95" y="229" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Acquires at t=10s</text>
+              <text x="95" y="246" text-anchor="middle" fill="#aab4c4" font-size="10.5">Healthy &amp; Fast</text>
+
+              <path class="svg-wire svg-flow rose" d="M 162 85 L 365 85" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="2.8s" repeatCount="indefinite"><mpath href="#sd13-w1" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow cool" d="M 162 215 L 365 215" />
+              <circle class="svg-packet cool" r="5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd13-w2" /></animateMotion></circle>
+
+              <rect class="svg-device" x="366" y="48" width="130" height="204" rx="14" />
+              <text x="431" y="122" text-anchor="middle" fill="#f4f7fb" font-size="13.5" font-weight="700">Redis Lease</text>
+              <text x="431" y="146" text-anchor="middle" fill="#ffc27a" font-size="11.5">t=0s: Owner A</text>
+              <text x="431" y="168" text-anchor="middle" fill="#fb7185" font-size="11.5">t=10s: EXPIRED</text>
+              <text x="431" y="190" text-anchor="middle" fill="#72d6cf" font-size="11.5">t=10s: Owner B</text>
+
+              <path class="svg-wire svg-flow rose" d="M 496 85 L 685 135" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="2.6s" begin="1.2s" repeatCount="indefinite"><mpath href="#sd13-stale" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow cool" d="M 496 215 L 685 165" />
+              <circle class="svg-packet cool" r="5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd13-fresh" /></animateMotion></circle>
+
+              <circle class="svg-pulse" cx="788" cy="150" r="74" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="688" y="92" width="202" height="116" rx="14" />
+              <text x="789" y="132" text-anchor="middle" fill="#fecdd3" font-size="14" font-weight="700">Storage Engine</text>
+              <text x="789" y="156" text-anchor="middle" fill="#fb7185" font-size="12">Blind Overwrite!</text>
+              <text x="789" y="178" text-anchor="middle" fill="#aab4c4" font-size="11">A clobbers B at t=12s</text>
+            </svg>
+            <figcaption>A lease alone is only an advisory timer; without storage-side validation, a paused process corrupts committed state upon wakeup.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: The Hotel Keycard Epoch Lock" data-notes="Think of a hotel room door lock rather than a plastic keycard. Suppose you check out late because your flight was delayed, and the front desk has already issued a brand-new keycard to the next guest. Even if you still carry your old plastic keycard in your pocket, the moment the next guest taps card number forty-two on the door reader, the door updates its internal counter to forty-two. When you walk up two minutes later and tap card number forty-one, the door rejects you immediately. The front desk represents your lock service, and the door itself is the storage engine enforcing a strictly increasing token.">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>The door lock enforces the <span class="accent">card epoch</span>, not the desk.</h2>
+            <p class="lede">Old hotel keycards stop working the instant a higher-numbered guest card taps the physical door reader.</p>
+            <ul class="takeaway-list">
+              <li><strong>Front Desk (Lock Server):</strong> Hands out sequential card numbers (<code>#41</code>, then <code>#42</code>).</li>
+              <li><strong>Old Card (Paused Worker):</strong> Still looks valid to the person holding it after a delay.</li>
+              <li><strong>Door Reader (Storage Layer):</strong> Stores <code>max_seen = 42</code> and rejects stale card <code>#41</code>.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Hotel keycard analogy showing door lock accepting card 42 and rejecting delayed card 41">
+              <defs>
+                <path id="sd13-c42" d="M 122 86 L 285 135" />
+                <path id="sd13-c41" d="M 122 214 L 285 165" />
+              </defs>
+              <rect class="svg-cool-box" x="18" y="48" width="106" height="76" rx="12" />
+              <text x="71" y="82" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="700">Card #42</text>
+              <text x="71" y="102" text-anchor="middle" fill="#d7e1ed" font-size="10.5">New Guest</text>
+
+              <rect class="svg-warn-box" x="18" y="176" width="106" height="76" rx="12" />
+              <text x="71" y="210" text-anchor="middle" fill="#fb7185" font-size="12.5" font-weight="700">Card #41</text>
+              <text x="71" y="230" text-anchor="middle" fill="#fecdd3" font-size="10.5">Delayed Guest</text>
+
+              <path class="svg-wire svg-flow cool" d="M 124 86 L 285 135" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd13-c42" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow rose" d="M 124 214 L 285 165" />
+              <circle class="svg-packet rose" r="4.5"><animateMotion dur="2.3s" repeatCount="indefinite"><mpath href="#sd13-c41" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="288" y="92" width="164" height="116" rx="14" />
+              <text x="370" y="126" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="700">Door Reader</text>
+              <text x="370" y="150" text-anchor="middle" fill="#f4f7fb" font-size="11.5">max_epoch = 42</text>
+              <text x="370" y="173" text-anchor="middle" fill="#72d6cf" font-size="11">✓ Accept #42</text>
+              <text x="370" y="192" text-anchor="middle" fill="#fb7185" font-size="11">✕ Reject #41 &lt; 42</text>
+            </svg>
+            <figcaption>Correctness lives at the resource checking the monotonic token, never inside the client's memory.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide" data-title="Mutual Exclusion vs. Optimistic Versioning" data-notes="Before adding any distributed lock cluster, ask whether you actually need mutual exclusion or simple optimistic concurrency control. Pessimistic locking makes sense for efficiency—preventing ten workers from running an expensive ML inference job or billing an external payment gateway twice—or when your resource cannot check versions itself. By contrast, when updating a row in Postgres, DynamoDB, or S3, optimistic Compare-And-Swap wins easily: read the row with version equals seven, compute your change, and execute an update requiring version equals old version. Zero lock servers, zero lease timeouts, and zero GC-pause corruption.">
+          <div class="eyebrow">First Decision</div>
+          <h2>Mutual Exclusion vs. <span class="cool">Optimistic Versioning</span></h2>
+          <p class="lede">Never deploy a lock cluster when a single atomic database conditional update solves the race cleanly.</p>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Optimistic CAS · Default</span>
+              <h3><code>version = old_version</code></h3>
+              <p>Read <code>version = 7</code>, then run <code>UPDATE seats SET owner=$1, version=8 WHERE id=$2 AND version=7</code>. Zero extra infra, immune to GC pauses; caller retries if <code>0 rows</code> affected.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Pessimistic · Efficiency</span>
+              <h3>Distributed Lock Lease</h3>
+              <p>Serialize work across machines to avoid duplicate heavy compute, redundant cache rebuilds, or duplicate calls to external non-idempotent APIs.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Pessimistic · Correctness</span>
+              <h3>Lock + Fencing Token</h3>
+              <p>Required only when correctness depends on strict mutual exclusion across shared files, object blobs, or multi-step hardware state.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide visual-slide" data-title="Redis SET NX EX + Atomic Lua Unlock" data-notes="If you implement a single-instance Redis lock for efficiency, two classic bugs trip up teams every week. Bug one: calling SETNX followed by EXPIRE in two separate round trips. If the client crashes between those two lines, the lock lives forever and deadlocks your feature. Always combine them into one atomic Redis command: SET key token NX EX ttl. Bug two: calling plain DEL key on unlock. If Worker A pauses until its TTL expires and Worker B acquires the key, Worker A waking up and calling DEL deletes Worker B's active lock! Use an atomic Lua script that checks if the stored token equals yours before deleting.">
+          <div class="slide-copy">
+            <div class="eyebrow">Single-Node Pattern</div>
+            <h2>Atomic <code>SET NX EX</code> &amp; <span class="accent">Lua Unlock</span></h2>
+            <p class="lede">Both acquisition and release must be single atomic operations keyed by a unique random owner token.</p>
+            <ul class="takeaway-list">
+              <li><strong>Acquire in 1 command:</strong> <code>NX</code> sets only if absent; <code>EX</code> binds TTL atomically so crashes never deadlock.</li>
+              <li><strong>Random token value:</strong> Store a UUID per attempt so a slow worker never deletes a newer owner's lock.</li>
+              <li><strong>Lua script atomicity:</strong> Redis executes Lua single-threaded, preventing check-then-delete races.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">-- 1. Atomic Acquire (single round trip)</span>
+<span class="k">SET</span> lock:order:991 <span class="v">"uuid-worker-a-7f3c"</span> <span class="k">NX EX</span> <span class="v">10</span>
+
+<span class="c">-- 2. Atomic Ownership-Checked Release (Lua)</span>
+<span class="k">if</span> redis.call(<span class="v">"GET"</span>, KEYS[1]) == ARGV[1] <span class="k">then</span>
+  <span class="k">return</span> redis.call(<span class="v">"DEL"</span>, KEYS[1])
+<span class="k">else</span>
+  <span class="k">return</span> <span class="v">0</span>  <span class="c">-- lease expired or stolen; never delete!</span>
+<span class="k">end</span></pre>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide visual-slide" data-title="Why Redlock Still Fails Under Process Pauses" data-notes="Teams often upgrade from one Redis node to five independent Redis nodes using the Redlock algorithm, thinking consensus fixes everything. While Redlock removes a single Redis crash or asynchronous replication lag, it still assumes bounded clock drift and bounded process execution time. Suppose Worker A gathers three out of five Redis locks cleanly, then freezes in a garbage collection pause, VM snapshot, or Linux swap stall right before writing to storage. Meanwhile clocks tick forward on all five Redis servers, the leases expire, Worker B acquires three out of five locks, and both workers collide at the database. More Redis nodes cannot stop a client from pausing.">
+          <div class="slide-copy">
+            <div class="eyebrow">Consensus Reality Check</div>
+            <h2>Why <span class="rose">Redlock</span> Still Fails Under GC Pauses</h2>
+            <p class="lede">Adding five independent Redis masters fixes single-node SPOF, not asynchronous network delays, clock jumps, or client freezes.</p>
+            <ul class="takeaway-list">
+              <li><strong>Unsynchronized clocks:</strong> NTP step jumps across 5 Redis boxes can expire leases early.</li>
+              <li><strong>No monotonic counter:</strong> Redlock returns only true/false, giving storage zero way to spot a stale holder.</li>
+              <li><strong>Rule of thumb:</strong> Use single Redis for efficiency; use Raft/ZooKeeper/etcd when correctness is mandatory.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Redlock 5-node quorum diagram showing Worker A pausing after 3 of 5 locks and Worker B acquiring a conflicting quorum">
+              <defs>
+                <path id="sd13-rl1" d="M 105 90 L 205 60" />
+                <path id="sd13-rl2" d="M 105 90 L 205 120" />
+                <path id="sd13-rl3" d="M 105 90 L 205 180" />
+                <path id="sd13-rlb" d="M 105 220 L 205 180" />
+                <path id="sd13-rlb2" d="M 105 220 L 205 240" />
+              </defs>
+              <rect class="svg-chip" x="14" y="54" width="92" height="72" rx="12" />
+              <text x="60" y="84" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Worker A</text>
+              <text x="60" y="104" text-anchor="middle" fill="#fb7185" font-size="10">Freezes 15s</text>
+
+              <rect class="svg-cool-box" x="14" y="184" width="92" height="72" rx="12" />
+              <text x="60" y="214" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Worker B</text>
+              <text x="60" y="234" text-anchor="middle" fill="#d7e1ed" font-size="10">Wins @ t=10s</text>
+
+              <path class="svg-wire svg-flow" d="M 106 80 L 205 56" />
+              <path class="svg-wire svg-flow" d="M 106 90 L 205 118" />
+              <path class="svg-wire svg-flow rose" d="M 106 100 L 205 180" />
+              <path class="svg-wire svg-flow cool" d="M 106 210 L 205 180" />
+              <path class="svg-wire svg-flow cool" d="M 106 226 L 205 242" />
+
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.7s" repeatCount="indefinite"><mpath href="#sd13-rl1" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd13-rlb" /></animateMotion></circle>
+
+              <rect class="svg-device" x="206" y="34" width="110" height="38" rx="8" />
+              <text x="261" y="58" text-anchor="middle" fill="#d7e1ed" font-size="11">Redis 1 (NTP +2s)</text>
+              <rect class="svg-device" x="206" y="96" width="110" height="38" rx="8" />
+              <text x="261" y="120" text-anchor="middle" fill="#d7e1ed" font-size="11">Redis 2</text>
+              <rect class="svg-warn-box" x="206" y="158" width="110" height="38" rx="8" />
+              <text x="261" y="182" text-anchor="middle" fill="#fecdd3" font-size="11">Redis 3 (Expired)</text>
+              <rect class="svg-device" x="206" y="220" width="110" height="38" rx="8" />
+              <text x="261" y="244" text-anchor="middle" fill="#d7e1ed" font-size="11">Redis 4 &amp; 5</text>
+
+              <rect class="svg-warn-box" x="342" y="102" width="116" height="96" rx="12" />
+              <text x="400" y="136" text-anchor="middle" fill="#fb7185" font-size="12" font-weight="700">Split Brain</text>
+              <text x="400" y="158" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Both hold valid</text>
+              <text x="400" y="175" text-anchor="middle" fill="#d7e1ed" font-size="10.5">3/5 quorums!</text>
+            </svg>
+            <figcaption>Without storage-checked fencing tokens, even a 5-node Redlock quorum permits overlapping stale writes.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide visual-slide" data-title="Monotonic Fencing Tokens at the Storage Layer" data-notes="The bulletproof fix is moving validation into the storage engine itself using a monotonic fencing token. When a consensus service like etcd, ZooKeeper, or a persistent counter issues a lock, it also returns a strictly increasing integer—say, thirty-three for Worker A and thirty-four for Worker B. Every write sent to Postgres or your object store carries that token. The database stores the highest token it has ever accepted on that row and performs an atomic guard: only commit if the incoming token exceeds the stored token. If paused Worker A wakes up carrying token thirty-three after thirty-four already committed, the database rejects the stale write cleanly.">
+          <div class="slide-copy">
+            <div class="eyebrow">Correctness Guarantee</div>
+            <h2><span class="cool">Fencing Tokens</span> Checked by Storage</h2>
+            <p class="lede">Pair a consensus-backed sequence number with an atomic storage guard so stale zombies bounce off the database harmlessly.</p>
+            <ul class="takeaway-list">
+              <li><strong>Strictly monotonic:</strong> etcd <code>revision</code> or ZooKeeper <code>zxid</code> never repeats or goes backward.</li>
+              <li><strong>Storage enforces order:</strong> Reject any mutation where <code>incoming_token &lt;= last_token</code>.</li>
+              <li><strong>Zero clock reliance:</strong> Correctness depends on ordinal math, never wall-clock timers.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">-- Lock service (etcd / ZooKeeper) issues increasing tokens:</span>
+<span class="c">-- Worker A gets token = 33, freezes in GC pause</span>
+<span class="c">-- Worker B gets token = 34, commits first</span>
+
+<span class="k">UPDATE</span> inventory
+<span class="k">SET</span>    qty = qty - <span class="v">1</span>,
+       last_fence_token = <span class="v">$token</span>
+<span class="k">WHERE</span>  sku = <span class="v">'CONCERT-42A'</span>
+  <span class="k">AND</span>  last_fence_token &lt; <span class="v">$token</span>;
+
+<span class="c">-- When Worker A wakes up with $token = 33:</span>
+<span class="c">-- 34 &lt; 33 is FALSE → 0 rows updated → Abort cleanly!</span></pre>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide" data-title="Two-Phase Commit (2PC) &amp; The Coordinator Blocking Problem" data-notes="Now suppose your transaction spans two completely separate databases—say, deducting funds in a Ledger database and reserving stock in a Warehouse database. Historically, teams reached for Two-Phase Commit, or 2PC. In phase one, the coordinator asks every participant to prepare and lock its rows on disk. If every participant votes yes, phase two sends the commit command. Here is the catch: if the coordinator crashes right after participants vote yes and write to their undo logs, participants cannot safely abort or commit on their own. They stay stuck holding database row locks until the coordinator recovers, stalling your entire checkout fleet. Even replicating the coordinator with Raft adds extra cross-AZ disk flushes on every single checkout.">
+          <div class="eyebrow">Distributed Transactions</div>
+          <h2>Why <span class="rose">Two-Phase Commit (2PC)</span> Stalls Under Crashes</h2>
+          <p class="lede">2PC gives cross-database atomicity by holding local row locks across network round trips—turning a coordinator outage into a cluster-wide freeze.</p>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Phase 1 · Prepare</span>
+              <h3>Acquire &amp; Vote</h3>
+              <p>Coordinator asks Order DB and Payment DB to acquire row locks, flush redo logs, and promise durability with a <code>YES</code> vote.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Phase 2 · Commit</span>
+              <h3>Global Decision</h3>
+              <p>Once all vote <code>YES</code>, coordinator writes decision to its log and broadcasts <code>COMMIT</code>. Slowest shard dictates tail latency.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Fatal Flaw · Blocking</span>
+              <h3>Coordinator Crash Window</h3>
+              <p>If coordinator dies after <code>YES</code> votes, participants are trapped in <code>PREPARED</code> state—holding row locks indefinitely until manual recovery or Raft-replicated coordinator failover.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide visual-slide" data-title="Distributed Sagas: Pivot Transactions &amp; LIFO Rollbacks" data-notes="To span multiple microservices without holding global locks, replace Two-Phase Commit with a Saga. A Saga breaks one business flow into sequential local ACID transactions. Before the irreversible pivot transaction—for example, capturing a payment or dispatching a shipping label—every step has an explicit semantic compensating action. If step three, reserving warehouse shipping, fails after step one and step two succeeded, the Saga does not roll back database bytes. Instead, it runs compensating actions in strict reverse order, LIFO: refund the payment first, then release the held inventory. Once you pass the pivot transaction, you never go backward—you retry forward until done.">
+          <div class="slide-copy">
+            <div class="eyebrow">Lock-Free Coordination</div>
+            <h2>Sagas: <span class="cool">LIFO Compensations</span> &amp; Pivot Steps</h2>
+            <p class="lede">Replace cross-service locks with local ACID steps paired with reverse-order compensating actions up to the pivot point.</p>
+            <ul class="takeaway-list">
+              <li><strong>Compensatable steps (T1, T2):</strong> Undo via semantic actions (<code>Refund</code>, <code>ReleaseStock</code>) in LIFO order.</li>
+              <li><strong>Pivot transaction (T2):</strong> Point of no return (e.g., Capture Payment); success means retry forward.</li>
+              <li><strong>Retriable steps (T3):</strong> Guaranteed to finish eventually using idempotency keys and backoff.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated Saga workflow showing forward path T1, T2, T3 failing and LIFO compensating path C2 then C1">
+              <defs>
+                <path id="sd13-sf1" d="M 118 85 L 182 85" />
+                <path id="sd13-sf2" d="M 288 85 L 352 85" />
+                <path id="sd13-sc2" d="M 352 195 L 288 195" />
+                <path id="sd13-sc1" d="M 182 195 L 118 195" />
+              </defs>
+              <rect class="svg-cool-box" x="16" y="52" width="102" height="66" rx="10" />
+              <text x="67" y="81" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">T1: Reserve</text>
+              <text x="67" y="99" text-anchor="middle" fill="#d7e1ed" font-size="10">Local ACID ✓</text>
+
+              <path class="svg-wire svg-flow cool" d="M 118 85 L 182 85" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd13-sf1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="184" y="52" width="104" height="66" rx="10" />
+              <text x="236" y="81" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">T2: Charge</text>
+              <text x="236" y="99" text-anchor="middle" fill="#ffc27a" font-size="10">Pivot Step ✓</text>
+
+              <path class="svg-wire svg-flow" d="M 288 85 L 352 85" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.3s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd13-sf2" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="354" y="52" width="102" height="66" rx="10" />
+              <text x="405" y="81" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">T3: Ship ✕</text>
+              <text x="405" y="99" text-anchor="middle" fill="#fecdd3" font-size="10">Carrier Down</text>
+
+              <path class="svg-wire svg-flow rose" d="M 405 118 L 405 195 L 288 195" />
+              <circle class="svg-packet rose" r="4"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#sd13-sc2" /></animateMotion></circle>
+
+              <rect class="svg-device" x="184" y="162" width="104" height="66" rx="10" />
+              <text x="236" y="191" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">C2: Refund</text>
+              <text x="236" y="209" text-anchor="middle" fill="#aab4c4" font-size="10">LIFO Step 1</text>
+
+              <path class="svg-wire svg-flow rose" d="M 182 195 L 118 195" />
+              <circle class="svg-packet rose" r="4"><animateMotion dur="1.8s" begin="0.6s" repeatCount="indefinite"><mpath href="#sd13-sc1" /></animateMotion></circle>
+
+              <rect class="svg-device" x="16" y="162" width="102" height="66" rx="10" />
+              <text x="67" y="191" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">C1: Restock</text>
+              <text x="67" y="209" text-anchor="middle" fill="#aab4c4" font-size="10">LIFO Step 2</text>
+
+              <text x="235" y="268" text-anchor="middle" fill="#aab4c4" font-size="11">All compensations must be idempotent &amp; retried until success</text>
+            </svg>
+            <figcaption>Forward steps execute left-to-right; upon failure before completion, compensations unwind strictly in reverse (LIFO).</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide" data-title="Choreography vs. Orchestration Sagas" data-notes="There are two ways to wire a Saga across services. In Choreography, there is no central boss: Order service emits OrderCreated, Inventory listens and emits StockReserved, Payment listens and emits PaymentCharged. That keeps services decoupled for tiny two-step or three-step flows, but once a workflow hits six branches, nobody can trace where a stuck order lives or prevent cyclic dependencies. In Orchestration, a dedicated workflow engine—such as Temporal, AWS Step Functions, or a stateful saga coordinator—owns the explicit state machine, enforces timeouts, drives retries, and makes failures visible in one dashboard.">
+          <div class="eyebrow">Coordination Topologies</div>
+          <h2><span class="accent">Choreography</span> vs. <span class="cool">Orchestration</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Decentralized · Events</span>
+              <h3>Choreography Saga</h3>
+              <p>Each service reacts to domain events on Kafka/SNS and emits the next event. Zero central coordinator, great for 2–3 steps, but cyclic coupling and debugging blind spots grow fast beyond 4 steps.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Centralized · State Machine</span>
+              <h3>Orchestration Saga</h3>
+              <p>A durable orchestrator (Temporal / Step Functions / DB state machine) issues commands, tracks step status, handles timeouts, and triggers LIFO compensations cleanly.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Hybrid Rule</span>
+              <h3>Pick by Complexity</h3>
+              <p>Use Choreography for simple broadcast notifications (analytics, email); choose Orchestration for money movement, multi-party checkout, and strict SLA deadlines.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide visual-slide" data-title="Saga State Machine &amp; Idempotent Compensation" data-notes="A reliable Saga orchestrator persists every transition to a durable state log before making network calls. Why? If the orchestrator pod restarts mid-checkout, it reloads the saga record, sees that stock reservation succeeded with key saga-882-step1, and resumes right at payment capture. Crucially, both forward commands and backward compensations must carry deterministic idempotency keys. If your refund request times out over the network and the orchestrator retries C2, the payment gateway must recognize refund-882-step2 and return the existing refund receipt rather than refunding the customer twice.">
+          <div class="slide-copy">
+            <div class="eyebrow">Implementation Blueprint</div>
+            <h2>Durable State + <span class="accent">Idempotent Undo</span></h2>
+            <p class="lede">Persist every saga step transition locally and attach deterministic idempotency keys to every forward and compensating call.</p>
+            <ul class="takeaway-list">
+              <li><strong>Checkpoint before RPC:</strong> Crash-recovery resumes from the last durable <code>step_state</code>.</li>
+              <li><strong>Semantic undo:</strong> Compensation creates an offsetting ledger entry—never a blind <code>DELETE</code>.</li>
+              <li><strong>Repeat-safe retries:</strong> Network timeouts on <code>C1/C2</code> must never double-refund or double-restock.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Orchestrator Step Execution Loop (Python)</span>
+<span class="k">def</span> <span class="v">run_checkout_saga</span>(saga_id, order):
+  steps = [(reserve_stock, release_stock), (charge_card, refund_card)]
+  completed = []
+  <span class="k">for</span> idx, (do_step, undo_step) <span class="k">in</span> enumerate(steps):
+    save_state(saga_id, idx, <span class="v">"RUNNING"</span>)
+    <span class="k">if not</span> do_step(order, key=<span class="v">f"{saga_id}:do:{idx}"</span>):
+      <span class="k">for</span> u_idx, (_, comp) <span class="k">in</span> reversed(completed):
+        retry_until_ok(comp, order, key=<span class="v">f"{saga_id}:undo:{u_idx}"</span>)
+      <span class="k">return</span> save_state(saga_id, idx, <span class="v">"COMPENSATED"</span>)
+    completed.append((idx, (do_step, undo_step)))
+  save_state(saga_id, len(steps), <span class="v">"COMPLETED"</span>)</pre>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide visual-slide" data-title="4 Saga Traps: Lack of Isolation &amp; Semantic Locks" data-notes="Here is the subtle trade-off interviews test most: Sagas sacrifice ACID Isolation. Because step one commits immediately to the Inventory database while step two is still running, another concurrent shopper can observe partial state—known as a dirty read or lost update. Suppose Alice's Saga reserves the last seat, then Bob reads available stock before Alice's payment fails and rolls back, causing Bob to miss a purchase. Or worse, Alice updates a profile and a concurrent admin overwrites it before Alice's Saga compensates. Fix this using semantic locks: mark rows as PENDING_RESERVATION until the Saga finishes.">
+          <div class="slide-copy">
+            <div class="eyebrow">Isolation Tradeoff</div>
+            <h2>Sagas Have <span class="rose">ACD</span>, Not Full Isolation</h2>
+            <p class="lede">Committed intermediate steps are visible to other concurrent transactions—requiring explicit semantic countermeasures.</p>
+            <ul class="takeaway-list">
+              <li><strong>Dirty Reads:</strong> Another user sees unconfirmed balance or stock before compensation runs.</li>
+              <li><strong>Lost Updates:</strong> Saga B overwrites Saga A's intermediate write, breaking A's rollback.</li>
+              <li><strong>Countermeasure:</strong> Use <code>PENDING</code> state flags (semantic locks) &amp; commutative adjustments (<code>+=/-=</code>).</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Semantic lock state machine moving row from AVAILABLE to PENDING_HOLD and either COMMITTED or RELEASED">
+              <defs>
+                <path id="sd13-sm1" d="M 136 110 L 210 110" />
+                <path id="sd13-sm2" d="M 326 90 L 380 68" />
+                <path id="sd13-sm3" d="M 326 130 L 380 154" />
+                <path id="sd13-sm4" d="M 405 186 C 320 265, 130 265, 78 152" />
+              </defs>
+              <rect class="svg-cool-box" x="18" y="76" width="118" height="68" rx="12" />
+              <text x="77" y="106" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">AVAILABLE</text>
+              <text x="77" y="124" text-anchor="middle" fill="#d7e1ed" font-size="10">qty = 1</text>
+
+              <path class="svg-wire svg-flow" d="M 136 110 L 210 110" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd13-sm1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="212" y="70" width="116" height="80" rx="12" />
+              <text x="270" y="102" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">PENDING</text>
+              <text x="270" y="120" text-anchor="middle" fill="#d7e1ed" font-size="10">Semantic Lock</text>
+              <text x="270" y="136" text-anchor="middle" fill="#aab4c4" font-size="9.5">Blocks edits</text>
+
+              <path class="svg-wire svg-flow cool" d="M 328 92 L 378 68" />
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd13-sm2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="378" y="34" width="80" height="58" rx="10" />
+              <text x="418" y="61" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">SOLD</text>
+              <text x="418" y="77" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Committed</text>
+
+              <path class="svg-wire svg-flow rose" d="M 328 128 L 378 154" />
+              <circle class="svg-packet rose" r="3.8"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd13-sm3" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="378" y="126" width="80" height="58" rx="10" />
+              <text x="418" y="153" text-anchor="middle" fill="#fb7185" font-size="11" font-weight="700">C1 UNDO</text>
+              <text x="418" y="169" text-anchor="middle" fill="#fecdd3" font-size="9.5">Compensate</text>
+
+              <path class="svg-wire svg-flow rose" d="M 405 186 C 320 265, 130 265, 78 152" />
+              <circle class="svg-packet rose" r="4"><animateMotion dur="2.5s" repeatCount="indefinite"><mpath href="#sd13-sm4" /></animateMotion></circle>
+              <text x="242" y="256" text-anchor="middle" fill="#fb7185" font-size="10.5" font-weight="650">Reverts cleanly back to AVAILABLE without lost updates</text>
+            </svg>
+            <figcaption>Semantic locks isolate in-flight Saga mutations from concurrent readers and competing writers.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Break &amp; Fence a Distributed Lock" data-notes="Try this short local experiment to see fencing tokens in action with your own eyes. Spin up a single Postgres table with a balance column and a last_fence_token integer initialized to zero. Write a Python script spawning two worker threads against a ten-second Redis lease. Force Worker One to sleep for twelve seconds right after grabbing the lock and token one, while Worker Two acquires token two at second ten and commits first. Watch the naive query corrupt the balance, then add the WHERE last_fence_token less than token guard and verify Worker One's delayed update returns zero rows.">
+          <div class="eyebrow">Practice Lab</div>
+          <h2>Hands-On Lab: <span class="cool">Simulate a GC Freeze &amp; Fence It</span></h2>
+          <div class="lab-card">
+            <h3>15-Minute Correctness Drill</h3>
+            <p><strong>Setup:</strong> Run local Redis + Postgres with table <code>accounts(id, balance, last_fence_token)</code>. Use Redis <code>INCR fence:seq</code> to issue monotonic tokens.</p>
+            <p><strong>Test 1 (Broken):</strong> Worker A calls <code>SET lock:acct tokA NX EX 5</code>, sleeps <code>7s</code> (simulated GC pause), then runs an un-fenced <code>UPDATE</code>. Worker B grabs the lock at <code>t=5s</code> and writes first. Observe A overwrite B.</p>
+            <p><strong>Test 2 (Fenced):</strong> Pass <code>fence_token</code> to Postgres and add <code>AND last_fence_token &lt; $token</code>. Verify Worker A updates <code>0 rows</code> and logs a clean stale-token abort.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Senior Interview Q&amp;A: Locking &amp; Sagas" data-notes="Three razor-sharp questions interviewers ask to test real-world depth. Question one: if Redis uses SET NX EX, why isn't it safe for strict mutual exclusion? Answer: network stalls or GC pauses can outlive the TTL, letting two workers run concurrently unless the downstream storage engine rejects stale fencing tokens. Question two: why prefer optimistic CAS versioning over a lock? Answer: CAS requires zero extra lock infrastructure, never deadlocks on client crash, and incurs zero lease latency on uncontended writes. Question three: what happens if a Saga compensating action fails? Answer: you cannot abort a Saga halfway—compensations must be idempotent and retried with exponential backoff until resolved or paged to ops.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Lock Safety</span>
+              <h3>Why isn't Redis <code>SET NX EX</code> enough?</h3>
+              <p>A process freeze can outlast the TTL. Redis leases provide efficiency (avoiding duplicate work), but only storage-checked monotonic fencing tokens guarantee mutual exclusion.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · CAS vs. Locks</span>
+              <h3>When does <code>version = old</code> beat locks?</h3>
+              <p>Whenever all mutated state sits inside one database row or document. CAS avoids extra lock servers, lease tuning, and lock cleanup while remaining immune to GC pauses.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Saga Recovery</span>
+              <h3>What if a compensating step fails?</h3>
+              <p>Never abandon backward recovery. Compensations must carry idempotency keys, retry with backoff/jitter, and escalate persistent failures to a dead-letter ops alert.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Fencing &amp; Sagas Decision Guide" data-notes="To wrap up: start with optimistic Compare-And-Swap inside your database whenever possible. Reach for Redis SET NX EX with an atomic Lua release script when you want to avoid duplicate work across machines, and upgrade to consensus-issued fencing tokens checked at the storage engine whenever strict mutual exclusion is required for correctness. Across multiple services, skip blocking Two-Phase Commit and coordinate with a Saga—choosing Choreography for simple two-step broadcasts and an Orchestrator with semantic locks and idempotent LIFO compensations for critical workflows. Press N to customize these speaker notes or Y to copy the live YouTube chapter timestamps.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Lock for efficiency, <span class="accent">fence for correctness.</span></h2>
+            <p class="lede">Push concurrency checks down to the storage engine and coordinate multi-service flows with crash-safe Sagas instead of global locks.</p>
+            <p class="closing-note">Next topic: Queues, Kafka &amp; Event Logs — push vs. pull brokers, zero-copy I/O, and consumer group rebalances.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Single-DB Contention</strong><span>Use optimistic <code>WHERE version = old_version</code> first</span></div>
+            <div class="flow-step"><strong>2. Efficiency Lock</strong><span>Redis <code>SET key tok NX EX ttl</code> + atomic Lua check-and-delete</span></div>
+            <div class="flow-step"><strong>3. Strict Correctness</strong><span>Consensus token (etcd/ZK) validated at storage: <code>last_token &lt; $t</code></span></div>
+            <div class="flow-step"><strong>4. Multi-Service Flow</strong><span>Orchestrated Saga with semantic locks, pivot step &amp; LIFO undo</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"13-distributed-locking-and-sagas.html","ytTitle":"Distributed Locking, Fencing Tokens & Sagas: Why Locks Fail Under GC Pauses","bullets":["Optimistic CAS versioning vs distributed locks (and atomic Redis SET NX EX + Lua unlock)","Why Redlock fails under JVM GC pauses and how storage-checked monotonic fencing tokens fix it","Why Two-Phase Commit (2PC) blocks under coordinator crashes","Choreography vs Orchestration Sagas with pivot steps, semantic locks & LIFO compensations"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-13-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "13-distributed-locking-and-sagas-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

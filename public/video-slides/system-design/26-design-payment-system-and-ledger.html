@@ -1,0 +1,1257 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Design Payment System &amp; Double-Entry Ledger | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#scale">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Design Payment System &amp; Double-Entry Immutable Ledger</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="Payment System &amp; Double-Entry Ledger" data-notes="During a flash sale, a customer taps Pay Now on weak subway Wi-Fi, sees a loading spinner hang for five seconds, and taps Pay Now again. On a naive backend, that single tap creates two charges, mutates an account balance column without an audit trail, and leaves finance hunting down missing dollars three weeks later. Payment systems are unforgiving because money cannot be approximated with eventual guesses. In this deck, we build a production-grade payment platform from first principles: why mutable balance updates silently lose money, how an append-only double-entry ledger enforces a strict zero-sum invariant, how an explicit state machine plus end-to-end idempotency keys stops double billing across external card processors, and how daily three-way T+1 reconciliation catches phantom money before books close.">
+          <div class="eyebrow">Tech, one story at a time · System Design Case Study</div>
+          <h1>Payment Systems &amp; <span class="accent">Double-Entry Ledgers</span></h1>
+          <p class="lede">Guarantee zero silent money loss, exact idempotency across mobile retries, and auditable T+1 bank settlement at scale.</p>
+          <div class="title-meta">
+            <span>Zero-Sum Ledger</span><span>·</span><span>Execution State Machine</span><span>·</span><span>End-to-End Idempotency</span><span>·</span><span>3-Way T+1 Reconciliation</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="Outage Story: Silent Balance Drift &amp; Double Charge" data-notes="Look at what happens when a startup stores money as one mutable balance column and fires direct updates like UPDATE accounts SET balance = balance - 50. During Black Friday checkout, two parallel retry requests enter the payment service at the same millisecond under read-committed isolation. Both transactions read balance equals 100 dollars, one overwrites the other, and fifty dollars vanishes without a single SQL error log! Worse still, the gateway calls Stripe or Adyen, the card succeeds, and then the database commit times out—leaving the customer charged on their bank statement while your order table still reads FAILED. Mutable rows erase history and turn network hiccups into silent financial leaks.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Production Outage Story</div>
+            <h1>Why <code>UPDATE accounts SET balance = balance - 50</code> loses money.</h1>
+            <p class="lede">Concurrent read-modify-write races and timeout blind retries create lost updates, double charges, and zero audit history.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated race condition of two payment retries mutating one balance column and causing phantom money">
+              <defs>
+                <path id="sd26-t1" d="M 162 95 L 368 135" />
+                <path id="sd26-t2" d="M 162 205 L 368 170" />
+                <path id="sd26-psp" d="M 556 150 L 735 150" />
+              </defs>
+              <rect class="svg-device" x="28" y="56" width="136" height="78" rx="14" />
+              <text x="96" y="88" text-anchor="middle" fill="#f4f7fb" font-size="13" font-weight="700">Pay Req #1</text>
+              <text x="96" y="108" text-anchor="middle" fill="#ffc27a" font-size="11.5">Reads $100 → -$50</text>
+
+              <rect class="svg-warn-box" x="28" y="166" width="136" height="78" rx="14" />
+              <text x="96" y="198" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="700">Mobile Retry #2</text>
+              <text x="96" y="218" text-anchor="middle" fill="#fb7185" font-size="11.5">Reads $100 → -$50</text>
+
+              <path class="svg-wire svg-flow" d="M 164 95 L 368 135" />
+              <path class="svg-wire svg-flow rose" d="M 164 205 L 368 170" />
+              <circle class="svg-packet" r="5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd26-t1" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="5"><animateMotion dur="1.3s" begin="0.15s" repeatCount="indefinite"><mpath href="#sd26-t2" /></animateMotion></circle>
+
+              <circle class="svg-pulse" cx="462" cy="152" r="82" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="368" y="92" width="188" height="120" rx="16" />
+              <text x="462" y="128" text-anchor="middle" fill="#fecdd3" font-size="14" font-weight="700">Mutable Balance</text>
+              <text x="462" y="152" text-anchor="middle" fill="#fb7185" font-size="12">Lost Update: Saves $50</text>
+              <text x="462" y="174" text-anchor="middle" fill="#d7e1ed" font-size="11">Should be $0 · Zero Trail</text>
+
+              <path class="svg-wire svg-flow rose" d="M 556 150 L 735 150" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#sd26-psp" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="735" y="90" width="158" height="120" rx="14" />
+              <text x="814" y="128" text-anchor="middle" fill="#ffc27a" font-size="13.5" font-weight="700">External PSP</text>
+              <text x="814" y="152" text-anchor="middle" fill="#fb7185" font-size="11.5">Charged Card Twice!</text>
+              <text x="814" y="174" text-anchor="middle" fill="#aab4c4" font-size="10.5">Books Don't Balance</text>
+            </svg>
+            <figcaption>In-place balance mutations destroy auditability and silently corrupt totals under concurrent writes or timeouts.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: Accountant's Pen-and-Ink Ledger" data-notes="Accountants solved this problem five hundred years ago in Renaissance Venice using a rule every engineer should adopt: never carry an eraser. If you write a 50-dollar invoice by mistake, you never scratch out the number and write zero—you append a brand-new offsetting credit line for negative 50 dollars so both the mistake and the correction stay visible forever. Better yet, every single journal entry must move money from one named bucket to another so the net sum across every journal equals exactly zero. Value is never conjured out of thin air or erased in place; it only flows between accounts.">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>Write in <span class="accent">pen</span>, never with a pencil eraser.</h2>
+            <p class="lede">Real accounting forbids erasing past rows—every transfer or refund appends a new balanced journal whose debits and credits sum to zero.</p>
+            <ul class="takeaway-list">
+              <li><strong>Append-only history:</strong> Corrections append an offsetting reversal row instead of mutating old rows.</li>
+              <li><strong>Conservation of money:</strong> Every journal has at least two legs where <code>Debit + Credit == 0</code>.</li>
+              <li><strong>Point-in-time audit:</strong> Recompute any account's exact balance at any past timestamp.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated pen-and-ink double-entry journal showing zero-sum money conservation between accounts">
+              <defs>
+                <path id="sd26-l1" d="M 110 120 L 235 120" />
+                <path id="sd26-l2" d="M 235 150 L 365 90" />
+                <path id="sd26-l3" d="M 235 150 L 365 215" />
+              </defs>
+              <rect class="svg-device" x="16" y="80" width="96" height="84" rx="12" />
+              <text x="64" y="116" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Buyer Acct</text>
+              <text x="64" y="136" text-anchor="middle" fill="#fb7185" font-size="11">-$50.00</text>
+
+              <path class="svg-wire svg-flow" d="M 112 120 L 185 120" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd26-l1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="186" y="96" width="102" height="108" rx="12" />
+              <text x="237" y="132" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Journal #901</text>
+              <text x="237" y="152" text-anchor="middle" fill="#72d6cf" font-size="10.5">Σ Legs = $0</text>
+              <text x="237" y="172" text-anchor="middle" fill="#d7e1ed" font-size="10">Immutable</text>
+
+              <path class="svg-wire svg-flow cool" d="M 288 130 L 358 90" />
+              <path class="svg-wire svg-flow" d="M 288 170 L 358 215" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd26-l2" /></animateMotion></circle>
+              <circle class="svg-packet" r="4"><animateMotion dur="1.3s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd26-l3" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="358" y="46" width="96" height="80" rx="12" />
+              <text x="406" y="80" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Merchant</text>
+              <text x="406" y="100" text-anchor="middle" fill="#d7e1ed" font-size="11">+$48.50</text>
+
+              <rect class="svg-cool-box" x="358" y="174" width="96" height="80" rx="12" />
+              <text x="406" y="208" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Platform Fee</text>
+              <text x="406" y="228" text-anchor="middle" fill="#d7e1ed" font-size="11">+$1.50</text>
+            </svg>
+            <figcaption>Every penny removed from one ledger account lands in another inside one atomic transaction.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide visual-slide" data-title="Scale Math &amp; Exact Integer Money Types" data-notes="Let us size a global payment platform handling 10 million completed orders per day. Ten million divided by 100,000 seconds gives roughly 100 payment executions per second on average, scaling up to 1,000 or 2,000 TPS during Black Friday spikes. Because each payment generates around four ledger entry rows across buyer, merchant, fee, and settlement accounts, we append 40 million immutable ledger rows per day—roughly 1.2 terabytes per year, or 6 terabytes over five years, which fits comfortably in a partitioned PostgreSQL or CockroachDB cluster. And one strict engineering rule: never store money in IEEE-754 floating-point numbers where 0.1 plus 0.2 fails equality—store integer minor units like BIGINT cents plus explicit ISO-4217 currency codes.">
+          <div class="slide-copy">
+            <div class="eyebrow">Scale &amp; Precision Math</div>
+            <h2>10M Daily Payments &amp; <span class="accent">Exact Integer Cents</span></h2>
+            <p class="lede">Payment throughput is modest compared to social feeds, so optimize ruthlessly for ACID durability and exact arithmetic.</p>
+            <ul class="takeaway-list">
+              <li><code>10M orders/day ÷ 10⁵s</code> = <strong>~100 avg TPS</strong> (1,500 TPS Black Friday peak).</li>
+              <li><code>4 ledger rows/tx</code> = <strong>40M rows/day</strong> → ~6 TB over 5 years (time-partitioned SQL).</li>
+              <li><strong>Zero floats:</strong> Store <code>BIGINT amount_minor</code> (e.g., <code>4850</code> for <code>$48.50 USD</code>).</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Payment &amp; Ledger Capacity Budget (10M Orders / Day)</span>
+<span class="k">avg_payment_tps</span>   = <span class="v">10,000,000 / 100,000</span> = <span class="v">100 TPS</span>
+<span class="k">peak_payment_tps</span>  = <span class="v">100 × 15 (flash sale)</span> = <span class="v">1,500 TPS</span>
+<span class="k">ledger_rows_day</span>   = <span class="v">10M × 4 legs</span>          = <span class="v">40M rows/day</span>
+<span class="k">daily_ledger_gb</span>   = <span class="v">40M × 160 bytes</span>       = <span class="v">6.4 GB/day</span>
+<span class="k">5yr_ledger_tb</span>     = <span class="v">6.4 GB × 365 × 5</span>      ≈ <span class="v">11.7 TB</span>  <span class="c"># sharded SQL!</span>
+
+<span class="c"># Why IEEE-754 Floats Break Finance:</span>
+<span class="k">0.1 + 0.2</span>         = <span class="v">0.30000000000000004</span>  <span class="c"># rounding leak!</span>
+<span class="k">1000 (cents)</span>      + <span class="v">2000 (cents)</span> = <span class="v">3000</span>   <span class="c"># exact INT64</span></pre>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide" data-title="Mutable Balance vs. Double-Entry + Balance Cache" data-notes="How do production payment systems support both strict double-entry auditing and sub-millisecond balance checks? If every checkout had to run SELECT SUM(amount) over ten million historical ledger rows for a high-volume merchant, database reads would crawl. Instead, combine two tables inside one ACID transaction: append immutable debit and credit legs into ledger_entries, and simultaneously update a materialized account_balances snapshot row protected by an optimistic version counter or row lock. The append-only ledger remains the legal system of record that reconciles with banks, while account_balances acts as a transactionally consistent read projection.">
+          <div class="eyebrow">Storage Pattern</div>
+          <h2>From Mutable Rows to <span class="accent">Immutable Journals + Snapshots</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Anti-Pattern</span>
+              <h3>Single Mutable Balance</h3>
+              <p>In-place <code>UPDATE</code> overwrites history. One bug or retry race permanently destroys proof of how the number changed.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">System of Record</span>
+              <h3>Append-Only Double-Entry</h3>
+              <p>Every financial move appends a <code>journal_id</code> with 2+ signed legs summing strictly to zero. Rows are never updated or deleted.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Fast Reads</span>
+              <h3>Transactional Balance Snapshot</h3>
+              <p>Inside the same ACID commit, update <code>account_balances.posted_minor</code> + <code>version</code> so balance checks stay O(1).</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide visual-slide" data-title="How Double-Entry Flows Across Marketplace Accounts" data-notes="Trace one real 50-dollar marketplace checkout through our double-entry ledger to see why the zero-sum invariant catches bugs instantly. First, the customer's card clears into a PSP Clearing Asset account, debiting external funds and crediting the Buyer Holding account by 5000 cents. Immediately, a capture journal moves negative 5000 cents out of Buyer Holding, plus 4850 cents into Merchant Payable, and plus 150 cents into Platform Fee Revenue. Notice two guarantees: every single journal's entries sum strictly to zero, and we split Merchant Payable into Pending versus Available so payouts cannot withdraw uncaptured or disputed funds.">
+          <div class="slide-copy">
+            <div class="eyebrow">Double-Entry Mechanics</div>
+            <h2>Tracing <span class="cool">Zero-Sum Posting</span> on a $50 Order</h2>
+            <p class="lede">Separate clearing, buyer holding, merchant payable, and platform fee buckets so every cent is always accounted for.</p>
+            <ul class="takeaway-list">
+              <li><strong>Asset vs. Liability clarity:</strong> Positive and negative signed legs enforce <code>SUM(amount_minor) = 0</code>.</li>
+              <li><strong>Pending vs. Available:</strong> Hold payouts in <code>merchant_pending</code> until card settlement clears.</li>
+              <li><strong>Reversals &amp; Refunds:</strong> Appending mirror opposite signs preserves the original charge line intact.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated double-entry flow moving $50 from PSP Clearing to Buyer, Merchant Payable, and Platform Fee">
+              <defs>
+                <path id="sd26-f1" d="M 96 150 L 182 150" />
+                <path id="sd26-f2" d="M 278 125 L 355 72" />
+                <path id="sd26-f3" d="M 278 150 L 355 150" />
+                <path id="sd26-f4" d="M 278 175 L 355 228" />
+              </defs>
+              <rect class="svg-device" x="14" y="106" width="84" height="88" rx="12" />
+              <text x="56" y="144" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">PSP Asset</text>
+              <text x="56" y="164" text-anchor="middle" fill="#72d6cf" font-size="11">+5000¢</text>
+
+              <path class="svg-wire svg-flow cool" d="M 98 150 L 182 150" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd26-f1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="182" y="104" width="96" height="92" rx="12" />
+              <text x="230" y="138" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Tx Commit</text>
+              <text x="230" y="158" text-anchor="middle" fill="#d7e1ed" font-size="10">ACID Lock</text>
+              <text x="230" y="176" text-anchor="middle" fill="#72d6cf" font-size="10">Sum == 0</text>
+
+              <path class="svg-wire svg-flow" d="M 278 125 L 355 72" />
+              <path class="svg-wire svg-flow cool" d="M 278 150 L 355 150" />
+              <path class="svg-wire svg-flow rose" d="M 278 175 L 355 228" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd26-f2" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.3s" begin="0.2s" repeatCount="indefinite"><mpath href="#sd26-f3" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="3.8"><animateMotion dur="1.3s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd26-f4" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="355" y="34" width="102" height="64" rx="10" />
+              <text x="406" y="62" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Merchant</text>
+              <text x="406" y="80" text-anchor="middle" fill="#d7e1ed" font-size="10.5">+4850¢</text>
+
+              <rect class="svg-device" x="355" y="118" width="102" height="64" rx="10" />
+              <text x="406" y="146" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Platform Fee</text>
+              <text x="406" y="164" text-anchor="middle" fill="#d7e1ed" font-size="10.5">+150¢</text>
+
+              <rect class="svg-warn-box" x="355" y="202" width="102" height="64" rx="10" />
+              <text x="406" y="230" text-anchor="middle" fill="#fecdd3" font-size="11" font-weight="700">Clearing Leg</text>
+              <text x="406" y="248" text-anchor="middle" fill="#fb7185" font-size="10.5">-5000¢</text>
+            </svg>
+            <figcaption>Every atomic journal balances across debit and credit legs, creating a self-verifying accounting trail.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide visual-slide" data-title="Immutable Ledger SQL Schema &amp; Zero-Sum Trigger" data-notes="Here is the exact relational schema that enforces double-entry correctness inside Postgres or CockroachDB. Every journal header carries a globally unique idempotency key so duplicate requests fail cleanly at the unique constraint instead of posting twice. Every child row in ledger_entries carries an account_id, an exact BIGINT signed minor amount, and a foreign key to the journal. Finally, to prevent concurrency deadlocks when thousands of payments credit the single Platform Fee Revenue account at the same moment, lock accounts in deterministic ascending UUID order or shard hot fee accounts into 32 sub-buckets merged nightly.">
+          <div class="slide-copy">
+            <div class="eyebrow">Database Schema</div>
+            <h2>SQL Schema with <span class="accent">Unique Idempotency</span> &amp; Deadlock Order</h2>
+            <p class="lede">Enforce zero-sum balance invariants inside the database and prevent hot-account row lock contention via sharded fee buckets.</p>
+            <ul class="takeaway-list">
+              <li><code>UNIQUE (idempotency_key)</code> blocks duplicate journal postings at the DB boundary.</li>
+              <li><strong>Ordered locking:</strong> Always lock <code>account_balances</code> rows in sorted <code>account_id</code> order to prevent deadlocks.</li>
+              <li><strong>Hot-account sharding:</strong> Split busy platform fee accounts across 32 shards summed asynchronously.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">CREATE TABLE</span> ledger_journals (
+  journal_id      <span class="v">UUID PRIMARY KEY</span>,
+  idempotency_key <span class="v">TEXT UNIQUE NOT NULL</span>,
+  created_at      <span class="v">TIMESTAMPTZ NOT NULL DEFAULT now()</span>
+);
+<span class="k">CREATE TABLE</span> ledger_entries (
+  entry_id        <span class="v">UUID PRIMARY KEY</span>,
+  journal_id      <span class="v">UUID REFERENCES ledger_journals</span>,
+  account_id      <span class="v">UUID NOT NULL</span>,
+  amount_minor    <span class="v">BIGINT NOT NULL CHECK (amount_minor &lt;&gt; 0)</span>,
+  currency        <span class="v">CHAR(3) NOT NULL</span>
+);
+<span class="c">-- Commit-time invariant: SELECT SUM(amount_minor) = 0</span>
+<span class="c">-- Lock accounts ORDER BY account_id ASC to stop deadlocks</span></pre>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide visual-slide" data-title="Payment Execution State Machine" data-notes="Because external card networks take anywhere from three hundred milliseconds to five seconds—and webhooks can arrive late or out of order—payments must obey a strict finite state machine. A payment begins as INITIATED in your database before any network call leaves your cluster. Moving to AUTHORIZING marks the outbound PSP attempt in flight. From there, it transitions to AUTHORIZED when funds are reserved, CAPTURED once settlement begins, or FAILED on card decline—plus REFUNDED as a post-capture branch. Terminal states never move backward: if a late timeout error arrives after a webhook already moved the order to CAPTURED, the monotonic transition guard rejects the stale backward update.">
+          <div class="slide-copy">
+            <div class="eyebrow">Lifecycle Control</div>
+            <h2>Strict Payment <span class="accent">Execution State Machine</span></h2>
+            <p class="lede">Persist intent before calling external banks, and reject stale or out-of-order transitions with monotonic state guards.</p>
+            <ul class="takeaway-list">
+              <li><strong>Persist first:</strong> Write <code>INITIATED</code> locally before firing any network call to Stripe/Adyen.</li>
+              <li><strong>Monotonic transitions:</strong> Terminal states (<code>CAPTURED</code>, <code>FAILED</code>) reject stale late callbacks.</li>
+              <li><strong>Two-step auth/capture:</strong> Separate fund reservation (hotel/ride) from final capture.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated payment state machine transitioning from INITIATED to AUTHORIZING, AUTHORIZED, CAPTURED, FAILED, and REFUNDED">
+              <defs>
+                <path id="sd26-sm1" d="M 96 95 L 154 95" />
+                <path id="sd26-sm2" d="M 244 95 L 302 95" />
+                <path id="sd26-sm3" d="M 392 125 L 392 186" />
+                <path id="sd26-sm4" d="M 340 218 L 244 218" />
+                <path id="sd26-sm5" d="M 199 125 L 150 186" />
+              </defs>
+              <rect class="svg-device" x="14" y="64" width="84" height="62" rx="10" />
+              <text x="56" y="99" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">INITIATED</text>
+
+              <path class="svg-wire svg-flow" d="M 98 95 L 154 95" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd26-sm1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="154" y="64" width="90" height="62" rx="10" />
+              <text x="199" y="99" text-anchor="middle" fill="#ffc27a" font-size="10.5" font-weight="700">AUTHORIZING</text>
+
+              <path class="svg-wire svg-flow cool" d="M 244 95 L 302 95" />
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.2s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd26-sm2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="302" y="64" width="144" height="62" rx="10" />
+              <text x="374" y="99" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">AUTHORIZED</text>
+
+              <path class="svg-wire svg-flow cool" d="M 392 126 L 392 186" />
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.2s" begin="0.6s" repeatCount="indefinite"><mpath href="#sd26-sm3" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="340" y="186" width="106" height="62" rx="10" />
+              <text x="393" y="221" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">CAPTURED</text>
+
+              <path class="svg-wire svg-flow" d="M 340 218 L 244 218" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.4s" begin="0.9s" repeatCount="indefinite"><mpath href="#sd26-sm4" /></animateMotion></circle>
+
+              <rect class="svg-device" x="150" y="186" width="94" height="62" rx="10" />
+              <text x="197" y="221" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">REFUNDED</text>
+
+              <path class="svg-wire svg-flow rose" d="M 199 126 L 100 186" />
+              <circle class="svg-packet rose" r="3.8"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#sd26-sm5" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="16" y="186" width="94" height="62" rx="10" />
+              <text x="63" y="221" text-anchor="middle" fill="#fb7185" font-size="11" font-weight="700">FAILED</text>
+            </svg>
+            <figcaption>Monotonic transition rules ensure a delayed failure timeout can never overwrite an already captured order.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide visual-slide" data-title="End-to-End Idempotency Across Client, Ledger &amp; PSP" data-notes="Idempotency only works when it spans the entire chain from the mobile button all the way to the card processor. When the checkout screen opens, the client generates a UUID idempotency key tied to that cart attempt. On arrival at the Payment Gateway, we insert a row into idempotency_keys with status IN_PROGRESS and hash the request payload to catch accidental key reuse with a different dollar amount. While that call is active, any duplicate retry gets a 409 Conflict Retry-After response. Once the gateway calls Stripe or Adyen passing the exact same idempotency key, it commits both the ledger journal and the cached HTTP response in one atomic transaction so every future retry replays the identical success payload without touching the card again.">
+          <div class="slide-copy">
+            <div class="eyebrow">Exactly-Once Illusion</div>
+            <h2>End-to-End <span class="cool">Idempotency Keys</span> Across 4 Hops</h2>
+            <p class="lede">Propagate one immutable <code>Idempotency-Key</code> from Client → Gateway → Ledger → PSP so retries are always safe.</p>
+            <ul class="takeaway-list">
+              <li><strong>Payload fingerprint:</strong> Store SHA-256 of request body to reject mismatched amount reuse with <code>422</code>.</li>
+              <li><strong>In-flight lock:</strong> Return <code>409 Retry-After</code> if request #1 is still talking to the PSP.</li>
+              <li><strong>PSP passthrough:</strong> Forward the derived key to Stripe/Adyen so the card network deduplicates too.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated idempotency key flowing across Client, Gateway lock table, Double-Entry Ledger, and external PSP">
+              <defs>
+                <path id="sd26-ik1" d="M 92 145 L 154 145" />
+                <path id="sd26-ik2" d="M 244 145 L 306 145" />
+                <path id="sd26-ik3" d="M 392 145 L 444 145" />
+              </defs>
+              <rect class="svg-device" x="12" y="96" width="80" height="98" rx="12" />
+              <text x="52" y="132" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Client</text>
+              <text x="52" y="152" text-anchor="middle" fill="#ffc27a" font-size="9.5">UUID Key</text>
+              <text x="52" y="170" text-anchor="middle" fill="#aab4c4" font-size="9">Retry ×3</text>
+
+              <path class="svg-wire svg-flow" d="M 92 145 L 154 145" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd26-ik1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="154" y="88" width="92" height="114" rx="12" />
+              <text x="200" y="124" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Gateway</text>
+              <text x="200" y="144" text-anchor="middle" fill="#72d6cf" font-size="9.5">Key + Hash</text>
+              <text x="200" y="162" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Cache Result</text>
+              <text x="200" y="180" text-anchor="middle" fill="#fb7185" font-size="9">409 In-Flight</text>
+
+              <path class="svg-wire svg-flow cool" d="M 246 145 L 306 145" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.1s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd26-ik2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="306" y="96" width="84" height="98" rx="12" />
+              <text x="348" y="132" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Ledger</text>
+              <text x="348" y="152" text-anchor="middle" fill="#d7e1ed" font-size="9.5">UNIQUE Key</text>
+              <text x="348" y="170" text-anchor="middle" fill="#ffc27a" font-size="9.5">ACID Commit</text>
+
+              <path class="svg-wire svg-flow cool" d="M 390 145 L 444 145" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.1s" begin="0.6s" repeatCount="indefinite"><mpath href="#sd26-ik3" /></animateMotion></circle>
+
+              <text x="424" y="90" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">PSP</text>
+              <text x="424" y="212" text-anchor="middle" fill="#aab4c4" font-size="9.5">Stripe/Adyen</text>
+            </svg>
+            <figcaption>If any layer omits idempotency, retries leak either duplicate ledger rows or double charges at the card network.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide visual-slide" data-title="Async Webhook Settlement &amp; Transactional Outbox" data-notes="Not every payment settles synchronously—ACH bank transfers, SEPA debits, and fraud reviews finish hours or days later via asynchronous webhooks. When Stripe or Adyen POSTs a settlement webhook, verify the HMAC-SHA256 signature header first, persist the raw event ID into a deduplication table, and enqueue an internal Ledger Posting job. Equally critical: when your Payment Service commits a charge and needs to notify Order Fulfillment and Email Receipts, never write to Postgres and publish to Kafka in two uncoordinated steps. Use the Transactional Outbox pattern so the payment commit and the outbox event commit atomically in one database transaction.">
+          <div class="slide-copy">
+            <div class="eyebrow">Async Clearing</div>
+            <h2>Webhook Settlement &amp; <span class="accent">Transactional Outbox</span></h2>
+            <p class="lede">Verify PSP webhook signatures, deduplicate delivery retries, and publish downstream Kafka events via an atomic DB outbox.</p>
+            <ul class="takeaway-list">
+              <li><strong>Verify &amp; Ack fast:</strong> Check HMAC signature, store <code>event_id</code>, return <code>200 OK</code> before heavy work.</li>
+              <li><strong>Transactional Outbox:</strong> Commit payment state + outbox row together; relay polls to Kafka.</li>
+              <li><strong>Async clearing:</strong> Move funds from <code>merchant_pending</code> to <code>merchant_available</code> on settlement.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated asynchronous PSP webhook verification and transactional outbox publishing to Kafka">
+              <defs>
+                <path id="sd26-wh1" d="M 98 110 L 185 110" />
+                <path id="sd26-wh2" d="M 285 110 L 365 110" />
+                <path id="sd26-wh3" d="M 235 160 L 235 212 L 365 212" />
+              </defs>
+              <rect class="svg-device" x="14" y="72" width="84" height="76" rx="12" />
+              <text x="56" y="106" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">PSP Webhook</text>
+              <text x="56" y="124" text-anchor="middle" fill="#d7e1ed" font-size="9.5">HMAC-SHA256</text>
+
+              <path class="svg-wire svg-flow" d="M 98 110 L 185 110" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd26-wh1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="185" y="68" width="100" height="84" rx="12" />
+              <text x="235" y="102" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Webhook API</text>
+              <text x="235" y="120" text-anchor="middle" fill="#72d6cf" font-size="9.5">Dedup event_id</text>
+              <text x="235" y="136" text-anchor="middle" fill="#d7e1ed" font-size="9.5">200 OK Fast</text>
+
+              <path class="svg-wire svg-flow cool" d="M 285 110 L 365 110" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.2s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd26-wh2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="365" y="72" width="90" height="76" rx="12" />
+              <text x="410" y="106" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Ledger +</text>
+              <text x="410" y="124" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Outbox Table</text>
+
+              <path class="svg-wire svg-flow" d="M 235 152 L 235 212 L 365 212" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.5s" begin="0.5s" repeatCount="indefinite"><mpath href="#sd26-wh3" /></animateMotion></circle>
+
+              <rect class="svg-device" x="365" y="176" width="90" height="72" rx="12" />
+              <text x="410" y="208" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Kafka Relay</text>
+              <text x="410" y="226" text-anchor="middle" fill="#aab4c4" font-size="9.5">Orders · Receipts</text>
+            </svg>
+            <figcaption>Transactional outbox eliminates split-brain crashes between database commits and downstream Kafka notifications.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide visual-slide" data-title="Daily 3-Way T+1 Reconciliation (Fixing Phantom Money)" data-notes="Even with idempotency and ACID ledgers, external banks are messy—silent timeouts, chargebacks, or partial interchange fees can create phantom money where your ledger disagrees with reality. That is why every serious fintech runs a daily T+1 three-way reconciliation pipeline. Every night, an automated job joins three independent sources by settlement transaction ID: your Internal Ledger postings, the PSP's daily settlement CSV report, and the actual Bank Statement clearing file. Any penny discrepancy—whether missing at the PSP, missing locally, or off by a processing fee—routes straight into an exception table for automated retry or finance review before monthly books close.">
+          <div class="slide-copy">
+            <div class="eyebrow">Truth Verification</div>
+            <h2>Daily <span class="cool">3-Way T+1 Reconciliation</span> Catches Phantom Money</h2>
+            <p class="lede">Never trust live RPC responses alone—cross-check Internal Ledger, PSP Settlement Files, and Bank Statements every night.</p>
+            <ul class="takeaway-list">
+              <li><strong>Three independent feeds:</strong> Internal Ledger vs. PSP CSV vs. Bank Clearing Statement.</li>
+              <li><strong>Discrepancy taxonomy:</strong> Classify <code>MISSING_INTERNAL</code>, <code>ORPHAN_PSP</code>, or <code>FEE_DELTA</code>.</li>
+              <li><strong>Self-healing alerts:</strong> Auto-repair missed webhooks or freeze payouts if uncollected gap &gt; threshold.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated 3-way T+1 reconciliation matching Internal Ledger, PSP CSV, and Bank Statement">
+              <defs>
+                <path id="sd26-rc1" d="M 118 68 L 210 140" />
+                <path id="sd26-rc2" d="M 118 150 L 210 150" />
+                <path id="sd26-rc3" d="M 118 232 L 210 160" />
+                <path id="sd26-rc4" d="M 312 150 L 368 150" />
+              </defs>
+              <rect class="svg-cool-box" x="14" y="34" width="106" height="62" rx="10" />
+              <text x="67" y="62" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">1. Ledger DB</text>
+              <text x="67" y="80" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Internal Truth</text>
+
+              <rect class="svg-device" x="14" y="118" width="106" height="62" rx="10" />
+              <text x="67" y="146" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">2. PSP Report</text>
+              <text x="67" y="164" text-anchor="middle" fill="#d7e1ed" font-size="9.5">T+1 SFTP CSV</text>
+
+              <rect class="svg-device" x="14" y="202" width="106" height="62" rx="10" />
+              <text x="67" y="230" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">3. Bank File</text>
+              <text x="67" y="248" text-anchor="middle" fill="#aab4c4" font-size="9.5">BAI2 / MT940</text>
+
+              <path class="svg-wire svg-flow cool" d="M 120 68 L 210 140" />
+              <path class="svg-wire svg-flow" d="M 120 150 L 210 150" />
+              <path class="svg-wire svg-flow cool" d="M 120 232 L 210 160" />
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd26-rc1" /></animateMotion></circle>
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.3s" begin="0.2s" repeatCount="indefinite"><mpath href="#sd26-rc2" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.3s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd26-rc3" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="210" y="96" width="102" height="108" rx="14" />
+              <text x="261" y="136" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">T+1 Joiner</text>
+              <text x="261" y="156" text-anchor="middle" fill="#72d6cf" font-size="10">Match by TxID</text>
+              <text x="261" y="174" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Diff == 0?</text>
+
+              <path class="svg-wire svg-flow rose" d="M 312 150 L 368 150" />
+              <circle class="svg-packet rose" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd26-rc4" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="368" y="98" width="90" height="104" rx="12" />
+              <text x="413" y="134" text-anchor="middle" fill="#fecdd3" font-size="11" font-weight="700">Audit Queue</text>
+              <text x="413" y="154" text-anchor="middle" fill="#fb7185" font-size="9.5">Phantom $0.00</text>
+              <text x="413" y="172" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Auto-Heal / Alert</text>
+            </svg>
+            <figcaption>Daily 3-way reconciliation guarantees your internal ledger eventually matches every real dollar sitting in the bank.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide" data-title="Payment Failure Playbook: 4 Silent Money Traps" data-notes="Four subtle bugs cost payment teams real cash. First, floating-point drift on tax or currency splits—always allocate remainder pennies deterministically in integer minor units. Second, trusting an HTTP timeout as a failed charge: a timeout only means you do not know the answer, so query the PSP status endpoint with the original idempotency key before showing failure. Third, single-row contention on the platform fee account—shard fee accounts across N buckets so concurrent checkouts never serialize on one row lock. Fourth, webhook replay races when CAPTURED and REFUNDED arrive out of order—enforce strict monotonic state transitions.">
+          <div class="eyebrow">Outage Playbook</div>
+          <h2>4 Payment Bugs That Create <span class="rose">Phantom Money</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Bug 1 · Rounding</span>
+              <h3>Float &amp; Split Penny Loss</h3>
+              <p>Splitting $10.00 across 3 items with floats drops 1¢. Compute in <code>BIGINT</code> minor units and assign remainder pennies explicitly.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Bug 2 · Ambiguity</span>
+              <h3>Timeout Treated as Failure</h3>
+              <p>A 5s read timeout may still have charged the card. Poll PSP status with the original <code>Idempotency-Key</code> before reversing.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Bug 3 · Hot Row</span>
+              <h3>Single Fee Account Lock</h3>
+              <p>Every order crediting 1 global fee row serializes Black Friday TPS. Shard hot internal accounts into 32 buckets.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Bug 4 · Webhooks</span>
+              <h3>Out-of-Order Events</h3>
+              <p>A slow <code>charge.authorized</code> webhook arriving after <code>captured</code> must be dropped by state-machine guards.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Double-Entry Split &amp; Partial Refund" data-notes="Take ten minutes to design the journal entries for a multi-party marketplace order. Suppose a rider pays 100 dollars for a ride split 82 percent to the driver, 15 percent to the platform fee, and 3 percent to local tax—and then customer support issues a partial 20-dollar courtesy refund absorbed by the platform. Write out the exact integer-cent ledger rows for both the initial capture journal and the refund journal, verify that every journal sums strictly to zero, and design the idempotency table keys preventing double payout.">
+          <div class="eyebrow">Practice Exercise</div>
+          <h2>Hands-On Lab: <span class="cool">Model a $100 Split + $20 Partial Refund</span></h2>
+          <div class="lab-card">
+            <h3>10-Minute Ledger Modeling Drill</h3>
+            <p><strong>Given:</strong> <code>$100.00 USD</code> capture (<code>10000</code> cents) split <code>82% Driver</code>, <code>15% Platform Fee</code>, <code>3% Tax</code>, followed by a <code>$20.00</code> courtesy refund funded by the platform.</p>
+            <p><strong>Build &amp; Verify:</strong> (1) Write all signed rows for <code>Journal #1 (Capture)</code> and <code>Journal #2 (Refund)</code> proving <code>SUM(amount_minor) = 0</code>, (2) Add the <code>idempotency_keys</code> schema with payload hash, and (3) Explain what happens if the refund webhook arrives twice.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Staff Interview Q&amp;A: Ledger &amp; Consistency" data-notes="Be ready for three classic Staff-level follow-ups in a payment interview. First: if your ledger is append-only, won't computing a merchant's balance require summing millions of rows? Answer: maintain a transactional account_balances snapshot table updated in the same ACID commit as the ledger journal, using sorted account locking to avoid deadlocks. Second: how do you survive a PSP crash right after charging the customer's card but before your database commits? Answer: persist INITIATED locally first, pass the idempotency key to the PSP, and let a background reconciliation sweeper or webhook resolve stuck AUTHORIZING rows. Third: why do you need T+1 reconciliation if your database is already ACID? Answer: ACID stops at your own cluster boundary; only 3-way reconciliation proves your ledger matches the PSP and bank.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Balance Reads</span>
+              <h3>Does append-only force slow SUM() queries?</h3>
+              <p>No—update a materialized <code>account_balances</code> snapshot row inside the exact same ACID transaction as the journal entries.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Half-Committed Tx</span>
+              <h3>What if PSP succeeds and our DB crashes?</h3>
+              <p>An outbox/sweeper polls <code>AUTHORIZING</code> rows older than 30s against the PSP using the saved <code>Idempotency-Key</code> and heals state.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Why T+1 Recon?</span>
+              <h3>Why reconcile if Postgres is ACID?</h3>
+              <p>ACID protects only your local DB; external card networks, chargebacks, and fees require daily 3-way ledger-PSP-bank reconciliation.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Zero-Loss Payment Architecture" data-notes="You now hold the complete blueprint for building high-integrity payment systems and double-entry ledgers: replace mutable balance columns with append-only zero-sum journals and transactional balance snapshots, enforce strict monotonic state transitions, propagate end-to-end idempotency keys all the way to external card processors, decouple downstream effects with a transactional outbox, and close the loop every night with three-way T+1 reconciliation. Next up, we shift from financial accuracy to massive-scale crawling and time-series telemetry ingestion.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Never erase history; <span class="accent">verify every dollar.</span></h2>
+            <p class="lede">Double-entry immutability, end-to-end idempotency, and daily 3-way reconciliation turn unreliable networks into auditable finance.</p>
+            <p class="closing-note">Next: Distributed Web Crawler &amp; High-Scale Time-Series Metrics — politeness queues, Bloom/SimHash dedup, and Gorilla compression.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Double-Entry Ledger</strong><span>Append-only BIGINT cents journals enforcing Debit + Credit == 0</span></div>
+            <div class="flow-step"><strong>2. Execution State Machine</strong><span>Persist INITIATED first; guard terminal states against stale callbacks</span></div>
+            <div class="flow-step"><strong>3. End-to-End Idempotency</strong><span>One UUID key + payload hash spanning Client → Gateway → Ledger → PSP</span></div>
+            <div class="flow-step"><strong>4. Outbox &amp; 3-Way Recon</strong><span>Atomic Kafka publishing + nightly Ledger vs. PSP vs. Bank audit</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"26-design-payment-system-and-ledger.html","ytTitle":"Design a Payment System & Double-Entry Ledger: Idempotency, State Machines & T+1 Recon","bullets":["Why mutable balance UPDATEs silently lose money under retries & concurrency","Append-only Double-Entry Ledger (Debit + Credit == 0) + SQL schema","Payment Execution State Machine + End-to-End Idempotency across Client, Ledger & PSP","Async webhook settlement, Transactional Outbox & 3-Way T+1 Reconciliation"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-26-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "26-design-payment-system-and-ledger-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

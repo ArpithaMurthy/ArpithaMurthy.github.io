@@ -1,0 +1,1190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Clocks, Ordering &amp; Idempotency | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      /* High-end animated SVG primitives */
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#scale">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Clocks, Ordering &amp; Idempotency</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="Clocks, Ordering &amp; Idempotency" data-notes="Imagine two microservices stamping every update with Date.now() to decide which write won. Because Server B's quartz crystal runs just 300 milliseconds slow, a customer's real-time cancellation carries an earlier timestamp than the original order—and Last-Write-Wins silently drops the cancellation! Worse, during the 2017 New Year's Eve leap second, Go's wall-clock jumped backward by one second and panicked DNS servers offline. In this video, you will learn why physical clocks lie, how Lamport and Vector Clocks capture causality, how Google TrueTime and Hybrid Logical Clocks bound uncertainty, how UUIDv7 and Snowflake IDs keep databases fast, and how Stripe-style idempotency keys stop duplicate payments.">
+          <div class="eyebrow">Tech, one story at a time · System Design</div>
+          <h1>Clocks, Ordering &amp; <span class="accent">Idempotency</span></h1>
+          <p class="lede">Why <code>Date.now()</code> goes backward, how logical and hybrid clocks order causal history, and how Snowflake IDs plus idempotency keys make retries safe.</p>
+          <div class="title-meta">
+            <span>NTP Skew &amp; LWW Drops</span><span>·</span><span>Lamport &amp; Vector Clocks</span><span>·</span><span>TrueTime &amp; HLC</span><span>·</span><span>Snowflake &amp; Idempotency</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="Outage Story: Silent Overwrites &amp; Backward Leap Seconds" data-notes="Physical clocks fail in two sneaky ways. First, quartz oscillators drift with temperature by tens of milliseconds per day, and NTP sync periodically steps or smears clocks backward. In 2017, a negative leap-second adjustment caused Go's time.Now() to yield negative durations, crashing edge DNS routers. Second, even tiny skew destroys Last-Write-Wins databases: Server A writes item equals available at 12:00:00.200, then Server B—whose clock lags by 400 milliseconds—processes a subsequent purchase at 11:59:59.950. Because 11:59:59.950 looks older than 12:00:00.200, the database silently discards the newer purchase without throwing a single error!">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Real Outage Story</div>
+            <h1>Clock skew turns <span class="rose">Last-Write-Wins</span> into silent data loss.</h1>
+            <p class="lede">A 400ms clock lag makes a newer write look older—so the database quietly drops the real latest update.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated Last-Write-Wins data loss caused by Server B clock lagging 400ms behind Server A">
+              <defs>
+                <path id="sd12-w1" d="M 272 86 L 560 150" />
+                <path id="sd12-w2" d="M 272 214 L 560 150" />
+              </defs>
+              <rect class="svg-cool-box" x="34" y="38" width="240" height="90" rx="14" />
+              <text x="154" y="70" text-anchor="middle" fill="#72d6cf" font-size="13.5" font-weight="700">1. Server A (t = 12:00:00.200)</text>
+              <text x="154" y="92" text-anchor="middle" fill="#d7e1ed" font-size="11.5">PUT status = "PENDING"</text>
+              <text x="154" y="112" text-anchor="middle" fill="#aab4c4" font-size="10.5">Clock runs +200ms fast</text>
+
+              <rect class="svg-warn-box" x="34" y="172" width="240" height="90" rx="14" />
+              <text x="154" y="204" text-anchor="middle" fill="#fecdd3" font-size="13.5" font-weight="700">2. Server B (t = 11:59:59.950)</text>
+              <text x="154" y="226" text-anchor="middle" fill="#fb7185" font-size="11.5">PUT status = "PAID" (150ms later!)</text>
+              <text x="154" y="246" text-anchor="middle" fill="#aab4c4" font-size="10.5">NTP skewed −400ms</text>
+
+              <path class="svg-wire svg-flow cool" d="M 274 86 L 560 150" />
+              <path class="svg-wire svg-flow rose" d="M 274 214 L 560 150" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd12-w1" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="4.5"><animateMotion dur="1.4s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd12-w2" /></animateMotion></circle>
+
+              <circle class="svg-pulse" cx="720" cy="150" r="84" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="562" y="88" width="322" height="124" rx="16" />
+              <text x="723" y="126" text-anchor="middle" fill="#fecdd3" font-size="14" font-weight="700">LWW Storage Engine</text>
+              <text x="723" y="150" text-anchor="middle" fill="#ffc27a" font-size="12">12:00:00.200 &gt; 11:59:59.950</text>
+              <text x="723" y="174" text-anchor="middle" fill="#fb7185" font-size="12" font-weight="700">"PAID" Silently Discarded!</text>
+            </svg>
+            <figcaption>Wall clocks cannot prove causality across machines—NTP drift and leap steps break naive timestamp comparisons.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: Wristwatches vs. Passing Numbered Batons" data-notes="Think about two runners in a relay race wearing cheap wristwatches versus passing a physical baton stamped with lap numbers. Even if Runner B's wristwatch says 10:02 while Runner A's watch says 10:05, nobody claims Runner B ran before Runner A—because Runner B could not start until Runner A physically handed over the baton! Logical clocks work exactly like numbered relay batons. Instead of trusting wall-clock time across independent quartz crystals, every message carries a counter so any receiver immediately knows what happened causally before what.">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>Don't trust <span class="rose">wristwatches</span>—pass <span class="cool">numbered batons.</span></h2>
+            <p class="lede">If Alice sends a message to Bob, Bob's reply happened causally after Alice's message regardless of what either wall clock says.</p>
+            <ul class="takeaway-list">
+              <li><strong>Wall clock (<code>CLOCK_REALTIME</code>):</strong> Synced by NTP; can jump forward or backward!</li>
+              <li><strong>Monotonic clock (<code>CLOCK_MONOTONIC</code>):</strong> Never goes backward on 1 host—great for timeouts, useless across hosts.</li>
+              <li><strong>Logical clock:</strong> Tracks causal "happened-before" (<code>A → B</code>) across machines using counters.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Comparison of drifting physical wristwatches vs monotonic causal baton counters">
+              <defs>
+                <path id="sd12-baton" d="M 140 212 L 330 212" />
+              </defs>
+              <text x="235" y="28" text-anchor="middle" fill="#fb7185" font-size="12" font-weight="700">Physical Clocks: Skew &amp; Backward Jumps</text>
+              <rect class="svg-warn-box" x="28" y="44" width="186" height="72" rx="10" />
+              <text x="121" y="74" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">Host A Watch: 10:05.2</text>
+              <text x="121" y="96" text-anchor="middle" fill="#aab4c4" font-size="10.5">Drifts +12ms/hr</text>
+
+              <rect class="svg-warn-box" x="256" y="44" width="186" height="72" rx="10" />
+              <text x="349" y="74" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">Host B Watch: 10:02.8</text>
+              <text x="349" y="96" text-anchor="middle" fill="#fb7185" font-size="10.5">NTP Step −2.4s!</text>
+
+              <line x1="24" y1="142" x2="446" y2="142" stroke="#39465a" stroke-dasharray="5 5" />
+              <text x="235" y="166" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Logical Clocks: Causal Baton (c = max + 1)</text>
+
+              <rect class="svg-cool-box" x="28" y="182" width="114" height="62" rx="10" />
+              <text x="85" y="210" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Event A (c=4)</text>
+              <text x="85" y="228" text-anchor="middle" fill="#d7e1ed" font-size="10">Sends msg(4)</text>
+
+              <path class="svg-wire svg-flow cool" d="M 142 212 L 330 212" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd12-baton" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="330" y="182" width="114" height="62" rx="10" />
+              <text x="387" y="210" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Event B (c=5)</text>
+              <text x="387" y="228" text-anchor="middle" fill="#d7e1ed" font-size="10">max(1, 4) + 1</text>
+            </svg>
+            <figcaption>Passing counters in messages establishes strict causal ordering without relying on synchronized quartz crystals.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide" data-title="Why NTP &amp; Leap Smearing Break Naive Ordering" data-notes="Before moving to logical clocks, remember the three ways time behaves inside a Linux server. Date.now() reads CLOCK_REALTIME, which NTP adjusts smoothly via slewing or abruptly via stepping—and during leap seconds either repeats 23:59:60 or smears the extra second over twenty-four hours, slowing every clock down by 0.001%. Use CLOCK_MONOTONIC for measuring elapsed request timeouts, rate-limit windows, and cache TTL durations on a single host, never Date.now(). Across separate hosts, however, even carefully tuned datacenter NTP drifts by ten to one hundred milliseconds—vastly longer than a 0.5-millisecond local network RPC, meaning an effect on Server B routinely stamps an earlier wall time than its cause on Server A!">
+          <div class="eyebrow">Clock Physics</div>
+          <h2>Three Clock Traps Inside <span class="accent">Every Production Host</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Trap 1 · Backward Jumps</span>
+              <h3><code>Date.now()</code> / Wall Clock</h3>
+              <p>Synced via NTP; can jump backward when clocks step or hit leap seconds—causing negative elapsed durations and broken TTL checks.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Trap 2 · Single-Host Only</span>
+              <h3>Monotonic Clocks</h3>
+              <p><code>CLOCK_MONOTONIC</code> / <code>performance.now()</code> strictly advances on one CPU, making it safe for timeouts—but meaningless across servers.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Trap 3 · Skew &gt; RPC RTT</span>
+              <h3>NTP Skew vs. Network Speed</h3>
+              <p>A datacenter RPC finishes in <code>0.5 ms</code> while NTP skews <code>10–100 ms</code>—so effects routinely carry earlier timestamps than causes!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide visual-slide" data-title="Lamport Logical Clocks: Capturing Happened-Before" data-notes="Leslie Lamport formalized logical clocks in 1978 with two tiny rules. Each node keeps an integer counter C starting at zero. Rule one: before executing any local event or sending a message, increment C by one. Rule two: attach C to every outgoing message, and when a receiver gets a message carrying timestamp T, update its own counter to max(C_local, T) plus one. If event A causally precedes event B, then L(A) is strictly less than L(B). However, notice the famous limitation: if L(A) is less than L(B), you still cannot tell whether A caused B or whether A and B happened completely concurrently on disconnected machines!">
+          <div class="slide-copy">
+            <div class="eyebrow">Logical Time</div>
+            <h2>Lamport Clocks: <span class="cool">c = max(local, msg) + 1</span></h2>
+            <p class="lede">Two lines of arithmetic guarantee that every cause gets a smaller counter than its effect—without any synchronized clocks.</p>
+            <ul class="takeaway-list">
+              <li><strong>Causal guarantee:</strong> If <code>A → B</code> (happened-before), then strictly <code>L(A) &lt; L(B)</code>.</li>
+              <li><strong>Total order tie-break:</strong> Pair <code>(L, node_id)</code> to create a deterministic global order.</li>
+              <li><strong>Blind spot:</strong> Cannot distinguish causality from true concurrency (<code>L(X) &lt; L(Y)</code> doesn't prove <code>X → Y</code>).</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Lamport logical clock space-time diagram across Nodes A, B, and C">
+              <defs>
+                <path id="sd12-l1" d="M 130 80 L 290 140" />
+                <path id="sd12-l2" d="M 290 140 L 130 220" />
+              </defs>
+              <line x1="85" y1="44" x2="85" y2="262" stroke="#43536b" stroke-width="3" />
+              <line x1="235" y1="44" x2="235" y2="262" stroke="#43536b" stroke-width="3" />
+              <line x1="385" y1="44" x2="385" y2="262" stroke="#43536b" stroke-width="3" />
+
+              <text x="85" y="28" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Node A</text>
+              <text x="235" y="28" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Node B</text>
+              <text x="385" y="28" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">Node C</text>
+
+              <!-- Events -->
+              <circle cx="85" cy="80" r="14" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2.5" />
+              <text x="85" y="84" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">1</text>
+
+              <circle cx="235" cy="94" r="14" fill="#2a384d" stroke="#ffc27a" stroke-width="2.5" />
+              <text x="235" y="98" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">1</text>
+
+              <path class="svg-wire svg-flow cool" d="M 99 84 L 221 140" />
+              <circle cx="235" cy="144" r="14" fill="#2a384d" stroke="#ffc27a" stroke-width="2.5" />
+              <text x="235" y="148" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">2</text>
+
+              <path class="svg-wire svg-flow" d="M 221 150 L 99 214" />
+              <circle cx="85" cy="220" r="14" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2.5" />
+              <text x="85" y="224" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">3</text>
+
+              <circle cx="385" cy="150" r="14" fill="#202d41" stroke="#fb7185" stroke-width="2.5" />
+              <text x="385" y="154" text-anchor="middle" fill="#fb7185" font-size="11" font-weight="700">1</text>
+
+              <text x="235" y="286" text-anchor="middle" fill="#aab4c4" font-size="10.5">A(1) → B(2) → A(3), while C(1) is concurrent (unconnected!)</text>
+            </svg>
+            <figcaption>Lamport clocks preserve causal direction but compress multi-node history into a single scalar integer.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide visual-slide" data-title="Vector Clocks: Detecting True Concurrent Conflicts" data-notes="When an AP database like Amazon Dynamo wants to keep both concurrent edits to a shopping cart instead of silently dropping one, a single Lamport integer is not enough. Enter Vector Clocks: instead of one counter, each object carries an array of counters—one slot per participating node, like [A:2, B:1, C:0]. Whenever Node A updates the key, it increments slot A. Comparing two vectors reveals the exact causal truth: if every slot of V1 is less than or equal to V2, then V1 is safely an ancestor of V2 and can be discarded. If V1 is ahead in slot A while V2 is ahead in slot B—like [2, 1, 0] versus [1, 2, 0]—the system proves true concurrency and preserves both siblings for conflict resolution!">
+          <div class="slide-copy">
+            <div class="eyebrow">Conflict Detection</div>
+            <h2>Vector Clocks Spot <span class="accent">Concurrent Siblings</span></h2>
+            <p class="lede">Tracking one counter per node lets storage engines prove whether Version B overwrote Version A—or collided concurrently.</p>
+            <ul class="takeaway-list">
+              <li><strong>Ancestor rule:</strong> <code>V₁ ≤ V₂</code> element-wise means <code>V₂</code> supersedes <code>V₁</code> cleanly.</li>
+              <li><strong>Conflict rule:</strong> Neither <code>V₁ ≤ V₂</code> nor <code>V₂ ≤ V₁</code> proves concurrent split edits!</li>
+              <li><strong>Production trade:</strong> Vectors grow with writer count—prune old node entries or use Dotted Version Vectors.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Vector clock comparison showing ancestor merge vs concurrent conflict between [2,1,0] and [1,2,0]">
+              <rect class="svg-device" x="145" y="22" width="180" height="52" rx="10" />
+              <text x="235" y="45" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Initial Cart: ["Milk"]</text>
+              <text x="235" y="63" text-anchor="middle" fill="#72d6cf" font-size="11">[A:1, B:0, C:0]</text>
+
+              <line x1="190" y1="74" x2="115" y2="122" stroke="#72d6cf" stroke-width="2.5" />
+              <line x1="280" y1="74" x2="355" y2="122" stroke="#ffc27a" stroke-width="2.5" />
+
+              <rect class="svg-cool-box" x="24" y="124" width="184" height="64" rx="10" />
+              <text x="116" y="148" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Branch A: +Eggs</text>
+              <text x="116" y="168" text-anchor="middle" fill="#d7e1ed" font-size="11">[A:2, B:0, C:0]</text>
+
+              <rect class="svg-chip" x="262" y="124" width="184" height="64" rx="10" />
+              <text x="354" y="148" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Branch B: +Bread</text>
+              <text x="354" y="168" text-anchor="middle" fill="#d7e1ed" font-size="11">[A:1, B:1, C:0]</text>
+
+              <rect class="svg-warn-box" x="48" y="216" width="374" height="62" rx="10" />
+              <text x="235" y="242" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">Conflict Detected: A[2,0,0] ∥ B[1,1,0]</text>
+              <text x="235" y="262" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Return both siblings → Client/CRDT merges ["Milk", "Eggs", "Bread"]</text>
+            </svg>
+            <figcaption>Vector clocks distinguish safe ancestor overwrites from true concurrent divergence.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide cinematic-slide" data-title="Google TrueTime vs. Hybrid Logical Clocks (HLC)" data-notes="How do modern global SQL databases like Google Spanner and CockroachDB get external consistency without sending every read through one central lock server? Google built TrueTime: GPS receivers and rubidium atomic clocks inside every datacenter keep clock uncertainty epsilon bounded below seven milliseconds, exposing an interval [earliest, latest] instead of one fake exact timestamp. Spanner simply waits out uncertainty—commit wait—before releasing a write lock! Open-source databases like CockroachDB and YugabyteDB cannot install atomic clocks in AWS VMs, so they combine physical NTP time with a Lamport logical counter into a Hybrid Logical Clock—giving monotonic causal timestamps that never drift backward even on commodity cloud NTP.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Modern Distributed Time</div>
+            <h1>Google <span class="accent">TrueTime</span> vs. <span class="cool">Hybrid Logical Clocks</span></h1>
+            <p class="lede">Spanner uses GPS + atomic hardware to wait out uncertainty; CockroachDB pairs commodity NTP with a logical sub-counter.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Comparison of Google TrueTime bounded uncertainty interval with commit wait vs Hybrid Logical Clock physical plus logical tuple">
+              <defs>
+                <path id="sd12-tt" d="M 105 160 L 365 160" />
+                <path id="sd12-hlc" d="M 520 160 L 820 160" />
+              </defs>
+              <!-- Left: TrueTime -->
+              <rect class="svg-device" x="26" y="24" width="414" height="252" rx="14" />
+              <text x="233" y="54" text-anchor="middle" fill="#ffc27a" font-size="14" font-weight="700">Google Spanner TrueTime</text>
+              <text x="233" y="76" text-anchor="middle" fill="#aab4c4" font-size="11.5">GPS + Atomic Clocks (ε &lt; 7 ms)</text>
+
+              <rect class="svg-chip" x="76" y="102" width="314" height="58" rx="10" />
+              <text x="233" y="127" text-anchor="middle" fill="#ffe0ad" font-size="12" font-weight="700">TT.now() = [earliest, latest]</text>
+              <text x="233" y="147" text-anchor="middle" fill="#d7e1ed" font-size="11">Commit-Wait 2ε (~7–14ms) before release</text>
+
+              <path class="svg-wire svg-flow" d="M 86 200 L 380 200" />
+              <circle class="svg-packet" r="4.5"><animateMotion dur="2.0s" repeatCount="indefinite"><mpath href="#sd12-tt" /></animateMotion></circle>
+              <text x="233" y="236" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="650">Guarantees Global External Consistency</text>
+              <text x="233" y="256" text-anchor="middle" fill="#aab4c4" font-size="10.5">Requires custom hardware</text>
+
+              <!-- Right: HLC -->
+              <rect class="svg-device" x="480" y="24" width="414" height="252" rx="14" />
+              <text x="687" y="54" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="700">Hybrid Logical Clock (HLC)</text>
+              <text x="687" y="76" text-anchor="middle" fill="#aab4c4" font-size="11.5">Commodity Cloud NTP + Logical Counter</text>
+
+              <rect class="svg-cool-box" x="530" y="102" width="314" height="58" rx="10" />
+              <text x="687" y="127" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">HLC = (physical_ms, logical_c)</text>
+              <text x="687" y="147" text-anchor="middle" fill="#d7e1ed" font-size="11">Stays near wall time + strictly monotonic!</text>
+
+              <path class="svg-wire svg-flow cool" d="M 540 200 L 834 200" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd12-hlc" /></animateMotion></circle>
+              <text x="687" y="236" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="650">Used by CockroachDB, YugabyteDB, MongoDB</text>
+              <text x="687" y="256" text-anchor="middle" fill="#aab4c4" font-size="10.5">Restarts read if skew exceeds max_offset</text>
+            </svg>
+            <figcaption>TrueTime eliminates clock uncertainty via specialized hardware; HLC achieves causal monotonicity on standard servers.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide visual-slide" data-title="How Hybrid Logical Clocks Work in Code" data-notes="Look how clean the Hybrid Logical Clock algorithm is in just ten lines of Python. Each node maintains a logical physical-time estimate l and a logical tie-breaker counter c. When generating a local event, if the OS wall clock pt jumped ahead of l, l advances to pt and c resets to zero. If the OS wall clock lagged or jumped backward, l refuses to go backward and simply increments c by one! On receiving a message carrying remote HLC (l_m, c_m), the node picks the maximum of l, l_m, and pt, preserving strict causal monotonicity while fitting cleanly inside sixty-four bits.">
+          <div class="slide-copy">
+            <div class="eyebrow">HLC Mechanics</div>
+            <h2>Inside <span class="cool">Hybrid Logical Clocks</span></h2>
+            <p class="lede"><code>l</code> tracks the highest physical millisecond seen anywhere in the causal chain; <code>c</code> breaks ties when wall time stalls or regresses.</p>
+            <ul class="takeaway-list">
+              <li><strong>Immune to backward NTP:</strong> If <code>pt &lt; l</code>, <code>l</code> stays pinned and <code>c++</code> advances cleanly.</li>
+              <li><strong>Causal RPC propagation:</strong> Every RPC header carries sender's HLC so receivers jump forward.</li>
+              <li><strong>Compact representation:</strong> 48 bits physical ms + 16 bits logical counter = 1 single 64-bit integer!</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Hybrid Logical Clock: Local Send / Event Update</span>
+<span class="k">def</span> hlc_local_event(l_prev, c_prev, wall_ms):
+    l_new = max(l_prev, wall_ms)
+    <span class="k">if</span> l_new == l_prev:
+        c_new = c_prev + <span class="v">1</span>    <span class="c"># wall stalled/skewed: bump logical</span>
+    <span class="k">else</span>:
+        c_new = <span class="v">0</span>             <span class="c"># wall moved forward: reset tie-breaker</span>
+    <span class="k">return</span> (l_new, c_new)
+
+<span class="c"># On receiving RPC with (l_msg, c_msg):</span>
+<span class="k">def</span> hlc_on_receive(l_prev, c_prev, l_msg, c_msg, wall_ms):
+    l_new = max(l_prev, l_msg, wall_ms)
+    <span class="k">if</span> l_new == l_prev == l_msg: c_new = max(c_prev, c_msg) + <span class="v">1</span>
+    <span class="k">elif</span> l_new == l_prev:        c_new = c_prev + <span class="v">1</span>
+    <span class="k">elif</span> l_new == l_msg:         c_new = c_msg + <span class="v">1</span>
+    <span class="k">else</span>:                        c_new = <span class="v">0</span>
+    <span class="k">return</span> (l_new, c_new)</pre>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide visual-slide" data-title="Distributed IDs: UUIDv4 vs. UUIDv7 vs. 64-Bit Snowflake" data-notes="Now let's connect time and ordering to primary keys. Many teams default to random UUIDv4 strings across sharded databases—and then watch insert throughput collapse once the table outgrows RAM. Why? Random 128-bit keys scatter every new insert into random B-tree leaf pages across disk, causing constant dirty-page eviction and write amplification! Both 64-bit Snowflake IDs and the modern UUIDv7 standard solve this by packing a 41-to-48-bit millisecond timestamp into the most significant bits. New inserts land sequentially at the hot rightmost B-tree edge, keeping index caches warm while generating millions of collision-free IDs per second across decentralized workers.">
+          <div class="slide-copy">
+            <div class="eyebrow">Distributed ID Generation</div>
+            <h2>Why <span class="rose">UUIDv4</span> Thrashes Disks &amp; <span class="accent">Snowflake / UUIDv7</span> Fly</h2>
+            <p class="lede">Putting millisecond time in the top bits keeps B-tree inserts append-friendly while guaranteeing cluster-wide uniqueness without a coordinator.</p>
+            <ul class="takeaway-list">
+              <li><strong>UUIDv4 (128-bit random):</strong> Zero coordination, terrible B-tree page fragmentation &amp; 36-byte index bloat.</li>
+              <li><strong>Snowflake (64-bit):</strong> <code>1</code> sign + <code>41</code> ms (~69 yrs) + <code>10</code> worker ID + <code>12</code> seq = <strong>4,096 IDs/ms/worker</strong>.</li>
+              <li><strong>UUIDv7 (128-bit standard):</strong> 48-bit Unix ms prefix + 74 random bits—drop-in sortable Postgres UUID!</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># 64-Bit Twitter/Discord Snowflake Bit Layout</span>
++---+-------------------------+------------+--------------+
+| <span class="k">1</span> |        <span class="v">41 bits</span>          |  <span class="k">10 bits</span>   |   <span class="v">12 bits</span>    |
+| 0 |   timestamp_ms (epoch)  | worker_id  |  sequence    |
++---+-------------------------+------------+--------------+
+  │            │                   │              │
+  │            │                   │              └─ 0..4095 / ms / node
+  │            │                   └─ 1,024 workers (5b DC + 5b Node)
+  │            └─ 2⁴¹ ms ≈ 69.7 years from custom epoch
+  └─ Always 0 (positive signed 64-bit BIGINT)
+
+<span class="c"># Max throughput: 1,024 workers × 4,096 IDs/ms = 4.19B IDs/sec!</span>
+<span class="c"># Guard: If wall_ms &lt; last_ms (NTP rollback), wait or refuse IDs!</span></pre>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide" data-title="Comparing Distributed ID Strategies" data-notes="Choose your ID scheme intentionally based on database engine, privacy, and sorting needs. Centralized auto-increment fails as soon as you shard writes horizontally, and even DB sequences with stride offsets leak exact customer growth rates to competitors. UUIDv4 is great for public opaque tokens—just never make it a clustered primary key on giant InnoDB or Postgres tables if UUIDv7 is available, because random page splits crush write IOPS. Snowflake fits inside a compact 8-byte BIGINT for ultra-fast joins and timeline cursor pagination, provided you enforce unique worker IDs via ZooKeeper or Kubernetes StatefulSets and pause generation whenever the system clock steps backward.">
+          <div class="eyebrow">Key Design Matrix</div>
+          <h2>Picking the Right <span class="cool">ID Generator</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Avoid as Clustered PK</span>
+              <h3>UUIDv4 (Random 128-bit)</h3>
+              <p>Zero coordination, opaque, non-guessable—but destroys B-tree locality at tens of millions of rows and doubles index RAM footprint.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Modern Default UUID</span>
+              <h3>UUIDv7 (Time-Sorted 128-bit)</h3>
+              <p>RFC 9562 standard: 48-bit ms timestamp + random tail. Drops straight into existing UUID columns with sequential B-tree insert speed.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Compact 64-Bit</span>
+              <h3>Snowflake (64-bit BIGINT)</h3>
+              <p>Half the storage of UUID, naturally time-sortable, 4M+ IDs/sec/cluster—requires unique worker IDs and NTP clock-rollback protection.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide visual-slide" data-title="Stripe-Style Idempotency Keys: Stopping Double Charges" data-notes="Why do distributed payments break even when your database is strictly ACID? Picture a user tapping Pay $50 on a flaky subway connection. Your payment API charges the card and commits the ledger row—then the Wi-Fi drops before the HTTP 200 reaches the phone. Naturally, the mobile app retries the exact same POST /charges request two seconds later! Without idempotency, your server treats the retry as a brand-new purchase and bills the user $100. Stripe solved this cleanly with Idempotency Keys: the client attaches a unique UUID in the Idempotency-Key header, the server acquires a transactional DB state lock on that key, validates the request payload hash, and replays the exact saved response on every retry.">
+          <div class="slide-copy">
+            <div class="eyebrow">Exactly-Once Side Effects</div>
+            <h2>Stripe-Style <span class="accent">Idempotency Keys</span></h2>
+            <p class="lede">Network retries turn "at-least-once" delivery into double charges unless mutations lock on a client-supplied <code>idempotency_key</code>.</p>
+            <ul class="takeaway-list">
+              <li><strong>Key + Payload Hash:</strong> Reject key reuse with different parameters (HTTP <code>422 Unprocessable</code>).</li>
+              <li><strong>DB State Lock:</strong> <code>IN_PROGRESS</code> blocks concurrent race retries (<code>409 Conflict</code>) before side effects run.</li>
+              <li><strong>Replay Saved Response:</strong> Once <code>COMPLETED</code>, every retry gets the exact stored status + JSON body.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated Stripe-style idempotency flow handling initial charge and safe retry replay without double billing">
+              <defs>
+                <path id="sd12-ik1" d="M 105 90 L 195 90" />
+                <path id="sd12-ik2" d="M 105 210 L 195 210" />
+                <path id="sd12-ik3" d="M 325 90 L 385 150" />
+              </defs>
+              <rect class="svg-device" x="14" y="54" width="92" height="70" rx="10" />
+              <text x="60" y="84" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Attempt #1</text>
+              <text x="60" y="103" text-anchor="middle" fill="#ffc27a" font-size="9.5">Key: k_9f2a</text>
+
+              <path class="svg-wire svg-flow" d="M 106 90 L 195 90" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd12-ik1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="196" y="48" width="138" height="84" rx="10" />
+              <text x="265" y="76" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">DB Lock: k_9f2a</text>
+              <text x="265" y="96" text-anchor="middle" fill="#d7e1ed" font-size="10">hash(body) + status</text>
+              <text x="265" y="114" text-anchor="middle" fill="#72d6cf" font-size="10">Run Charge ONCE</text>
+
+              <path class="svg-wire svg-flow cool" d="M 334 90 L 386 144" />
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#sd12-ik3" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="356" y="118" width="102" height="66" rx="10" />
+              <text x="407" y="146" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Bank / Card</text>
+              <text x="407" y="164" text-anchor="middle" fill="#d7e1ed" font-size="10">Charged $50 × 1</text>
+
+              <rect class="svg-device" x="14" y="176" width="92" height="70" rx="10" />
+              <text x="60" y="206" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Retry #2</text>
+              <text x="60" y="225" text-anchor="middle" fill="#72d6cf" font-size="9.5">Key: k_9f2a</text>
+
+              <path class="svg-wire svg-flow cool" d="M 106 210 L 195 210" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd12-ik2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="196" y="168" width="138" height="84" rx="10" />
+              <text x="265" y="196" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Status == DONE</text>
+              <text x="265" y="216" text-anchor="middle" fill="#d7e1ed" font-size="10">Skip Bank API!</text>
+              <text x="265" y="234" text-anchor="middle" fill="#ffc27a" font-size="10">Replay Cached 200</text>
+            </svg>
+            <figcaption>Idempotency records turn unreliable network retries into deterministic, zero-duplicate operations.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide visual-slide" data-title="Atomic Idempotency State Machine &amp; Recovery Points" data-notes="Notice one subtle failure mode in naive idempotency implementations: what if the server crashes halfway between charging Stripe and saving COMPLETED? You need atomic state transitions and recovery points. Step one inserts the key with status IN_PROGRESS inside a unique-key constraint; if two parallel requests race, the loser hits a conflict and gets 409 Retry-Later. Step two executes the payment inside recovery-point checkpoints, and Step three stores the final response JSON atomically while purging keys after twenty-four hours via TTL index.">
+          <div class="slide-copy">
+            <div class="eyebrow">Implementation Pattern</div>
+            <h2>Atomic <span class="cool">Idempotency</span> Locking in SQL</h2>
+            <p class="lede">Combine a unique index on <code>(user_id, key)</code> with <code>request_hash</code> validation and crash-safe state transitions.</p>
+            <ul class="takeaway-list">
+              <li><strong>Race guard:</strong> <code>INSERT ... ON CONFLICT DO NOTHING</code> ensures only 1 worker proceeds.</li>
+              <li><strong>Stuck-lock guard:</strong> Pair <code>IN_PROGRESS</code> with <code>locked_until</code> expiry if a worker crashes mid-call.</li>
+              <li><strong>Key scoping:</strong> Scope keys per <code>merchant_id</code> and prune after 24–72 hours.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">-- 1. Acquire atomic lock in Postgres</span>
+<span class="k">INSERT INTO</span> idempotency_keys (key, req_hash, status, expires_at)
+<span class="k">VALUES</span> (<span class="v">'k_9f2a'</span>, <span class="v">'sha256(body)'</span>, <span class="v">'IN_PROGRESS'</span>, NOW() + INTERVAL <span class="v">'24 hours'</span>)
+<span class="k">ON CONFLICT</span> (key) <span class="k">DO NOTHING</span>;
+
+<span class="c">-- 2. If row already existed:</span>
+<span class="k">IF</span> row.req_hash != incoming_hash: <span class="k">RETURN</span> <span class="v">422</span> (Key Reused With New Body)
+<span class="k">IF</span> row.status == <span class="v">'IN_PROGRESS'</span>:   <span class="k">RETURN</span> <span class="v">409</span> (Concurrent Request Running)
+<span class="k">IF</span> row.status == <span class="v">'COMPLETED'</span>:     <span class="k">RETURN</span> row.saved_status, row.saved_body
+
+<span class="c">-- 3. Else execute side effect &amp; atomically update row → 'COMPLETED'</span></pre>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Double-Charge-Proof Payment API" data-notes="Put all four concepts together in this ten-minute design lab. You are building a global payments API handling twenty thousand checkouts per second across three regions. First, size a 64-bit Snowflake ID scheme for your transaction IDs: pick bit allocations for timestamp, region-plus-worker, and sequence, and define what your generator does if NTP jumps backward by five milliseconds. Second, trace what happens when a client submits two simultaneous POST /charges requests with the same Idempotency-Key—and a third request with the same key but a modified dollar amount.">
+          <div class="eyebrow">Practice Exercise</div>
+          <h2>Hands-On Lab: <span class="cool">Design a Zero-Duplicate Payment API</span></h2>
+          <div class="lab-card">
+            <h3>10-Minute Ordering &amp; Safety Drill</h3>
+            <p><strong>Given:</strong> <code>20,000 checkouts/sec</code> (60k peak) across <code>3 regions</code> (32 pods/region) · mobile clients retry aggressively on 5s timeouts.</p>
+            <p><strong>Design &amp; verify:</strong> (1) Allocate bits for a 64-bit Snowflake <code>txn_id</code> and compute peak IDs/ms per pod; (2) Specify exact behavior when <code>wall_ms &lt; last_ms</code> (3ms NTP skew vs 5s rollback); (3) Trace the DB row state for 2 parallel identical retries + 1 mutated retry with the same <code>Idempotency-Key</code>; and (4) Explain why HLC or ledger sequence numbers beat <code>Date.now()</code> for balance audit order.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Senior Interview Q&amp;A: Clocks &amp; Idempotency" data-notes="Expect these three follow-up questions in senior interviews. First: why does random UUIDv4 hurt Postgres and MySQL write performance at scale? Because random keys insert across every page of the B-tree index rather than appending sequentially, pushing the working set out of the buffer pool and triggering random disk I/O—switching to UUIDv7 or Snowflake keeps inserts hot on the rightmost pages. Second: why can't Lamport clocks detect conflicting shopping cart edits? Because Lamport clocks collapse history into one number—two independent concurrent writes still get different numbers like 4 and 7, whereas Vector Clocks expose non-comparable vectors. Third: what should happen if a buggy client sends the same Idempotency-Key with a different dollar amount? Always hash the canonical request body and return HTTP 422 rather than silently replaying the old charge!">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Index Locality</span>
+              <h3>Why does UUIDv4 kill DB insert QPS?</h3>
+              <p>Random 128-bit keys scatter writes across the entire B-tree, thrashing buffer-pool RAM with random page splits. Use UUIDv7 or 64-bit Snowflake instead.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Clock Bounds</span>
+              <h3>Lamport vs. Vector vs. HLC?</h3>
+              <p>Lamport gives causal order; Vector Clocks detect concurrent conflicts; HLC pairs physical ms + logical counter for monotonic wall-aligned SQL timestamps.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Retry Safety</span>
+              <h3>What if an idempotency key payload changes?</h3>
+              <p>Store <code>sha256(method + path + body)</code> alongside the key and reject mismatches with <code>422 Unprocessable</code> so client bugs never silently replay wrong charges.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Ordering &amp; Idempotency Playbook" data-notes="You now have the essential toolkit for time, ordering, and safe mutations in distributed systems: never trust wall-clock Date.now() for cross-node ordering or durations, use Lamport and Vector Clocks to capture causality and detect concurrent conflicts, adopt HLC or TrueTime when global SQL transactions need monotonic timestamps, choose UUIDv7 or 64-bit Snowflake IDs to keep B-trees sequential, and enforce Stripe-style idempotency keys with payload hashes and DB state locks on every external mutation. Next up, explore Distributed Caching, Message Queues, and Real-World End-to-End Case Studies.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Order with <span class="cool">causality</span>, mutate with <span class="accent">idempotency.</span></h2>
+            <p class="lede">Distributed systems cannot rely on synchronized wristwatches or reliable single-try networks—design explicitly for skew and retries.</p>
+            <p class="closing-note">Continue the series: Sharding, CAP &amp; Quorums, Raft Consensus, and End-to-End System Design Case Studies.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Distrust Wall Clocks</strong><span>Use monotonic clocks for single-host timers; never trust LWW on skewed NTP</span></div>
+            <div class="flow-step"><strong>2. Order with Logic &amp; HLC</strong><span>Use Vector Clocks for sibling conflicts and HLC for causal wall-aligned stamps</span></div>
+            <div class="flow-step"><strong>3. Time-Prefix Primary Keys</strong><span>Replace random UUIDv4 with UUIDv7 or 64-bit Snowflake to keep B-trees hot</span></div>
+            <div class="flow-step"><strong>4. Lock Retries with Idempotency</strong><span>Pair <code>idempotency_key</code> + <code>req_hash</code> + atomic DB locks on every payment/write</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"12-clocks-ordering-and-idempotency.html","ytTitle":"Clocks, Ordering & Idempotency: HLC, Snowflake IDs & Stripe Keys","bullets":["Why Date.now() goes backward (NTP leap smearing & silent LWW data loss)","Lamport logical clocks vs Vector Clocks for causality & conflict detection","Google TrueTime uncertainty bounds vs Hybrid Logical Clocks (HLC)","UUIDv4 vs UUIDv7 vs 64-bit Snowflake & Stripe-style Idempotency Keys"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-12-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "12-clocks-ordering-and-idempotency-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

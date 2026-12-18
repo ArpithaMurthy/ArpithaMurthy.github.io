@@ -119,7 +119,7 @@
           radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
           rgb(11 18 32 / 58%);
       }
-      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
       .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
 
       .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
@@ -266,6 +266,17 @@
       body.presentation-mode .topbar,
       body.presentation-mode .controls,
       body.presentation-mode .notes { display: none !important; }
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      body.presentation-mode .yt-drawer { display: none !important; }
       body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
       body.presentation-mode .slide {
         width: 100vw;
@@ -278,6 +289,23 @@
         border-radius: 0;
         box-shadow: none;
       }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
 
       @media (max-width: 820px) {
         .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
@@ -303,6 +331,8 @@
         <div>
           <div class="brand-row">
             <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#llm">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
             <span class="brand">Tech, one story at a time · AI Engineering</span>
           </div>
           <div class="deck-title">The AI Engineer Role, System Stack &amp; Prerequisites</div>
@@ -315,25 +345,26 @@
           <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
           <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
           <button id="download-copy" type="button">Download copy</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
           <button id="reset-edits" type="button">Reset edits</button>
         </div>
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide" data-title="The AI Engineer Role, Stack & Prerequisites" data-notes="Imagine a team drops a shiny language model onto their customer support page over a weekend. By Monday morning, the bot has politely promised a $500 refund on a free trial, invented a discount code that does not exist, and sent messy English prose to a billing service expecting strict JSON. Nothing inside the neural network broke—the team just forgot that an AI model is a bare engine, not a finished car. In this video, we unpack what an AI Engineer actually builds day to day: how to build the full vehicle around a probabilistic engine, how to choose between a deterministic calculator, a pattern sorter, and an LLM, the 7-layer production stack, and a working typed API call you can run in 15 minutes.">
+        <section class="slide active title-slide" data-title="The AI Engineer Role, Stack & Prerequisites" data-notes="Imagine launching a customer support assistant wired directly to your billing system. A user asks for a refund, and the model confidently invents a 90-day policy that doesn't exist—or replies with a paragraph of chatty prose where your billing API expected strict JSON. That failure isn't about training a bigger model; it's missing software around the model. In this session, you'll see what AI engineers actually build, how the seven-layer production stack fits together, when plain code beats an LLM, and how to write your first resilient, schema-checked API call.">
           <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
           <h1>The AI Engineer Role, <span class="accent">System Stack</span> &amp; Prerequisites</h1>
-          <p class="lede">What an AI Engineer actually builds day to day, how all 7 layers of a production AI system connect, and the software foundations you need.</p>
+          <p class="lede">What AI application engineers often build, one useful seven-layer map, and the software foundations to get started.</p>
           <div class="title-meta">
             <span>Role Boundaries</span><span>·</span><span>AI vs. GenAI vs. AGI</span><span>·</span><span>7-Layer Stack</span><span>·</span><span>Working First Call</span>
           </div>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Why Software Around the Model Matters Most" data-notes="Think of a pre-trained LLM—a model trained on vast text to predict the next word-piece, or token—as a high-horsepower engine sitting on a garage pallet. An engine on its own cannot drive a single mile: it has no steering wheel, no brakes, no fuel gauge, and no GPS. Suppose a customer asks, 'Can I get a refund on my annual subscription?' Without surrounding software, the bare model has no idea who the user is, has never seen your current refund policy, might reply in chatty prose instead of structured JSON, and has no safety gate before hitting your billing API. That is the core rule of AI Engineering: the model is the probabilistic engine, and your software is the entire deterministic car around it—auth, retrieval, typed schemas, guardrails, and telemetry.">
+        <section class="slide cinematic-slide" data-title="Why Software Around the Model Matters Most" data-notes="Here is the single mental model behind all modern AI engineering: a pre-trained LLM is a raw high-horsepower engine sitting on a garage pallet. On its own, it can't drive anyone anywhere. Look at what happens when a user asks about a refund: before a request ever touches the model, your software authenticates who the user is, pulls only the policy documents they're allowed to read via hybrid retrieval, injects a versioned prompt template, and scrubs PII. The model simply takes those context tokens and predicts next tokens probabilistically. Then your outbound code checks the Pydantic schema, runs policy and human-approval gates before any refund mutates state, verifies citations, and logs traces and eval scores. You build the car around the engine.">
           <div class="cinematic-heading">
             <div class="eyebrow">Core Mental Model</div>
             <h1>The model is the engine. <span class="accent">Your software is the car.</span></h1>
-            <p class="lede">90% of AI engineering happens outside model weights: steering, brakes, fuel lines, and diagnostics around a probabilistic core.</p>
+            <p class="lede">Production AI needs more than model weights: software to ground, validate, and monitor model behavior.</p>
           </div>
           <figure class="cinematic-scene" aria-label="User request flowing through auth, retrieval, prompt contract, foundation model, schema check, and telemetry">
             <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
@@ -367,7 +398,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="AI Engineer vs ML Engineer vs Researcher" data-notes="Let's compare the roles people routinely confuse. First, an AI Researcher works at labs inventing new neural architectures, scaling laws, and training algorithms like RLHF or DPO; their artifacts are papers and base model weights. Second, an ML Engineer builds training and feature pipelines, tunes custom models like XGBoost or vision classifiers, and manages GPU serving infrastructure. Third, an AI Engineer sits at the product-and-systems layer: leveraging already-trained foundation models to build Retrieval-Augmented Generation (RAG—fetching fresh facts before answering), tool-using agents, Model Context Protocol (MCP) connectors, guardrails, and automated evaluation suites. AI Engineering is fundamentally software engineering adapted for non-deterministic components.">
+        <section class="slide visual-slide" data-title="AI Engineer vs ML Engineer vs Researcher" data-notes="Companies mix these job titles around, so always check the actual team charter—but across the industry, three distinct bottlenecks split the work. AI researchers push model science forward: new architectures, loss functions, and scaling laws in PyTorch, JAX, and CUDA. Machine learning engineers build training data pipelines, train custom tabular or domain models, and serve weights reliably on Kubernetes or vLLM. AI application engineers start with pre-trained models and ship reliable product features using APIs, context design, hybrid RAG, agent tools, security boundaries, and automated evals.">
           <div class="slide-copy">
             <div class="eyebrow">Role Definitions</div>
             <h2>AI Engineer vs. <span class="accent">ML Engineer</span> vs. Researcher</h2>
@@ -392,14 +423,14 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="AI vs Machine Learning vs GenAI vs AGI" data-notes="Before writing code, pick the right tool for the job using an everyday mental model: deterministic calculator vs. pattern sorter vs. language synthesizer. Artificial Intelligence is the broad 70-year umbrella—including deterministic rule engines and search trees that behave like a strict pocket calculator: exact, fast, and 100% repeatable. Machine Learning is a statistical pattern sorter trained on examples rather than hardcoded `if/else` rules—ideal for sorting spam, flagging fraud, or scoring tabular leads in milliseconds. Generative AI (like LLMs) is a fluent language synthesizer: it generates new text or code from learned probability distributions, not a verified truth database. And AGI—human-level general reasoning across any domain—does not exist today. Never hire an improv writer to do a pocket calculator's job.">
+        <section class="slide visual-slide" data-title="AI vs Machine Learning vs GenAI vs AGI" data-notes="Before importing an SDK, anchor these four terms because they determine which tool belongs in your stack. Artificial intelligence is the broad umbrella—from classic search and rules to planning. Inside that sits machine learning, which learns patterns from data for scoring, ranking, or classification. Inside ML sits generative AI—models like LLMs and diffusion networks that synthesize fluent text, code, or media, rather than verifying truth. And at the edge sits hypothetical AGI, a contested concept with no agreed benchmark and no production system today. For tax math or permissions, plain tested code still beats every model.">
           <div class="slide-copy">
             <div class="eyebrow">Core Terminology</div>
             <h2>AI vs. ML vs. <span class="accent">GenAI</span> vs. AGI</h2>
             <p class="lede">Pick the right tool: a deterministic calculator (code), a fast pattern sorter (ML), or a language synthesizer (LLM).</p>
             <ul class="takeaway-list">
               <li>Need a calculator (tax math, permissions)? Use plain deterministic code</li>
-              <li>Need a pattern sorter at 100k RPS? Use classical ML (XGBoost)</li>
+              <li>Need a pattern score or classifier? Evaluate a suitable ML model</li>
               <li>Need a language synthesizer for messy text/code? Use GenAI + checks</li>
             </ul>
           </div>
@@ -429,11 +460,11 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="The 7-Layer AI Application Stack" data-notes="Here is the complete 7-layer stack behind every reliable AI product—all the parts of the car around the engine. Layer 1 is Model Engines—cloud APIs or open-weight models you host yourself. Layer 2 is Prompt &amp; Schema Interfaces—versioned templates and strict typed validators like Pydantic or Zod so outputs match your database schema. Layer 3 is Knowledge &amp; Retrieval—turning documents into numeric meaning vectors (embeddings), searching them cleanly, and enforcing user permissions. Layer 4 is Action &amp; Protocols—giving models safe tools, bounded loops, and MCP connectors. Layer 5 covers Vision, Voice, and LoRA fine-tuning. Layer 6 is Trust &amp; Security—redacting PII and stopping prompt injection. Layer 7 is Measurement &amp; Ops—automated eval tests, traces, and caching.">
+        <section class="slide visual-slide" data-title="The 7-Layer AI Application Stack" data-notes="Notice how production AI systems organize naturally into seven layers, though simple apps won't need all seven on day one. Layer 1 picks the model engine—cloud APIs or self-hosted open weights. Layer 2 locks down versioned prompts, prefix caching, and strict Pydantic or Zod output schemas. Layer 3 brings live private facts through chunking, hybrid BM25-plus-vector search, reranking, and user access control. Layer 4 adds bounded agent loops, memory, approval gates, and MCP connectors. Layers 5 through 7 handle vision, audio, fine-tuning, prompt-injection defense, semantic caching, and regression evals.">
           <div class="slide-copy">
             <div class="eyebrow">Architecture Blueprint</div>
             <h2>The 7 layers of a <span class="accent">production AI system</span></h2>
-            <p class="lede">Every reliable AI product combines these seven layers—not just a single API call.</p>
+            <p class="lede">A useful map of the layers a production AI application may need.</p>
           </div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>L1 · Model Engines</strong><span>Cloud APIs (OpenAI/Claude/Gemini) &amp; Open Weights (Ollama/vLLM)</span></div>
@@ -444,11 +475,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Software Engineering Prerequisites You Actually Need" data-notes="What do you actually need to know to build these systems? Notice what is NOT on this list: you do NOT need PhD multivariable calculus or custom CUDA GPU kernels. What you DO need are five practical backend skills: 1. Python or TypeScript fluency, including async/await for running retrieval and safety checks in parallel. 2. HTTP, REST, JSON, and Server-Sent Events (SSE—how servers stream words to the UI as they arrive). 3. Data modeling &amp; SQL (Postgres joins, indexes, filters) because AI apps are data apps. 4. Typed schema validation (Pydantic or Zod) and unit testing. 5. Basic probability &amp; vector intuition (comparing directions with cosine similarity, P95 latency, precision vs. recall)—all easy to pick up on the job.">
+        <section class="slide visual-slide" data-title="Software Engineering Prerequisites You Actually Need" data-notes="If you want to build production AI features, strong backend craft matters far more than deriving backpropagation by hand. Look at the four skills that carry you furthest: first, Python or TypeScript with clean async concurrency—asyncio gather or Promise all—so retrieval, reranking, and guardrails run in parallel. Second, wire fluency: HTTP headers, 429 rate-limit handling, strict timeouts, and Server-Sent Event streaming. Third, SQL plus Pydantic or Zod schemas with automated regression tests. Fourth, applied vectors and operational stats like cosine similarity and P95 or P99 latency. Deeper GPU or training math only kicks in when you specialize in model serving or research.">
           <div class="slide-copy">
             <div class="eyebrow">Prerequisites Check</div>
-            <h2>5 software skills that <span class="accent">actually matter</span></h2>
-            <p class="lede">Strong backend fundamentals beat advanced calculus for 95% of applied AI roles.</p>
+            <h2>4 software skills that <span class="accent">actually matter</span></h2>
+            <p class="lede">Strong backend fundamentals matter far more than calculus derivations for applied AI systems.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -474,27 +505,28 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="The Golden Decision Rule: Should This Even Use an LLM?" data-notes="Before writing any AI feature, run your idea through a 3-step tool check: Calculator, Pattern Sorter, or Language Synthesizer. First, can a deterministic calculator—plain code—solve this? Parsing ISO dates, calculating shipping tax, or checking exact permissions is free, instant, and 100% bug-free in regular code. Second, can a fast pattern sorter—classical ML or embeddings (numeric fingerprints of text meaning)—solve this in 10 milliseconds? Routing 5 fixed support categories or deduplicating tickets rarely needs a giant generative model. Third, does the task genuinely require a language synthesizer to summarize messy emails, write code, or extract fields from unstructured prose? Only then call an LLM—and wrap it with validation and automated checks.">
+        <section class="slide visual-slide" data-title="The Golden Decision Rule: Should This Even Use an LLM?" data-notes="The fastest bug-free AI call is often the call you never make. Before spinning up a frontier LLM, walk top-down through three questions. One: can ordinary deterministic code solve this—exact tax arithmetic, permission gates, regex, or static workflows? Code is fast, cheap, and testable. Two: if it's fixed-label routing, anomaly detection, or duplicate checks, will a small classifier or embeddings outperform a heavyweight prompt? Measure real latency and accuracy on your own dataset. Reserve generative LLMs for what actually needs language understanding, messy extraction, RAG synthesis, or bounded tool use.">
           <div class="slide-copy">
             <div class="eyebrow">Engineering Judgment</div>
             <h2>Ask first: <span class="accent">does this even need an LLM?</span></h2>
-            <p class="lede">Great AI Engineers know when NOT to call an LLM—saving 100× cost and eliminating flakiness.</p>
+            <p class="lede">Choose the simplest approach that meets your quality, latency, and cost requirements.</p>
           </div>
           <div class="flow-vertical">
-            <div class="flow-step"><strong>1. Deterministic Rules?</strong><span>Exact logic, math, validation, workflows → <code>0ms, $0, 100% repeatable</code></span></div>
-            <div class="flow-step"><strong>2. Classical ML / Embeddings?</strong><span>Fixed-label routing, anomaly scoring, semantic dedup → <code>~10ms</code></span></div>
+            <div class="flow-step"><strong>1. Deterministic Rules?</strong><span>Exact logic, math, validation, workflows → <code>predictable behavior; still test it</code></span></div>
+            <div class="flow-step"><strong>2. Classical ML / Embeddings?</strong><span>Fixed-label routing, anomaly scoring, semantic dedup → <code>benchmark for your workload</code></span></div>
             <div class="flow-step"><strong>3. Generative LLM Needed?</strong><span>Messy unstructured extraction, synthesis, RAG Q&amp;A, coding, multi-step tools</span></div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Example: Demo Script vs Production Wrapper" data-notes="Look closely at the difference between a 5-line tutorial script and a minimal production-shaped AI call. The tutorial script sets no timeout, accepts arbitrary unvalidated prose, ignores token usage (tokens are the word-pieces models read and bill by), and crashes on network blips. The production wrapper on the right adds the essential dashboard gauges to the car: an explicit 15-second client timeout, a pinned model snapshot so silent model updates never break formatting, `temperature=0.0` so the model picks its highest-confidence answer consistently, a strict Pydantic schema (`TicketTriage`), and usage logging for `prompt_tokens` and `completion_tokens` so you know what every request costs.">
+        <section class="slide visual-slide" data-title="Worked Example: Demo Script vs Production Wrapper" data-notes="Compare a five-line tutorial snippet with an actual production-ready call on screen. First, configure explicit timeouts—here 15 seconds—plus bounded retries so a stalled model endpoint can't exhaust your worker threads. Second, parse directly into a typed Pydantic TicketTriage model instead of trusting raw text or brittle string slicing. Third, reference a dated model snapshot when supported, and run your eval suite before migrating when providers retire snapshots. Keep in mind that setting temperature to zero cuts sampling variation, though floating-point batching still keeps outputs slightly non-deterministic across requests. Finally, log provider-reported input and output tokens per feature.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Code</div>
             <h2>Tutorial snippet vs. <span class="accent">production call</span></h2>
-            <p class="lede">Every production call needs four basics from day one: timeouts, pinned model IDs, schema parsing, and usage logs.</p>
+            <p class="lede">Use timeouts, output validation, usage measurements, and tested model versions where supported.</p>
             <ul class="takeaway-list">
-              <li>Never omit <code>timeout</code>—a hung API stalls worker threads</li>
-              <li>Pin snapshot IDs instead of floating <code>-latest</code> aliases</li>
+              <li>Set explicit <code>timeout</code> values and handle timeout failures</li>
+              <li>Use tested model versions where available; review provider updates</li>
+              <li>Use <code>client.chat.completions.parse</code> (or <code>client.responses.parse(..., text_format=...)</code>)</li>
               <li>Record <code>prompt_tokens</code> &amp; <code>completion_tokens</code> per feature</li>
             </ul>
           </div>
@@ -504,24 +536,25 @@
 client = OpenAI(timeout=<span class="v">15.0</span>, max_retries=<span class="v">2</span>)
 
 <span class="k">class</span> <span class="v">TicketTriage</span>(BaseModel):
-    team: str
-    urgent: bool
+    category: str
+    urgency: str
+    needs_human: bool
 
-resp = client.beta.chat.completions.parse(
+resp = client.chat.completions.parse(
     model=<span class="v">"gpt-4.1-mini-2025-04-14"</span>,
     temperature=<span class="v">0.0</span>,
     max_tokens=<span class="v">150</span>,
     response_format=TicketTriage,
     messages=[
-        {<span class="k">"role"</span>: <span class="v">"developer"</span>, <span class="k">"content"</span>: <span class="v">"Classify the support ticket."</span>},
-        {<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: <span class="v">"Prod webhook returning 500s since 9am"</span>},
+        {<span class="k">"role"</span>: <span class="v">"developer"</span>, <span class="k">"content"</span>: <span class="v">"Classify."</span>},
+        {<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: <span class="v">"Webhook 500."</span>},
     ],
 )
 triage = resp.choices[0].message.parsed
-<span class="c"># Log usage: resp.usage.prompt_tokens, resp.usage.completion_tokens</span></pre>
+<span class="c"># Record provider-reported usage for input and output tokens</span></pre>
         </section>
 
-        <section class="slide visual-slide" data-title="Common Failure Patterns Beginners Hit" data-notes="Almost every failed AI project trips over one of these four anti-patterns. First, 'Prompt-Only Architecture'—trying to fix broken retrieval, missing permissions, or bad data schemas by stuffing another 500 words of yelling ('DO NOT HALLUCINATE!') into the system prompt. Second, 'Framework First'—importing three heavy orchestration abstractions before understanding a single HTTP request, making debugging impossible. Third, 'Zero Evals'—changing prompts on vibes and discovering regressions from angry customers. Fourth, 'Unbounded Agents'—giving an autonomous loop write tools and no step cap.">
+        <section class="slide visual-slide" data-title="Common Failure Patterns Beginners Hit" data-notes="Almost every early AI project stalls on one of these four traps. Trap one: yelling 'NEVER HALLUCINATE' in all-caps inside the system prompt when the real bug is missing RAG context or skipped schema checks. Trap two: wrapping a 20-line HTTP call inside heavy framework abstractions before you can even inspect the raw JSON payload. Trap three: testing three happy-path prompts manually and shipping on vibes instead of running a repeatable 30-case regression suite. And trap four: giving an agent write or delete tools without schema checks, step limits, or human confirmation.">
           <div class="slide-copy">
             <div class="eyebrow">Anti-Patterns</div>
             <h2>4 traps that sink <span class="accent">early AI projects</span></h2>
@@ -551,7 +584,7 @@ triage = resp.choices[0].message.parsed
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="How One AI System Evolves From Prototype to Production" data-notes="To see how every layer of the car fits together, picture one concrete product: a source-grounded Customer Support &amp; Ops Assistant. In Stage 1 (Interface), you build its typed prompt contract, timeouts, and token cost model. In Stage 2 (Grounded RAG), you index messy markdown and PDF manuals with hybrid search and user permission checks so it only cites real docs. In Stage 3 (Safe Action), you wire up bounded read/write tools and an MCP connector with human approval gates for risky actions like refunds. In Stage 4 (Production Ops), you harden it against prompt injection, add tracing and a golden evaluation suite, and keep it resilient under API outages.">
+        <section class="slide visual-slide" data-title="How One AI System Evolves From Prototype to Production" data-notes="Watch how that same customer support assistant matures across four practical stages—don't try to build Stage 4 on Monday morning. Start in Stage 1 with versioned prompt contracts, tight timeouts, strict Pydantic parsing, and token telemetry. In Stage 2, add hybrid search over company policies, enforce per-user document permissions before retrieval, and verify every generated claim against retrieved sources. In Stage 3, unlock bounded tools and require human approval before issuing real refunds. Finally, in Stage 4, harden against prompt injections, cache repeat lookups, add request tracing, and gate every prompt deploy with golden evals.">
           <div class="slide-copy">
             <div class="eyebrow">System Evolution</div>
             <h2>How one AI product grows from <span class="accent">demo to production</span></h2>
@@ -565,22 +598,64 @@ triage = resp.choices[0].message.parsed
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Build Your First Instrumented Call" data-notes="Here is a 15-minute hands-on exercise to lock this in right away. Initialize a clean Python or TypeScript repo, load your API key (or install Ollama locally for free offline runs), and write a small wrapper function `triage_ticket(text)` that sets a 15-second timeout, uses temperature 0, parses into a strict Pydantic or Zod model with `category`, `urgency`, and `needs_human`, and prints both the parsed object and exact input/output token counts. Then try breaking it with an empty string and a 10,000-character string so you confirm your error handling works before any real user hits it.">
+        <section class="slide visual-slide" data-title="Hands-On Practice: Build Your First Instrumented Call" data-notes="Let's make this real in 15 minutes on your own machine. Grab either a cloud provider API key or a local model endpoint with Pydantic or Zod, and build a triage_ticket function returning category, urgency, and needs_human with a 15-second timeout and temperature set to zero. Log both wall-clock latency and provider-reported token usage across five realistic tickets. Then try to break your own code: pass an empty string and a 10,000-character message to confirm validation failures, timeouts, and API errors fail cleanly instead of crashing the process.">
           <div class="slide-copy">
             <div class="eyebrow">Hands-On Practice</div>
             <h2>Build &amp; run your <span class="accent">first typed call</span></h2>
             <p class="lede">Don't just watch—verify your local Python/TS setup and inspect raw token telemetry on disk.</p>
           </div>
           <div class="lab-card">
-            <h3>Starter Exercise (15 mins)</h3>
-            <p><strong>1. Setup:</strong> Create a project with <code>openai</code> (or local <code>ollama</code>) + <code>pydantic</code> / <code>zod</code>.</p>
+            <h3>Starter Exercise (setup time varies)</h3>
+            <p><strong>1. Setup:</strong> Create a project with a provider API client or configure a compatible local model, plus <code>pydantic</code> / <code>zod</code>.</p>
             <p><strong>2. Build:</strong> Implement <code>triage_ticket(text)</code> returning <code>{category, urgency, needs_human}</code> with <code>timeout=15s</code> and <code>temperature=0</code>.</p>
-            <p><strong>3. Measure:</strong> Print <code>prompt_tokens</code>, <code>completion_tokens</code>, and wall-clock latency across 5 real &amp; messy test tickets.</p>
+            <p><strong>3. Measure:</strong> Record provider-reported input/output usage when available, and wall-clock latency across 5 representative tickets.</p>
             <p><strong>4. Break it:</strong> Pass an empty string and a 10,000-char string—verify your code catches errors cleanly without crashing.</p>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's recap. An AI Engineer builds the entire deterministic car around a probabilistic pre-trained engine. Pick a calculator (plain code) or a pattern sorter (classical ML) whenever they are simpler, reserve LLMs for messy language synthesis, and wrap every call with timeouts, pinned snapshots, typed schemas, and token telemetry from day one. If you want to pop the hood open on the engine itself next, check out our video on Tokenization, Embeddings &amp; Transformer Self-Attention.">
+        <section class="slide visual-slide" data-title="System Design Blueprint: Enterprise Support AI" data-notes="In an interview whiteboard prompt like 'Design an enterprise support assistant,' start by splitting responsibilities across reliability boundaries before naming any tools. Step one—keep JWT authentication, tenant access checks, exact refund math, and idempotent billing updates strictly in deterministic code. Step two—evaluate lightweight classifiers or embeddings for fast intent routing when benchmarks confirm they hold accuracy. Step three—feed the LLM only ACL-filtered policy snippets and force strict Pydantic output with verifiable citations. Finally, wrap everything in PII protection, human approval gates on refunds, and automated regression evaluations.">
+          <div class="slide-copy">
+            <div class="eyebrow">System Design Interview Blueprint</div>
+            <h2>Design an <span class="accent">enterprise support AI</span> from scratch</h2>
+            <p class="lede">Whiteboard prompt: how do you split deterministic code, classical ML, and an LLM across one production architecture?</p>
+            <ul class="takeaway-list">
+              <li>Never let an LLM compute money, enforce ACLs, or mutate state unchecked</li>
+              <li>Use smaller models or embeddings for routing when evaluations support them</li>
+              <li>Validate typed outputs and verify citations against retrieved sources</li>
+            </ul>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Deterministic Code</strong><span>JWT auth, tenant ACLs, exact refund math, idempotent billing APIs</span></div>
+            <div class="flow-step"><strong>2. Classical ML / Embeds</strong><span>Benchmark intent routing, urgency scoring, and FAQ deflection</span></div>
+            <div class="flow-step"><strong>3. Grounded LLM Core</strong><span>ACL-filtered hybrid RAG → Pydantic action schema + doc citations</span></div>
+            <div class="flow-step"><strong>4. Safety &amp; Eval Loop</strong><span>Check source support, add approval gates, protect PII, and run evaluations</span></div>
+          </div>
+        </section>
+
+        <section class="slide" data-title="Senior Interview Q&A: AI Engineering Foundations" data-notes="Three questions interviewers love right in the first ten minutes—and crisp 60-second answers. First: what usually keeps an LLM prototype out of production? Focus on missing ground-truth retrieval or permissions, unvalidated free-form outputs, absent timeouts or fallbacks, and zero regression evals. Second: how does AI Engineering differ from ML Engineering? Point out that role titles overlap by company, then cleanly contrast building custom training and model-serving pipelines against building grounded retrieval, tool contracts, safety gates, and evals around pre-trained models. Third: why wrap LLM APIs behind an adapter? It cleanly isolates provider SDK changes and logging, while reminding the interviewer you still benchmark accuracy, latency, and cost on your eval suite before swapping providers or routing traffic to smaller models.">
+          <div class="eyebrow">Senior Interview Q&amp;A</div>
+          <h2>3 real interview questions &amp; <span class="accent">60-second answers</span></h2>
+          <p class="lede">Crisp, systems-first answers that separate senior AI engineers from prompt tinkerers.</p>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Prod Failures</span>
+              <h3>What commonly keeps an AI prototype from production?</h3>
+              <p>Look for missing grounding or access control, unvalidated output, weak failure handling, and no regression evaluation.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Role Scope</span>
+              <h3>How is AI Engineering different from ML Engineering?</h3>
+              <p>Common focus areas: ML roles may emphasize training and serving; AI application roles may emphasize systems around pretrained models. Responsibilities vary by team.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Vendor Resilience</span>
+              <h3>Why wrap models behind an adapter interface?</h3>
+              <p>Can isolate provider-specific request handling. Evaluate quality, latency, and cost before enabling a fallback or routing a task to a smaller model.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's pull everything together: AI engineering isn't magic prompting—it's software engineering around probabilistic engines. Choose deterministic code or classical ML before reaching for an LLM, organize your product across the seven reliability layers, and start every feature with explicit timeouts, typed schemas, usage logs, and evals. Next, step inside the model engine itself: we'll trace how raw text turns into BPE tokens, embeddings, and Q-K-V self-attention.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Build the car, <span class="accent">not just the engine.</span></h2>
@@ -591,15 +666,15 @@ triage = resp.choices[0].message.parsed
             <div class="flow-step"><strong>Role Clarity</strong><span>AI Engineer builds reliable systems around pre-trained models</span></div>
             <div class="flow-step"><strong>7-Layer Stack</strong><span>Models → Schemas → RAG → Agents/MCP → Media → Security → Evals/Ops</span></div>
             <div class="flow-step"><strong>Right Tool First</strong><span>Deterministic code → Classical ML → LLM only when needed</span></div>
-            <div class="flow-step"><strong>Production Baseline</strong><span>Timeouts, pinned IDs, strict schemas, and token telemetry</span></div>
+            <div class="flow-step"><strong>Production Baseline</strong><span>Timeouts, validation, usage data, and tested model versions where available</span></div>
           </div>
         </section>
       </main>
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 12</span>
-          <progress id="progress" value="1" max="12" aria-label="Slide progress"></progress>
+          <span id="counter">1 / 14</span>
+          <progress id="progress" value="1" max="14" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
@@ -614,7 +689,43 @@ triage = resp.choices[0].message.parsed
       <p id="notes-content"></p>
     </aside>
 
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"01-ai-engineer-role-and-stack.html","ytTitle":"What an AI Engineer Actually Builds (7-Layer Stack + First Production Call)","bullets":["AI Engineer vs. ML Engineer vs. Researcher","AI vs. GenAI vs. AGI (what LLMs actually are)","The 7-layer production AI application stack","When NOT to use an LLM + Lab 01 starter call","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+
     <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
       const slides = [...document.querySelectorAll(".slide")];
       const counter = document.querySelector("#counter");
       const progress = document.querySelector("#progress");
@@ -714,6 +825,7 @@ triage = resp.choices[0].message.parsed
           if (editMode) setEditMode(false);
           notes.hidden = true;
           notesToggle.setAttribute("aria-expanded", "false");
+          if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
           stage.focus({ preventScroll: true });
         } else {
           presentToggle.focus({ preventScroll: true });
@@ -750,6 +862,7 @@ triage = resp.choices[0].message.parsed
       }
 
       function toggleNotes() {
+        if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
         if (presentationMode) return;
         const open = notes.hidden;
         notes.hidden = !open;
@@ -765,6 +878,7 @@ triage = resp.choices[0].message.parsed
         copy.querySelector("body").classList.remove("edit-mode");
         copy.querySelector("#speaker-notes").hidden = true;
         copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle"); if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
         const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
@@ -825,12 +939,94 @@ triage = resp.choices[0].message.parsed
           event.preventDefault();
           showSlide(current - 1);
         } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
         else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
         else if (event.key.toLowerCase() === "f") toggleFullscreen();
         else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
         else if (event.key === "Home") showSlide(0);
         else if (event.key === "End") showSlide(slides.length - 1);
       });
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we go beyond buzzwords and break down " + topicHead + " using intuitive analogies, worked production code, real failure modes, a hands-on lab, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked code + hands-on lab:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone AI Engineering decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/",
+          "",
+          "#AIEngineering #LLM #SoftwareEngineering #MachineLearning #TechExplained",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      if (ytToggle) ytToggle.addEventListener("click", toggleYtDrawer);
+      if (copyYtTitleBtn) copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      if (copyYtDescBtn) copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      refreshYtDrawer();
+
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);

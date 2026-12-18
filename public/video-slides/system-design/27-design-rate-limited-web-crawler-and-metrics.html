@@ -1,0 +1,1229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Design Distributed Web Crawler &amp; Time-Series Metrics | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 19ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#scale">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Design Distributed Web Crawler &amp; High-Scale Time-Series Metrics</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="Web Crawler &amp; Time-Series Metrics" data-notes="Two classic backend interviews look unrelated on the surface yet share the exact same core bottleneck: ingesting relentless internet-scale streams without choking on duplicate work or storage bloat. On one side, a distributed web crawler must fetch billions of web pages politely without accidentally launching a denial-of-service attack on small blogs or getting lost in infinite calendar URLs. On the other side, a high-scale time-series metrics system must absorb millions of numeric telemetry samples per second while keeping label indexes small and cutting storage costs by ten times. In this dual-design masterclass, we walk through Mercator politeness queues, async DNS pools, Bloom and SimHash deduplication, inverted label cardinality traps, Gorilla bit-packing, and time-partitioned TSDB rollups.">
+          <div class="eyebrow">Tech, one story at a time · Dual System Design Deep Dive</div>
+          <h1>Rate-Limited <span class="accent">Web Crawler</span> &amp; <span class="cool">Time-Series Metrics</span></h1>
+          <p class="lede">Master two iconic high-throughput architectures: polite internet-scale crawling and 10× Gorilla-compressed TSDB telemetry.</p>
+          <div class="title-meta">
+            <span>Mercator Frontier</span><span>·</span><span>Async DNS &amp; SimHash</span><span>·</span><span>Gorilla Delta-of-Delta</span><span>·</span><span>TSDB Rollup Blocks</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="Outage Stories: Accidental DDoS &amp; Label Bomb" data-notes="Consider two famous real-world meltdowns. In the crawler outage, an engineer pushes a naive distributed FIFO queue where five hundred worker threads grab URLs indiscriminately; four hundred threads simultaneously pull links from one local newspaper, hammering it into HTTP 503 collapse before hitting an infinite next-month calendar trap. Meanwhile, in the metrics outage, a developer innocently attaches user_id as a Prometheus metric label on HTTP latency. One metric multiplied by ten million unique users creates ten million separate time series inside the inverted label index—exhausting monitoring RAM and blinding on-call engineers right during a production incident.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Dual Production Outages</div>
+            <h1>Naive FIFO crawls <span class="rose">DDoS hosts</span>; unbounded labels <span class="rose">OOM TSDBs.</span></h1>
+            <p class="lede">Both failures happen when high-fanout systems ignore per-key isolation and cardinality bounds.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Dual animated failure diagram showing FIFO crawler flooding one host and high-cardinality user_id label crashing TSDB memory">
+              <defs>
+                <path id="sd27-ddos" d="M 155 150 L 305 150" />
+                <path id="sd27-oom" d="M 605 150 L 740 150" />
+              </defs>
+              <rect class="svg-device" x="24" y="66" width="132" height="168" rx="14" />
+              <text x="90" y="106" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="700">Design A: FIFO</text>
+              <text x="90" y="130" text-anchor="middle" fill="#d7e1ed" font-size="11.5">500 Threads Grab</text>
+              <text x="90" y="148" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Same Domain URLs</text>
+              <text x="90" y="182" text-anchor="middle" fill="#fb7185" font-size="11">+ ?cal=2099 Trap</text>
+
+              <path class="svg-wire svg-flow rose" d="M 156 150 L 305 150" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#sd27-ddos" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="5"><animateMotion dur="0.9s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd27-ddos" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="5"><animateMotion dur="0.9s" begin="0.6s" repeatCount="indefinite"><mpath href="#sd27-ddos" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="305" y="74" width="136" height="152" rx="14" />
+              <text x="373" y="124" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="700">Target Site</text>
+              <text x="373" y="148" text-anchor="middle" fill="#fb7185" font-size="12">HTTP 429 / 503</text>
+              <text x="373" y="170" text-anchor="middle" fill="#aab4c4" font-size="10.5">IP Blacklisted!</text>
+
+              <line x1="462" y1="42" x2="462" y2="258" stroke="#39465a" stroke-width="2" stroke-dasharray="6 6" />
+
+              <rect class="svg-cool-box" x="482" y="66" width="124" height="168" rx="14" />
+              <text x="544" y="106" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="700">Design B: Metrics</text>
+              <text x="544" y="132" text-anchor="middle" fill="#d7e1ed" font-size="11">http_lat{</text>
+              <text x="544" y="150" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">user_id=98421</text>
+              <text x="544" y="168" text-anchor="middle" fill="#d7e1ed" font-size="11">}</text>
+              <text x="544" y="196" text-anchor="middle" fill="#aab4c4" font-size="10.5">10M Unique Series</text>
+
+              <path class="svg-wire svg-flow rose" d="M 606 150 L 740 150" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd27-oom" /></animateMotion></circle>
+
+              <circle class="svg-pulse" cx="818" cy="150" r="74" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="740" y="74" width="156" height="152" rx="14" />
+              <text x="818" y="126" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="700">TSDB Index</text>
+              <text x="818" y="148" text-anchor="middle" fill="#fb7185" font-size="12">64 GB RAM Full</text>
+              <text x="818" y="170" text-anchor="middle" fill="#aab4c4" font-size="10.5">OOM Crash Loop</text>
+            </svg>
+            <figcaption>Left: Unthrottled workers flood single hosts. Right: Unbounded label values explode inverted TSDB indexes into OOM.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogies: Polite Archivist &amp; Black-Box Tape" data-notes="Think of the two designs through two crisp everyday pictures. First, a distributed web crawler is like a library archivist team calling publishers by phone: even with five hundred archivists on staff, you assign exactly one archivist per publisher desk with a kitchen timer forcing a one-second pause between calls—that is the Mercator frontier. Second, a time-series database is like a cockpit flight recorder logging altitude every ten seconds: instead of writing the full number 35,000 feet over and over, you record only that zero feet changed since the last ping—shrinking each data point down to one or two bits!">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogies</div>
+            <h2>One desk per <span class="accent">publisher</span>; record only <span class="cool">deltas.</span></h2>
+            <p class="lede">Politeness isolates work by destination host, while time-series compression exploits the stillness between consecutive readings.</p>
+            <ul class="takeaway-list">
+              <li><strong>Crawler (Mercator):</strong> Partition back-queues by <code>host</code> so each domain receives strictly ≤ 1 request/sec.</li>
+              <li><strong>Metrics (Gorilla):</strong> Store timestamp delta-of-deltas (1 bit when steady) and float XORs (only changed bits).</li>
+              <li><strong>Shared theme:</strong> Bound concurrency per host and bound cardinality per series key.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Split analogy showing per-domain crawler pacing lane and Gorilla delta-zero 1-bit time series stream">
+              <defs>
+                <path id="sd27-a1" d="M 92 86 L 375 86" />
+                <path id="sd27-a2" d="M 92 212 L 375 212" />
+              </defs>
+              <rect class="svg-chip" x="16" y="42" width="438" height="90" rx="12" />
+              <text x="34" y="68" fill="#ffc27a" font-size="11.5" font-weight="700">Design A · Polite Host Queue</text>
+              <path class="svg-wire svg-flow" d="M 38 102 L 420 102" />
+              <circle class="svg-packet" r="4.5"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#sd27-a1" /></animateMotion></circle>
+              <text x="235" y="122" text-anchor="middle" fill="#d7e1ed" font-size="10">1s timer per domain · robots.txt respected</text>
+
+              <rect class="svg-cool-box" x="16" y="164" width="438" height="94" rx="12" />
+              <text x="34" y="190" fill="#72d6cf" font-size="11.5" font-weight="700">Design B · Gorilla Delta-of-Delta Stream</text>
+              <path class="svg-wire svg-flow cool" d="M 38 220 L 420 220" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#sd27-a2" /></animateMotion></circle>
+              <text x="235" y="242" text-anchor="middle" fill="#d7e1ed" font-size="10">t = [10, 20, 30, 40] → ΔΔ = 0 → encoded as single '0' bit!</text>
+            </svg>
+            <figcaption>Isolation by domain protects target servers; delta encoding shrinks steady metric streams by 10×.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide visual-slide" data-title="Capacity Math: Billion-Page Crawl &amp; 2M Samples/s TSDB" data-notes="Let us run the back-of-the-envelope numbers for both systems. For our Web Crawler, indexing 1 billion web pages per month works out to 1 billion divided by 2.5 million seconds—roughly 400 pages per second average and 1,200 pages per second at peak. At 250 KB average compressed HTML, storing 1 billion pages needs 250 TB per month on object storage, plus roughly 10 GB of RAM for a 10-billion-URL Bloom filter. For our Time-Series Metrics system, suppose 100,000 servers emit 200 metrics every 10 seconds: that is 2 million samples per second! Uncompressed 8-byte timestamps plus 8-byte floats demand 32 MB per second, or 2.7 TB per day—while Gorilla compression at 1.4 bytes per sample cuts that by 11× down to 240 GB per day.">
+          <div class="slide-copy">
+            <div class="eyebrow">Capacity Estimation</div>
+            <h2>Back-of-the-Envelope <span class="accent">Scale Math</span> for Both Designs</h2>
+            <p class="lede">Numbers dictate storage choices: object stores for crawled HTML, and Gorilla-compressed RAM blocks for 2M metric samples/sec.</p>
+            <ul class="takeaway-list">
+              <li><strong>Crawler:</strong> <code>1B pages/mo</code> = <strong>400 avg / 1.2k peak QPS</strong> · <code>250 TB/mo</code> HTML.</li>
+              <li><strong>Metrics:</strong> <code>100k hosts × 200 metrics ÷ 10s</code> = <strong>2M samples/sec</strong>.</li>
+              <li><strong>Gorilla compression:</strong> Cuts <code>16 B/sample</code> down to <code>~1.37 B/sample</code> (~11× savings!).</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Design A: Distributed Web Crawler (1B pages / 30 days)</span>
+<span class="k">avg_crawl_qps</span>    = <span class="v">10⁹ / (30 × 86,400)</span> ≈ <span class="v">386 pages/sec</span>
+<span class="k">peak_crawl_qps</span>   = <span class="v">386 × 3</span>            ≈ <span class="v">1,200 pages/sec</span>
+<span class="k">monthly_html_tb</span>  = <span class="v">10⁹ × 250 KB</span>       = <span class="v">250 TB / month</span>
+<span class="k">bloom_10B_urls</span>   = <span class="v">10B × 10 bits (1%)</span> = <span class="v">12.5 GB RAM</span>
+
+<span class="c"># Design B: Time-Series Metrics (100k hosts, 200 metrics, 10s)</span>
+<span class="k">ingest_samples_s</span> = <span class="v">100k × 200 / 10s</span>   = <span class="v">2,000,000 samples/sec</span>
+<span class="k">raw_16B_day</span>      = <span class="v">2M × 16B × 86,400</span>  = <span class="v">2.76 TB / day</span>
+<span class="k">gorilla_1_4B_day</span> = <span class="v">2M × 1.4B × 86,400</span> = <span class="v">242 GB / day</span> <span class="c"># 11× less!</span></pre>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide visual-slide" data-title="Design A: Mercator Politeness Frontier Queues" data-notes="The classic Mercator URL Frontier solves two conflicting goals at once: crawl high-PageRank breaking news frequently, while never hitting any single web server faster than its Crawl-Delay policy allows. Mercator splits the frontier into two tiers. Front queues prioritize URLs into buckets by importance or freshness. A Router pops the highest-priority URL and hashes its hostname deterministically to one Back queue—guaranteeing every URL for nytimes.com lands in the exact same host queue. Each worker thread owns one Back queue at a time via a min-heap keyed by next_allowed_fetch_timestamp, ensuring strict 1-request-per-second politeness.">
+          <div class="slide-copy">
+            <div class="eyebrow">Design A · Crawler Frontier</div>
+            <h2>Mercator <span class="accent">Front &amp; Back Queues</span> for Politeness</h2>
+            <p class="lede">Separate priority scoring from per-domain rate limiting so fast breaking news crawls never hammer one host.</p>
+            <ul class="takeaway-list">
+              <li><strong>Front queues (F1..Fk):</strong> Prioritize URLs by PageRank, news freshness, and change frequency.</li>
+              <li><strong>Host hash router:</strong> Routes every URL of <code>example.com</code> into one dedicated Back queue.</li>
+              <li><strong>Delay min-heap:</strong> Worker sleeps until <code>last_fetch + Crawl-Delay</code> before popping the next URL.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated Mercator URL frontier routing priority front queues through host hash to per-domain polite back queues">
+              <defs>
+                <path id="sd27-mf1" d="M 104 82 L 185 145" />
+                <path id="sd27-mf2" d="M 104 218 L 185 155" />
+                <path id="sd27-mf3" d="M 275 130 L 348 82" />
+                <path id="sd27-mf4" d="M 275 170 L 348 218" />
+              </defs>
+              <rect class="svg-chip" x="14" y="48" width="90" height="68" rx="10" />
+              <text x="59" y="78" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Front Q1</text>
+              <text x="59" y="96" text-anchor="middle" fill="#d7e1ed" font-size="9.5">High Priority</text>
+
+              <rect class="svg-device" x="14" y="184" width="90" height="68" rx="10" />
+              <text x="59" y="214" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Front Q2</text>
+              <text x="59" y="232" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Long Tail</text>
+
+              <path class="svg-wire svg-flow" d="M 104 82 L 185 145" />
+              <path class="svg-wire svg-flow cool" d="M 104 218 L 185 155" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd27-mf1" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#sd27-mf2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="185" y="102" width="90" height="96" rx="12" />
+              <text x="230" y="138" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Host Hash</text>
+              <text x="230" y="156" text-anchor="middle" fill="#d7e1ed" font-size="9.5">hash(domain)</text>
+              <text x="230" y="174" text-anchor="middle" fill="#ffc27a" font-size="9.5">+ Min-Heap</text>
+
+              <path class="svg-wire svg-flow" d="M 275 130 L 348 82" />
+              <path class="svg-wire svg-flow cool" d="M 275 170 L 348 218" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#sd27-mf3" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.8s" begin="0.9s" repeatCount="indefinite"><mpath href="#sd27-mf4" /></animateMotion></circle>
+
+              <rect class="svg-device" x="348" y="48" width="108" height="68" rx="10" />
+              <text x="402" y="78" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Back Q: hostA</text>
+              <text x="402" y="96" text-anchor="middle" fill="#ffc27a" font-size="9.5">1 req / sec</text>
+
+              <rect class="svg-device" x="348" y="184" width="108" height="68" rx="10" />
+              <text x="402" y="214" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Back Q: hostB</text>
+              <text x="402" y="232" text-anchor="middle" fill="#72d6cf" font-size="9.5">1 req / sec</text>
+            </svg>
+            <figcaption>Each Back queue maps strictly to one host, enforced by a next-fetch-time min-heap across fetcher workers.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide visual-slide" data-title="Design A: Async DNS Bottlenecks &amp; Crawler Traps" data-notes="Two hidden bottlenecks stall every rookie web crawler: synchronous DNS lookups and infinite crawler traps. Standard OS getaddrinfo calls are synchronous and block an entire thread for 20 to 100 milliseconds—so a crawler fleet using blocking DNS spends most of its CPU sitting idle waiting on UDP packets! Replace blocking calls with a local caching asynchronous DNS resolver cluster using epoll/kqueue over UDP. Second, defend against crawler traps like auto-generated endless calendars, sorted filter permutations, or random session IDs in query strings by capping URL path depth, normalizing query parameters, and enforcing per-domain page quotas.">
+          <div class="slide-copy">
+            <div class="eyebrow">Design A · Fetcher Pipeline</div>
+            <h2>Async <span class="cool">DNS Resolution</span> &amp; Trap Defenses</h2>
+            <p class="lede">Eliminate thread-blocking DNS waits and stop infinite calendar or session-ID loops before they exhaust your frontier.</p>
+            <ul class="takeaway-list">
+              <li><strong>Async DNS pool:</strong> Non-blocking UDP resolver + local TTL cache cuts 80ms DNS stalls to &lt;0.5ms.</li>
+              <li><strong>URL normalization:</strong> Strip tracking params (<code>utm_*</code>, <code>sid=</code>) and canonicalize trailing slashes.</li>
+              <li><strong>Trap circuit breakers:</strong> Enforce max URL length, repeating-segment caps, and per-domain depth limits.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated fetcher pipeline showing URL normalization, async DNS cache, HTTP fetch, and trap filter">
+              <defs>
+                <path id="sd27-dn1" d="M 96 150 L 172 150" />
+                <path id="sd27-dn2" d="M 272 150 L 352 150" />
+                <path id="sd27-dn3" d="M 222 104 L 222 60" />
+              </defs>
+              <rect class="svg-device" x="14" y="106" width="84" height="88" rx="12" />
+              <text x="56" y="142" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Fetcher</text>
+              <text x="56" y="160" text-anchor="middle" fill="#ffc27a" font-size="9.5">Async I/O</text>
+
+              <path class="svg-wire svg-flow" d="M 98 150 L 172 150" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd27-dn1" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="172" y="104" width="102" height="92" rx="12" />
+              <text x="223" y="138" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Async DNS</text>
+              <text x="223" y="156" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Local Cache</text>
+              <text x="223" y="174" text-anchor="middle" fill="#ffc27a" font-size="9.5">&lt;0.5ms Hit</text>
+
+              <path class="svg-wire svg-flow cool" d="M 223 104 L 223 62" />
+              <circle class="svg-packet cool" r="3.5"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd27-dn3" /></animateMotion></circle>
+              <text x="223" y="48" text-anchor="middle" fill="#aab4c4" font-size="10">Cache Miss → Non-Blocking UDP DNS</text>
+
+              <path class="svg-wire svg-flow cool" d="M 274 150 L 352 150" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.1s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd27-dn2" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="352" y="100" width="104" height="100" rx="12" />
+              <text x="404" y="136" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Trap Filter</text>
+              <text x="404" y="156" text-anchor="middle" fill="#fb7185" font-size="9.5">Drop ?cal=99</text>
+              <text x="404" y="174" text-anchor="middle" fill="#72d6cf" font-size="9.5">Depth &lt;= 12</text>
+            </svg>
+            <figcaption>Async DNS caching eliminates 50ms+ thread stalls while normalization and depth caps block infinite URL traps.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide visual-slide" data-title="Design A: Bloom URL Dedup &amp; SimHash Near-Duplicates" data-notes="Roughly 30% of the public web consists of duplicate or near-duplicate content—mirror domains, mobile copies, or identical articles wrapped in different navigation bars. First, we check whether we have seen a normalized URL before using a memory-resident sharded Bloom filter backed by RocksDB for zero-false-negative persistence, cutting RAM to just 10 bits per URL. Second, after fetching HTML, we strip boilerplate tags, extract weighted shingles, and compute a 64-bit SimHash fingerprint. Two documents whose 64-bit SimHashes differ by at most 3 bit flips—Hamming distance 3—are near-duplicates, letting us skip indexing redundant copies in milliseconds.">
+          <div class="slide-copy">
+            <div class="eyebrow">Design A · Deduplication</div>
+            <h2>Bloom <span class="accent">URL Dedup</span> + 64-bit <span class="cool">SimHash</span> Content Dedup</h2>
+            <p class="lede">Avoid recrawling known links with Bloom filters, and skip near-identical mirror pages via 64-bit SimHash Hamming distance.</p>
+            <ul class="takeaway-list">
+              <li><strong>URL Seen Check:</strong> Sharded Bloom filter (~1.2 bytes/URL at 1% FP) + RocksDB disk check.</li>
+              <li><strong>Content SimHash:</strong> Hash weighted token shingles into a 64-bit vector; similar docs stay close.</li>
+              <li><strong>O(1) band lookup:</strong> Split 64 bits into 4×16-bit bands—any distance ≤ 3 matches at least 1 exact band!</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated deduplication pipeline from URL Bloom Filter to HTML parsing and 64-bit SimHash Hamming distance check">
+              <defs>
+                <path id="sd27-dd1" d="M 96 150 L 168 150" />
+                <path id="sd27-dd2" d="M 268 150 L 350 150" />
+              </defs>
+              <rect class="svg-device" x="14" y="104" width="84" height="92" rx="12" />
+              <text x="56" y="140" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">Parsed URL</text>
+              <text x="56" y="160" text-anchor="middle" fill="#ffc27a" font-size="9.5">Normalized</text>
+
+              <path class="svg-wire svg-flow" d="M 98 150 L 168 150" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd27-dd1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="168" y="96" width="102" height="108" rx="12" />
+              <text x="219" y="132" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Bloom Filter</text>
+              <text x="219" y="152" text-anchor="middle" fill="#72d6cf" font-size="9.5">10 bits / URL</text>
+              <text x="219" y="172" text-anchor="middle" fill="#fb7185" font-size="9.5">Drop Seen!</text>
+
+              <path class="svg-wire svg-flow cool" d="M 270 150 L 350 150" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.1s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd27-dd2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="350" y="92" width="108" height="116" rx="12" />
+              <text x="404" y="130" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">64-bit SimHash</text>
+              <text x="404" y="150" text-anchor="middle" fill="#d7e1ed" font-size="9.5">4 × 16-bit Bands</text>
+              <text x="404" y="170" text-anchor="middle" fill="#ffc27a" font-size="9.5">Hamming &lt;= 3</text>
+              <text x="404" y="188" text-anchor="middle" fill="#fb7185" font-size="9">Skip Mirrors</text>
+            </svg>
+            <figcaption>Splitting 64-bit SimHash into four 16-bit lookup bands finds near-duplicates by pigeonhole principle in sub-millisecond time.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide" data-title="Design B: Pull vs. Push &amp; Cardinality Explosion" data-notes="Now pivot to Design B: our high-scale Time-Series Monitoring System. First decision: Pull versus Push ingestion. Prometheus-style Pull scrapes /metrics endpoints on discovered targets—automatically detecting dead targets and preventing clients from DDoSing the TSDB—while Push gateways handle ephemeral serverless jobs that vanish before a scrape interval finishes. Second, watch out for the deadliest TSDB trap: Inverted Label Index cardinality explosion. Every unique combination of metric name plus key-value labels creates a distinct time series ID in RAM. Put bounded values like region or status_code in labels; never put unbounded IDs like user_id, request_id, or full URLs into labels.">
+          <div class="eyebrow">Design B · Telemetry Ingestion</div>
+          <h2>Pull vs. Push &amp; the <span class="rose">Label Cardinality Bomb</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Prometheus Style</span>
+              <h3>Pull (Scrape)</h3>
+              <p>TSDB polls <code>/metrics</code> via service discovery. Built-in target health (<code>up == 0</code>) and natural server-side backpressure.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">OTLP / StatsD</span>
+              <h3>Push (Agent / Lambda)</h3>
+              <p>Required for short-lived cron/serverless jobs behind NATs. Buffer via local collector agents with batching and rate limits.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Danger Zone</span>
+              <h3>Inverted Index Explosion</h3>
+              <p>Series count = product of label cardinalities. Adding <code>user_id</code> multiplies index RAM by 10⁷× and triggers OOM crashes.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide visual-slide" data-title="Design B: Gorilla Delta-of-Delta &amp; XOR Compression" data-notes="How do production TSDBs like Facebook Gorilla, Prometheus, and VictoriaMetrics fit millions of samples per second in RAM? They exploit two simple observations about monitoring data. First, scrape timestamps arrive at steady intervals like 10 seconds—so the difference of differences, called delta-of-delta, is almost always zero, encoded as a single 0 bit instead of 64 bits! Second, metric values like CPU percent or memory usage change very little between consecutive points, so taking the bitwise XOR between the current 64-bit float and the previous float produces dozens of leading and trailing zero bits. Encoding only the meaningful center bits cuts 16 bytes per sample down to roughly 1.37 bytes—over 10× lossless compression.">
+          <div class="slide-copy">
+            <div class="eyebrow">Design B · 10× Compression</div>
+            <h2>Gorilla <span class="accent">Delta-of-Delta</span> &amp; <span class="cool">XOR Float</span> Packing</h2>
+            <p class="lede">Compress timestamps to 1 bit when intervals stay steady, and XOR consecutive floats so unchanged bits cost zero bytes.</p>
+            <ul class="takeaway-list">
+              <li><strong>Timestamps (ΔΔt):</strong> If <code>(tₙ - tₙ₋₁) - (tₙ₋₁ - tₙ₋₂) == 0</code>, emit just <code>1 bit ('0')</code>.</li>
+              <li><strong>Values (XOR):</strong> If <code>vₙ XOR vₙ₋₁ == 0</code>, emit <code>1 bit ('0')</code>; else encode leading zeros + meaningful block.</li>
+              <li><strong>Result:</strong> 128 bits (16 B) shrinks to ~11 bits (~1.37 B) per point—100% lossless!</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated Gorilla compression encoding steady timestamps with delta-of-delta 1-bit and XOR float packing">
+              <defs>
+                <path id="sd27-g1" d="M 110 92 L 205 92" />
+                <path id="sd27-g2" d="M 110 208 L 205 208" />
+                <path id="sd27-g3" d="M 315 150 L 368 150" />
+              </defs>
+              <rect class="svg-device" x="14" y="54" width="96" height="76" rx="10" />
+              <text x="62" y="86" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Timestamps</text>
+              <text x="62" y="106" text-anchor="middle" fill="#d7e1ed" font-size="9.5">10, 20, 30, 40</text>
+
+              <rect class="svg-device" x="14" y="170" width="96" height="76" rx="10" />
+              <text x="62" y="202" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Float64 Vals</text>
+              <text x="62" y="222" text-anchor="middle" fill="#d7e1ed" font-size="9.5">42.1, 42.1, 42.2</text>
+
+              <path class="svg-wire svg-flow" d="M 110 92 L 205 92" />
+              <path class="svg-wire svg-flow cool" d="M 110 208 L 205 208" />
+              <circle class="svg-packet" r="3.8"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd27-g1" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="3.8"><animateMotion dur="1.1s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd27-g2" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="205" y="54" width="110" height="76" rx="10" />
+              <text x="260" y="86" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">ΔΔt == 0</text>
+              <text x="260" y="106" text-anchor="middle" fill="#72d6cf" font-size="10">1 bit ('0')</text>
+
+              <rect class="svg-cool-box" x="205" y="170" width="110" height="76" rx="10" />
+              <text x="260" y="202" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">vₙ XOR vₙ₋₁</text>
+              <text x="260" y="222" text-anchor="middle" fill="#d7e1ed" font-size="10">Trim Zeros</text>
+
+              <path class="svg-wire svg-flow cool" d="M 315 150 L 368 150" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd27-g3" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="368" y="94" width="88" height="112" rx="12" />
+              <text x="412" y="136" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">1.37 B</text>
+              <text x="412" y="156" text-anchor="middle" fill="#d7e1ed" font-size="9.5">vs 16 B Raw</text>
+              <text x="412" y="174" text-anchor="middle" fill="#ffc27a" font-size="9.5">11.6× Gain</text>
+            </svg>
+            <figcaption>Exploiting constant scrape intervals and small float deltas makes active hot windows fit entirely in memory.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide visual-slide" data-title="Design B: TSDB WAL, 2-Hour Blocks &amp; Rollup Downsampling" data-notes="Now trace how a modern time-series engine stores samples durably without random disk writes. Incoming samples append sequentially to an in-memory Gorilla Head Chunk while mirroring immediately to a disk Write-Ahead Log so a power loss replays cleanly in seconds. Every two hours, the engine seals that head chunk into an immutable time-partitioned directory block containing compressed chunks plus a compact inverted label index. Deleting expired retention data becomes an instant directory drop instead of an expensive SQL DELETE. Finally, background rollup jobs downsample raw 10-second points into 5-minute and 1-hour min/max/avg summaries stored cheaply in S3.">
+          <div class="slide-copy">
+            <div class="eyebrow">Design B · Storage Engine</div>
+            <h2>WAL + <span class="cool">2-Hour TSDB Blocks</span> + Rollup Downsampling</h2>
+            <p class="lede">Write sequentially to RAM + WAL, seal immutable 2-hour blocks, and downsample cold telemetry to cheap object storage.</p>
+            <ul class="takeaway-list">
+              <li><strong>Head + WAL:</strong> Active 2-hour Gorilla chunks stay in RAM; sequential WAL guarantees crash recovery.</li>
+              <li><strong>Immutable 2h blocks:</strong> Expiration drops whole time-partitioned directories in O(1)—zero vacuum stalls.</li>
+              <li><strong>Rollups:</strong> Compact 10s raw data → 5m (30d) → 1h (1yr) min/max/avg/count aggregates in S3.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated TSDB storage pipeline from WAL and RAM head chunk to immutable 2-hour blocks and S3 rollups">
+              <defs>
+                <path id="sd27-ts1" d="M 94 120 L 170 120" />
+                <path id="sd27-ts2" d="M 272 120 L 352 120" />
+                <path id="sd27-ts3" d="M 220 166 L 220 220" />
+                <path id="sd27-ts4" d="M 404 166 L 404 220" />
+              </defs>
+              <rect class="svg-device" x="14" y="76" width="80" height="88" rx="12" />
+              <text x="54" y="112" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">2M/s Ingest</text>
+              <text x="54" y="132" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Scrape/Push</text>
+
+              <path class="svg-wire svg-flow" d="M 94 120 L 170 120" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd27-ts1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="170" y="74" width="102" height="92" rx="12" />
+              <text x="221" y="108" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">RAM Head</text>
+              <text x="221" y="128" text-anchor="middle" fill="#72d6cf" font-size="9.5">Gorilla Bits</text>
+              <text x="221" y="146" text-anchor="middle" fill="#d7e1ed" font-size="9.5">0–2h Window</text>
+
+              <path class="svg-wire svg-flow rose" d="M 221 166 L 221 218" />
+              <circle class="svg-packet rose" r="3.6"><animateMotion dur="1s" repeatCount="indefinite"><mpath href="#sd27-ts3" /></animateMotion></circle>
+              <rect class="svg-warn-box" x="166" y="218" width="110" height="54" rx="10" />
+              <text x="221" y="244" text-anchor="middle" fill="#fecdd3" font-size="11" font-weight="700">Disk WAL</text>
+              <text x="221" y="260" text-anchor="middle" fill="#aab4c4" font-size="9.5">Sequential Append</text>
+
+              <path class="svg-wire svg-flow cool" d="M 272 120 L 352 120" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd27-ts2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="352" y="74" width="104" height="92" rx="12" />
+              <text x="404" y="108" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">2h Block</text>
+              <text x="404" y="128" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Immutable</text>
+              <text x="404" y="146" text-anchor="middle" fill="#ffc27a" font-size="9.5">Inverted Index</text>
+
+              <path class="svg-wire svg-flow cool" d="M 404 166 L 404 218" />
+              <circle class="svg-packet cool" r="3.6"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd27-ts4" /></animateMotion></circle>
+              <rect class="svg-device" x="348" y="218" width="112" height="54" rx="10" />
+              <text x="404" y="244" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">S3 Rollups</text>
+              <text x="404" y="260" text-anchor="middle" fill="#aab4c4" font-size="9.5">5m / 1h Downsample</text>
+            </svg>
+            <figcaption>Time-partitioned immutable blocks turn retention deletion into instant directory drops and enable cheap S3 rollups.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide visual-slide" data-title="Code &amp; Layout: SimHash Banding &amp; Gorilla Bit Stream" data-notes="Inspect the compact core algorithms behind both designs. On the crawler side, a 64-bit SimHash combines weighted token hashes across 64 counters—positive totals emit 1, negative emit 0—and indexing four 16-bit substrings guarantees by pigeonhole principle that any two documents within Hamming distance 3 share at least one exact 16-bit bucket! On the metrics side, Gorilla packs delta-of-delta timestamps with variable bit prefixes: 0 for zero delta-of-delta, 10 plus 7 bits for small jitter up to 63 seconds, and 1111 plus 64 bits only on rare clock jumps, alongside an inverted label posting list mapping tags like env=prod to roaring bitmaps of series IDs.">
+          <div class="slide-copy">
+            <div class="eyebrow">Core Algorithms</div>
+            <h2>SimHash <span class="accent">4-Band Lookup</span> &amp; Gorilla <span class="cool">Bit Codes</span></h2>
+            <p class="lede">Two tiny, clever bit-level tricks eliminate O(N²) content scanning and shrink floating-point telemetry by an order of magnitude.</p>
+            <ul class="takeaway-list">
+              <li><strong>Pigeonhole SimHash:</strong> 4×16-bit buckets turn billion-page near-dup search into 4 hash lookups.</li>
+              <li><strong>Gorilla prefix codes:</strong> <code>'0'</code> = 1 bit (96% of samples), <code>'10'+7b</code> = jitter, <code>'110'+9b</code> = pause.</li>
+              <li><strong>Inverted Label Index:</strong> Roaring bitmaps intersect <code>env=prod AND status=500</code> in microseconds.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">// Design A: 64-bit SimHash → 4×16-bit Band Keys (Hamming &lt;= 3)</span>
+<span class="k">band_keys</span> = [h &gt;&gt; 48, (h &gt;&gt; 32) &amp; 0xFFFF, (h &gt;&gt; 16) &amp; 0xFFFF, h &amp; 0xFFFF]
+<span class="c">// Any pair differing in &lt;= 3 bits MUST match in &gt;= 1 band!</span>
+
+<span class="c">// Design B: Gorilla Timestamp Delta-of-Delta Bit Encoding</span>
+<span class="k">dd</span> = (t_now - t_prev) - (t_prev - t_prev2)
+<span class="k">if</span> dd == 0:        write_bits(<span class="v">0b0</span>, 1)        <span class="c"># 1 bit!</span>
+<span class="k">elif</span> -63 &lt;= dd &lt;= 64: write_bits(<span class="v">0b10</span>, 2), write_signed(dd, 7)
+<span class="k">else</span>:              write_bits(<span class="v">0b1111</span>, 4), write_signed(dd, 64)</pre>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide" data-title="Outage Playbook: Crawler &amp; TSDB Failure Traps" data-notes="Watch out for four failure patterns across crawling and telemetry systems. First, ignoring robots.txt or sharing one global queue gets your crawler IP range banned across major CDNs within minutes. Second, calendar and faceted-search URL traps generate billions of worthless links unless path-segment repetition and per-host quotas trip early. Third, unbounded metric label cardinality like request_id or client_ip blows up TSDB RAM—enforce ingestion relabeling rules that drop high-cardinality tags at the collector edge. Fourth, synchronized scrape ticks across ten thousand targets create CPU spikes every 60 seconds; add deterministic per-target hash jitter to spread scrapes evenly.">
+          <div class="eyebrow">Failure Playbook</div>
+          <h2>4 Classic Traps Across <span class="rose">Crawlers &amp; TSDBs</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Crawler Trap 1</span>
+              <h3>Infinite Calendar / Facet Loops</h3>
+              <p>Dynamic <code>?sort=asc&amp;page=999</code> URLs explode frontier queues. Cap query keys, repeating path segments, and per-host crawl budgets.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Crawler Trap 2</span>
+              <h3>Synchronous DNS Starvation</h3>
+              <p>Blocking OS DNS calls stall 80% of worker threads. Run dedicated async UDP resolvers with aggressive local caching.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">TSDB Trap 1</span>
+              <h3>High-Cardinality Labels</h3>
+              <p>Putting <code>user_id</code> or <code>uuid</code> into labels OOMs the inverted index. Reject series &gt; cap at the gateway and log raw IDs in traces.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">TSDB Trap 2</span>
+              <h3>Synchronized Scrape Herd</h3>
+              <p>10,000 pods scraped at <code>:00</code> sharp create network bursts. Hash target IDs to stagger scrape offsets smoothly across the window.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Size a Bloom Filter &amp; Gorilla Window" data-notes="Spend ten minutes locking both math models in place. First, size a sharded Bloom filter for 10 billion normalized URLs targeting a 0.1% false-positive rate (roughly 14.4 bits per element)—how many gigabytes of RAM do you need across your frontier shards, and why must you still pair it with a RocksDB disk check? Second, calculate the hot memory needed for a Prometheus/Gorilla head block holding 5 million active time series scraped every 15 seconds over a 2-hour window, comparing raw 16-byte samples versus 1.4-byte Gorilla compression.">
+          <div class="eyebrow">Practice Exercise</div>
+          <h2>Hands-On Lab: <span class="cool">Size 10B URL Dedup &amp; 5M Active Series</span></h2>
+          <div class="lab-card">
+            <h3>10-Minute Dual Capacity Drill</h3>
+            <p><strong>Design A Given:</strong> <code>10B URLs</code> · Bloom filter at <code>0.1% FP (~14.4 bits/item)</code> · <code>64-bit SimHash</code> per parsed page.</p>
+            <p><strong>Design B Given:</strong> <code>5M active series</code> · <code>15s scrape interval</code> · <code>2-hour RAM head window</code> · Gorilla <code>1.4 bytes/sample</code> vs raw <code>16 bytes</code>.</p>
+            <p><strong>Compute:</strong> (1) Total Bloom RAM + SimHash index RAM, (2) Total samples in 2h across 5M series, (3) Gorilla RAM vs Raw RAM, and (4) Label relabeling rule to block a runaway <code>session_id</code> tag.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Staff Interview Q&amp;A: Crawler &amp; TSDB Tradeoffs" data-notes="Here are three incisive interview questions spanning both systems. First: why can't a simple priority queue handle both importance and politeness in a web crawler? Answer: popping strictly by priority lets 500 workers slam cnn.com simultaneously; Mercator decouples priority selection in Front queues from per-domain rate pacing in Back queues. Second: why do most production stacks prefer Pull for cluster metrics yet still run a Push gateway? Answer: Pull provides automatic down-detection and backpressure for long-lived services, while ephemeral batch jobs or Lambdas exit before a scrape tick arrives and must push to an intermediate buffer. Third: how does Gorilla achieve 10× compression while remaining queryable in real time? Answer: head chunks stay compressed in RAM per series ID, and queries scan only the compact sequential bit stream for matching time ranges.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Mercator</span>
+              <h3>Why split Front and Back frontier queues?</h3>
+              <p>Front queues order by PageRank/freshness; Back queues isolate 1 domain per queue with a min-heap timer so politeness never breaks.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Pull vs Push</span>
+              <h3>When does Pull fail in telemetry?</h3>
+              <p>Short-lived serverless functions, cron jobs, and firewalled IoT devices disappear before scrapes—use local Push agents or Pushgateways.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Gorilla TSDB</span>
+              <h3>Why not use general gzip on raw metrics?</h3>
+              <p>Gzip needs big blocks to compress well; Gorilla achieves ~11× streaming compression sample-by-sample in RAM with zero decode lag.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Polite Crawling &amp; 10× Telemetry" data-notes="We have covered two workhorse architectures side by side: a politeness-first distributed web crawler using Mercator front-and-back queues, async UDP DNS resolution, Bloom URL filters, and 4-band SimHash deduplication—and a high-scale time-series engine combining bounded-cardinality inverted label indexes, 10× Gorilla delta-of-delta and XOR compression, sequential WAL head chunks, and 2-hour immutable rollup blocks. In our final deck, we zoom all the way out to Multi-Region Disaster Recovery, Distributed Tracing, and the 45-Minute Staff Interview Capstone.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Pace by host; <span class="accent">compress by delta.</span></h2>
+            <p class="lede">Isolating domain queues protects the web, while bounding label cardinality and bit-packing deltas keeps TSDBs fast and affordable.</p>
+            <p class="closing-note">Next: Multi-Region Disaster Recovery, Distributed Tracing &amp; Staff Interview Capstone.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Mercator Frontier</strong><span>Front priority queues + host-hashed Back queues enforce 1 req/s politeness</span></div>
+            <div class="flow-step"><strong>2. Async DNS + SimHash</strong><span>Non-blocking UDP DNS + Bloom &amp; 4-band SimHash cut wasted crawls</span></div>
+            <div class="flow-step"><strong>3. Bounded Label Index</strong><span>Block high-cardinality IDs in labels; combine Pull + Push cleanly</span></div>
+            <div class="flow-step"><strong>4. Gorilla + 2h Blocks</strong><span>Delta-of-delta &amp; XOR shrink telemetry 10× with instant S3 rollups</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"27-design-rate-limited-web-crawler-and-metrics.html","ytTitle":"Design a Web Crawler & Time-Series Metrics System: Mercator, SimHash & Gorilla TSDB","bullets":["Mercator Front & Back queues for strict per-domain crawl politeness","Async DNS resolver bottlenecks, crawler traps, Bloom filters & 64-bit SimHash","Pull vs Push telemetry & avoiding TSDB Inverted Label Index cardinality OOM","Gorilla Delta-of-Delta & XOR float compression (10x savings) + 2h rollup blocks"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-27-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "27-design-rate-limited-web-crawler-and-metrics-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

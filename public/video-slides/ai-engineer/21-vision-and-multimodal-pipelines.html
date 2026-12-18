@@ -119,7 +119,7 @@
           radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
           rgb(11 18 32 / 58%);
       }
-      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
       .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
 
       .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
@@ -266,6 +266,17 @@
       body.presentation-mode .topbar,
       body.presentation-mode .controls,
       body.presentation-mode .notes { display: none !important; }
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      body.presentation-mode .yt-drawer { display: none !important; }
       body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
       body.presentation-mode .slide {
         width: 100vw;
@@ -278,6 +289,23 @@
         border-radius: 0;
         box-shadow: none;
       }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
 
       @media (max-width: 820px) {
         .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
@@ -303,6 +331,8 @@
         <div>
           <div class="brand-row">
             <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#llm">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
             <span class="brand">Tech, one story at a time · AI Engineering</span>
           </div>
           <div class="deck-title">Vision Models, Document OCR &amp; Media Generation Pipelines</div>
@@ -315,6 +345,7 @@
           <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
           <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
           <button id="download-copy" type="button">Download copy</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
           <button id="reset-edits" type="button">Reset edits</button>
         </div>
       </header>
@@ -436,27 +467,27 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Resolution and Token Cost Math" data-notes="Think of detail low versus detail high like glancing at a book cover across a table versus reading a crumpled receipt through a magnifying glass. Setting detail to low resizes the entire image to a single 512-by-512 thumbnail and costs a flat ~85 tokens—fast and dirt cheap, ideal for classifying whether an upload is a receipt or a landscape photo. Setting detail to high keeps that 85-token overview and adds ~170 tokens for every 512-pixel tile needed to cover the scaled image. A standard 1024-by-1536 scanned invoice uses six tiles plus the base, totaling around 1,105 tokens—and ultra-high-res pages easily hit 1,500+ tokens! Always downsample oversized 4K camera uploads to 1500–2000px on the long edge before calling the API.">
+        <section class="slide visual-slide" data-title="Resolution and Token Cost Math" data-notes="Think of detail low versus detail high like glancing at a book cover across a table versus reading a crumpled receipt through a magnifying glass. Setting detail to low resizes the entire image to a single 512-by-512 thumbnail and costs a flat 85 tokens—fast and dirt cheap, ideal for classifying whether an upload is a receipt or a landscape photo. Setting detail to high keeps that 85-token overview and adds 170 tokens for every 512-pixel tile needed to cover the scaled image. Always downsample oversized 4K camera uploads to 1568–2048px on the long edge before calling the API.">
           <div class="slide-copy">
             <div class="eyebrow">Cost &amp; Latency Math</div>
             <h2><code>detail: "low"</code> vs. <span class="accent"><code>detail: "high"</code></span></h2>
-            <p class="lede">Glancing at a book cover costs ~85 tokens; reading a magnifying-glass receipt uses 8× to 18× more tokens—and slows Time-To-First-Token.</p>
+            <p class="lede">Glancing at a book cover costs 85 tokens; reading a magnifying-glass receipt uses 8× to 18× more tokens—and slows Time-To-First-Token.</p>
             <ul class="takeaway-list">
-              <li>Route &amp; classify with <code>detail: "low"</code> first (~85 tokens)</li>
+              <li>Route &amp; classify with <code>detail: "low"</code> first (85 tokens flat)</li>
               <li>Escalate to <code>detail: "high"</code> only for text/chart extraction</li>
               <li>Resize raw 4K photos down to max <code>1568px–2048px</code> long edge</li>
             </ul>
           </div>
           <div class="compare-grid">
             <div class="compare-card cool-card">
-              <span class="compare-tag">~85 Tokens Flat</span>
+              <span class="compare-tag">85 Tokens Flat</span>
               <h3><code>detail: "low"</code></h3>
               <p>Book-cover glance (one 512×512 thumbnail).<br><strong>Great for:</strong> image triage, scene tags, &quot;is this blurry?&quot; gates.<br><strong>Fails on:</strong> small invoice prices &amp; axis labels.</p>
             </div>
             <div class="compare-card highlight">
-              <span class="compare-tag">700–1,500+ Tokens</span>
+              <span class="compare-tag">765–1,445+ Tokens</span>
               <h3><code>detail: "high"</code></h3>
-              <p>Magnifying-glass receipt: Base 85 + <code>~170 × tiles</code> (512px grid). E.g. 4–6 tiles = <code>765–1,105</code> tokens/page.<br><strong>Great for:</strong> OCR, tables, charts, UI bugs.</p>
+              <p>Magnifying-glass receipt: <code>85 + 170 × tiles</code> (512×512 grid). E.g. 4–6 tiles = <code>765–1,105</code> tokens/page.<br><strong>Great for:</strong> OCR, tables, charts, UI bugs.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Best Practice</span>
@@ -464,6 +495,55 @@
               <p>Convert PDFs at <code>150–200 DPI</code> and cap uploads at ~2,000px long side. Zero quality gain from 12MP raw JPEGs, huge bandwidth waste.</p>
             </div>
           </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Visual Token Tiling Math & Hybrid OCR+VLM Pipelines" data-notes="Let's do the exact tiling math interviewers love to test. In OpenAI's high-detail vision pipeline, an image is first scaled inside a 2048-by-2048 box, then scaled so its shortest side is 768px, and finally sliced into 512-by-512 tiles. Take a 1024-by-1536 scanned invoice page: 1024 divided by 512 is 2 columns, and 1536 divided by 512 is 3 rows—giving 6 tiles. Add the 85-token global overview plus 170 tokens per tile, and you get 85 plus 170 times 6 equals 1,105 visual tokens per page. Gemini and Claude use different patch-grid token budgets—Claude roughly scales width times height divided by 750, capped near 1,600 tokens, while Gemini prices images via fixed or 258-token tiles—but the lesson is universal: never run 100-page financial PDFs blindly through a Vision LLM. Instead, build a hybrid OCR-plus-VLM router: extract embedded PDF text cheaply on the 80 text-heavy pages, and route only the 20 scanned, chart, or merged-table pages to a high-detail VLM—cutting cost and latency by 5× to 8×.">
+          <div class="slide-copy">
+            <div class="eyebrow">Exact Math &amp; Routing</div>
+            <h2>Visual tiling math &amp; <span class="accent">Hybrid OCR+VLM</span></h2>
+            <p class="lede">Don't burn 110,500 visual tokens on a 100-page PDF—combine zero-cost text extraction with selective VLM routing.</p>
+            <ul class="takeaway-list">
+              <li><strong>OpenAI tile formula:</strong> <code>85 + 170 × ceil(w/512) × ceil(h/512)</code></li>
+              <li><strong>Other budgets:</strong> Gemini uses <code>258</code>-tok tiles; Claude scales <code>(w×h)/750</code> (~1,600 max)</li>
+              <li><strong>Hybrid PDFs:</strong> Parse text pages with <code>PyMuPDF</code> ($0); route only tables/charts to VLM</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="1024x1536 image tiled into 2x3 512px grid costing 1105 tokens, and a 100-page financial PDF routed 80 percent to PyMuPDF and 20 percent to VLM">
+            <svg viewBox="0 0 640 310" role="img" aria-hidden="true">
+              <rect class="svg-device" x="20" y="20" width="265" height="145" rx="12"/>
+              <text x="152" y="45" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="800">EXACT TILE MATH (1024×1536)</text>
+              <g stroke="#72d6cf" stroke-width="1.3" fill="#1b2f3c">
+                <rect x="40" y="58" width="26" height="24"/><rect x="66" y="58" width="26" height="24"/>
+                <rect x="40" y="82" width="26" height="24"/><rect x="66" y="82" width="26" height="24"/>
+                <rect x="40" y="106" width="26" height="24"/><rect x="66" y="106" width="26" height="24"/>
+              </g>
+              <text x="66" y="148" text-anchor="middle" fill="#aab4c4" font-size="10">2×3 = 6 tiles (512px)</text>
+              <text x="188" y="80" text-anchor="middle" fill="#f9fafb" font-size="11">Base = 85 tok</text>
+              <text x="188" y="102" text-anchor="middle" fill="#72d6cf" font-size="11">+ 6 × 170 = 1,020</text>
+              <text x="188" y="130" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="800">= 1,105 tok / page</text>
+
+              <rect class="svg-cool-box" x="310" y="20" width="310" height="145" rx="12"/>
+              <text x="465" y="45" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="800">100-PAGE FINANCIAL PDF COST</text>
+              <text x="465" y="78" text-anchor="middle" fill="#fca5a5" font-size="11.5">Naive VLM All Pages: 110,500 vis tokens</text>
+              <text x="465" y="106" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Hybrid Router (80 text + 20 chart/table):</text>
+              <text x="465" y="134" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">22,100 vis tokens → 5× Cheaper!</text>
+
+              <rect class="svg-chip" x="20" y="186" width="165" height="104" rx="12"/>
+              <text x="102" y="218" text-anchor="middle" fill="#fff1d7" font-size="11.5" font-weight="800">100-PG PDF</text>
+              <text x="102" y="242" text-anchor="middle" fill="#aab4c4" font-size="10.5">PyMuPDF /</text>
+              <text x="102" y="260" text-anchor="middle" fill="#aab4c4" font-size="10.5">Layout Heuristic</text>
+
+              <path class="svg-wire svg-flow cool" d="M190 218 L285 204"/>
+              <path class="svg-wire svg-flow" d="M190 256 L285 270"/>
+
+              <rect class="svg-device" x="290" y="180" width="330" height="48" rx="10"/>
+              <text x="455" y="209" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="750">80% Clean Text Pages → Fast Text Parse (~$0)</text>
+
+              <rect class="svg-cool-box" x="290" y="242" width="330" height="48" rx="10"/>
+              <text x="455" y="271" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="750">20% Scans / Charts / Tables → High-Detail VLM</text>
+            </svg>
+            <figcaption>Compute exact tile budgets up front and only spend high-detail VLM tokens on pages where layout or pixels actually matter.</figcaption>
+          </figure>
         </section>
 
         <section class="slide visual-slide" data-title="Multimodal Document Extraction" data-notes="Where do vision models outperform classic OCR libraries like Tesseract? Classic OCR outputs a flat bag of strings that completely scrambles multi-column layouts, merged table headers, rotated annotations, and visual charts. When you pair a multimodal vision model with a strict schema contract—like a Python Pydantic model—the model reads spatial alignment directly: knowing which quantity belongs to which SKU row even on skewed phone photos, interpreting bar-chart legends visually, inspecting UI screenshots for broken CSS overlaps, and parsing two-column academic papers in correct reading order.">
@@ -541,14 +621,14 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Vision and Structured JSON Payload" data-notes="Here is the exact pattern for production document extraction. First, define a strict Pydantic schema—here an Invoice with vendor, line items, subtotal, tax, and total. Second, pass the base64-encoded image alongside detail set to high inside the user message array, with temperature pinned to zero so number extraction stays deterministic. Third, immediately after parsing, run a plain Python sanity check comparing the sum of extracted line items against the printed subtotal. If they diverge by more than one cent, route the document to a cropped retry or a human review queue instead of silently corrupting your ledger.">
+        <section class="slide visual-slide" data-title="Worked Vision and Structured JSON Payload" data-notes="Here is the exact pattern for production document extraction. First, define a strict Pydantic schema—here an Invoice with vendor, line items, and total. Second, call client.chat.completions.parse (the GA structured-output method, or client.responses.parse with text_format=Invoice on the newer Responses API), passing the base64-encoded image alongside detail set to high and temperature pinned to zero. Third, immediately after parsing, run a plain Python sanity check comparing the sum of extracted line items against the printed total. If they diverge by more than two cents, route the document to a cropped retry or a human review queue instead of silently corrupting your ledger.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Code</div>
             <h2>Vision + Pydantic <span class="accent">extraction payload</span></h2>
-            <p class="lede">Pair <code>detail: "high"</code> with strict schema parsing and a deterministic math invariant.</p>
+            <p class="lede">Pair <code>detail: "high"</code> with <code>chat.completions.parse</code> (or Responses API <code>text_format</code>) and a deterministic math check.</p>
             <ul class="takeaway-list">
-              <li>Keep <code>temperature=0.0</code> for repeatable field extraction</li>
-              <li>Log <code>usage.prompt_tokens</code> to audit image tile cost</li>
+              <li>Use GA <code>client.chat.completions.parse</code> or <code>responses.parse(..., text_format=Invoice)</code></li>
+              <li>Keep <code>temperature=0.0</code> and log <code>usage.prompt_tokens</code> for tile cost</li>
               <li>Never skip post-parse arithmetic invariants on financial docs</li>
             </ul>
           </div>
@@ -561,7 +641,8 @@
 <span class="k">class</span> <span class="v">Invoice</span>(BaseModel):
     vendor: str; items: list[LineItem]; total: float
 
-resp = client.beta.chat.completions.parse(
+<span class="c"># Also supported via client.responses.parse(..., text_format=Invoice)</span>
+resp = client.chat.completions.parse(
     model=<span class="v">"gpt-4.1-mini-2025-04-14"</span>, temperature=<span class="v">0.0</span>,
     response_format=Invoice,
     messages=[{<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: [
@@ -706,6 +787,30 @@ inv = resp.choices[0].message.parsed
           </div>
         </section>
 
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Multimodal Systems" data-notes="Let's tackle two favorite senior AI engineering interview questions. First: when does a Vision LLM beat Tesseract or traditional OCR, and when does it fail? Vision LLMs crush traditional OCR on messy smartphone photos, multi-column layouts, merged table cells, handwritten tips, and charts—because joint attention reads spatial structure directly into JSON. However, Vision LLMs fail on tiny 6-point dense print blurred by 14-by-14 patches, exact pixel bounding-box localization, dense object counting, and high-volume uniform forms where Tesseract or PaddleOCR is 100× cheaper and deterministic. Second: how do you architect a scalable image-generation endpoint without timing out web servers? Never run 15-second diffusion synchronously inside an HTTP handler. Run a fast prompt moderation and quota gate, push a deduped job with an idempotency key to Redis or SQS, and return HTTP 202 Accepted with a job ID immediately. Autoscaling GPU workers run the model, scan output pixels for safety, sign C2PA credentials, write to S3 behind a CDN, and notify clients via webhook or SSE.">
+          <div class="slide-copy">
+            <div class="eyebrow">Senior Interview Q&amp;A</div>
+            <h2>Production tradeoffs <span class="accent">interviewers probe</span></h2>
+            <p class="lede">Know exact boundaries between Vision LLMs and classic OCR, plus how to decouple slow GPU inference from web APIs.</p>
+            <ul class="takeaway-list">
+              <li>Match tool to layout entropy: classic OCR for uniform forms, VLM for messy structure</li>
+              <li>Use async <code>202</code> queues + idempotency keys + CDN delivery for diffusion</li>
+            </ul>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · OCR vs. VLM</span>
+              <h3>When does a Vision LLM beat Tesseract—and when does it fail?</h3>
+              <p><strong>Beats OCR:</strong> Crumpled receipts, multi-column PDFs, merged table cells, handwriting, charts, and direct schema extraction.<br><strong>Fails:</strong> 6pt dense tables (patch blur), exact bounding-box coords, counting 40+ items, and uniform high-volume forms where PaddleOCR/Tesseract is 100× cheaper.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Scalable Gen</span>
+              <h3>How do you scale image generation without timing out web servers?</h3>
+              <p><strong>202 Claim-Ticket Architecture:</strong> API validates prompt safety + quota, hashes an idempotency key, enqueues to Redis/SQS, and returns <code>202 job_id</code> in &lt;50ms.<br><strong>Workers:</strong> Autoscale GPUs <code>0→N</code>, filter output pixels, sign C2PA, upload to S3/CDN, and push via SSE/webhook.</p>
+            </div>
+          </div>
+        </section>
+
         <section class="slide visual-slide" data-title="Hands-On Practice: Receipt Extraction & Token Benchmark" data-notes="In this hands-on exercise, you will build and benchmark a real document extraction pipeline. Grab a messy multi-item receipt or invoice photo—ideally one with slightly wrinkled paper or small print. Write a script that extracts all line items, tax, and total into a strict Pydantic model, first using detail set to low (the book-cover glance) and then using detail set to high (the magnifying glass). Print the extracted JSON, verify the arithmetic check, and log the exact prompt_tokens for both runs so you see firsthand the tradeoff between 85 tokens and 1,000+ tokens. Finally, crop just the line-item table on a hard receipt and confirm whether zooming fixes missed digits.">
           <div class="slide-copy">
             <div class="eyebrow">Hands-On Practice</div>
@@ -739,8 +844,8 @@ inv = resp.choices[0].message.parsed
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 13</span>
-          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
@@ -755,7 +860,43 @@ inv = resp.choices[0].message.parsed
       <p id="notes-content"></p>
     </aside>
 
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"21-vision-and-multimodal-pipelines.html","ytTitle":"Vision AI & Multimodal Pipelines: ViT Patches, Document OCR & Async Diffusion","bullets":["How ViT slices images into visual tokens","detail:'low' (85 tok) vs. 'high' (1,500+ tok) cost math","Extracting structured JSON from messy invoices & charts","Async 202 queues for diffusion image generation + C2PA","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+
     <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
       const slides = [...document.querySelectorAll(".slide")];
       const counter = document.querySelector("#counter");
       const progress = document.querySelector("#progress");
@@ -855,6 +996,7 @@ inv = resp.choices[0].message.parsed
           if (editMode) setEditMode(false);
           notes.hidden = true;
           notesToggle.setAttribute("aria-expanded", "false");
+          if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
           stage.focus({ preventScroll: true });
         } else {
           presentToggle.focus({ preventScroll: true });
@@ -891,6 +1033,7 @@ inv = resp.choices[0].message.parsed
       }
 
       function toggleNotes() {
+        if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
         if (presentationMode) return;
         const open = notes.hidden;
         notes.hidden = !open;
@@ -906,6 +1049,7 @@ inv = resp.choices[0].message.parsed
         copy.querySelector("body").classList.remove("edit-mode");
         copy.querySelector("#speaker-notes").hidden = true;
         copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle"); if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
         const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
@@ -966,12 +1110,94 @@ inv = resp.choices[0].message.parsed
           event.preventDefault();
           showSlide(current - 1);
         } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
         else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
         else if (event.key.toLowerCase() === "f") toggleFullscreen();
         else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
         else if (event.key === "Home") showSlide(0);
         else if (event.key === "End") showSlide(slides.length - 1);
       });
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we go beyond buzzwords and break down " + topicHead + " using intuitive analogies, worked production code, real failure modes, a hands-on lab, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked code + hands-on lab:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone AI Engineering decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/",
+          "",
+          "#AIEngineering #LLM #SoftwareEngineering #MachineLearning #TechExplained",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      if (ytToggle) ytToggle.addEventListener("click", toggleYtDrawer);
+      if (copyYtTitleBtn) copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      if (copyYtDescBtn) copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      refreshYtDrawer();
+
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);

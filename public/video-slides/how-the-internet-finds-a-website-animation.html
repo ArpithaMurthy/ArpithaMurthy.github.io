@@ -156,6 +156,8 @@
       .recap-step strong { color: var(--accent); font-size: 0.9rem; }
       .recap-step span { color: var(--ink-muted); font-size: 0.76rem; }
       .closing-note { color: var(--cool); font-weight: 650; line-height: 1.5; }
+      .closing-note a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.18em; }
+      .closing-note a:focus-visible { outline: 2px solid var(--accent); outline-offset: 0.2em; }
       .quiz-prompt { color: var(--cool); font-size: 0.88rem; font-weight: 700; line-height: 1.35; text-align: center; }
       .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: clamp(0.7rem, 1.5vw, 1.2rem); }
       .cinematic-heading { display: grid; gap: 0.45rem; }
@@ -440,14 +442,14 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide" data-title="Intro: How Does the Internet Find a Website?" data-notes="You type a website name, hit Enter, and a full page—with photos, buttons, and styles—appears in less than a second. How did the internet actually know where to find it, keep it private on the way, and build it so fast? Let’s follow one visit from your keyboard to your screen.">
+        <section class="slide active title-slide" data-title="Intro: How Does the Internet Find a Website?" data-notes="You type a website name, hit Enter, and a page—with photos, buttons, and styles—begins to appear. On a fast connection that can take less than a second; other visits take longer. How does the internet find the site, protect data in transit, and build the page? Let’s follow one visit from your keyboard to your screen.">
           <div class="eyebrow" data-editable>Tech, one story at a time</div>
           <h1 data-editable>How Does the Internet Find a <span class="accent">Website?</span></h1>
           <p class="lede" data-editable>From typing a name in your browser to seeing a page on your screen.</p>
           <p class="title-meta" data-editable>DNS, packets, HTTPS, and web pages made simple</p>
         </section>
 
-        <section class="slide cinematic-slide" data-title="You type a website. Where does it go?" data-notes="You type example.com and press Enter. Behind the scenes, your browser has four jobs before anything appears: look up the website's address using DNS, send a request across networks to that server, receive the page's building blocks back safely, and draw the page on your screen. Let's zoom into each step.">
+        <section class="slide cinematic-slide" data-title="You type a website. Where does it go?" data-notes="You type example.com and press Enter. A typical page load has four stages: your device looks up the site's address with DNS, the browser sends a request across networks, the server sends data back, and the browser renders the page. Let's zoom into each step.">
           <div class="cinematic-heading">
             <div class="eyebrow">A website begins with a name</div>
             <h1 data-editable>You type a name. <span class="accent">It finds a page.</span></h1>
@@ -556,7 +558,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="A website name is not its address" data-notes="First, why can't the internet just use the name example.com? Names are designed for human memory. Under the hood, every server on the internet has a numbered IP address so network hardware can route traffic quickly—just like a contact name in your phone mapped to a real phone number. Quick guess before we reveal it: who looks up that number, DNS or a router?">
+        <section class="slide visual-slide" data-title="A website name is not its address" data-notes="First, why can't the internet just use the name example.com? Names are designed for people to remember; networks use IP addresses to route traffic. It is a little like a contact name matched to a phone number. A website can use more than one address, but here is one example. Quick guess: who looks up the address, DNS or a router?">
           <div class="slide-copy">
             <div class="eyebrow">Contact name vs. phone number</div>
             <h2>A website name is not its <span class="accent">address</span></h2>
@@ -579,7 +581,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="DNS looks up the address" data-notes="It's DNS—the Domain Name System—which works like the internet's phone book. Your browser asks DNS, “What number belongs to example.com?” and gets back the IP address. Better yet, you don't call the master phone book every time: your browser and home router both keep a temporary sticky note of recent lookups—called a cache—so sites you visit every day skip the lookup and open almost instantly.">
+        <section class="slide visual-slide" data-title="DNS looks up the address" data-notes="It's DNS—the Domain Name System—which works like an internet directory. Your device usually asks a DNS resolver, “What address should I use for example.com?” The resolver returns an IP address. Recent answers may be cached by your device and by DNS resolvers for a limited time, so a later visit can skip some lookup steps.">
           <div class="slide-copy">
             <div class="eyebrow">The internet's phone book</div>
             <h2>DNS looks up the <span class="accent">address</span></h2>
@@ -601,11 +603,11 @@
               </div>
               <div class="lookup-answer">“Try this IP address.”</div>
             </div>
-            <figcaption>DNS is a lookup step, not the route the page itself travels.</figcaption>
+            <figcaption>DNS looks up an address; routers forward traffic toward it.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Routers carry the request" data-notes="Now your browser sends its request to that IP address. Big requests and web pages aren't mailed in one giant truck—software chops them into tiny numbered envelopes called packets. Think of routers like postal sorting hubs along a highway: each hub reads the destination address, routes around traffic jams—so different packets can even take different paths—and passes each piece one hop closer until everything snaps back in order at the server.">
+        <section class="slide visual-slide" data-title="Routers carry the request" data-notes="Now your browser sends a request straight toward that IP address. Your data travels chopped into tiny numbered packets, and routers act like highway postal hubs—each one glances at the destination address and passes the packet one hop closer. Packets can arrive delayed or out of order, so reliable transport layers like TCP or QUIC double-check sequence numbers and recover missing pieces cleanly at both ends.">
           <div class="slide-copy">
             <div class="eyebrow">Postal hubs along a highway</div>
             <h2>Routers carry the <span class="accent">request</span></h2>
@@ -630,15 +632,15 @@
               <path class="svg-detail" d="M218 150 H260 M361 150 H403 M532 150 H574"/>
             </svg>
             <div class="art-labels"><span>Your browser</span><span>Home router</span><span>Internet routers</span><span>Website server</span></div>
-            <figcaption>Packets hop between routers and reassemble in order at the destination.</figcaption>
+            <figcaption>Routers forward packets; reliable transport protocols handle ordering and missing data.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="The padlock: sealed envelopes with HTTPS" data-notes="Now think about privacy. Because those packets pass through routers owned by Wi-Fi providers and internet companies along the way, how do you stop anyone in the middle from reading your password? That's what the HTTPS padlock does. Before sending real data, your browser and the server agree on a secret lock so every envelope is sealed—routers can read the destination address on the outside, never the message inside.">
+        <section class="slide visual-slide" data-title="The padlock: sealed envelopes with HTTPS" data-notes="Wait—if your request bounces through strangers' routers across the internet, how does nobody steal your password? That's the little padlock in your browser: HTTPS wraps traffic inside TLS encryption. First your browser verifies the website's certificate and negotiates secret session keys. From there, nobody in the middle can read or tamper with the page contents—even though networks can still spot outer routing metadata like IP addresses and packet timing.">
           <div class="slide-copy">
             <div class="eyebrow">Sealed envelopes · HTTPS</div>
             <h2>Why routers can't read <span class="accent">what's inside</span></h2>
-            <p class="lede">HTTPS seals every packet like a tamper-proof envelope—only the destination shows.</p>
+            <p class="lede">HTTPS encrypts web content in transit; some network metadata can still be visible.</p>
           </div>
           <figure class="illustration" aria-label="An HTTPS sealed envelope travels past routers without revealing its private contents">
             <svg viewBox="0 0 700 300" role="img" aria-hidden="true">
@@ -650,7 +652,7 @@
 
               <rect class="svg-accent" x="260" y="84" width="180" height="132" rx="16"/>
               <text x="350" y="128" text-anchor="middle" fill="#ffc27a" font-size="14" font-weight="800">HTTPS SEALED</text>
-              <text x="350" y="154" text-anchor="middle" fill="#fff1d7" font-size="12">Address visible outside</text>
+              <text x="350" y="154" text-anchor="middle" fill="#fff1d7" font-size="12">IP and timing visible</text>
               <text x="350" y="176" text-anchor="middle" fill="#72d6cf" font-size="12">Contents encrypted</text>
 
               <rect class="svg-device" x="525" y="92" width="145" height="116" rx="14"/>
@@ -661,7 +663,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="The website sends back its pieces" data-notes="Once your request arrives, the web server doesn't send back one giant flat screenshot. Instead, it ships a meal kit of separate ingredients: HTML provides the headings and text skeleton, CSS brings the colors, dark mode, and layout, images add visuals, and JavaScript scripts power interactive buttons, search boxes, and live updates.">
+        <section class="slide visual-slide" data-title="The website sends back its pieces" data-notes="Once your sealed request reaches the website server, it doesn't send back a flattened screenshot. Instead, it mails back raw ingredients like a meal kit: HTML gives the page skeleton and tells your browser where to fetch stylesheets, photos, and scripts—sometimes across additional requests. CSS paints colors and layout, while JavaScript wires up buttons, search bars, and live updates.">
           <div class="slide-copy">
             <div class="eyebrow">A meal kit of ingredients</div>
             <h2>The website sends back its <span class="accent">pieces</span></h2>
@@ -689,7 +691,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Your browser builds the page" data-notes="Your browser is the chef on your screen. It doesn't wait around for every single photo to arrive before starting—as soon as the first ingredients show up, it starts plating the headings and layout, then pops images and interactive buttons into place half a second later.">
+        <section class="slide visual-slide" data-title="Your browser builds the page" data-notes="Your browser acts like a chef plating that meal kit right on your screen. Often it starts painting text and structure as soon as early pieces arrive, while heavy images and interactive scripts finish loading moments later—so a stalled stylesheet or script can temporarily hold up the full reveal.">
           <div class="slide-copy">
             <div class="eyebrow">The chef on your screen</div>
             <h2>Your browser builds the <span class="accent">page</span></h2>
@@ -717,11 +719,11 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Why does a website sometimes load slowly?" data-notes="Now whenever a website hangs on a blank screen, you can actually spot the three places it gets stuck. Maybe the DNS phone book took a moment to answer. Maybe weak Wi-Fi forced packet envelopes to be mailed twice. Or maybe the server itself is busy packing a heavy meal kit before sending it back.">
+        <section class="slide visual-slide" data-title="Why does a website sometimes load slowly?" data-notes="Whenever a site feels sluggish, the delay usually hides in one of three spots along that trip: DNS taking too long on a cold lookup, a congested Wi-Fi or cellular link dropping packets that have to retry, or a busy server taking time to assemble the response—alongside oversized images, third-party trackers, or heavy JavaScript running inside your browser.">
           <div class="slide-copy">
             <div class="eyebrow">Real-world troubleshooting</div>
             <h2>Why does a site sometimes load <span class="accent">slowly?</span></h2>
-            <p class="lede">Every slow web page comes down to one of three bottlenecks along the trip.</p>
+            <p class="lede">Common delays happen during lookup, across the network, or at the server.</p>
           </div>
           <figure class="illustration" aria-label="Three common causes of slow websites: DNS delay, Wi-Fi packet loss, or busy server">
             <div class="ingredients">
@@ -741,16 +743,17 @@
                 <div class="ingredient-art" aria-hidden="true"><div class="page-image"></div></div>
               </div>
             </div>
-            <figcaption>Once you see the chain, spinning loading wheels stop feeling like a mystery.</figcaption>
+            <figcaption>These are common causes; large files and browser work can matter too.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide recap-slide" data-title="One name, a whole journey" data-notes="Contact name, phone-book lookup, sealed packet envelopes across highway hubs, meal-kit ingredients, and your browser plating them together—all in less than a second. I'm Arpitha, and tell me in the comments what tech mystery you want unpacked next!">
+        <section class="slide visual-slide recap-slide" data-title="One name, a whole journey" data-notes="Type a friendly name, resolve its IP address through DNS, ride routers inside an encrypted HTTPS envelope, receive the HTML meal kit back, and watch your browser assemble the page—all often in less than a second, and faster next time once DNS answers stay cached. I'm Arpitha—tell me in the comments what tech mystery you want unpacked next!">
           <div class="slide-copy">
             <div class="eyebrow">The journey in one frame</div>
             <h2>One name. A whole <span class="accent">journey.</span></h2>
             <p class="lede">Lookup. Request. Response. Page.</p>
-            <p class="closing-note">What would you like to learn next? Tell me in the comments.</p>
+            <p class="closing-note">Practice: trace a URL to a rendered page, then name one source of delay.</p>
+            <p class="closing-note">Go deeper: <a href="./system-design/02-networking-dns-tls-and-http3.html">DNS, TLS, and HTTP/3 in System Design</a>.</p>
           </div>
           <figure class="illustration" aria-label="Five steps from website name to a page on screen">
             <div class="recap">

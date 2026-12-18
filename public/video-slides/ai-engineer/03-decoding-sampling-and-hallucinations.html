@@ -119,7 +119,7 @@
           radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
           rgb(11 18 32 / 58%);
       }
-      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
       .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
 
       .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
@@ -266,6 +266,17 @@
       body.presentation-mode .topbar,
       body.presentation-mode .controls,
       body.presentation-mode .notes { display: none !important; }
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      body.presentation-mode .yt-drawer { display: none !important; }
       body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
       body.presentation-mode .slide {
         width: 100vw;
@@ -278,6 +289,23 @@
         border-radius: 0;
         box-shadow: none;
       }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
 
       @media (max-width: 820px) {
         .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
@@ -303,6 +331,8 @@
         <div>
           <div class="brand-row">
             <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#llm">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
             <span class="brand">Tech, one story at a time · AI Engineering</span>
           </div>
           <div class="deck-title">Decoding, Sampling Math &amp; Why Models Hallucinate</div>
@@ -315,6 +345,7 @@
           <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
           <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
           <button id="download-copy" type="button">Download copy</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
           <button id="reset-edits" type="button">Reset edits</button>
         </div>
       </header>
@@ -523,12 +554,42 @@
             <div class="compare-card highlight">
               <span class="compare-tag">Best-Effort RNG</span>
               <h3>seed Parameter</h3>
-              <p>Fixes PRNG state for regression tests, with a <code>system_fingerprint</code> header—but is not a strict cryptographic guarantee.</p>
+              <p>Fixes PRNG state for regression tests, with a <code>system_fingerprint</code> field—but is not a strict cryptographic guarantee.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Hardware Reality</span>
               <h3>GPU Batch Drift</h3>
               <p>FP16/BF16 addition isn&apos;t associative across varying concurrent batch sizes or MoE kernels; near-ties can flip.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Why T=0 Isn't 100% Deterministic & Beam Search vs Sampling" data-notes="Teams are often shocked when `temperature=0` still returns two slightly different outputs on back-to-back API calls. Two hardware realities explain why. First, floating-point addition in FP16 and BF16 is non-associative: `(a + b) + c` does not strictly equal `a + (b + c)`. On shared inference servers using continuous batching, your request gets grouped with a changing number of concurrent requests every millisecond, altering CUDA parallel reduction order and occasionally flipping near-tie logits. Second, Mixture-of-Experts (MoE) architectures route tokens to top-k experts where batch capacity and tie-breaking can shift slightly under load—which is why providers expose `seed` alongside a `system_fingerprint` field to detect backend drift. And why don't chat LLMs use Beam Search like classic translation models? Beam Search tracks the top-B cumulative probability paths, which works well for short exact translation but turns open-ended chat into stiff, generic, repetitive loops—so modern LLMs pair sampling with `seed` instead.">
+          <div class="slide-copy">
+            <div class="eyebrow">Determinism &amp; Search</div>
+            <h2>Why <span class="accent">T = 0 still drifts</span> &amp; why chat skips Beam Search</h2>
+            <p class="lede">GPU floating-point non-associativity and MoE routing break strict repeatability—while Beam Search degenerates in chat.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">GPU Arithmetic</span>
+              <h3>Non-Associative Floats</h3>
+              <p>In FP16/BF16, <code>(a + b) + c ≠ a + (b + c)</code>. Dynamic server batch sizes alter CUDA reduction order and flip near-tie logits.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Sparse Routing</span>
+              <h3>MoE Top-K Tie-Breaks</h3>
+              <p>In Mixture-of-Experts models, concurrent batch composition shifts expert routing tie-breaks and kernel accumulation order.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Reproducibility</span>
+              <h3>seed &amp; system_fingerprint</h3>
+              <p>Pass <code>seed</code> for best-effort eval stability and monitor <code>system_fingerprint</code> to catch silent backend or kernel changes.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Beam vs. Sampling</span>
+              <h3>Why Chat Samples</h3>
+              <p>Beam Search maximizes joint probability (great for ASR/translation) but yields bland, repetitive text in open-ended dialogue.</p>
             </div>
           </div>
         </section>
@@ -704,6 +765,29 @@
           </div>
         </section>
 
+        <section class="slide" data-title="Senior Interview Q&A: Decoding & Hallucinations" data-notes="Here are three senior-level interview questions on decoding math and hallucination control, with crisp 60-second answers. Question 1: Explain Temperature vs. Top-K vs. Top-P mathematically. Temperature scales every raw logit before Softmax via exp(z_i / T): T less than 1 widens gaps to sharpen the distribution toward argmax, while T greater than 1 flattens gaps to boost tail entropy. Top-K truncates to a fixed K highest-probability tokens regardless of confidence. Top-P (nucleus sampling) sorts probabilities descending and keeps the smallest prefix whose cumulative sum reaches P, dynamically shrinking to 1 token when confident or widening when multiple valid options tie. Question 2: Why does prompting 'do not hallucinate' fail? An LLM predicts likely next tokens rather than querying a truth table; negative instructions add tokens without supplying missing facts or calibrating uncertain logits. Question 3: How do you architecturally eliminate hallucinations in high-stakes workflows? Never rely on prompt wording alone: ground inputs with ACL-filtered hybrid RAG, force structured JSON schemas with an explicit 'unverified' abstention path, require verbatim quote plus doc_id substring checks in code, delegate math or SQL to deterministic tools, and gate irreversible writes behind human approval.">
+          <div class="eyebrow">Senior Interview Q&amp;A</div>
+          <h2>3 real interview questions &amp; <span class="accent">60-second answers</span></h2>
+          <p class="lede">Articulate sampling math cleanly and show why hallucination prevention is an architecture problem, not a prompt tweak.</p>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Sampling Math</span>
+              <h3>Temperature vs. Top-K vs. Top-P mathematically?</h3>
+              <p><code>T</code> scales logits before Softmax (<code>exp(zᵢ / T)</code>), sharpening (<code>T&lt;1</code>) or flattening (<code>T&gt;1</code>). <code>Top-K</code> keeps a fixed <code>K</code> tokens; <code>Top-P</code> keeps the smallest sorted set with cumulative mass <code>≥ P</code>, adapting to confidence.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Prompt Limits</span>
+              <h3>Why does prompting &ldquo;do not hallucinate&rdquo; fail?</h3>
+              <p>LLMs optimize smooth continuation over verified truth and have no internal fact oracle. All-caps warnings add tokens without providing missing evidence or calibrating overconfident logits.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · High-Stakes Defense</span>
+              <h3>How do you eliminate hallucinations architecturally?</h3>
+              <p>Ground via ACL-filtered RAG, enforce schemas with an explicit <code>&quot;unverified&quot;</code> enum, verify verbatim <code>quote + doc_id</code> in code, run deterministic math/SQL tools, and add HITL approval gates.</p>
+            </div>
+          </div>
+        </section>
+
         <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's wrap up. Every generated token comes from turning raw logits into weighted raffle tickets via Softmax, dialing the Temperature surprise knob, pruning the tail with a Top-P bucket, and running one sequential pass per output token. Tune temperature or top_p—never both—and remember that hallucinations come from a fluent improv actor guessing without an encyclopedia. Ground responses in real data and verify every critical claim in deterministic code. Up next, if you want to see how GPU memory, context budgets, and per-token billing work at scale, watch our video on Context Windows, KV Cache &amp; LLM Unit Economics.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
@@ -722,8 +806,8 @@
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 13</span>
-          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
@@ -738,7 +822,43 @@
       <p id="notes-content"></p>
     </aside>
 
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"03-decoding-sampling-and-hallucinations.html","ytTitle":"Temperature, Top-P & Hallucinations: How LLMs Actually Pick Every Word","bullets":["Worked Softmax logit math with real numbers","Temperature vs. Top-K vs. Top-P (nucleus sampling)","Why seed & batching still cause tiny variance","Root causes of hallucinations & code-side verification","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+
     <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
       const slides = [...document.querySelectorAll(".slide")];
       const counter = document.querySelector("#counter");
       const progress = document.querySelector("#progress");
@@ -838,6 +958,7 @@
           if (editMode) setEditMode(false);
           notes.hidden = true;
           notesToggle.setAttribute("aria-expanded", "false");
+          if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
           stage.focus({ preventScroll: true });
         } else {
           presentToggle.focus({ preventScroll: true });
@@ -874,6 +995,7 @@
       }
 
       function toggleNotes() {
+        if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
         if (presentationMode) return;
         const open = notes.hidden;
         notes.hidden = !open;
@@ -889,6 +1011,7 @@
         copy.querySelector("body").classList.remove("edit-mode");
         copy.querySelector("#speaker-notes").hidden = true;
         copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle"); if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
         const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
@@ -949,12 +1072,94 @@
           event.preventDefault();
           showSlide(current - 1);
         } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
         else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
         else if (event.key.toLowerCase() === "f") toggleFullscreen();
         else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
         else if (event.key === "Home") showSlide(0);
         else if (event.key === "End") showSlide(slides.length - 1);
       });
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we go beyond buzzwords and break down " + topicHead + " using intuitive analogies, worked production code, real failure modes, a hands-on lab, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked code + hands-on lab:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone AI Engineering decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/",
+          "",
+          "#AIEngineering #LLM #SoftwareEngineering #MachineLearning #TechExplained",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      if (ytToggle) ytToggle.addEventListener("click", toggleYtDrawer);
+      if (copyYtTitleBtn) copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      if (copyYtDescBtn) copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      refreshYtDrawer();
+
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);

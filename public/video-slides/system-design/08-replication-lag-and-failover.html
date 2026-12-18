@@ -1,0 +1,1158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Replication Lag &amp; Automatic Failover | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      /* High-end animated SVG primitives */
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#quorum">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Replication Lag, Quorums &amp; Automatic Failover</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="Replication Lag &amp; Automatic Failover" data-notes="Adding a read replica sounds trivial until two users see posts vanish backward in time, a failover promotes a lagging node and drops ten seconds of committed payments, or a network hiccup creates two simultaneous primaries writing conflicting rows to disk. Replication is where distributed systems physics hits your data tier head-on. In this deep dive, we dissect a real split-brain failover outage, follow WAL shipping inside single-leader topologies, compare synchronous, asynchronous, and semi-sync replication, solve Read-Your-Writes, Monotonic Reads, and Consistent Prefix bugs, explore multi-leader and Dynamo-style leaderless quorums, and lock down automatic failover using STONITH and monotonic storage fencing tokens.">
+          <div class="eyebrow">Tech, one story at a time · System Design</div>
+          <h1>Replication Lag &amp; <span class="accent">Automatic Failover</span></h1>
+          <p class="lede">Scale reads and survive rack outages without losing committed transactions, serving backward-in-time reads, or triggering Split-Brain dual primaries.</p>
+          <div class="title-meta">
+            <span>WAL Shipping</span><span>·</span><span>Read-Your-Writes &amp; Prefix</span><span>·</span><span>Leaderless Quorums</span><span>·</span><span>STONITH &amp; Fencing Tokens</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="Outage Story: The Split-Brain Dual-Primary Nightmare" data-notes="Consider one of the scariest outages in production operations: Split-Brain during automatic failover. Primary A suffers a twenty-second garbage-collection or kernel stall—or a switch drops packets between availability zones. A naive failover watchdog misses three heartbeats, declares Primary A dead, and promotes Replica B to Primary B. Half your API fleet points to Primary B; the other half keeps stale connections open to Primary A when it wakes back up twenty seconds later! For forty seconds, two leaders accept writes, auto-increment primary keys collide, and divergent transaction histories split across storage—forcing days of manual data diffing and painful customer refunds.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Real-World Outage Pattern</div>
+            <h1>A 20-second stall created <span class="rose">two active primaries</span> at once.</h1>
+            <p class="lede">Without quorum leases and fencing tokens, a stunned old leader wakes up and overwrites writes committed on the newly promoted leader.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated split-brain outage where stale Primary A and promoted Primary B both write conflicting rows">
+              <defs>
+                <path id="sd08-sb1" d="M 162 82 L 365 82 L 665 135" />
+                <path id="sd08-sb2" d="M 162 218 L 365 218 L 665 165" />
+              </defs>
+              <rect class="svg-device" x="26" y="44" width="136" height="76" rx="12" />
+              <text x="94" y="76" text-anchor="middle" fill="#f4f7fb" font-size="12.5" font-weight="700">Old App Pods</text>
+              <text x="94" y="96" text-anchor="middle" fill="#fb7185" font-size="11">Cached Old Route</text>
+
+              <rect class="svg-device" x="26" y="180" width="136" height="76" rx="12" />
+              <text x="94" y="212" text-anchor="middle" fill="#f4f7fb" font-size="12.5" font-weight="700">New App Pods</text>
+              <text x="94" y="232" text-anchor="middle" fill="#72d6cf" font-size="11">Updated DNS / LB</text>
+
+              <path class="svg-wire svg-flow rose" d="M 162 82 L 365 82 L 665 135" />
+              <path class="svg-wire svg-flow cool" d="M 162 218 L 365 218 L 665 165" />
+              <circle class="svg-packet rose" r="4.5"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd08-sb1" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.4s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd08-sb2" /></animateMotion></circle>
+
+              <rect class="svg-warn-box" x="345" y="44" width="196" height="76" rx="12" />
+              <text x="443" y="76" text-anchor="middle" fill="#fecdd3" font-size="12.5" font-weight="700">Zombie Primary A</text>
+              <text x="443" y="96" text-anchor="middle" fill="#fb7185" font-size="10.5">Woke up after 20s stall!</text>
+
+              <rect class="svg-cool-box" x="345" y="180" width="196" height="76" rx="12" />
+              <text x="443" y="212" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="700">Promoted Primary B</text>
+              <text x="443" y="232" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Elected by Watchdog</text>
+
+              <circle class="svg-pulse" cx="765" cy="150" r="76" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="668" y="92" width="194" height="116" rx="14" />
+              <text x="765" y="130" text-anchor="middle" fill="#fecdd3" font-size="13" font-weight="700">Divergent State!</text>
+              <text x="765" y="152" text-anchor="middle" fill="#fb7185" font-size="11.5">PK Collisions + Lost Orders</text>
+              <text x="765" y="174" text-anchor="middle" fill="#aab4c4" font-size="10">No Fencing Token Check</text>
+            </svg>
+            <figcaption>Split-brain happens when two nodes simultaneously believe they own the primary role—requiring STONITH and storage fencing.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: Play-by-Play Broadcaster &amp; Radio Relays" data-notes="Picture live radio coverage of a championship game. One booth announcer—the Primary Leader—watches the field and speaks an ordered, numbered play-by-play transcript into a wire. Regional radio towers—the Read Replicas—re-broadcast that exact numbered stream to local fans. If one tower in another city suffers a two-second satellite delay, two strange bugs show up: first, a fan calling the booth to place a vote hears an old score when tuned to the delayed tower; second, if the main booth loses its microphone, you must ensure the backup tower has actually caught up to the final play before handing it the lead mic.">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>The <span class="accent">Play-by-Play Booth</span> &amp; Delayed Relays</h2>
+            <p class="lede">A Leader ships an ordered stream of numbered state changes (WAL LSNs) to Followers—yet network delay creates time-travel illusions.</p>
+            <ul class="takeaway-list">
+              <li><strong>Ordered stream (LSN / GTID):</strong> Every follower replays mutations in identical commit order.</li>
+              <li><strong>Relay delay (Lag):</strong> A follower 500 ms behind serves valid past history, not present truth.</li>
+              <li><strong>Handoff rule:</strong> Never promote a delayed relay before accounting for unshipped tail plays.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated WAL stream from Leader LSN 500 to fast Follower 1 and lagged Follower 2">
+              <defs>
+                <path id="sd08-w1" d="M 135 150 L 285 78" />
+                <path id="sd08-w2" d="M 135 150 L 285 222" />
+              </defs>
+              <rect class="svg-chip" x="18" y="96" width="118" height="108" rx="14" />
+              <text x="77" y="136" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="700">Leader</text>
+              <text x="77" y="156" text-anchor="middle" fill="#f4f7fb" font-size="11">WAL LSN: 500</text>
+              <text x="77" y="175" text-anchor="middle" fill="#72d6cf" font-size="10">All Writes Here</text>
+
+              <path class="svg-wire svg-flow cool" d="M 136 138 L 285 78" />
+              <circle class="svg-packet cool" r="4.2"><animateMotion dur="1.0s" repeatCount="indefinite"><mpath href="#sd08-w1" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow" d="M 136 162 L 285 222" />
+              <circle class="svg-packet" r="4.2"><animateMotion dur="2.6s" repeatCount="indefinite"><mpath href="#sd08-w2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="288" y="38" width="164" height="80" rx="12" />
+              <text x="370" y="68" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Replica 1 (Same AZ)</text>
+              <text x="370" y="88" text-anchor="middle" fill="#d7e1ed" font-size="10.5">LSN: 500 · Lag: 0.8 ms</text>
+              <text x="370" y="105" text-anchor="middle" fill="#aab4c4" font-size="9.5">Safe Failover Target</text>
+
+              <rect class="svg-warn-box" x="288" y="182" width="164" height="80" rx="12" />
+              <text x="370" y="212" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">Replica 2 (Cross-Reg)</text>
+              <text x="370" y="232" text-anchor="middle" fill="#fb7185" font-size="10.5">LSN: 482 · Lag: 450 ms</text>
+              <text x="370" y="249" text-anchor="middle" fill="#aab4c4" font-size="9.5">Stale Reads Possible!</text>
+            </svg>
+            <figcaption>Physical WAL streaming keeps replicas byte-identical in order, though cross-region distance introduces replay lag.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide" data-title="Single-Leader Replication via WAL Shipping" data-notes="Single-Leader replication routes all writes through one Primary node, which ships its Write-Ahead Log stream to one or more read-only Followers. Why do Postgres and modern engines ship physical WAL byte-blocks or row-based logical logs rather than raw SQL statements? Because statement-based replication breaks on non-deterministic functions like NOW(), RAND(), or concurrent auto-increment ordering! Physical WAL shipping copies exact low-level page changes byte-for-byte with zero ambiguity, while Logical Replication (such as Postgres pgoutput or MySQL ROW binlog) decodes committed row inserts, updates, and deletes—allowing zero-downtime major-version upgrades and selective table streaming.">
+          <div class="eyebrow">Replication Mechanics</div>
+          <h2>Inside Single-Leader <span class="cool">WAL Shipping</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Legacy · Fragile</span>
+              <h3>Statement-Based</h3>
+              <p>Replays SQL strings on followers. Breaks on <code>NOW()</code>, <code>RANDOM()</code>, or non-deterministic trigger ordering.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Postgres Streaming</span>
+              <h3>Physical WAL Shipping</h3>
+              <p>Streams exact byte-level block diffs by <code>LSN</code>. Fast, compact, byte-identical replicas—yet couples primary &amp; replicas to one major DB version.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">ROW Binlog / CDC</span>
+              <h3>Logical Row Replication</h3>
+              <p>Streams committed row-level before/after tuples. Powers zero-downtime major upgrades, cross-engine CDC (Debezium), and filtered subsets.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide" data-title="Sync vs. Async vs. Semi-Sync Replication Tradeoffs" data-notes="How long should the Leader wait before telling the client COMMIT succeeded? That single setting controls your durability versus latency tradeoff. Full Synchronous replication waits for every replica before returning OK—guaranteeing zero data loss, yet a single crashed or rebooting replica halts all writes across your entire app! Pure Asynchronous replication returns OK as soon as the primary fsyncs locally—delivering blazing fast writes, yet losing the last few seconds of committed transactions if the primary dies abruptly. Semi-Synchronous replication strikes the production sweet spot: wait for at least ONE fast in-region standby to persist or apply the WAL record before returning COMMIT, while remaining replicas catch up asynchronously.">
+          <div class="eyebrow">Durability vs. Latency</div>
+          <h2>Synchronous vs. Async vs. <span class="accent">Semi-Sync</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">RPO = 0 · Fragile</span>
+              <h3>All-Synchronous</h3>
+              <p>Leader blocks <code>COMMIT</code> until <strong>every</strong> follower ACKs. Zero data loss, yet 1 stalled replica freezes writes globally.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Fastest · RPO &gt; 0</span>
+              <h3>Asynchronous</h3>
+              <p>Leader ACKs after local WAL <code>fsync()</code>. Immune to slow replicas, yet an unrecoverable primary crash loses unshipped tail commits.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Production Sweet Spot</span>
+              <h3>Semi-Synchronous</h3>
+              <p>Wait for <strong>1 fast in-AZ standby</strong> (or Raft majority) while remaining replicas lag async. Survives single-node death with zero data loss.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide cinematic-slide" data-title="3 Replication Lag Bugs &amp; How to Fix Them" data-notes="Asynchronous read replicas silently introduce three user-facing consistency bugs even when zero data is lost. Bug one: violating Read-Your-Writes—a user posts a comment to the Primary, immediately refreshes, hits a lagging Replica, and panics because their comment disappeared! Fix it by routing the user's own reads to the Primary for sixty seconds after any write, or attaching their write LSN to the session. Bug two: violating Monotonic Reads—a user refreshes twice, hitting fresh Replica A then stale Replica B, watching comments jump backward in time! Fix it via sticky session-to-replica hashing. Bug three: Consistent Prefix violations—an answer appears before the question across sharded streams—solved by grouping causal threads on the same shard or passing causal tokens.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Consistency Guarantees</div>
+            <h1>3 Lag Bugs That Confuse Users: <span class="cool">RYW, Monotonic &amp; Prefix</span></h1>
+            <p class="lede">Eventual consistency breaks user expectations when reads jump backward across unevenly lagged replicas.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 300" role="img" aria-label="Animated Read-Your-Writes and Monotonic Reads lag bug across Leader and two uneven Replicas">
+              <defs>
+                <path id="sd08-uwr" d="M 145 96 L 350 70" />
+                <path id="sd08-ur1" d="M 145 148 L 350 154" />
+                <path id="sd08-ur2" d="M 145 200 L 350 236" />
+                <path id="sd08-fix" d="M 558 150 L 685 150" />
+              </defs>
+              <rect class="svg-device" x="24" y="96" width="122" height="108" rx="14" />
+              <text x="85" y="138" text-anchor="middle" fill="#f4f7fb" font-size="13" font-weight="700">User Alice</text>
+              <text x="85" y="158" text-anchor="middle" fill="#ffc27a" font-size="11">1. Posts Comment</text>
+              <text x="85" y="176" text-anchor="middle" fill="#aab4c4" font-size="10">2. Reloads Page ×2</text>
+
+              <path class="svg-wire svg-flow" d="M 146 96 L 350 70" />
+              <path class="svg-wire svg-flow cool" d="M 146 148 L 350 154" />
+              <path class="svg-wire svg-flow rose" d="M 146 200 L 350 236" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd08-uwr" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd08-ur1" /></animateMotion></circle>
+              <circle class="svg-packet rose" r="4"><animateMotion dur="1.3s" begin="0.6s" repeatCount="indefinite"><mpath href="#sd08-ur2" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="352" y="34" width="206" height="64" rx="10" />
+              <text x="455" y="62" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Leader · LSN 500</text>
+              <text x="455" y="80" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Writes Comment (LSN 500)</text>
+
+              <rect class="svg-cool-box" x="352" y="118" width="206" height="64" rx="10" />
+              <text x="455" y="146" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Replica A · LSN 500</text>
+              <text x="455" y="164" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Reload #1: Comment Visible!</text>
+
+              <rect class="svg-warn-box" x="352" y="202" width="206" height="64" rx="10" />
+              <text x="455" y="230" text-anchor="middle" fill="#fecdd3" font-size="12" font-weight="700">Replica B · LSN 480</text>
+              <text x="455" y="248" text-anchor="middle" fill="#fb7185" font-size="10.5">Reload #2: Vanished Backward!</text>
+
+              <path class="svg-wire svg-flow cool" d="M 558 150 L 685 150" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#sd08-fix" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="688" y="66" width="208" height="168" rx="14" />
+              <text x="792" y="102" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="700">Exact Fixes</text>
+              <text x="792" y="132" text-anchor="middle" fill="#f4f7fb" font-size="11">RYW: Route own reads to</text>
+              <text x="792" y="148" text-anchor="middle" fill="#ffc27a" font-size="10.5">Leader for 60s or LSN ≥ 500</text>
+              <text x="792" y="178" text-anchor="middle" fill="#f4f7fb" font-size="11">Monotonic: Pin user ID</text>
+              <text x="792" y="194" text-anchor="middle" fill="#72d6cf" font-size="10.5">hash(uid) → 1 Replica</text>
+              <text x="792" y="218" text-anchor="middle" fill="#aab4c4" font-size="10">Prefix: Causal ordering</text>
+            </svg>
+            <figcaption>Session LSN watermarks enforce Read-Your-Writes while consistent user-to-replica pinning prevents backward time-travel.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide visual-slide" data-title="Worked Replication Bandwidth &amp; Lag Catch-Up Math" data-notes="Always size your WAL network pipe and catch-up window during architecture reviews. Suppose your Primary processes 12,000 write transactions per second, generating an average of 1.5 kilobytes of WAL per write. That produces 18 megabytes per second—144 megabits per second—of WAL stream per replica. With four read replicas, your Primary NIC continuously pushes 576 megabits per second just for replication! Now suppose Replica 3 loses connectivity for ten minutes during a switch upgrade. It falls 10.8 gigabytes behind. Over a one-gigabit link delivering 125 megabytes per second while live writes still arrive at 18 megabytes per second, net catch-up is 107 megabytes per second—meaning Replica 3 needs 101 seconds just to catch up after reconnecting!">
+          <div class="slide-copy">
+            <div class="eyebrow">Capacity &amp; Recovery Math</div>
+            <h2>WAL Bandwidth &amp; <span class="accent">Replica Catch-Up</span> Math</h2>
+            <p class="lede">A replica that disconnects for 10 minutes must replay gigabytes of backlog faster than live writes arrive—or lag permanently.</p>
+            <ul class="takeaway-list">
+              <li><strong>Primary Egress Scales Linearly:</strong> <code>4 replicas × 18 MB/s = 72 MB/s</code> (576 Mbps).</li>
+              <li><strong>Net Catch-Up Rate:</strong> <code>Link Bandwidth − Live WAL Rate</code> (never 100% of link speed!).</li>
+              <li><strong>Cascade Risk:</strong> If live WAL ≥ link speed, lagged replicas never recover without throttling or basebackup.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># 1. WAL Generation Rate (12,000 write TPS × 1.5 KB WAL)</span>
+<span class="k">wal_rate</span>      = <span class="v">12,000 × 1.5 KB</span> = <span class="v">18 MB/s</span> (<span class="v">144 Mbps</span> per replica)
+<span class="k">4_replica_tx</span>  = <span class="v">4 × 144 Mbps</span>    = <span class="v">576 Mbps</span> on Primary NIC
+
+<span class="c"># 2. Catch-Up After 10-Min Outage (600s) on 1 Gbps Link</span>
+<span class="k">wal_backlog</span>   = <span class="v">18 MB/s × 600s</span>  = <span class="v">10.8 GB</span> behind
+<span class="k">net_catchup</span>   = <span class="v">125 MB/s - 18 MB/s</span> = <span class="v">107 MB/s</span>
+<span class="k">catchup_time</span>  = <span class="v">10,800 MB / 107 MB/s</span> ≈ <span class="v">101 seconds</span>!</pre>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide" data-title="Multi-Leader (Active-Active) &amp; Conflict Resolution" data-notes="What if users in Tokyo and London both demand single-digit-millisecond local writes, or your system must keep accepting writes even when an entire cloud region goes dark? Multi-Leader replication places a Leader in each region that accepts writes locally and replicates asynchronously to peer Leaders. The upside is unbeatable local write latency and regional isolation. The huge downside is write-write conflicts: if Tokyo and London both edit the same document or inventory item concurrently, there is no global lock! Last-Write-Wins silently drops concurrent edits whenever NTP clocks skew by ten milliseconds. Safe multi-leader designs avoid conflicts by pinning each user's home shard to one region, using Conflict-Free Replicated Data Types like CRDT counters, or surfacing explicit conflict merges.">
+          <div class="eyebrow">Active-Active Topologies</div>
+          <h2>Multi-Leader Replication &amp; <span class="rose">Conflict Traps</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">When It Shines</span>
+              <h3>Why Multi-Leader?</h3>
+              <p>Multi-region apps needing fast local writes (US + EU + APAC), offline-first mobile clients, and collaborative editors.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Dangerous Default</span>
+              <h3>Last-Write-Wins (LWW)</h3>
+              <p>Picks highest timestamp and silently discards the other write—dangerous because NTP clock skew drops newer real-world edits!</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Safe Patterns</span>
+              <h3>CRDTs &amp; Home-Region Affinity</h3>
+              <p>Prefer home-region routing per user/tenant, or use convergent <strong>CRDTs</strong> (PN-Counters, OR-Sets) and vector clocks for conflict resolution.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide visual-slide" data-title="Leaderless Quorums: W + R &gt; N (Dynamo Model)" data-notes="Cassandra and Amazon Dynamo discard the Leader role altogether using Leaderless replication. A coordinator sends every write in parallel to N replicas—typically three—and returns success once W replicas acknowledge, say two. On reads, the coordinator queries N or R replicas in parallel and returns the newest version once R respond. Whenever W plus R exceeds N, at least one node in the read quorum MUST hold the latest write! Background Read Repair fixes stale replicas on read, while Merkle Tree anti-entropy repairs silent drift. Watch out for Sloppy Quorums during network partitions: accepting writes on fallback nodes preserves availability at the cost of temporarily breaking strict W plus R overlap.">
+          <div class="slide-copy">
+            <div class="eyebrow">Dynamo Architecture</div>
+            <h2>Leaderless Quorums: <span class="cool">W + R &gt; N</span> Overlap</h2>
+            <p class="lede">With no single Leader bottleneck, any coordinator writes <code>W</code> of <code>N</code> nodes and reads <code>R</code> of <code>N</code> nodes to guarantee overlap.</p>
+            <ul class="takeaway-list">
+              <li><strong>Quorum Rule (<code>N=3, W=2, R=2</code>):</strong> Any 2 read nodes overlap with any 2 written nodes!</li>
+              <li><strong>Read Repair + Merkle Trees:</strong> Silently heal lagged replicas in the background.</li>
+              <li><strong>Sloppy Quorum Caveat:</strong> Hinted handoff boosts uptime yet temporarily violates linearizability.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated leaderless quorum N=3 W=2 R=2 showing overlap on Node 2">
+              <defs>
+                <path id="sd08-q1" d="M 110 150 L 210 68" />
+                <path id="sd08-q2" d="M 110 150 L 210 150" />
+                <path id="sd08-q3" d="M 295 150 L 368 150" />
+                <path id="sd08-q4" d="M 295 232 L 368 164" />
+              </defs>
+              <rect class="svg-chip" x="18" y="106" width="94" height="88" rx="12" />
+              <text x="65" y="144" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Writer</text>
+              <text x="65" y="164" text-anchor="middle" fill="#d7e1ed" font-size="10.5">W = 2 / 3</text>
+
+              <path class="svg-wire svg-flow" d="M 112 140 L 210 68" />
+              <path class="svg-wire svg-flow" d="M 112 150 L 210 150" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd08-q1" /></animateMotion></circle>
+              <circle class="svg-packet" r="4"><animateMotion dur="1.2s" begin="0.3s" repeatCount="indefinite"><mpath href="#sd08-q2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="212" y="38" width="84" height="58" rx="10" />
+              <text x="254" y="64" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Node 1</text>
+              <text x="254" y="81" text-anchor="middle" fill="#ffc27a" font-size="10">v2 (W)</text>
+
+              <rect class="svg-chip" x="212" y="121" width="84" height="58" rx="10" />
+              <text x="254" y="147" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Node 2</text>
+              <text x="254" y="164" text-anchor="middle" fill="#72d6cf" font-size="10">v2 (W ∩ R)</text>
+
+              <rect class="svg-device" x="212" y="204" width="84" height="58" rx="10" />
+              <text x="254" y="230" text-anchor="middle" fill="#aab4c4" font-size="11" font-weight="700">Node 3</text>
+              <text x="254" y="247" text-anchor="middle" fill="#fb7185" font-size="10">v1 (Stale)</text>
+
+              <path class="svg-wire svg-flow cool" d="M 296 150 L 368 150" />
+              <path class="svg-wire svg-flow cool" d="M 296 232 L 368 164" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd08-q3" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd08-q4" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="368" y="106" width="88" height="88" rx="12" />
+              <text x="412" y="140" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Reader</text>
+              <text x="412" y="158" text-anchor="middle" fill="#d7e1ed" font-size="10.5">R = 2 / 3</text>
+              <text x="412" y="176" text-anchor="middle" fill="#ffc27a" font-size="9.5">Picks max(v2)</text>
+            </svg>
+            <figcaption>Overlap on Node 2 guarantees the reader sees v2 and triggers Read Repair to heal Node 3.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide visual-slide" data-title="Defeating Split-Brain: STONITH &amp; Fencing Tokens" data-notes="Now let us lock down automatic failover so our opening Split-Brain disaster can never happen again. First, never rely on a single monitor pinging the primary—use a Raft or Paxos consensus cluster like etcd with Patroni, requiring a strict majority quorum before revoking the old primary's time-bounded lease. Second, apply STONITH—Shoot The Other Node In The Head—using a smart power switch or cloud API to fence or terminate the partitioned old node. Third, because even a paused node might have packets still sitting in network buffers, attach a monotonically increasing Fencing Token—say epoch 34—to every lock or lease. Storage servers reject any delayed write arriving with stale token 33!">
+          <div class="slide-copy">
+            <div class="eyebrow">Split-Brain Defense</div>
+            <h2>Bulletproof Failover: <span class="accent">STONITH</span> &amp; <span class="cool">Fencing Tokens</span></h2>
+            <p class="lede">Consensus leases elect one leader, STONITH powers down the zombie node, and monotonic tokens block delayed in-flight writes.</p>
+            <ul class="takeaway-list">
+              <li><strong>Consensus Lease (Patroni + etcd):</strong> Majority Raft quorum prevents single-node false elections.</li>
+              <li><strong>STONITH Fencing:</strong> Detach EBS volume / kill host power before promoting standby.</li>
+              <li><strong>Monotonic Epoch Tokens:</strong> Storage rejects stale write <code>epoch=33</code> once <code>34</code> is seen.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated storage fencing token rejecting stale leader token 33 and accepting new leader token 34">
+              <defs>
+                <path id="sd08-ft1" d="M 145 78 L 298 136" />
+                <path id="sd08-ft2" d="M 145 222 L 298 164" />
+              </defs>
+              <rect class="svg-warn-box" x="18" y="42" width="128" height="72" rx="10" />
+              <text x="82" y="72" text-anchor="middle" fill="#fecdd3" font-size="11.5" font-weight="700">Zombie Leader</text>
+              <text x="82" y="92" text-anchor="middle" fill="#fb7185" font-size="10.5">Token = 33 (Stale)</text>
+
+              <rect class="svg-cool-box" x="18" y="186" width="128" height="72" rx="10" />
+              <text x="82" y="216" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Elected Leader</text>
+              <text x="82" y="236" text-anchor="middle" fill="#ffc27a" font-size="10.5">Token = 34 (Raft)</text>
+
+              <path class="svg-wire svg-flow rose" d="M 146 78 L 298 136" />
+              <path class="svg-wire svg-flow cool" d="M 146 222 L 298 164" />
+              <circle class="svg-packet rose" r="4"><animateMotion dur="1.5s" repeatCount="indefinite"><mpath href="#sd08-ft1" /></animateMotion></circle>
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.3s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd08-ft2" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="300" y="92" width="154" height="116" rx="14" />
+              <text x="377" y="128" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Storage / Disk</text>
+              <text x="377" y="150" text-anchor="middle" fill="#72d6cf" font-size="10.5">Max Seen: 34</text>
+              <text x="377" y="172" text-anchor="middle" fill="#fb7185" font-size="10.5">33 &lt; 34 → REJECT!</text>
+              <text x="377" y="190" text-anchor="middle" fill="#72d6cf" font-size="10">34 ≥ 34 → COMMIT</text>
+            </svg>
+            <figcaption>Fencing tokens make Split-Brain writes mathematically impossible even across arbitrary GC pauses or delayed TCP packets.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide visual-slide" data-title="Worked Pattern: LSN Watermark Read-Your-Writes" data-notes="How do production apps get the read scalability of async replicas without breaking Read-Your-Writes for active users? Track the Postgres Write-Ahead Log Log Sequence Number! Right after a user commits a write on the Primary, your backend queries pg_current_wal_lsn and saves that tiny eight-byte offset in the user's Redis session or cookie for sixty seconds. On subsequent GET requests, the replica router checks whether the replica's replay LSN is at least the user's watermark. If the replica has already applied that transaction, read cleanly at sub-millisecond speed; if not, fall back seamlessly to the Primary!">
+          <div class="slide-copy">
+            <div class="eyebrow">Production Implementation</div>
+            <h2>Enforcing <span class="cool">Read-Your-Writes</span> with LSN Watermarks</h2>
+            <p class="lede">Attach the leader's commit <code>LSN</code> to the user session so reads hit replicas safely the instant replication catches up.</p>
+            <ul class="takeaway-list">
+              <li><strong>Zero global lock:</strong> Only the specific user who just wrote waits or routes to Primary.</li>
+              <li><strong>Works across pools:</strong> Store <code>user:{id}:min_lsn</code> in Redis/cookie for 30–60s TTL.</li>
+              <li><strong>Sub-millisecond check:</strong> Compare <code>pg_last_wal_replay_lsn() &gt;= min_lsn</code>.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">-- 1. After COMMIT on Primary, capture 8-byte WAL LSN</span>
+<span class="k">SELECT</span> pg_current_wal_lsn();  <span class="c">-- e.g. '0/1A4F8B20' → store in session</span>
+
+<span class="c"># 2. Python Read Router with Automatic Primary Fallback</span>
+<span class="k">def</span> route_read(user_id, query):
+    min_lsn = session.get(<span class="v">f"lsn:{user_id}"</span>)
+    <span class="k">if</span> min_lsn:
+        rep_lsn = replica.scalar(<span class="v">"SELECT pg_last_wal_replay_lsn()"</span>)
+        <span class="k">if</span> lsn_lt(rep_lsn, min_lsn):
+            <span class="k">return</span> primary.execute(query)  <span class="c"># Replica still lagging!</span>
+    <span class="k">return</span> replica.execute(query)          <span class="c"># Caught up → safe read</span></pre>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide" data-title="Cascading Failover Traps After Promotion" data-notes="Surviving the failover election itself is only half the battle—three cascading traps commonly knock out the newly promoted Primary sixty seconds later. Trap one: stale DNS or long-lived TCP pools keep sending writes to the dead IP or overload the single promoted host before replacement replicas spin up. Trap two: the promoted standby has a colder buffer pool than the dead primary, or all reads fall back to the single Primary at once—doubling IOPS instantly! Trap three: promoting a lagged async replica silently loses the final transactions that clients already received 200 OK for, causing ghost foreign-key errors across downstream queues.">
+          <div class="eyebrow">Post-Failover Survival</div>
+          <h2>4 <span class="rose">Cascading Traps</span> Right After Failover</h2>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Read Traffic Falls Back to Leader</strong><span>Keep ≥2 healthy replicas in different AZs so losing 1 node doesn't double load on the survivor</span></div>
+            <div class="flow-step"><strong>2. Cold Buffer Pool Shock</strong><span>Pre-warm standby caches (<code>pg_prewarm</code>) or route read-only replicas smoothly via proxy</span></div>
+            <div class="flow-step"><strong>3. Reconnect Thundering Herd</strong><span>Configure PgBouncer / ProxySQL health checks + jittered client reconnect backoff</span></div>
+            <div class="flow-step"><strong>4. Orphaned Async Transactions</strong><span>Use semi-sync (<code>remote_apply</code>) on financial/auth tiers so failover never drops ACKed writes</span></div>
+          </div>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Architect Multi-AZ Postgres Replication" data-notes="Spend ten minutes designing a resilient multi-AZ replication topology for a global social commerce platform. Assume 40,000 read queries per second, 4,000 write transactions per second averaging 2 kilobytes of WAL per transaction, strict zero-data-loss requirements on checkout payments, and a ten-second maximum automated failover target. Compute total Primary WAL egress bandwidth across four replicas, decide which replicas run semi-synchronous versus asynchronous, design the exact routing rules guaranteeing Read-Your-Writes and Monotonic Reads for shoppers, and specify your Patroni plus etcd plus fencing setup so Split-Brain cannot occur.">
+          <div class="eyebrow">Practice Exercise</div>
+          <h2>Hands-On Lab: <span class="cool">Design Zero-Loss Multi-AZ Failover</span></h2>
+          <div class="lab-card">
+            <h3>10-Minute Replication Architecture Drill</h3>
+            <p><strong>Workload:</strong> <code>40,000 Read QPS</code> · <code>4,000 Write TPS</code> (<code>2 KB WAL/tx</code>) · <code>4 Read Replicas</code> (2 in-region AZs, 2 cross-region) · <code>RPO = 0</code> for checkout · <code>RTO &lt; 10s</code>.</p>
+            <p><strong>Design:</strong> (1) Calculate per-replica and total Primary WAL egress Mbps, and catch-up time after a 5-min flap on a 1 Gbps link. (2) Pick semi-sync vs async per replica. (3) Explain how you guarantee Read-Your-Writes and Monotonic Reads. (4) Specify consensus lease + STONITH fencing.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Senior Interview Q&amp;A: Replication &amp; Quorums" data-notes="Keep these three high-signal answers sharp for senior architecture interviews. First: in Dynamo-style leaderless storage, if W plus R is greater than N, can a reader ever still receive stale data? Answer: yes! Under Sloppy Quorums during partitions, writes land on fallback nodes outside the normal N preference list, or two concurrent writes with skewed NTP clocks conflict before Read Repair finishes—so W plus R greater than N gives probabilistic freshness, not linearizability without consensus. Second: why do Patroni and etcd beat simple keepalived VIP ping failovers? Answer: simple heartbeats cannot distinguish a dead node from a network partition, causing Split-Brain—whereas Raft quorum leases guarantee at most one majority partition holds leadership. Third: why shouldn't you scale writes by simply adding read replicas? Answer: every replica still has to apply 100% of the Primary's write stream; write scaling requires horizontal sharding or partitioning.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Senior Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Quorum Subtlety</span>
+              <h3>Can <code>W + R &gt; N</code> still return stale reads?</h3>
+              <p>Yes—under <strong>Sloppy Quorums</strong> (writes diverted to fallback nodes), concurrent writes before Read Repair, or Last-Write-Wins clock skew. It isn't strict linearizability.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Election Safety</span>
+              <h3>Why Patroni + etcd instead of heartbeat pings?</h3>
+              <p>Simple heartbeats trigger Split-Brain on asymmetric partitions. An odd-numbered Raft quorum (3/5 nodes) guarantees at most <strong>one</strong> side can elect a leader.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Scaling Limits</span>
+              <h3>Why don't read replicas scale writes?</h3>
+              <p>Every replica must still replay 100% of the leader's WAL stream. Once single-primary write CPU/WAL saturates, you must <strong>shard/partition</strong> horizontally.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Designing Lag-Tolerant, Split-Brain-Proof Systems" data-notes="You now hold the complete replication and failover playbook. Use physical or logical WAL shipping with semi-synchronous replication to one in-region standby so single-node crashes lose zero committed writes without global latency penalties. Size WAL network bandwidth and catch-up budgets explicitly so replicas recover cleanly from blips. Enforce Read-Your-Writes and Monotonic Reads in your routing layer via LSN watermarks and consistent replica hashing. Finally, eliminate Split-Brain permanently using Raft consensus leases, STONITH node fencing, and monotonic storage fencing tokens.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Design for <span class="accent">lag and partitions</span> before failover day arrives.</h2>
+            <p class="lede">Semi-sync durability, LSN-aware read routing, consensus leases, and storage fencing turn scary database failovers into boring non-events.</p>
+            <p class="closing-note">Continue exploring: Partitioning &amp; Consistent Hashing, Distributed Consensus (Raft), and End-to-End Case Studies.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Semi-Sync Sweet Spot</strong><span>1 fast in-AZ sync standby (<code>RPO=0</code>) + async regional read replicas</span></div>
+            <div class="flow-step"><strong>2. Route Around Lag</strong><span>LSN watermarks for Read-Your-Writes + sticky hash for Monotonic Reads</span></div>
+            <div class="flow-step"><strong>3. Size Catch-Up Margin</strong><span>Keep <code>Link BW ≫ ReplicaCount × WAL_Rate</code> so flaps heal fast</span></div>
+            <div class="flow-step"><strong>4. Fence Split-Brain</strong><span>Raft/etcd quorum lease + STONITH + monotonic epoch Fencing Tokens</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"08-replication-lag-and-failover.html","ytTitle":"Replication Lag & Automatic Failover: WAL Shipping, Quorums, Split-Brain & Fencing","bullets":["Single-Leader WAL shipping & Sync vs Async vs Semi-Sync durability tradeoffs","Fixing Read-Your-Writes, Monotonic Reads & Consistent Prefix lag bugs (with LSN SQL)","WAL egress bandwidth & replica catch-up recovery math","Multi-Leader conflicts, Dynamo W+R>N quorums, STONITH & storage Fencing Tokens"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-08-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "08-replication-lag-and-failover-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

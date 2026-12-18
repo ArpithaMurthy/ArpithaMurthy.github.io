@@ -1,0 +1,1187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Search, Inverted Indexes &amp; Typeahead | System Design</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #141c2b;
+        color: #f4f7fb;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 7%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 18ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.82rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(1.95rem, 4vw, 3.7rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.55rem, 2.85vw, 2.55rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.28vw, 1.08rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .rose { color: var(--rose); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.1rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.86rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.75rem, 3.45vw, 3.1rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      /* High-end animated SVG primitives */
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 3.8; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.2s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-flow.rose { stroke: var(--rose); stroke-dasharray: 6 10; animation: wire-flow 1.4s linear infinite; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.4; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.4; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.4; }
+      .svg-warn-box { fill: #331d29; stroke: var(--rose); stroke-width: 2.4; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 8px rgb(255 194 122 / 85%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 8px rgb(114 214 207 / 85%)); }
+      .svg-packet.rose { fill: var(--rose); filter: drop-shadow(0 0 8px rgb(251 113 133 / 85%)); }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.4s ease-out infinite; }
+      .svg-blink { animation: soft-blink 1.8s ease-in-out infinite; }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.82rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card.cool-card { border-color: rgb(114 214 207 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.44; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #7e8ea5; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.22); opacity: 0.15; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.45; }
+        50% { opacity: 1; }
+      }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes,
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#scale">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · System Design</span>
+          </div>
+          <div class="deck-title">Search Engines, Inverted Indexes, BM25 &amp; Typeahead</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for narration, Y for YouTube description, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button id="download-copy" type="button">Download copy</button>
+          <button id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <!-- SLIDE 1 -->
+        <section class="slide active title-slide" data-title="Search, Inverted Indexes &amp; Typeahead" data-notes="Type two letters into a search bar and within twenty milliseconds you see ranked autocomplete suggestions, typo tolerance, and relevance-scored results pulled from tens of millions of documents. Yet try running a wildcard SQL query on a relational database and your server freezes at one hundred percent disk utilization. In this deep dive, we unpack how production search engines and typeahead systems achieve sub-fifty-millisecond speed: why SQL LIKE queries bypass B-tree indexes, how tokenization and stemming build Inverted Indexes with Skip Pointers and Roaring Bitmaps, how BM25 beats naive TF-IDF with term saturation and length normalization, how Lucene immutable segments deliver near-real-time updates every second, and how precomputed Top-K Tries power instant autocomplete at scale.">
+          <div class="eyebrow">Tech, one story at a time · System Design</div>
+          <h1>Search, <span class="accent">Inverted Indexes</span> &amp; Typeahead</h1>
+          <p class="lede">Discover how Lucene inverted indexes, Skip Pointers, BM25 ranking, immutable 1s refresh segments, and Top-K Tries search 100M+ documents in &lt;50ms.</p>
+          <div class="title-meta">
+            <span>Inverted Index</span><span>·</span><span>Skip Pointers &amp; Roaring</span><span>·</span><span>BM25 Scoring</span><span>·</span><span>Top-K Trie Typeahead</span>
+          </div>
+        </section>
+
+        <!-- SLIDE 2 -->
+        <section class="slide cinematic-slide" data-title="Outage Story: The SQL LIKE '%term%' Table Scan" data-notes="Consider a real outage that hits growing marketplaces every holiday season. A store catalog grows to forty million product descriptions stored in Postgres. Everything feels crisp on a standard B-tree index until an engineer wires up the header search box using WHERE title ILIKE '%wireless%'. Because of that leading wildcard percent sign, a sorted B-tree cannot jump to any starting prefix—every single query degrades into a sequential full-table scan across gigabytes of rows! When ten thousand shoppers search concurrently on Black Friday, disk IOPS pins at 100%, query latency jumps past twelve seconds, and connection pools starve checkout completely.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Real Outage Anatomy</div>
+            <h1>A leading wildcard <code>LIKE '%term%'</code> <span class="rose">scans every row on disk.</span></h1>
+            <p class="lede">B-trees sort from the first character—putting <code>%</code> on the left disables index seeks and forces 40M-row sequential scans under Black Friday load.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 290" role="img" aria-label="SQL LIKE wildcard bypassing B-tree index and triggering full 40M-row sequential table scan">
+              <defs>
+                <path id="sd20-s1" d="M 165 145 L 330 145" />
+                <path id="sd20-s2" d="M 480 145 L 635 145" />
+              </defs>
+              <rect class="svg-device" x="24" y="88" width="142" height="114" rx="14" />
+              <text x="95" y="128" text-anchor="middle" fill="#f4f7fb" font-size="13" font-weight="700">10k Shoppers</text>
+              <text x="95" y="150" text-anchor="middle" fill="#ffc27a" font-size="11.5">ILIKE '%wireless%'</text>
+              <text x="95" y="172" text-anchor="middle" fill="#aab4c4" font-size="10.5">Leading Wildcard</text>
+
+              <path class="svg-wire svg-flow rose" d="M 166 145 L 330 145" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="0.9s" repeatCount="indefinite"><mpath href="#sd20-s1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="330" y="88" width="150" height="114" rx="14" />
+              <text x="405" y="128" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="700">B-Tree Planner</text>
+              <text x="405" y="150" text-anchor="middle" fill="#fb7185" font-size="11.5">Index Bypassed ✕</text>
+              <text x="405" y="172" text-anchor="middle" fill="#aab4c4" font-size="10.5">Seq Scan Forced</text>
+
+              <path class="svg-wire svg-flow rose" d="M 480 145 L 635 145" />
+              <circle class="svg-packet rose" r="5"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd20-s2" /></animateMotion></circle>
+
+              <circle class="svg-pulse" cx="762" cy="145" r="76" fill="none" stroke="#fb7185" stroke-width="2" />
+              <rect class="svg-warn-box" x="635" y="68" width="256" height="154" rx="16" />
+              <text x="763" y="114" text-anchor="middle" fill="#fecdd3" font-size="14" font-weight="700">40M-Row Catalog Heap</text>
+              <text x="763" y="140" text-anchor="middle" fill="#fb7185" font-size="12">40M × N Full Disk Scans</text>
+              <text x="763" y="164" text-anchor="middle" fill="#ffc27a" font-size="11.5">IOPS 100% · 12,400ms P99</text>
+              <text x="763" y="186" text-anchor="middle" fill="#aab4c4" font-size="11">Checkout Pools Starved</text>
+            </svg>
+            <figcaption>Relational forward tables map <code>Doc → Words</code>. Fast full-text search inverts that map to <code>Word → Sorted DocIDs</code>.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 3 -->
+        <section class="slide visual-slide" data-title="Analogy: The Index at the Back of a Textbook" data-notes="Imagine someone hands you a one-thousand-page distributed systems textbook and asks you to list every page discussing Quorum. Without an index, you must read all one thousand pages sequentially from cover to cover—an O(N) table scan. Instead, you flip straight to the back of the book, look up 'Quorum' alphabetically in O(1) or O(log V) vocabulary lookup, and immediately see the sorted page list: pages 42, 119, 284, and 511. Want pages covering both Quorum AND Paxos? Just compare two tiny sorted lists side by side. That exact back-of-the-book lookup table is an Inverted Index.">
+          <div class="slide-copy">
+            <div class="eyebrow">Everyday Analogy</div>
+            <h2>Flip to the <span class="accent">Back-of-Book Index</span></h2>
+            <p class="lede">Forward lookup checks every document for a word; an Inverted Index maps every normalized word straight to its sorted matching Document IDs.</p>
+            <ul class="takeaway-list">
+              <li><strong>O(N) Forward Scan:</strong> Reading 1,000 pages linearly to find "Quorum".</li>
+              <li><strong>O(1) Term Lookup:</strong> Jump straight to alphabetical entry <code>quorum → [42, 119, 284]</code>.</li>
+              <li><strong>Multi-word AND:</strong> Intersect two compact sorted DocID lists without reading pages.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Textbook index analogy comparing sequential page scan to direct term-to-DocID lookup">
+              <defs>
+                <path id="sd20-bk1" d="M 135 90 L 245 90" />
+                <path id="sd20-bk2" d="M 135 205 L 245 205" />
+              </defs>
+              <rect class="svg-chip" x="18" y="45" width="120" height="86" rx="12" />
+              <text x="78" y="82" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="700">"cloud"</text>
+              <text x="78" y="102" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Dictionary Term</text>
+
+              <rect class="svg-cool-box" x="18" y="162" width="120" height="86" rx="12" />
+              <text x="78" y="199" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="700">"native"</text>
+              <text x="78" y="219" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Dictionary Term</text>
+
+              <path class="svg-wire svg-flow" d="M 138 88 L 245 88" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd20-bk1" /></animateMotion></circle>
+
+              <path class="svg-wire svg-flow cool" d="M 138 205 L 245 205" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd20-bk2" /></animateMotion></circle>
+
+              <rect class="svg-device" x="245" y="45" width="206" height="86" rx="12" />
+              <text x="348" y="78" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">Posting List (Sorted)</text>
+              <text x="348" y="102" text-anchor="middle" fill="#ffc27a" font-size="12">[3, 14, 42, 88, 120]</text>
+
+              <rect class="svg-device" x="245" y="162" width="206" height="86" rx="12" />
+              <text x="348" y="195" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">Posting List (Sorted)</text>
+              <text x="348" y="219" text-anchor="middle" fill="#72d6cf" font-size="12">[14, 88, 205]</text>
+
+              <text x="348" y="274" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">cloud AND native = [14, 88]</text>
+            </svg>
+            <figcaption>Keeping posting lists sorted by DocID enables fast streaming intersection, delta compression, and bitset packing.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 4 -->
+        <section class="slide visual-slide" data-title="Text Analysis Pipeline &amp; Inverted Index Construction" data-notes="Before any document enters the inverted index, an Analysis Pipeline normalizes messy human text identically at both index time and query time. First, character filters strip HTML tags or convert emojis. Second, a tokenizer splits sentences into raw words along whitespace and punctuation. Third, token filters lowercase text so 'Cloud' matches 'cloud', remove low-signal stop words like 'the' or 'of' when appropriate, and apply stemming or lemmatization so 'running', 'runs', and 'ran' collapse to the shared root 'run'. Each surviving normalized token is appended to a Term Dictionary backed by an FST (Finite State Transducer) in RAM pointing to sorted DocID posting lists.">
+          <div class="slide-copy">
+            <div class="eyebrow">Indexing Pipeline</div>
+            <h2>Tokenization, <span class="cool">Stemming</span> &amp; Term Dictionary</h2>
+            <p class="lede">Run identical text analysis at index time and search time so casing, punctuation, and plural forms always converge to the same posting list.</p>
+            <ul class="takeaway-list">
+              <li><strong>Tokenizer + Lowercase:</strong> <code>"Running Fast!"</code> → <code>["running", "fast"]</code>.</li>
+              <li><strong>Stemming / Lemmatization:</strong> Collapse <code>"running"</code>, <code>"runs"</code> → root <code>"run"</code>.</li>
+              <li><strong>FST Term Dictionary:</strong> Memory-mapped prefix graph maps terms to compressed disk offsets in O(word len).</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Text analysis pipeline from raw document through tokenizer, lowercase, stemmer into Inverted Index">
+              <defs>
+                <path id="sd20-an1" d="M 65 72 L 405 72" />
+                <path id="sd20-an2" d="M 235 110 L 235 168" />
+              </defs>
+              <rect class="svg-device" x="20" y="34" width="120" height="74" rx="11" />
+              <text x="80" y="64" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Raw Doc #42</text>
+              <text x="80" y="84" text-anchor="middle" fill="#ffc27a" font-size="10">"Running Clouds"</text>
+
+              <path class="svg-wire svg-flow cool" d="M 140 72 L 185 72" />
+              <rect class="svg-cool-box" x="185" y="34" width="110" height="74" rx="11" />
+              <text x="240" y="64" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Token + Lower</text>
+              <text x="240" y="84" text-anchor="middle" fill="#d7e1ed" font-size="10">["running","clouds"]</text>
+
+              <path class="svg-wire svg-flow" d="M 295 72 L 340 72" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd20-an1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="340" y="34" width="112" height="74" rx="11" />
+              <text x="396" y="64" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Stemmer</text>
+              <text x="396" y="84" text-anchor="middle" fill="#d7e1ed" font-size="10">["run", "cloud"]</text>
+
+              <path class="svg-wire svg-flow cool" d="M 235 108 L 235 162" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.0s" repeatCount="indefinite"><mpath href="#sd20-an2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="45" y="162" width="380" height="108" rx="14" />
+              <text x="235" y="190" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="700">Inverted Index Segment</text>
+              <text x="235" y="216" text-anchor="middle" fill="#ffc27a" font-size="11.5">"cloud" → [12, 42, 109] (tf=1, pos=[2])</text>
+              <text x="235" y="238" text-anchor="middle" fill="#d7e1ed" font-size="11.5">"run"   → [07, 42, 880] (tf=1, pos=[1])</text>
+            </svg>
+            <figcaption>Storing term positions alongside DocIDs also unlocks exact phrase matching like <code>"cloud native"</code> without re-reading text.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 5 -->
+        <section class="slide visual-slide" data-title="Posting List Intersection: Skip Pointers &amp; Roaring Bitmaps" data-notes="Suppose someone searches for 'kubernetes'—which appears in four million documents—combined with 'ebpf'—which appears in only three hundred documents. Merging two sorted posting lists one element at a time would step through millions of Kubernetes IDs uselessly. Instead, Lucene accelerates sorted intersections in two ways. First, Skip Pointers embedded every few blocks let the smaller list gallop forward over huge chunks of the four-million-entry list in O(sqrt(N)) or logarithmic jumps. Second, Roaring Bitmaps partition the 32-bit DocID space into 65,536-ID chunks: sparse chunks store a compact 16-bit sorted array, while dense chunks use an 8 KB bitset—enabling lightning-fast SIMD bitwise AND intersections.">
+          <div class="slide-copy">
+            <div class="eyebrow">Sub-Millisecond Intersections</div>
+            <h2><span class="accent">Skip Pointers</span> &amp; <span class="cool">Roaring Bitmaps</span></h2>
+            <p class="lede">Never walk a 4M-item posting list sequentially—leap past non-matching blocks with skip pointers and bitwise-AND dense chunks.</p>
+            <ul class="takeaway-list">
+              <li><strong>Skip Pointers:</strong> Rare list advances pointer to <code>DocID = 94,200</code>; common list skips straight past blocks &lt; 94k.</li>
+              <li><strong>Delta + Frame-of-Reference:</strong> Store differences (<code>+2, +5, +1</code>) compressed into tight bit-packed blocks.</li>
+              <li><strong>Roaring Bitmaps:</strong> Split 32-bit DocIDs into 16-bit high/low buckets—sparse arrays vs. dense 8 KB bitsets.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Skip pointer galloping across a dense posting list and Roaring Bitmap 16-bit container compression">
+              <defs>
+                <path id="sd20-sk1" d="M 65 88 C 145 34, 245 34, 330 88" />
+                <path id="sd20-sk2" d="M 105 162 L 330 162" />
+              </defs>
+              <text x="20" y="54" fill="#ffc27a" font-size="11.5" font-weight="700">Skip Pointer Gallop (4M-doc list → jump straight to ≥94k)</text>
+              <rect class="svg-device" x="20" y="72" width="68" height="40" rx="7" />
+              <text x="54" y="96" text-anchor="middle" fill="#d7e1ed" font-size="11">12</text>
+              <rect class="svg-device" x="104" y="72" width="68" height="40" rx="7" />
+              <text x="138" y="96" text-anchor="middle" fill="#aab4c4" font-size="11">...410</text>
+              <rect class="svg-device" x="188" y="72" width="68" height="40" rx="7" />
+              <text x="222" y="96" text-anchor="middle" fill="#aab4c4" font-size="11">...8k</text>
+              <rect class="svg-cool-box" x="285" y="72" width="84" height="40" rx="7" />
+              <text x="327" y="96" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">94,200 ✓</text>
+
+              <path class="svg-wire svg-flow" d="M 65 72 C 145 28, 245 28, 325 72" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd20-sk1" /></animateMotion></circle>
+
+              <text x="20" y="148" fill="#72d6cf" font-size="11.5" font-weight="700">Rare List ("ebpf") drives intersection:</text>
+              <rect class="svg-chip" x="20" y="160" width="84" height="40" rx="7" />
+              <text x="62" y="184" text-anchor="middle" fill="#ffc27a" font-size="11">11</text>
+              <rect class="svg-cool-box" x="285" y="160" width="84" height="40" rx="7" />
+              <text x="327" y="184" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">94,200 ✓</text>
+
+              <rect class="svg-cool-box" x="20" y="220" width="430" height="58" rx="11" />
+              <text x="235" y="244" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Roaring Bitmap (High 16b Bucket → Hybrid Container)</text>
+              <text x="235" y="264" text-anchor="middle" fill="#d7e1ed" font-size="10.5">&lt;4,096 docs → Sorted uint16[] | ≥4,096 docs → 8 KB SIMD Bitset</text>
+            </svg>
+            <figcaption>Bitwise AND on Roaring Bitmaps checks 64 DocIDs per single CPU instruction.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 6 -->
+        <section class="slide visual-slide" data-title="Relevance Ranking: TF-IDF vs. BM25 Math" data-notes="Finding matching documents is only half of search—ranking the best ten first is what makes results feel smart. Classic TF-IDF scores terms higher when they appear often in a document (Term Frequency) and rarely across the whole corpus (Inverse Document Frequency). Yet raw TF-IDF has two big flaws: keyword spam repeating 'laptop' fifty times scales linearly toward infinity, and verbose five-thousand-word articles naturally overpower crisp product titles. BM25 fixes both using two tuned constants. First, k1 (typically 1.2) applies diminishing-returns saturation so repeating a word five versus fifty times barely changes score. Second, b (typically 0.75) penalizes documents longer than the corpus average length.">
+          <div class="slide-copy">
+            <div class="eyebrow">Relevance Scoring</div>
+            <h2>Why <span class="accent">BM25</span> Beats Naive TF-IDF</h2>
+            <p class="lede">BM25 defeats keyword stuffing with non-linear term saturation (<code>k1</code>) and balances short vs. verbose docs using length normalization (<code>b</code>).</p>
+            <ul class="takeaway-list">
+              <li><strong><code>k1 ≈ 1.2</code> Saturation:</strong> Score approaches an asymptote (<code>k1 + 1</code>); 50× keyword spam stops working.</li>
+              <li><strong><code>b ≈ 0.75</code> Length Norm:</strong> Compares doc word count <code>|D|</code> to corpus average <code>avgdl</code>.</li>
+              <li><strong>IDF Weighting:</strong> Rare words like <code>"ebpf"</code> outweigh ubiquitous terms like <code>"system"</code>.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c"># Okapi BM25 Score for term t in document D</span>
+<span class="k">BM25(D, t)</span> = <span class="v">IDF(t)</span> × [ tf × (k1 + 1) ] / [ tf + k1 × (1 - b + b × |D|/avgdl) ]
+
+<span class="c"># Worked Saturation Example (k1=1.2, b=0.75, |D|=avgdl):</span>
+<span class="k">tf = 1</span>   → (1 × 2.2) / (1 + 1.2)   = <span class="v">1.00</span>
+<span class="k">tf = 3</span>   → (3 × 2.2) / (3 + 1.2)   = <span class="v">1.57</span>  <span class="c"># legitimate boost</span>
+<span class="k">tf = 50</span>  → (50 × 2.2) / (50 + 1.2) = <span class="v">2.15</span>  <span class="c"># capped near 2.2 max!</span>
+<span class="c"># Compare raw TF-IDF: tf=50 would score 50× higher than tf=1!</span></pre>
+        </section>
+
+        <!-- SLIDE 7 -->
+        <section class="slide cinematic-slide" data-title="Lucene Immutable Segments &amp; 1s Near-Real-Time Refresh" data-notes="Why is modifying a huge inverted index in place so slow? Updating one document might touch five hundred separate term posting lists scattered across disk! Lucene and Elasticsearch avoid in-place edits entirely by making every disk segment strictly immutable. New writes land in an in-memory buffer plus an append-only translog for crash durability. Every one second, a lightweight refresh writes that buffer into a brand-new immutable segment inside the OS page cache—making documents searchable in Near-Real-Time without an expensive disk fsync. Periodically, full flushes fsync segments to NVMe, and background compaction merges small segments while purging soft-deleted doc IDs marked in .del bitmaps.">
+          <div class="cinematic-heading">
+            <div class="eyebrow">Storage Engine Internals</div>
+            <h1>Immutable Segments + <span class="cool">1-Second Refresh</span> = Near-Real-Time Search</h1>
+            <p class="lede">Lucene writes sequentially into an in-memory buffer, refreshes to OS page cache every 1s for searchability, and merges immutable segments in the background.</p>
+          </div>
+          <figure class="cinematic-scene">
+            <svg viewBox="0 0 920 290" role="img" aria-label="Lucene write buffer, translog, 1s refresh into OS page cache immutable segments, and background merge">
+              <defs>
+                <path id="sd20-l1" d="M 145 110 L 295 110" />
+                <path id="sd20-l2" d="M 455 110 L 605 110" />
+                <path id="sd20-l3" d="M 220 145 L 220 225 L 305 225" />
+                <path id="sd20-l4" d="M 745 160 L 745 225 L 595 225" />
+              </defs>
+              <rect class="svg-device" x="22" y="65" width="124" height="90" rx="12" />
+              <text x="84" y="104" text-anchor="middle" fill="#f4f7fb" font-size="13" font-weight="700">Index Write</text>
+              <text x="84" y="126" text-anchor="middle" fill="#ffc27a" font-size="11">PUT /docs/42</text>
+
+              <path class="svg-wire svg-flow" d="M 146 110 L 295 110" />
+              <circle class="svg-packet" r="4.5"><animateMotion dur="1.1s" repeatCount="indefinite"><mpath href="#sd20-l1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="295" y="60" width="160" height="100" rx="12" />
+              <text x="375" y="96" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="700">Memory Buffer</text>
+              <text x="375" y="118" text-anchor="middle" fill="#d7e1ed" font-size="11">Not searchable yet</text>
+              <text x="375" y="138" text-anchor="middle" fill="#72d6cf" font-size="10.5">+ Append Translog</text>
+
+              <path class="svg-wire svg-flow cool" d="M 455 110 L 605 110" />
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#sd20-l2" /></animateMotion></circle>
+              <text x="530" y="94" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">1s Refresh</text>
+
+              <rect class="svg-cool-box" x="605" y="54" width="285" height="112" rx="14" />
+              <text x="747" y="88" text-anchor="middle" fill="#72d6cf" font-size="13" font-weight="700">Immutable Segments (OS Cache)</text>
+              <text x="747" y="112" text-anchor="middle" fill="#d7e1ed" font-size="11">Seg_1 · Seg_2 · Seg_3 (Searchable!)</text>
+              <text x="747" y="134" text-anchor="middle" fill="#fb7185" font-size="10.5">Updates write tombstone in .del bitmap</text>
+
+              <path class="svg-wire svg-flow cool" d="M 745 166 L 745 225 L 595 225" />
+              <rect class="svg-device" x="305" y="192" width="290" height="68" rx="12" />
+              <text x="450" y="220" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Background Merge + Disk Flush</text>
+              <text x="450" y="240" text-anchor="middle" fill="#aab4c4" font-size="10.5">Compacts small segments &amp; drops .del tombstones</text>
+            </svg>
+            <figcaption>Immutable segments stay lock-free for concurrent readers and stay hot inside Linux OS page cache RAM.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 8 -->
+        <section class="slide" data-title="Distributed Search: Scatter-Gather Query Execution" data-notes="When an index grows past one node's RAM and NVMe budget, partition it across N primary shards by document ID hash. A user query lands on any stateless Coordinator node, which executes a two-step Scatter-Gather flow. First, the Query Step fans out the search to one replica of every shard in parallel; each shard computes local BM25 scores and returns only its top K compact pairs of DocID and score—say ten IDs rather than full JSON blobs. Second, the Coordinator merges those N lists into the global top ten, then executes the Fetch Step asking only the winning shards for the actual stored document payloads.">
+          <div class="eyebrow">Cluster Scaling</div>
+          <h2>Two-Step <span class="accent">Scatter-Gather</span> Across Shards</h2>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Step 1 · Query</span>
+              <h3>Parallel Shard Fan-Out</h3>
+              <p>Coordinator sends query to 1 replica of every shard. Each shard runs inverted index + BM25 locally and returns only <code>(doc_id, score)</code> for its Top-K.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Step 2 · Merge</span>
+              <h3>Global Priority Queue</h3>
+              <p>Coordinator merges N sorted local Top-K lists using a min-heap of size K—never transferring full document text for losing candidates.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Step 3 · Fetch</span>
+              <h3>Targeted Doc Hydration</h3>
+              <p>Coordinator fetches full JSON payloads solely for the winning K DocIDs via <code>multi-get</code>. Watch deep <code>from=10000</code> pagination (<code>O(N×shards)</code>)!</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 9 -->
+        <section class="slide visual-slide" data-title="Typeahead Autocomplete: Precomputed Top-K Trie" data-notes="Now switch gears from full-text search to Autocomplete Typeahead, which must respond within ten to twenty milliseconds on every single keystroke. Storing queries inside a standard prefix Trie lets you walk down characters 'a' then 'p' in two hops—but if millions of queries start with 'ap', walking the entire subtree on every keystroke to sort popular completions would take hundreds of milliseconds! The classic scale optimization is storing a precomputed Top-K list—such as the top ten ranked suggestions—directly inside every Trie node! Now looking up 'ap' takes exactly two pointer hops in O(prefix length) constant time, zero subtree traversal required.">
+          <div class="slide-copy">
+            <div class="eyebrow">Instant Autocomplete</div>
+            <h2>The <span class="cool">Precomputed Top-K Trie</span></h2>
+            <p class="lede">Don't traverse millions of descendant leaves on every keystroke—cache the Top-10 ranked queries straight inside each prefix node.</p>
+            <ul class="takeaway-list">
+              <li><strong>O(L) Lookup:</strong> Walking <code>"a" → "p" → "p"</code> takes 3 pointer hops regardless of corpus size.</li>
+              <li><strong>Bounded prefix depth:</strong> Only index prefixes up to 20–50 characters; longer queries rarely need typeahead.</li>
+              <li><strong>Read-only in RAM:</strong> Entire Top-K Trie for 20M phrases fits cleanly inside ~2–4 GB of memory.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Prefix Trie storing precomputed Top-3 suggestions at each node for O(prefix_len) autocomplete">
+              <defs>
+                <path id="sd20-tr1" d="M 235 66 L 145 128 L 88 205" />
+              </defs>
+              <circle class="svg-device" cx="235" cy="52" r="24" />
+              <text x="235" y="57" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">root</text>
+
+              <path class="svg-wire svg-flow cool" d="M 216 68 L 152 122" />
+              <path class="svg-wire" d="M 254 68 L 325 122" />
+
+              <rect class="svg-cool-box" x="85" y="120" width="124" height="52" rx="10" />
+              <text x="147" y="142" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">node: "a"</text>
+              <text x="147" y="160" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Top: amazon, apple, ai</text>
+
+              <rect class="svg-device" x="285" y="120" width="124" height="52" rx="10" />
+              <text x="347" y="142" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">node: "b"</text>
+              <text x="347" y="160" text-anchor="middle" fill="#aab4c4" font-size="9.5">Top: book, bike, bank</text>
+
+              <path class="svg-wire svg-flow" d="M 135 172 L 95 212" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd20-tr1" /></animateMotion></circle>
+
+              <rect class="svg-chip" x="22" y="212" width="210" height="66" rx="12" />
+              <text x="127" y="236" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">node: "ap" (2 Hops!)</text>
+              <text x="127" y="256" text-anchor="middle" fill="#f4f7fb" font-size="10.5">1. apple (98k)  2. app store (61k)</text>
+              <text x="127" y="270" text-anchor="middle" fill="#72d6cf" font-size="10">3. api gateway (44k) · &lt;1ms</text>
+            </svg>
+            <figcaption>Precomputing Top-K per node trades tiny offline build memory for deterministic O(L) read latency.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 10 -->
+        <section class="slide visual-slide" data-title="Async Click-Log Aggregation &amp; Zero-Downtime Trie Swap" data-notes="Where do those Top-K popularity weights come from, and how do you update the Trie without locking live readers? Never increment Trie node counters synchronously during keystrokes—that creates write contention on hot nodes like 'a' or 's'. Instead, stream completed search selections asynchronously into Kafka. Every fifteen minutes or hourly, a Flink or Spark aggregator computes exponentially decayed query frequencies, filters out unsafe terms, and compiles a brand-new immutable Trie snapshot in object storage. Edge typeahead servers download the new snapshot in the background and perform an atomic in-memory pointer swap with zero downtime.">
+          <div class="slide-copy">
+            <div class="eyebrow">Offline + Streaming Pipeline</div>
+            <h2>Async <span class="accent">Click Aggregation</span> &amp; Atomic Trie Swaps</h2>
+            <p class="lede">Keep Trie reads 100% lock-free by pushing search analytics through Kafka and hot-swapping immutable snapshots in RAM.</p>
+            <ul class="takeaway-list">
+              <li><strong>Zero write locks:</strong> Typeahead nodes never mutate counters on live keystrokes.</li>
+              <li><strong>Time-decayed weights:</strong> Weight recent searches higher (<code>w_t = count × e^(-λΔt)</code>) so trends surface fast.</li>
+              <li><strong>Atomic pointer swap:</strong> Build new Trie off-heap/background, swap reference in nanoseconds.</li>
+            </ul>
+          </div>
+          <figure class="illustration">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Search logs flowing through Kafka and Flink time-decay aggregator into atomic Trie snapshot swap">
+              <defs>
+                <path id="sd20-ag1" d="M 105 90 L 345 90" />
+                <path id="sd20-ag2" d="M 380 120 L 380 198 L 135 198" />
+              </defs>
+              <rect class="svg-device" x="18" y="52" width="96" height="74" rx="11" />
+              <text x="66" y="84" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Click Logs</text>
+              <text x="66" y="102" text-anchor="middle" fill="#72d6cf" font-size="10">Sampled 10%</text>
+
+              <path class="svg-wire svg-flow" d="M 114 90 L 180 90" />
+              <rect class="svg-chip" x="180" y="52" width="102" height="74" rx="11" />
+              <text x="231" y="84" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Kafka</text>
+              <text x="231" y="102" text-anchor="middle" fill="#d7e1ed" font-size="10">Search Events</text>
+
+              <path class="svg-wire svg-flow" d="M 282 90 L 345 90" />
+              <circle class="svg-packet" r="4"><animateMotion dur="1.4s" repeatCount="indefinite"><mpath href="#sd20-ag1" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="345" y="48" width="110" height="82" rx="11" />
+              <text x="400" y="80" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Flink Decay</text>
+              <text x="400" y="98" text-anchor="middle" fill="#d7e1ed" font-size="10">Build Trie v42</text>
+              <text x="400" y="114" text-anchor="middle" fill="#ffc27a" font-size="9.5">+ Profanity Filter</text>
+
+              <path class="svg-wire svg-flow cool" d="M 380 130 L 380 212 L 245 212" />
+              <circle class="svg-packet cool" r="4"><animateMotion dur="1.6s" repeatCount="indefinite"><mpath href="#sd20-ag2" /></animateMotion></circle>
+
+              <rect class="svg-cool-box" x="28" y="176" width="218" height="82" rx="12" />
+              <text x="137" y="206" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="700">Edge Typeahead Pods</text>
+              <text x="137" y="226" text-anchor="middle" fill="#ffc27a" font-size="10.5">Atomic swap: trie_ptr = v42</text>
+              <text x="137" y="244" text-anchor="middle" fill="#d7e1ed" font-size="10">Zero read stalls · &lt;5ms P99</text>
+            </svg>
+            <figcaption>Also cache the top 1,000 ultra-hot 1–2 letter prefixes (<code>"a"</code>, <code>"ip"</code>) at the CDN or browser localStorage.</figcaption>
+          </figure>
+        </section>
+
+        <!-- SLIDE 11 -->
+        <section class="slide visual-slide" data-title="Code: Top-K Trie Lookup &amp; Client Debounce" data-notes="Look how clean the typeahead server and client optimization work together. On the client side, adding a 150-millisecond debounce timer plus skipping queries shorter than two characters—or filtering locally when typing extends a small result set—slashes peak QPS by sixty to seventy-five percent without hurting perceived speed. On the server side, each Trie node stores a pre-sorted top_k array so lookup walks character by character in microseconds and immediately returns the precomputed slice with zero sorting at request time.">
+          <div class="slide-copy">
+            <div class="eyebrow">Code &amp; Edge Optimization</div>
+            <h2>Lock-Free <span class="cool">Trie Read</span> + <span class="accent">150ms Debounce</span></h2>
+            <p class="lede">Combine O(L) server-side Top-K reads with client debouncing and CDN prefix caching to absorb massive search QPS cheaply.</p>
+            <ul class="takeaway-list">
+              <li><strong>150ms debounce:</strong> Typing <code>"iphone"</code> fires 1–2 requests instead of 6 separate calls.</li>
+              <li><strong>Unicode &amp; normalization:</strong> Normalize whitespace and lowercase before walking Trie edges.</li>
+              <li><strong>Shard by first 1–2 chars:</strong> If Trie exceeds single-node RAM, route <code>a–m</code> vs <code>n–z</code> (watch hot letters!).</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">class</span> <span class="v">TrieNode</span>:
+    <span class="k">def</span> __init__(self):
+        self.children: dict[str, TrieNode] = {}
+        self.top_k: list[tuple[str, float]] = []  <span class="c"># precomputed!</span>
+
+<span class="k">def</span> <span class="v">suggest</span>(root: TrieNode, prefix: str) -> list[str]:
+    node = root
+    <span class="k">for</span> ch <span class="k">in</span> prefix.strip().lower()[:<span class="v">30</span>]:
+        node = node.children.get(ch)
+        <span class="k">if</span> node <span class="k">is None</span>: <span class="k">return</span> []
+    <span class="k">return</span> [term <span class="k">for</span> term, _ <span class="k">in</span> node.top_k]  <span class="c"># O(L) zero sorting!</span></pre>
+        </section>
+
+        <!-- SLIDE 12 -->
+        <section class="slide" data-title="Search Quality: Typos, Synonyms &amp; Edge N-Grams" data-notes="Real users misspell words constantly—typing 'iphne' or 'kubernets'—and use regional synonyms like 'sneakers' instead of 'trainers'. Production search engines handle four quality enhancements without breaking sub-50ms SLAs. First, fuzzy matching uses Levenshtein automata of edit distance one or two directly against the FST term dictionary—fast because FSTs prune mismatched prefixes immediately. Second, synonym dictionaries expand domain terms at query time so you do not have to reindex millions of documents when adding new synonyms. Third, edge N-grams index partial prefixes inside Lucene when users need multi-word substring matches. Fourth, personal or trending signals re-rank the top one hundred BM25 candidates.">
+          <div class="eyebrow">Production Search Craft</div>
+          <h2>Typos, Synonyms &amp; <span class="accent">Two-Stage Ranking</span></h2>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Fuzzy Typo Tolerance</strong><span>FST Levenshtein Automaton (edit distance 1–2) checks term dictionary in &lt;2ms</span></div>
+            <div class="flow-step"><strong>Query-Time Synonyms</strong><span>Expand <code>"laptop" → ("laptop" OR "notebook")</code> without full reindexing</span></div>
+            <div class="flow-step"><strong>Edge N-Grams (Substring)</strong><span>Index <code>"wire" → ["w","wi","wir","wire"]</code> for infix/SKU partial matching</span></div>
+            <div class="flow-step"><strong>BM25 → ML Re-Rank</strong><span>Retrieve Top-200 fast via BM25, then apply ML personalization on Top-200 only</span></div>
+          </div>
+        </section>
+
+        <!-- SLIDE 13 -->
+        <section class="slide" data-title="Hands-On Lab: Size Search &amp; Typeahead" data-notes="Bring all the math together in a ten-minute architecture drill. Suppose you are building search and typeahead for a catalog of 50 million documents averaging 200 unique terms per document, plus 500 million daily typeahead sessions averaging 6 keystrokes each. First, estimate raw posting-list entries and compressed disk footprint assuming roughly four bytes per delta-encoded posting entry. Second, calculate peak typeahead QPS before and after applying a 150-millisecond debounce plus CDN caching of 1–2 letter prefixes. Third, estimate the RAM footprint of a Top-10 Trie covering 15 million unique queries.">
+          <div class="eyebrow">Practice Exercise</div>
+          <h2>Hands-On Lab: <span class="cool">Size 50M-Doc Search &amp; Typeahead</span></h2>
+          <div class="lab-card">
+            <h3>10-Minute Search Capacity Drill</h3>
+            <p><strong>Given:</strong> <code>50M docs</code> × <code>200 unique terms/doc</code> (4 B compressed posting entry) · <code>500M searches/day</code> × <code>6 keystrokes</code> · <code>15M unique autocomplete phrases</code> (avg 20 chars, Top-10 list per node).</p>
+            <p><strong>Compute &amp; design:</strong> (1) Compressed posting list size in GB and shard count (target ≤30 GB/shard), (2) Peak typeahead QPS (4× peak) before vs. after <code>150ms</code> debounce + 1–2 char CDN cache, and (3) Approximate Trie RAM footprint + atomic refresh cadence.</p>
+          </div>
+        </section>
+
+        <!-- SLIDE 14 -->
+        <section class="slide" data-title="Senior Interview Q&amp;A: Search &amp; Typeahead" data-notes="Three penetrating questions interviewers love to ask on search and typeahead architectures. First: why does Lucene write immutable segments instead of updating a B-tree in place? Answer: inverted indexes update hundreds of scattered posting lists per document; immutable segments turn random disk writes into sequential appends, eliminate read locks, and let the OS page cache serve segments straight from RAM. Second: what happens to BM25 IDF scores across distributed shards? Answer: if a small shard happens to hold rare terms more often, local shard IDF diverges slightly; for balanced random sharding it converges naturally, or you can request global term frequencies in an extra pre-pass when exact scoring matters. Third: how do you ban an offensive trending query from autocomplete instantaneously? Answer: pair the hourly Trie rebuild with a tiny hot-reloaded Redis/in-memory denylist filter applied on read in microseconds.">
+          <div class="eyebrow">Interview Mastery</div>
+          <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
+          <div class="compare-grid">
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q1 · Immutable Segments</span>
+              <h3>Why immutable segments over B-tree updates?</h3>
+              <p>Updating 200 terms per doc in-place causes massive random I/O &amp; locks. Immutable segments append sequentially, stay lock-free, and stay warm in OS page cache.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q2 · Distributed IDF</span>
+              <h3>Does sharding skew BM25 IDF scores?</h3>
+              <p>Each shard computes local IDF by default. With uniform hash sharding across ≥100k docs/shard, skew is negligible; use DFS query-then-fetch for tiny/skewed indexes.</p>
+            </div>
+            <div class="compare-card">
+              <span class="compare-tag">Q3 · Instant Moderation</span>
+              <h3>How to block a bad typeahead phrase immediately?</h3>
+              <p>Don't wait 1 hour for the next Trie snapshot—filter returned Top-K suggestions through a tiny in-memory/Redis bloom or denylist synced in seconds.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- SLIDE 15 -->
+        <section class="slide visual-slide" data-title="Summary: Sub-50ms Search &amp; Typeahead" data-notes="You now know every core building block powering world-class search and autocomplete: never torture a relational B-tree with leading-wildcard LIKE queries; normalize text once into an Inverted Index backed by Skip Pointers and Roaring Bitmaps; rank results with BM25 term saturation and length normalization; index writes into immutable Lucene segments refreshed every second inside OS page cache; and serve instant autocomplete from a lock-free Top-K Trie refreshed asynchronously via Kafka click-log pipelines. Press N to adapt these speaker notes, or jump back to the curriculum index to practice another architecture topic.">
+          <div class="slide-copy">
+            <div class="eyebrow">Takeaway</div>
+            <h2>Invert the index, <span class="accent">saturate with BM25,</span> precompute Top-K.</h2>
+            <p class="lede">Fast search replaces linear scans with sorted posting intersections, immutable segments, and lock-free prefix Tries.</p>
+            <p class="closing-note">Explore all System Design decks in the hub to keep mastering storage, streaming, resilience, and distributed scale.</p>
+          </div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Inverted Index Core</strong><span>Tokenize + stem → <code>term → sorted DocIDs</code> + Skip Pointers &amp; Roaring Bitmaps</span></div>
+            <div class="flow-step"><strong>2. BM25 Ranking</strong><span><code>k1</code> term saturation stops keyword spam; <code>b</code> normalizes document length</span></div>
+            <div class="flow-step"><strong>3. Immutable Segments</strong><span>Memory buffer + 1s NRT refresh + background compaction &amp; scatter-gather</span></div>
+            <div class="flow-step"><strong>4. Instant Typeahead</strong><span>O(L) precomputed Top-K Trie + 150ms debounce + Kafka click aggregation</span></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or click to move · R replay · V present · Esc exit · N notes · Y YouTube · F full screen</div>
+      </footer>
+    </div>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"20-search-inverted-indexes-and-typeahead.html","ytTitle":"Search Engines, Inverted Indexes, BM25 & Typeahead Autocomplete","bullets":["Why SQL LIKE '%term%' triggers full table scans vs Inverted Indexes","Skip Pointers & Roaring Bitmaps for fast sorted posting list intersection","TF-IDF vs BM25 relevance scoring (k1 saturation & b length normalization)","Lucene immutable segments (1s NRT refresh) & Precomputed Top-K Typeahead Tries"]}</script>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-sysdesign-20-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool, .rose")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | System Design`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (presentationMode) return;
+        if (ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we break down " + topicHead + " from first principles using clear visual analogies, animated architecture flows, exact math, failure playbooks, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked lab:",
+          "https://arpithamurthy.github.io/video-slides/system-design/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone System Design decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/system-design/",
+          "",
+          "#SystemDesign #DistributedSystems #SoftwareArchitecture #BackendEngineering #TechInterview",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle");
+        if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "20-search-inverted-indexes-and-typeahead-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        refreshYtDrawer();
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      ytToggle.addEventListener("click", toggleYtDrawer);
+      copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+      refreshYtDrawer();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+    </script>
+  </body>
+</html>

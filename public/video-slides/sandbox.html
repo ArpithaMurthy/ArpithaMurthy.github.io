@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#141c2b" />
+    <title>Interactive Systems &amp; AI Sandbox · Live Simulators</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+        background: #0f1726;
+        color: #f4f7fb;
+        --bg: #0f1726;
+        --panel: #151e2c;
+        --card: #1d293b;
+        --line: #39465a;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --rose: #fb7185;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background:
+          radial-gradient(ellipse at 85% 6%, rgb(255 194 122 / 9%), transparent 36%),
+          radial-gradient(ellipse at 12% 88%, rgb(114 214 207 / 8%), transparent 38%),
+          var(--bg);
+      }
+
+      a { color: inherit; text-decoration: none; }
+      button, select, input { font: inherit; color: inherit; }
+
+      .topbar {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.85rem; padding: 0.9rem clamp(1rem, 3vw, 2.2rem);
+        border-bottom: 1px solid var(--line); background: #111827;
+      }
+      .brand-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; }
+      .nav-pill {
+        padding: 0.42rem 0.82rem; border: 1px solid var(--line); border-radius: 999px;
+        background: var(--card); font-size: 0.8rem; font-weight: 650;
+      }
+      .nav-pill:hover { border-color: var(--accent); color: var(--accent); }
+      .nav-pill.cool { border-color: rgb(114 214 207 / 55%); color: var(--cool); }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .page-title { font-size: 1.05rem; font-weight: 750; margin-top: 0.18rem; }
+
+      .wrap { width: min(100% - 2rem, 1280px); margin: 0 auto; padding: 1.5rem 0 3.5rem; }
+
+      .tabs {
+        display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.35rem;
+      }
+      .tab-btn {
+        padding: 0.55rem 0.95rem; border: 1px solid var(--line); border-radius: 999px;
+        background: var(--panel); color: #d7e1ed; font-size: 0.84rem; font-weight: 650; cursor: pointer;
+        transition: border-color 140ms ease, background 140ms ease;
+      }
+      .tab-btn:hover { border-color: var(--accent); }
+      .tab-btn.active { border-color: var(--accent); background: rgb(255 194 122 / 14%); color: var(--accent); }
+
+      .lab-panel { display: none; gap: 1.25rem; }
+      .lab-panel.active { display: grid; }
+
+      .lab-grid {
+        display: grid; grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+        gap: 1.25rem; align-items: start;
+      }
+
+      .card {
+        padding: 1.2rem; border: 1px solid var(--line); border-radius: 1.1rem;
+        background: linear-gradient(155deg, rgb(29 41 59 / 88%), rgb(21 30 44 / 92%));
+        display: grid; gap: 0.9rem;
+      }
+      .card h2, .card h3 { margin: 0; font-size: 1.05rem; letter-spacing: -0.02em; }
+      .eyebrow { color: var(--cool); font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
+      .muted { color: var(--ink-muted); font-size: 0.86rem; line-height: 1.5; margin: 0; }
+
+      .ctrl { display: grid; gap: 0.35rem; }
+      .ctrl-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.83rem; font-weight: 650; }
+      .ctrl-val { color: var(--accent); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+      select.inp {
+        padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #0b1220; font-size: 0.86rem;
+      }
+
+      .toggle-list { display: grid; gap: 0.5rem; }
+      .toggle-item {
+        display: flex; align-items: center; justify-content: space-between; gap: 0.6rem;
+        padding: 0.55rem 0.75rem; border: 1px solid #39465a; border-radius: 0.7rem;
+        background: rgb(11 18 32 / 55%); font-size: 0.83rem; cursor: pointer;
+      }
+      .toggle-item input { accent-color: var(--cool); cursor: pointer; }
+
+      .btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+      .btn {
+        padding: 0.48rem 0.85rem; border: 1px solid var(--line); border-radius: 999px;
+        background: var(--card); font-size: 0.82rem; font-weight: 650; cursor: pointer;
+      }
+      .btn:hover { border-color: var(--accent); }
+      .btn.primary { border-color: var(--accent); background: var(--accent); color: #111827; font-weight: 750; }
+      .btn.cool { border-color: var(--cool); color: var(--cool); }
+      .btn.danger { border-color: var(--rose); color: var(--rose); }
+
+      .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 0.65rem; }
+      .kpi {
+        padding: 0.75rem 0.85rem; border: 1px solid #39465a; border-radius: 0.85rem;
+        background: #0b1220; display: grid; gap: 0.2rem;
+      }
+      .kpi-lbl { color: var(--ink-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; }
+      .kpi-num { font-size: 1.2rem; font-weight: 800; color: var(--cool); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .kpi-num.warn { color: var(--accent); }
+      .kpi-num.bad { color: var(--rose); }
+
+      .challenge-box {
+        padding: 0.78rem 0.95rem; border: 1px solid rgb(114 214 207 / 45%); border-radius: 0.85rem;
+        background: rgb(27 47 60 / 35%); font-size: 0.84rem; line-height: 1.48;
+      }
+      .challenge-box.passed { border-color: #4ade80; background: rgb(20 83 45 / 32%); }
+
+      .viz-box {
+        padding: 0.85rem; border: 1px solid var(--line); border-radius: 0.95rem;
+        background: #0b1220; overflow: hidden;
+      }
+      .viz-box svg { display: block; width: 100%; height: auto; }
+
+      .bar-list { display: grid; gap: 0.45rem; }
+      .bar-row { display: grid; grid-template-columns: 110px minmax(0, 1fr) 68px; align-items: center; gap: 0.65rem; font-size: 0.8rem; }
+      .bar-track { height: 14px; border-radius: 999px; background: #141f30; overflow: hidden; border: 1px solid #2b384c; }
+      .bar-fill { height: 100%; border-radius: 999px; background: var(--cool); transition: width 180ms ease, background 180ms ease; }
+
+      .log-strip { display: flex; flex-wrap: wrap; gap: 4px; align-items: flex-end; min-height: 54px; padding: 0.55rem; border-radius: 0.75rem; background: #0b1220; border: 1px solid #2b384c; }
+      .req-pill { width: 12px; height: 28px; border-radius: 3px; }
+      .req-pill.ok { background: #72d6cf; }
+      .req-pill.limit { background: #ffc27a; height: 20px; }
+      .req-pill.drop { background: #fb7185; height: 38px; }
+
+      table.mini { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+      table.mini th, table.mini td { padding: 0.45rem 0.55rem; border-bottom: 1px solid #2b384c; text-align: left; }
+      table.mini th { color: var(--ink-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; }
+
+      @media (max-width: 900px) {
+        .lab-grid { grid-template-columns: 1fr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div>
+        <div class="brand-row">
+          <a class="nav-pill" href="./index.html">← All Series</a>
+          <a class="nav-pill" href="./system-design/index.html">System Design (28)</a>
+          <a class="nav-pill" href="./ai-engineer/index.html">AI Engineering (28)</a>
+          <a class="nav-pill cool" href="./whiteboard.html">Whiteboard</a>
+          <a class="nav-pill" href="./quiz.html">60s Quiz</a>
+        <a class="nav-pill" href="./shorts.html">56 Shorts</a>
+          <a class="nav-pill" href="./labs/index.html">Labs</a>
+        </div>
+        <div class="page-title">Interactive Systems &amp; AI Engineering Sandbox</div>
+      </div>
+      <span class="brand">Predict → Adjust → Watch It Break &amp; Heal Live</span>
+    </header>
+
+    <main class="wrap">
+      <nav class="tabs" role="tablist" aria-label="Choose interactive simulator">
+        <button class="tab-btn active" type="button" data-tab="scale">1. Scale Dial (100 → 100k QPS)</button>
+        <button class="tab-btn" type="button" data-tab="hash">2. Consistent Hashing Ring</button>
+        <button class="tab-btn" type="button" data-tab="quorum">3. Quorums (N, W, R) &amp; CAP</button>
+        <button class="tab-btn" type="button" data-tab="ratelimit">4. Token Bucket &amp; Retry Storms</button>
+        <button class="tab-btn" type="button" data-tab="llm">5. LLM Softmax &amp; KV-Cache Math</button>
+        <button class="tab-btn" type="button" data-tab="rag">6. Hybrid RAG (BM25 + RRF)</button>
+      </nav>
+
+      <!-- LAB 1: SCALE DIAL -->
+      <section class="lab-panel active" id="tab-scale">
+        <div class="lab-grid">
+          <div class="card">
+            <div class="eyebrow">Architecture Evolver</div>
+            <h2>Turn Up Traffic Until It Breaks</h2>
+            <p class="muted">A single API + Postgres instance collapses around ~2,500 QPS. Toggle architectural defenses in sequence and watch saturation and P99 latency recover.</p>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Incoming Traffic (QPS)</span><span class="ctrl-val" id="sd-qps-val">500 QPS</span></div>
+              <input id="sd-qps" type="range" min="100" max="100000" step="100" value="500" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Workload Write Share</span><span class="ctrl-val" id="sd-write-val">15% Writes</span></div>
+              <input id="sd-write" type="range" min="5" max="60" step="5" value="15" />
+            </div>
+            <div class="toggle-list">
+              <label class="toggle-item"><span>Edge CDN + Static Offload (65% GETs)</span><input type="checkbox" id="opt-cdn" /></label>
+              <label class="toggle-item"><span>Redis Cache + Singleflight (85% hot reads)</span><input type="checkbox" id="opt-redis" /></label>
+              <label class="toggle-item"><span>Horizontal API Pods + 3 Read Replicas</span><input type="checkbox" id="opt-replicas" /></label>
+              <label class="toggle-item"><span>Database Hash Sharding (4 shards)</span><input type="checkbox" id="opt-shard" /></label>
+              <label class="toggle-item"><span>Async Kafka Queue (offload heavy writes)</span><input type="checkbox" id="opt-kafka" /></label>
+            </div>
+            <div class="btn-row">
+              <button class="btn" type="button" data-qps-preset="200">Launch (200 QPS)</button>
+              <button class="btn" type="button" data-qps-preset="15000">Viral Spike (15k)</button>
+              <button class="btn primary" type="button" data-qps-preset="60000">Big Tech Scale (60k)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="challenge-box" id="scale-challenge">
+              <strong>Goal:</strong> Push traffic to <strong>50,000+ QPS</strong> and keep <strong>P99 Latency &lt; 45ms</strong> with <strong>0% Dropped Errors</strong>.
+            </div>
+            <div class="kpi-row">
+              <div class="kpi"><span class="kpi-lbl">DB Load (QPS)</span><span class="kpi-num" id="kpi-db-qps">500</span></div>
+              <div class="kpi"><span class="kpi-lbl">Primary DB CPU</span><span class="kpi-num" id="kpi-db-cpu">18%</span></div>
+              <div class="kpi"><span class="kpi-lbl">P99 Latency</span><span class="kpi-num" id="kpi-p99">19 ms</span></div>
+              <div class="kpi"><span class="kpi-lbl">Success Rate</span><span class="kpi-num" id="kpi-ok">100.0%</span></div>
+            </div>
+            <div class="viz-box">
+              <svg id="scale-svg" viewBox="0 0 760 270" role="img" aria-label="Live architecture load diagram"></svg>
+            </div>
+            <p class="muted" id="scale-diagnosis"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAB 2: CONSISTENT HASHING -->
+      <section class="lab-panel" id="tab-hash">
+        <div class="lab-grid">
+          <div class="card">
+            <div class="eyebrow">Sharding &amp; Skew Lab</div>
+            <h2>Consistent Hashing &amp; Virtual Nodes</h2>
+            <p class="muted">Compare naive <code>hash(key) % N</code> against a Consistent Hash Ring with virtual nodes—plus watch what a single celebrity hot key does without salting.</p>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Physical Cache/DB Shards</span><span class="ctrl-val" id="hash-nodes-val">4 Nodes</span></div>
+              <input id="hash-nodes" type="range" min="2" max="8" step="1" value="4" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Virtual Nodes (vnodes / server)</span><span class="ctrl-val" id="hash-vnodes-val">20</span></div>
+              <input id="hash-vnodes" type="range" min="1" max="120" step="1" value="20" />
+            </div>
+            <div class="toggle-list">
+              <label class="toggle-item"><span>Inject Celebrity Hot Key (35% traffic to 1 user)</span><input type="checkbox" id="opt-celeb" /></label>
+              <label class="toggle-item"><span>Enable Key Salting (<code>user#0..3</code>)</span><input type="checkbox" id="opt-salt" /></label>
+            </div>
+            <div class="btn-row">
+              <button class="btn danger" type="button" id="btn-kill-node">Simulate Killing 1 Node</button>
+              <button class="btn cool" type="button" id="btn-restore-node">Restore All Nodes</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="kpi-row">
+              <div class="kpi"><span class="kpi-lbl">Keys Moved (Ring vs % N)</span><span class="kpi-num" id="kpi-moved">25% vs 75%</span></div>
+              <div class="kpi"><span class="kpi-lbl">Hottest Shard Share</span><span class="kpi-num" id="kpi-skew">28%</span></div>
+              <div class="kpi"><span class="kpi-lbl">Active Ring Points</span><span class="kpi-num" id="kpi-ring-pts">80</span></div>
+            </div>
+            <div class="viz-box">
+              <svg id="hash-svg" viewBox="0 0 760 270" role="img" aria-label="Consistent hashing ring visualization"></svg>
+            </div>
+            <div class="bar-list" id="hash-bars"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAB 3: QUORUMS & CAP -->
+      <section class="lab-panel" id="tab-quorum">
+        <div class="lab-grid">
+          <div class="card">
+            <div class="eyebrow">Distributed Theory Lab</div>
+            <h2>Tunable Quorums (N, W, R) &amp; Network Partitions</h2>
+            <p class="muted">Test Dynamo-style quorums. See how <code>W + R &gt; N</code> forces read/write overlap—and what happens when two nodes are partitioned away.</p>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Replication Factor (N)</span><span class="ctrl-val" id="q-n-val">3</span></div>
+              <input id="q-n" type="range" min="3" max="7" step="2" value="3" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Write Quorum (W)</span><span class="ctrl-val" id="q-w-val">2</span></div>
+              <input id="q-w" type="range" min="1" max="7" step="1" value="2" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Read Quorum (R)</span><span class="ctrl-val" id="q-r-val">2</span></div>
+              <input id="q-r" type="range" min="1" max="7" step="1" value="2" />
+            </div>
+            <div class="toggle-list">
+              <label class="toggle-item"><span>Partition Minor Group (Isolate floor(N/2) nodes)</span><input type="checkbox" id="opt-part" /></label>
+              <label class="toggle-item"><span>Enable Sloppy Quorum + Hinted Handoff</span><input type="checkbox" id="opt-sloppy" /></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="kpi-row">
+              <div class="kpi"><span class="kpi-lbl">Overlap (W + R &gt; N)</span><span class="kpi-num" id="kpi-q-overlap">YES (4 &gt; 3)</span></div>
+              <div class="kpi"><span class="kpi-lbl">Write Availability</span><span class="kpi-num" id="kpi-q-write">OK</span></div>
+              <div class="kpi"><span class="kpi-lbl">Read Freshness</span><span class="kpi-num" id="kpi-q-fresh">Fresh (v2)</span></div>
+              <div class="kpi"><span class="kpi-lbl">PACELC Profile</span><span class="kpi-num" id="kpi-q-pacelc">PC / EC</span></div>
+            </div>
+            <div class="viz-box">
+              <svg id="quorum-svg" viewBox="0 0 760 220" role="img" aria-label="Replica quorum overlap diagram"></svg>
+            </div>
+            <p class="muted" id="quorum-note"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAB 4: RATE LIMITER & RETRIES -->
+      <section class="lab-panel" id="tab-ratelimit">
+        <div class="lab-grid">
+          <div class="card">
+            <div class="eyebrow">Traffic Control &amp; Backpressure</div>
+            <h2>Token Bucket &amp; Retry Amplification Lab</h2>
+            <p class="muted">Fire bursts against a Token Bucket rate limiter and compare synchronized retry storms (no jitter) vs. staggered Full Jitter backoff.</p>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Bucket Capacity (Burst Size)</span><span class="ctrl-val" id="rl-cap-val">12 tokens</span></div>
+              <input id="rl-cap" type="range" min="4" max="30" step="1" value="12" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Refill Rate (tokens/sec)</span><span class="ctrl-val" id="rl-rate-val">4 / sec</span></div>
+              <input id="rl-rate" type="range" min="1" max="15" step="1" value="4" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Retry Strategy</span><span class="ctrl-val" id="rl-jitter-val">Full Jitter</span></div>
+              <select id="rl-jitter" class="inp">
+                <option value="none">Fixed Backoff (No Jitter — Herd!)</option>
+                <option value="full" selected>Exponential Backoff + Full Jitter</option>
+              </select>
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" type="button" id="btn-burst-10">Send Burst (+10 Req)</button>
+              <button class="btn danger" type="button" id="btn-retry-storm">Simulate 27× Retry Storm</button>
+              <button class="btn" type="button" id="btn-rl-reset">Reset Bucket</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="kpi-row">
+              <div class="kpi"><span class="kpi-lbl">Available Tokens</span><span class="kpi-num" id="kpi-tokens">12 / 12</span></div>
+              <div class="kpi"><span class="kpi-lbl">200 Allowed</span><span class="kpi-num" id="kpi-rl-ok">0</span></div>
+              <div class="kpi"><span class="kpi-lbl">429 Rejected</span><span class="kpi-num warn" id="kpi-rl-429">0</span></div>
+              <div class="kpi"><span class="kpi-lbl">Retry Amplification</span><span class="kpi-num" id="kpi-rl-amp">1.0×</span></div>
+            </div>
+            <div class="bar-row" style="grid-template-columns:130px 1fr 70px;">
+              <span>Token Bucket Fill</span>
+              <div class="bar-track"><div class="bar-fill" id="rl-fill-bar" style="width:100%;"></div></div>
+              <span id="rl-fill-pct" style="font-weight:700;color:var(--cool);">100%</span>
+            </div>
+            <div>
+              <div class="eyebrow" style="margin-bottom:0.4rem;">Recent Request Stream (Teal = 200 OK · Amber = 429 Limited · Rose = Dropped Storm)</div>
+              <div class="log-strip" id="rl-stream"></div>
+            </div>
+            <p class="muted" id="rl-note">Click "Send Burst (+10 Req)" twice rapidly to drain the burst capacity and observe 429 enforcement, then test "Simulate 27× Retry Storm".</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAB 5: LLM SAMPLING & KV CACHE -->
+      <section class="lab-panel" id="tab-llm">
+        <div class="lab-grid">
+          <div class="card">
+            <div class="eyebrow">Inference Math Lab</div>
+            <h2>Softmax Sampling &amp; KV-Cache Sizing</h2>
+            <p class="muted">Adjust Temperature, Top-K, and Top-P to see live next-token probabilities—and calculate 70B VRAM &amp; prefix caching unit economics.</p>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Temperature (T)</span><span class="ctrl-val" id="llm-t-val">1.00</span></div>
+              <input id="llm-t" type="range" min="0.05" max="2.0" step="0.05" value="1.0" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Top-K Cutoff</span><span class="ctrl-val" id="llm-k-val">6</span></div>
+              <input id="llm-k" type="range" min="1" max="6" step="1" value="6" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Top-P (Nucleus)</span><span class="ctrl-val" id="llm-p-val">0.95</span></div>
+              <input id="llm-p" type="range" min="0.10" max="1.00" step="0.05" value="0.95" />
+            </div>
+            <hr style="border:0;border-top:1px solid var(--line);width:100%;" />
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Context Tokens / User</span><span class="ctrl-val" id="kv-ctx-val">32,768</span></div>
+              <input id="kv-ctx" type="range" min="4096" max="131072" step="4096" value="32768" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Concurrent Active Streams</span><span class="ctrl-val" id="kv-conc-val">16 users</span></div>
+              <input id="kv-conc" type="range" min="1" max="64" step="1" value="16" />
+            </div>
+            <div class="toggle-list">
+              <label class="toggle-item"><span>Use GQA (64Q / 8KV — 8× smaller KV cache)</span><input type="checkbox" id="opt-gqa" checked /></label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">Live Softmax Distribution (logits: [4.2, 2.8, 1.9, 1.2, 0.4, -0.5])</div>
+            <div class="bar-list" id="llm-bars"></div>
+            <div class="kpi-row" style="margin-top:0.4rem;">
+              <div class="kpi"><span class="kpi-lbl">70B Q4 Weights</span><span class="kpi-num">35.0 GB</span></div>
+              <div class="kpi"><span class="kpi-lbl">Total KV Cache VRAM</span><span class="kpi-num" id="kpi-kv-ram">64.0 GB</span></div>
+              <div class="kpi"><span class="kpi-lbl">Total GPU VRAM Needed</span><span class="kpi-num" id="kpi-tot-ram">99.0 GB</span></div>
+              <div class="kpi"><span class="kpi-lbl">80GB H100 GPUs</span><span class="kpi-num" id="kpi-gpus">2× H100</span></div>
+            </div>
+            <p class="muted" id="llm-kv-note"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- LAB 6: HYBRID RAG -->
+      <section class="lab-panel" id="tab-rag">
+        <div class="lab-grid">
+          <div class="card">
+            <div class="eyebrow">Retrieval Fusion Lab</div>
+            <h2>BM25 + Dense Vector + RRF Scoring</h2>
+            <p class="muted">Compare pure Vector search, pure Keyword BM25, and Reciprocal Rank Fusion <code>1/(k + rank)</code> on real edge-case queries.</p>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Test Query</span></div>
+              <select id="rag-query" class="inp">
+                <option value="err">ERR_TLS_13_HANDSHAKE_RESET in webhook worker</option>
+                <option value="semantic">Why did customer payments time out during spike?</option>
+                <option value="pgvector">pgvector 0.8 iterative scan filtered HNSW query</option>
+              </select>
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>RRF Smoothing Constant (k)</span><span class="ctrl-val" id="rag-k-val">60</span></div>
+              <input id="rag-k" type="range" min="1" max="100" step="1" value="60" />
+            </div>
+            <div class="ctrl">
+              <div class="ctrl-head"><span>Vector vs BM25 Fusion Mode</span></div>
+              <select id="rag-mode" class="inp">
+                <option value="hybrid">Hybrid RRF (Dense + BM25)</option>
+                <option value="dense">Dense Embeddings Only</option>
+                <option value="bm25">Sparse BM25 Keywords Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="eyebrow">Live Fusion Ranking Table</div>
+            <table class="mini">
+              <thead>
+                <tr><th>Rank</th><th>Document Chunk</th><th>Dense Rank</th><th>BM25 Rank</th><th>Score</th></tr>
+              </thead>
+              <tbody id="rag-tbody"></tbody>
+            </table>
+            <p class="muted" id="rag-note"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Tab switching + URL hash support (#scale, #hash, #quorum, #ratelimit, #llm, #rag)
+      const tabBtns = [...document.querySelectorAll(".tab-btn")];
+      const panels = [...document.querySelectorAll(".lab-panel")];
+      function activateTab(id) {
+        tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === id));
+        panels.forEach((p) => p.classList.toggle("active", p.id === "tab-" + id));
+        history.replaceState(null, "", "#" + id);
+      }
+      tabBtns.forEach((b) => b.addEventListener("click", () => activateTab(b.dataset.tab)));
+      const initHash = location.hash.replace("#", "");
+      if (["scale", "hash", "quorum", "ratelimit", "llm", "rag"].includes(initHash)) activateTab(initHash);
+
+      // ================= LAB 1: SCALE DIAL =================
+      const sdQps = document.querySelector("#sd-qps");
+      const sdWrite = document.querySelector("#sd-write");
+      const optCdn = document.querySelector("#opt-cdn");
+      const optRedis = document.querySelector("#opt-redis");
+      const optReplicas = document.querySelector("#opt-replicas");
+      const optShard = document.querySelector("#opt-shard");
+      const optKafka = document.querySelector("#opt-kafka");
+
+      function updateScale() {
+        const qps = Number(sdQps.value);
+        const wPct = Number(sdWrite.value) / 100;
+        const rPct = 1 - wPct;
+        document.querySelector("#sd-qps-val").textContent = qps.toLocaleString() + " QPS";
+        document.querySelector("#sd-write-val").textContent = Math.round(wPct * 100) + "% Writes";
+
+        let readQps = qps * rPct;
+        let writeQps = qps * wPct;
+
+        if (optCdn.checked) readQps *= 0.35;
+        if (optRedis.checked) readQps *= 0.15;
+        if (optReplicas.checked) readQps /= 3;
+        if (optKafka.checked) writeQps *= 0.45; // smooth bursty write ingest via worker batching
+
+        const shards = optShard.checked ? 4 : 1;
+        const primaryCapacity = 2400 * shards; // QPS capacity of primary Postgres node(s)
+        const replicaCapacity = optReplicas.checked ? 3200 * 3 * shards : 0;
+        const effectiveDbQps = Math.round((optReplicas.checked ? readQps * 0.25 : readQps) + writeQps);
+        const perShardQps = effectiveDbQps / shards;
+        const cpuPct = Math.min(100, Math.round((perShardQps / 2400) * 100));
+
+        let p99 = 12 + (cpuPct > 65 ? Math.pow((cpuPct - 65) * 1.45, 2) : cpuPct * 0.28);
+        if (optCdn.checked && optRedis.checked) p99 = Math.max(8, p99 * 0.65);
+        p99 = Math.round(p99);
+
+        const overloadRatio = Math.max(0, (perShardQps - 2400) / Math.max(1, perShardQps));
+        const okRate = cpuPct < 92 ? 100 : Math.max(12, 100 - overloadRatio * 85 - 4);
+
+        const dbQpsEl = document.querySelector("#kpi-db-qps");
+        const cpuEl = document.querySelector("#kpi-db-cpu");
+        const p99El = document.querySelector("#kpi-p99");
+        const okEl = document.querySelector("#kpi-ok");
+
+        dbQpsEl.textContent = effectiveDbQps.toLocaleString();
+        cpuEl.textContent = cpuPct + "%";
+        cpuEl.className = "kpi-num " + (cpuPct > 85 ? "bad" : cpuPct > 65 ? "warn" : "");
+        p99El.textContent = p99.toLocaleString() + " ms";
+        p99El.className = "kpi-num " + (p99 > 150 ? "bad" : p99 > 45 ? "warn" : "");
+        okEl.textContent = okRate.toFixed(1) + "%";
+        okEl.className = "kpi-num " + (okRate < 99.9 ? "bad" : "");
+
+        const passed = qps >= 50000 && p99 < 45 && okRate >= 99.9;
+        const ch = document.querySelector("#scale-challenge");
+        ch.classList.toggle("passed", passed);
+        ch.innerHTML = passed
+          ? "<strong>PASSED!</strong> Your evolved architecture sustains <strong>" + qps.toLocaleString() + " QPS</strong> at <strong>" + p99 + "ms P99</strong> with zero dropped requests."
+          : "<strong>Goal:</strong> Push traffic to <strong>50,000+ QPS</strong> and keep <strong>P99 Latency &lt; 45ms</strong> with <strong>0% Dropped Errors</strong>.";
+
+        const nodes = [
+          { x: 20, y: 85, w: 120, h: 90, title: "Clients", sub: qps.toLocaleString() + " req/s", stroke: "#72d6cf" },
+          { x: 185, y: 85, w: 125, h: 90, title: optCdn.checked ? "Edge CDN + LB" : "Single L7 LB", sub: optCdn.checked ? "-65% GETs shed" : "No Edge Cache", stroke: optCdn.checked ? "#72d6cf" : "#ffc27a" },
+          { x: 355, y: 85, w: 145, h: 90, title: optRedis.checked ? "API + Redis" : "API Tier", sub: optRedis.checked ? "85% Hit · <2ms" : "0% Cache Hits", stroke: optRedis.checked ? "#72d6cf" : "#ffc27a" },
+          { x: 548, y: 40, w: 185, h: 86, title: (shards > 1 ? "4× Sharded DB" : "Primary DB") + (optReplicas.checked ? " + Reps" : ""), sub: cpuPct + "% CPU · " + Math.round(perShardQps).toLocaleString() + "/shard", stroke: cpuPct > 85 ? "#fb7185" : cpuPct > 65 ? "#ffc27a" : "#72d6cf" },
+          { x: 548, y: 150, w: 185, h: 78, title: optKafka.checked ? "Kafka Async Log" : "Direct Sync Write", sub: optKafka.checked ? "Buffered Batching" : "Blocks Request Thread", stroke: optKafka.checked ? "#72d6cf" : "#39465a" },
+        ];
+
+        const svg = document.querySelector("#scale-svg");
+        svg.innerHTML =
+          '<path d="M 140 130 L 185 130" stroke="#72d6cf" stroke-width="3.5" stroke-dasharray="8 8"/>' +
+          '<path d="M 310 130 L 355 130" stroke="' + (optCdn.checked ? "#72d6cf" : "#ffc27a") + '" stroke-width="3.5"/>' +
+          '<path d="M 500 112 L 548 82" stroke="' + (cpuPct > 85 ? "#fb7185" : "#ffc27a") + '" stroke-width="3.5"/>' +
+          '<path d="M 500 148 L 548 188" stroke="' + (optKafka.checked ? "#72d6cf" : "#39465a") + '" stroke-width="3.5"/>' +
+          nodes.map((n) =>
+            `<rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="#151e2c" stroke="${n.stroke}" stroke-width="2.5"/>` +
+            `<text x="${n.x + n.w / 2}" y="${n.y + 38}" text-anchor="middle" fill="#f4f7fb" font-size="13" font-weight="700">${n.title}</text>` +
+            `<text x="${n.x + n.w / 2}" y="${n.y + 62}" text-anchor="middle" fill="${n.stroke}" font-size="11.5" font-weight="650">${n.sub}</text>`
+          ).join("");
+
+        let diag = "System healthy.";
+        if (cpuPct > 85) diag = "BOTTLENECK: Primary DB saturated at " + Math.round(perShardQps).toLocaleString() + " QPS/shard! Add Edge CDN / Redis caching, Replicas, or Sharding.";
+        else if (p99 > 45) diag = "Queueing delay climbing (>45ms P99) because DB headroom is thin—enable another caching or sharding layer.";
+        document.querySelector("#scale-diagnosis").textContent = diag;
+      }
+
+      [sdQps, sdWrite, optCdn, optRedis, optReplicas, optShard, optKafka].forEach((el) => el.addEventListener("input", updateScale));
+      document.querySelectorAll("[data-qps-preset]").forEach((b) => b.addEventListener("click", () => { sdQps.value = b.dataset.qpsPreset; updateScale(); }));
+      updateScale();
+
+      // ================= LAB 2: CONSISTENT HASHING =================
+      const hashNodesEl = document.querySelector("#hash-nodes");
+      const hashVnodesEl = document.querySelector("#hash-vnodes");
+      const optCelebEl = document.querySelector("#opt-celeb");
+      const optSaltEl = document.querySelector("#opt-salt");
+      let killedOne = false;
+
+      function pseudoHash(str) {
+        let h = 2166136261;
+        for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+        return (h >>> 0) % 360000;
+      }
+
+      function updateHash() {
+        const baseN = Number(hashNodesEl.value);
+        const activeN = killedOne ? Math.max(1, baseN - 1) : baseN;
+        const vnodes = Number(hashVnodesEl.value);
+        document.querySelector("#hash-nodes-val").textContent = activeN + (killedOne ? " (1 Killed!)" : " Nodes");
+        document.querySelector("#hash-vnodes-val").textContent = vnodes;
+
+        const ring = [];
+        for (let n = 0; n < activeN; n++) {
+          for (let v = 0; v < vnodes; v++) {
+            ring.push({ pos: pseudoHash(`node-${n}-v-${v}`), node: n });
+          }
+        }
+        ring.sort((a, b) => a.pos - b.pos);
+
+        const counts = new Array(activeN).fill(0);
+        const totalKeys = 1000;
+        for (let k = 0; k < totalKeys; k++) {
+          let key = `key-${k}`;
+          if (optCelebEl.checked && k < 350) {
+            key = optSaltEl.checked ? `celeb#${k % activeN}` : "celeb-hot-key";
+          }
+          const kp = pseudoHash(key);
+          const target = ring.find((r) => r.pos >= kp) || ring[0];
+          counts[target.node]++;
+        }
+
+        const shares = counts.map((c) => Math.round((c / totalKeys) * 1000) / 10);
+        const maxShare = Math.max(...shares);
+        const ringMoved = Math.round(100 / Math.max(2, baseN));
+        const modMoved = Math.round(((baseN - 1) / baseN) * 100);
+
+        document.querySelector("#kpi-moved").textContent = `${ringMoved}% vs ${modMoved}%`;
+        const skewEl = document.querySelector("#kpi-skew");
+        skewEl.textContent = maxShare.toFixed(1) + "%";
+        skewEl.className = "kpi-num " + (maxShare > 45 ? "bad" : maxShare > 34 ? "warn" : "");
+        document.querySelector("#kpi-ring-pts").textContent = ring.length;
+
+        const cx = 380, cy = 135, r = 98;
+        let svgParts = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#39465a" stroke-width="6"/>`;
+        ring.slice(0, 120).forEach((pt) => {
+          const ang = (pt.pos / 360000) * Math.PI * 2 - Math.PI / 2;
+          const x = cx + Math.cos(ang) * r;
+          const y = cy + Math.sin(ang) * r;
+          const colors = ["#72d6cf", "#ffc27a", "#38bdf8", "#a78bfa", "#34d399", "#fb923c", "#f472b6", "#facc15"];
+          svgParts += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${vnodes <= 5 ? 6 : 3.2}" fill="${colors[pt.node % colors.length]}"/>`;
+        });
+        svgParts += `<text x="${cx}" y="${cy - 8}" text-anchor="middle" fill="#f4f7fb" font-size="14" font-weight="800">${activeN} Shards · ${vnodes} vnodes</text>`;
+        svgParts += `<text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="#72d6cf" font-size="11.5">Peak shard: ${maxShare.toFixed(1)}% (Ideal ${(100 / activeN).toFixed(1)}%)</text>`;
+        document.querySelector("#hash-svg").innerHTML = svgParts;
+
+        document.querySelector("#hash-bars").innerHTML = shares.map((s, idx) =>
+          `<div class="bar-row"><span>Shard ${idx + 1}</span><div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, s * 1.4)}%;background:${s > 42 ? "#fb7185" : s > 34 ? "#ffc27a" : "#72d6cf"};"></div></div><span style="text-align:right;font-weight:700;">${s}%</span></div>`
+        ).join("");
+      }
+
+      [hashNodesEl, hashVnodesEl, optCelebEl, optSaltEl].forEach((el) => el.addEventListener("input", updateHash));
+      document.querySelector("#btn-kill-node").addEventListener("click", () => { killedOne = true; updateHash(); });
+      document.querySelector("#btn-restore-node").addEventListener("click", () => { killedOne = false; updateHash(); });
+      updateHash();
+
+      // ================= LAB 3: QUORUMS (N, W, R) =================
+      const qNEl = document.querySelector("#q-n");
+      const qWEl = document.querySelector("#q-w");
+      const qREl = document.querySelector("#q-r");
+      const optPartEl = document.querySelector("#opt-part");
+      const optSloppyEl = document.querySelector("#opt-sloppy");
+
+      function updateQuorum() {
+        const N = Number(qNEl.value);
+        qWEl.max = N; qREl.max = N;
+        if (Number(qWEl.value) > N) qWEl.value = N;
+        if (Number(qREl.value) > N) qREl.value = N;
+        const W = Number(qWEl.value);
+        const R = Number(qREl.value);
+
+        document.querySelector("#q-n-val").textContent = N;
+        document.querySelector("#q-w-val").textContent = W;
+        document.querySelector("#q-r-val").textContent = R;
+
+        const isolated = optPartEl.checked ? Math.floor(N / 2) : 0;
+        const reachable = N - isolated;
+        const overlap = W + R > N;
+        const writeOk = reachable >= W || optSloppyEl.checked;
+        const readOk = reachable >= R || optSloppyEl.checked;
+        const fresh = overlap && !optSloppyEl.checked && (W > isolated || !optPartEl.checked);
+
+        const ovEl = document.querySelector("#kpi-q-overlap");
+        ovEl.textContent = overlap ? `YES (${W}+${R} > ${N})` : `NO (${W}+${R} ≤ ${N})`;
+        ovEl.className = "kpi-num " + (overlap ? "" : "bad");
+
+        const wrEl = document.querySelector("#kpi-q-write");
+        wrEl.textContent = writeOk ? (optPartEl.checked && optSloppyEl.checked && reachable < W ? "Sloppy OK" : "Available") : "BLOCKED";
+        wrEl.className = "kpi-num " + (writeOk ? "" : "bad");
+
+        const frEl = document.querySelector("#kpi-q-fresh");
+        frEl.textContent = !readOk ? "Read Blocked" : fresh ? "Strong (v2)" : "Stale Read Risk!";
+        frEl.className = "kpi-num " + (!readOk || !fresh ? "warn" : "");
+
+        document.querySelector("#kpi-q-pacelc").textContent = overlap ? "PC / EC" : "PA / EL";
+
+        let svg = "";
+        for (let i = 0; i < N; i++) {
+          const x = 45 + i * ((670) / N);
+          const isPart = i >= reachable;
+          const isW = i < W && !isPart;
+          const isR = i >= N - R && !isPart;
+          const stroke = isPart ? "#fb7185" : (isW && isR) ? "#72d6cf" : isW ? "#ffc27a" : isR ? "#38bdf8" : "#39465a";
+          svg += `<rect x="${x}" y="44" width="76" height="122" rx="12" fill="${isPart ? "#2d1822" : "#151e2c"}" stroke="${stroke}" stroke-width="3"/>`;
+          svg += `<text x="${x + 38}" y="76" text-anchor="middle" fill="#f4f7fb" font-size="13" font-weight="700">Node ${i + 1}</text>`;
+          svg += `<text x="${x + 38}" y="102" text-anchor="middle" fill="${stroke}" font-size="11" font-weight="700">${isPart ? "PARTITIONED" : (isW && isR) ? "W ∩ R" : isW ? "Write ACK" : isR ? "Read Node" : "Idle"}</text>`;
+          svg += `<text x="${x + 38}" y="136" text-anchor="middle" fill="#aab4c4" font-size="11">${isPart || !isW ? "v1" : "v2 (latest)"}</text>`;
+        }
+        document.querySelector("#quorum-svg").innerHTML = svg;
+        document.querySelector("#quorum-note").textContent = overlap
+          ? "Strong overlap guaranteed: at least " + (W + R - N) + " healthy node(s) belong to both Write and Read quorums (unless Sloppy Quorum overrides onto standby nodes)."
+          : "Stale reads possible! Write and Read quorums do not overlap (" + W + " + " + R + " ≤ " + N + "), choosing lower latency & higher availability over linearizable reads.";
+      }
+
+      [qNEl, qWEl, qREl, optPartEl, optSloppyEl].forEach((el) => el.addEventListener("input", updateQuorum));
+      updateQuorum();
+
+      // ================= LAB 4: RATE LIMITER =================
+      const rlCapEl = document.querySelector("#rl-cap");
+      const rlRateEl = document.querySelector("#rl-rate");
+      const rlJitterEl = document.querySelector("#rl-jitter");
+      let tokens = 12, okCnt = 0, limCnt = 0, stormAmp = 1.0, lastTick = Date.now();
+      const logPills = [];
+
+      function renderRl() {
+        const cap = Number(rlCapEl.value);
+        const rate = Number(rlRateEl.value);
+        document.querySelector("#rl-cap-val").textContent = cap + " tokens";
+        document.querySelector("#rl-rate-val").textContent = rate + " / sec";
+        document.querySelector("#rl-jitter-val").textContent = rlJitterEl.value === "full" ? "Full Jitter" : "No Jitter (Herd)";
+
+        tokens = Math.min(cap, tokens);
+        document.querySelector("#kpi-tokens").textContent = Math.floor(tokens) + " / " + cap;
+        document.querySelector("#kpi-rl-ok").textContent = okCnt;
+        document.querySelector("#kpi-rl-429").textContent = limCnt;
+        document.querySelector("#kpi-rl-amp").textContent = stormAmp.toFixed(1) + "×";
+
+        const pct = Math.round((tokens / cap) * 100);
+        const bar = document.querySelector("#rl-fill-bar");
+        bar.style.width = pct + "%";
+        bar.style.background = pct < 20 ? "#fb7185" : pct < 50 ? "#ffc27a" : "#72d6cf";
+        document.querySelector("#rl-fill-pct").textContent = pct + "%";
+        document.querySelector("#rl-stream").innerHTML = logPills.slice(-48).map((c) => `<span class="req-pill ${c}"></span>`).join("");
+      }
+
+      setInterval(() => {
+        const now = Date.now();
+        const dt = (now - lastTick) / 1000;
+        lastTick = now;
+        tokens = Math.min(Number(rlCapEl.value), tokens + dt * Number(rlRateEl.value));
+        renderRl();
+      }, 250);
+
+      function fireRequests(n, storm = false) {
+        stormAmp = storm ? (rlJitterEl.value === "full" ? 1.4 : 4.8) : 1.0;
+        for (let i = 0; i < n; i++) {
+          if (tokens >= 1) { tokens -= 1; okCnt++; logPills.push("ok"); }
+          else { limCnt++; logPills.push(storm && rlJitterEl.value === "none" ? "drop" : "limit"); }
+        }
+        renderRl();
+      }
+      document.querySelector("#btn-burst-10").addEventListener("click", () => fireRequests(10, false));
+      document.querySelector("#btn-retry-storm").addEventListener("click", () => fireRequests(rlJitterEl.value === "none" ? 27 : 12, true));
+      document.querySelector("#btn-rl-reset").addEventListener("click", () => {
+        tokens = Number(rlCapEl.value); okCnt = 0; limCnt = 0; stormAmp = 1.0; logPills.length = 0; renderRl();
+      });
+      [rlCapEl, rlRateEl, rlJitterEl].forEach((el) => el.addEventListener("input", renderRl));
+      renderRl();
+
+      // ================= LAB 5: LLM SAMPLING & KV CACHE =================
+      const llmT = document.querySelector("#llm-t");
+      const llmK = document.querySelector("#llm-k");
+      const llmP = document.querySelector("#llm-p");
+      const kvCtx = document.querySelector("#kv-ctx");
+      const kvConc = document.querySelector("#kv-conc");
+      const optGqa = document.querySelector("#opt-gqa");
+      const TOKENS = [
+        { word: "Paris", z: 4.2 },
+        { word: "Lyon", z: 2.8 },
+        { word: "Marseille", z: 1.9 },
+        { word: "Rome", z: 1.2 },
+        { word: "London", z: 0.4 },
+        { word: "banana", z: -0.5 },
+      ];
+
+      function updateLlm() {
+        const T = Number(llmT.value);
+        const K = Number(llmK.value);
+        const P = Number(llmP.value);
+        document.querySelector("#llm-t-val").textContent = T.toFixed(2);
+        document.querySelector("#llm-k-val").textContent = K;
+        document.querySelector("#llm-p-val").textContent = P.toFixed(2);
+
+        const exps = TOKENS.map((t) => Math.exp((t.z - TOKENS[0].z) / T));
+        const sumE = exps.reduce((a, b) => a + b, 0);
+        let cum = 0;
+        const rows = TOKENS.map((t, idx) => {
+          const prob = exps[idx] / sumE;
+          const keepK = idx < K;
+          const keepP = cum < P || idx === 0;
+          cum += prob;
+          return { ...t, prob, active: keepK && keepP };
+        });
+
+        document.querySelector("#llm-bars").innerHTML = rows.map((r) =>
+          `<div class="bar-row"><span style="text-decoration:${r.active ? "none" : "line-through"};color:${r.active ? "#f4f7fb" : "#7e8ea5"};">${r.word} (z=${r.z})</span><div class="bar-track"><div class="bar-fill" style="width:${(r.prob * 100).toFixed(1)}%;background:${r.active ? "#72d6cf" : "#39465a"};"></div></div><span style="text-align:right;font-weight:700;color:${r.active ? "#ffc27a" : "#7e8ea5"};">${(r.prob * 100).toFixed(1)}%</span></div>`
+        ).join("");
+
+        const ctx = Number(kvCtx.value);
+        const conc = Number(kvConc.value);
+        document.querySelector("#kv-ctx-val").textContent = ctx.toLocaleString();
+        document.querySelector("#kv-conc-val").textContent = conc + " users";
+
+        // 70B FP16 KV math: 80 layers * 2 (K+V) * 128 head_dim * 2B = 320 KiB/tok (MHA) vs 40 KiB/tok? Wait: 80 * 2 * 64 heads * 128 * 2B = 2.5 MiB/tok; with GQA (8 KV) = 320 KiB/tok (and MHA = 2.5 MiB/tok)!
+        const kibPerTok = optGqa.checked ? 320 : 2560;
+        const kvGb = ((kibPerTok * ctx * conc) / (1024 * 1024));
+        const totGb = 35 + kvGb;
+        const h100s = Math.max(1, Math.ceil(totGb / 80));
+
+        document.querySelector("#kpi-kv-ram").textContent = kvGb.toFixed(1) + " GB";
+        document.querySelector("#kpi-tot-ram").textContent = totGb.toFixed(1) + " GB";
+        const gEl = document.querySelector("#kpi-gpus");
+        gEl.textContent = h100s + "× H100 (80G)";
+        gEl.className = "kpi-num " + (h100s > 4 ? "bad" : h100s > 2 ? "warn" : "");
+        document.querySelector("#llm-kv-note").textContent = optGqa.checked
+          ? "Using GQA (8 KV heads vs 64 Q heads across 80 layers = 320 KiB/token), KV cache is 8× smaller than classic Multi-Head Attention."
+          : "Classic MHA keeps all 64 KV heads (2,560 KiB/token): notice how long contexts blow up GPU cluster count!";
+      }
+
+      [llmT, llmK, llmP, kvCtx, kvConc, optGqa].forEach((el) => el.addEventListener("input", updateLlm));
+      updateLlm();
+
+      // ================= LAB 6: HYBRID RAG =================
+      const ragQueryEl = document.querySelector("#rag-query");
+      const ragKEl = document.querySelector("#rag-k");
+      const ragModeEl = document.querySelector("#rag-mode");
+      const RAG_DOCS = {
+        err: [
+          { doc: "Postmortem #41: ERR_TLS_13_HANDSHAKE_RESET caused by Nginx cipher mismatch", denseR: 5, bm25R: 1 },
+          { doc: "TLS Overview: Symmetric encryption & X.509 certificates explained", denseR: 1, bm25R: 6 },
+          { doc: "Webhook Retry Policy: Exponential backoff on HTTP 502/504", denseR: 2, bm25R: 4 },
+          { doc: "Runbook: Inspecting OpenSSL handshake logs in webhook workers", denseR: 3, bm25R: 2 },
+        ],
+        semantic: [
+          { doc: "Checkout Outage: Connection pool exhaustion cascaded into gateway 504 latency", denseR: 1, bm25R: 5 },
+          { doc: "Timeout Flag Reference: client_timeout_ms=2500 config guide", denseR: 3, bm25R: 1 },
+          { doc: "Payment Ledger: Double-entry reconciliation and idempotency", denseR: 2, bm25R: 4 },
+          { doc: "Stripe CLI Webhook local testing instructions", denseR: 4, bm25R: 2 },
+        ],
+        pgvector: [
+          { doc: "pgvector 0.8 Release Notes: hnsw.iterative_scan prevents post-filter 0 results", denseR: 2, bm25R: 1 },
+          { doc: "Postgres Indexing Basics: B+Tree vs GIN inverted indexes", denseR: 4, bm25R: 3 },
+          { doc: "Vector DB Tuning: Balancing HNSW M and ef_search recall", denseR: 1, bm25R: 4 },
+          { doc: "Metadata Security: Enforcing tenant ACL filters before LLM context", denseR: 3, bm25R: 2 },
+        ],
+      };
+
+      function updateRag() {
+        const k = Number(ragKEl.value);
+        document.querySelector("#rag-k-val").textContent = k;
+        const mode = ragModeEl.value;
+        const items = RAG_DOCS[ragQueryEl.value].map((d) => {
+          const score = mode === "hybrid"
+            ? (1 / (k + d.denseR)) + (1 / (k + d.bm25R))
+            : mode === "dense"
+              ? (1 / (k + d.denseR))
+              : (1 / (k + d.bm25R));
+          return { ...d, score };
+        }).sort((a, b) => b.score - a.score);
+
+        document.querySelector("#rag-tbody").innerHTML = items.map((d, idx) =>
+          `<tr style="${idx === 0 ? "background:rgb(114 214 207 / 12%);font-weight:700;" : ""}"><td>#${idx + 1}</td><td>${d.doc}</td><td>#${d.denseR}</td><td>#${d.bm25R}</td><td style="color:var(--accent);font-family:monospace;">${d.score.toFixed(5)}</td></tr>`
+        ).join("");
+        document.querySelector("#rag-note").textContent = mode === "hybrid"
+          ? "Hybrid RRF rescues exact error codes & version numbers via BM25 while preserving conceptual intent via Dense embeddings."
+          : mode === "dense"
+            ? "Notice how Dense-only often misses exact alphanumeric error codes (#1 under BM25)! Switch to Hybrid RRF to compare."
+            : "Notice how BM25-only rewards keyword frequency even when conceptual wording differs.";
+      }
+
+      [ragQueryEl, ragKEl, ragModeEl].forEach((el) => el.addEventListener("input", updateRag));
+      updateRag();
+    </script>
+  </body>
+</html>

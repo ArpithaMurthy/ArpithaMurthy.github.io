@@ -119,7 +119,7 @@
           radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
           rgb(11 18 32 / 58%);
       }
-      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
       .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
 
       .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
@@ -266,6 +266,17 @@
       body.presentation-mode .topbar,
       body.presentation-mode .controls,
       body.presentation-mode .notes { display: none !important; }
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      body.presentation-mode .yt-drawer { display: none !important; }
       body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
       body.presentation-mode .slide {
         width: 100vw;
@@ -278,6 +289,23 @@
         border-radius: 0;
         box-shadow: none;
       }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
 
       @media (max-width: 820px) {
         .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
@@ -303,6 +331,8 @@
         <div>
           <div class="brand-row">
             <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#llm">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
             <span class="brand">Tech, one story at a time · AI Engineering</span>
           </div>
           <div class="deck-title">Context Engineering &amp; Prompt Prefix Caching</div>
@@ -315,6 +345,7 @@
           <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
           <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
           <button id="download-copy" type="button">Download copy</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
           <button id="reset-edits" type="button">Reset edits</button>
         </div>
       </header>
@@ -362,7 +393,7 @@
               <rect class="svg-chip" x="415" y="55" width="270" height="230" rx="18"/>
               <text x="550" y="96" text-anchor="middle" fill="#fff1d7" font-size="15" font-weight="800">ATTENTION BUDGET</text>
               <rect x="442" y="116" width="216" height="44" rx="8" fill="#1b2f3c" stroke="#72d6cf"/>
-              <text x="550" y="143" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="750">KV Cache Hit (0ms prefill)</text>
+              <text x="550" y="143" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="750">KV Cache Hit (skip prefix prefill)</text>
               <rect x="442" y="174" width="216" height="44" rx="8" fill="#202d41" stroke="#ffc27a"/>
               <text x="550" y="201" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="750">Fresh Tail Compute Only</text>
               <text x="550" y="252" text-anchor="middle" fill="#d7e1ed" font-size="11.5">High Signal-to-Noise Ratio</text>
@@ -432,7 +463,7 @@
             <div class="compare-card highlight">
               <span class="compare-tag">Economics</span>
               <h3>Quadratic Turn Spend</h3>
-              <p>10 turns × 35k unpruned tokens = 350k billed input tokens for one user session.</p>
+              <p>Growing history scales as <code>O(N&sup2;)</code>: adding 3k tokens/turn across 10 turns bills 165k input tokens, not 30k.</p>
             </div>
             <div class="compare-card cool-card">
               <span class="compare-tag">Cache Miss</span>
@@ -471,7 +502,7 @@
               <rect class="svg-cool-box" x="26" y="178" width="588" height="114" rx="14"/>
               <text x="48" y="206" fill="#72d6cf" font-size="12.5" font-weight="800">TURN 2 · CACHE HIT ON PREFIX (4,000 CACHED TOKENS)</text>
               <rect x="48" y="224" width="330" height="50" rx="8" fill="#102a2e" stroke="#72d6cf" stroke-width="2"/>
-              <text x="213" y="253" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">KV REUSED · 0ms PREFILL · 75–90% OFF</text>
+              <text x="213" y="253" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">KV REUSED · SKIP PREFILL · 50–90% OFF</text>
               <rect x="388" y="224" width="204" height="50" rx="8" fill="#2a384d" stroke="#ffc27a"/>
               <text x="490" y="253" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Turn 2 Delta Only</text>
             </svg>
@@ -501,32 +532,72 @@
         </section>
 
         <!-- Slide 7: Explicit vs Automatic Breakpoints -->
-        <section class="slide visual-slide" data-title="Explicit vs Automatic Cache Breakpoints" data-notes="Different providers expose prefix caching in two ways, and you should know both. OpenAI uses automatic prefix caching: any prompt prefix of 1,024 tokens or more is automatically hashed in 128-token blocks and reused when requests match, and you verify hit rates by inspecting usage.prompt_tokens_details.cached_tokens. Anthropic Claude uses explicit cache breakpoints: you attach cache_control with type ephemeral onto specific content blocks—typically the end of your system instructions, your tool schema array, or a shared knowledge manual—giving you deterministic control over up to four cache checkpoints and exact cache_creation versus cache_read metrics.">
+        <section class="slide visual-slide" data-title="Anthropic &amp; OpenAI Prefix Caching Rules" data-notes="Both OpenAI and Anthropic support KV prefix caching, but their rules and pricing differ in exact ways you should know cold in production and interviews. Anthropic uses explicit cache breakpoints via cache_control with type ephemeral: your cached prefix must meet a minimum of 1,024 tokens—or 2,048 to 4,096 tokens on smaller or newer models—with a 5-minute TTL refreshed on every hit. Anthropic charges 1.25x base input rate on a cache write and 0.1x on a cache read, which is a 90 percent discount. OpenAI uses automatic prefix caching for prompts of 1,024 tokens or more, hashing and matching in 128-token increments with a 50 percent to 75 percent plus discount depending on the model. Always verify hit ratios using cache_read_input_tokens on Anthropic or prompt_tokens_details.cached_tokens on OpenAI.">
           <div class="slide-copy">
             <div class="eyebrow">Provider Mechanics</div>
-            <h2>Automatic vs. <span class="accent">explicit</span> cache breakpoints</h2>
-            <p class="lede">OpenAI hashes prefixes automatically (&ge;1024 tokens); Anthropic lets you pin explicit <code>cache_control</code> blocks.</p>
+            <h2>Anthropic &amp; OpenAI <span class="accent">prefix caching rules</span></h2>
+            <p class="lede">Both reuse prefix KV tensors, but differ on triggers, min token thresholds, TTLs, and write/read multipliers.</p>
             <ul class="takeaway-list">
-              <li><strong>OpenAI:</strong> Automatic at &ge;1024 tokens; read <code>cached_tokens</code> in usage</li>
-              <li><strong>Anthropic:</strong> Explicit <code>cache_control: {&quot;type&quot;: &quot;ephemeral&quot;}</code></li>
-              <li>Always log cache hit ratio in telemetry so silent misses show up fast</li>
+              <li><strong>Anthropic:</strong> Explicit <code>cache_control</code>; min <code>1,024</code> tokens (<code>2,048</code>–<code>4,096</code> on smaller/newer models), <code>5-min</code> TTL refreshed on hit, <code>1.25&times;</code> write / <code>0.1&times;</code> read (90% off)</li>
+              <li><strong>OpenAI:</strong> Automatic at <code>&ge;1,024</code> tokens in <code>128</code>-token increments; <code>50%</code>–<code>75%+</code> discount by model via <code>cached_tokens</code></li>
+              <li>Log hit ratios per endpoint so silent threshold misses surface fast</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="c"># 1. Anthropic explicit cache breakpoint on static prefix</span>
-anthropic.messages.create(
+          <pre class="code-card"><span class="c"># 1. Anthropic explicit ephemeral breakpoint (5-min TTL)</span>
+resp = anthropic.messages.create(
     model=<span class="v">"claude-sonnet-4-20250514"</span>,
     system=[{
-        <span class="k">"type"</span>: <span class="v">"text"</span>,
-        <span class="k">"text"</span>: STATIC_POLICY_AND_EXAMPLES,
+        <span class="k">"type"</span>: <span class="v">"text"</span>, <span class="k">"text"</span>: STATIC_POLICY_AND_EXAMPLES,
         <span class="k">"cache_control"</span>: {<span class="v">"type"</span>: <span class="v">"ephemeral"</span>},
     }],
-    tools=SORTED_TOOLS,  <span class="c"># also cacheable with cache_control</span>
+    tools=SORTED_TOOLS,
     messages=[{<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: f<span class="v">"Time: {now}\n{query}"</span>}],
 )
+<span class="c"># Check cache_creation_input_tokens (1.25x) vs cache_read_input_tokens (0.1x)</span>
 
-<span class="c"># 2. OpenAI automatic caching (&gt;=1024 prefix tokens)</span>
+<span class="c"># 2. OpenAI automatic caching (&gt;=1,024 tokens, 128-tok chunks)</span>
 cached = resp.usage.prompt_tokens_details.cached_tokens
 hit_rate = cached / resp.usage.prompt_tokens</pre>
+        </section>
+
+        <!-- Slide 8: Multi-Turn Conversation Cache Math -->
+        <section class="slide visual-slide" data-title="Multi-Turn Conversation Cache Math" data-notes="Here is the subtle math trap in multi-turn agent loops: how appending compares to mutating earlier turns. Suppose Turn 1 has a 2,000-token static prefix plus 500 tokens for Turn 1. On Turn 2, if you strictly append User Turn 2 at the tail, the entire 2,500-token prefix matches byte-for-byte—you get a 100 percent cache hit on the prior conversation and pay full prefill only on Turn 2's new tokens. On Turn 3, all 3,000 prior tokens hit the cache! By contrast, if you run summarization or observation masking on Turn 1 mid-stream—say during Turn 3—you alter bytes right after the static prefix. That single edit invalidates the KV cache for every turn that followed Turn 1 until your next compaction breakpoint. The rule of thumb: stay strictly append-only between compaction checkpoints, then prune and re-anchor the cache once when hitting a token budget threshold.">
+          <div class="slide-copy">
+            <div class="eyebrow">Multi-Turn Cache Math</div>
+            <h2>Append at the <span class="accent">tail</span>—never mutate early turns</h2>
+            <p class="lede">Appending new turns preserves the entire prior conversation&apos;s KV cache; editing earlier turns mid-stream shatters it.</p>
+            <ul class="takeaway-list">
+              <li><strong>Append-only tail:</strong> Turn 3 reads Turns 1–2 at <code>0.1&times;–0.5&times;</code>; only Turn 3 runs prefill</li>
+              <li><strong>Mid-stream edit:</strong> Mutating Turn 1 invalidates Turns 1–2 until next compaction</li>
+              <li><strong>Checkpoint cadence:</strong> Stay append-only for <code>K</code> turns, then compact in one batch</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Append-only conversation turns preserving full prior KV cache versus mid-stream turn mutation invalidating suffix cache">
+            <svg viewBox="0 0 640 315" role="img" aria-hidden="true">
+              <rect class="svg-cool-box" x="24" y="24" width="592" height="122" rx="14"/>
+              <text x="46" y="52" fill="#72d6cf" font-size="12" font-weight="800">TURN 3 APPEND-ONLY · 3,000 TOKENS CACHED (0.1x–0.5x)</text>
+              <rect x="46" y="70" width="150" height="48" rx="8" fill="#102a2e" stroke="#72d6cf"/>
+              <text x="121" y="99" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Static (2k) HIT</text>
+              <rect x="206" y="70" width="120" height="48" rx="8" fill="#102a2e" stroke="#72d6cf"/>
+              <text x="266" y="99" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Turn 1 (500) HIT</text>
+              <rect x="336" y="70" width="120" height="48" rx="8" fill="#102a2e" stroke="#72d6cf"/>
+              <text x="396" y="99" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Turn 2 (500) HIT</text>
+              <rect x="466" y="70" width="128" height="48" rx="8" fill="#2a384d" stroke="#ffc27a"/>
+              <text x="530" y="99" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Turn 3 (Fresh)</text>
+
+              <rect class="svg-device" x="24" y="168" width="592" height="124" rx="14" stroke="#f87171"/>
+              <text x="46" y="196" fill="#fca5a5" font-size="12" font-weight="800">ANTI-PATTERN · EDIT TURN 1 ON TURN 3 (SHATTERS CACHE)</text>
+              <rect x="46" y="214" width="150" height="48" rx="8" fill="#102a2e" stroke="#72d6cf"/>
+              <text x="121" y="243" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Static (2k) HIT</text>
+              <rect x="206" y="214" width="120" height="48" rx="8" fill="#3b1d24" stroke="#f87171"/>
+              <text x="266" y="243" text-anchor="middle" fill="#fecaca" font-size="11" font-weight="700">Edited T1&apos; MISS</text>
+              <rect x="336" y="214" width="120" height="48" rx="8" fill="#3b1d24" stroke="#f87171"/>
+              <text x="396" y="243" text-anchor="middle" fill="#fecaca" font-size="11" font-weight="700">Turn 2 MISS</text>
+              <rect x="466" y="214" width="128" height="48" rx="8" fill="#3b1d24" stroke="#f87171"/>
+              <text x="530" y="243" text-anchor="middle" fill="#fecaca" font-size="11" font-weight="700">Turn 3 MISS</text>
+            </svg>
+            <figcaption>One byte changed in Turn 1 invalidates every subsequent turn&apos;s KV cache until the next compaction checkpoint.</figcaption>
+          </figure>
         </section>
 
         <!-- Slide 8: Conversation History Management -->
@@ -549,8 +620,8 @@ hit_rate = cached / resp.usage.prompt_tokens</pre>
             </div>
             <div class="compare-card cool-card">
               <span class="compare-tag">Long Sessions</span>
-              <h3>Rolling Summarization</h3>
-              <p>Compact turns <code>1..N</code> into a structured state block at checkpoints.<br><br><strong>Tradeoff:</strong> Retains goals across 40+ turns without re-summarizing every turn.</p>
+              <h3>Checkpoint Compaction</h3>
+              <p>Compact turns <code>1..N</code> into a state summary only at budget checkpoints—never mutate every turn, or you shatter the KV cache.</p>
             </div>
           </div>
         </section>
@@ -624,7 +695,7 @@ hit_rate = cached / resp.usage.prompt_tokens</pre>
             <div class="flow-step"><strong>Unsorted Dict Keys</strong><span>Use canonical <code>json.dumps(..., sort_keys=True)</code> for schemas &amp; metadata</span></div>
             <div class="flow-step"><strong>Volatile System Fields</strong><span>Move <code>now()</code>, <code>request_id</code>, and <code>user_tier</code> to the final user turn</span></div>
             <div class="flow-step"><strong>Dynamic Tool Lists</strong><span>Keep one stable, sorted tool list rather than adding/removing tools mid-chat</span></div>
-            <div class="flow-step"><strong>Below Min Threshold</strong><span>Ensure static prefix clears provider minimum (e.g., &ge;1,024 tokens)</span></div>
+            <div class="flow-step"><strong>Below Min Threshold</strong><span>Ensure static prefix clears min length (<code>1,024</code>; <code>2,048</code>–<code>4,096</code> on smaller/newer Claude models)</span></div>
           </div>
         </section>
 
@@ -644,27 +715,51 @@ hit_rate = cached / resp.usage.prompt_tokens</pre>
           </div>
         </section>
 
-        <!-- Slide 13: Summary -->
-        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's wrap up the core takeaways. Context engineering means packing your context window like a disciplined carry-on bag rather than an attic—avoiding context rot by filtering distractors and swapping old 20-page tool receipts for 1-line ledger summaries. Prompt Prefix Caching gives you 50 to 90 percent input cost savings and faster Time To First Token whenever the static top half of your restaurant prep station stays byte-exact across calls, which means putting static rules, sorted tool schemas, and few-shot examples first and all volatile timestamps and queries last. Always monitor cached_tokens in telemetry so silent layout bugs never drain your margins. Ready to enforce rock-solid guarantees on what comes OUT of the model next? Explore Structured Outputs with Constrained Decoding, Pydantic v2, and Zod.">
+        <!-- Slide 14: Senior Interview Q&A -->
+        <section class="slide" data-title="Senior Interview Q&amp;A: Context Engineering &amp; Caching" data-notes="Here are three high-signal senior interview questions that test whether you truly understand context systems. First: what is the difference between Context Engineering and Prompt Engineering? Prompt engineering crafts the static instructions and examples inside a template. Context engineering designs the dynamic runtime pipeline that selects, orders, budgets, and caches every token entering the finite attention window on each turn—including RAG chunks, tool outputs, and history state. Second: when should you use Observation Masking versus Summarization? Observation masking deterministically swaps bulky stale tool payloads for 1-line ledger placeholders at zero LLM cost and zero hallucination risk, while keeping tool-call IDs intact. Summarization calls an LLM to compress narrative turns over long sessions—use masking first for noisy tool blobs, and summarize narrative turns only at periodic checkpoints. Third: how do pruning and prefix caching interact? Mutating earlier turns on every step shatters the KV prefix cache, so keep multi-turn history append-only between explicit compaction checkpoints.">
+          <div class="eyebrow">Senior Interview Prep</div>
+          <h2>Senior Interview <span class="accent">Q&amp;A</span></h2>
+          <p class="lede">Interviewers probe whether you can trade off attention quality, compaction overhead, and KV prefix economics cleanly.</p>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Q1 · Discipline Scope</span>
+              <h3>Context Engineering vs. Prompt Engineering?</h3>
+              <p>Prompt engineering optimizes static wording and few-shot examples. Context engineering designs the full runtime token pipeline—slot budgets, dynamic RAG ranking, tool pruning, and KV-cache-friendly ordering per turn.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q2 · Pruning Choice</span>
+              <h3>Observation Masking vs. Summarization?</h3>
+              <p>Observation masking deterministically replaces stale tool dumps with 1-line ledger notes at zero LLM cost and zero hallucination risk. Summarization spends an LLM call to compress narrative turns at checkpoints.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q3 · Cache + Pruning</span>
+              <h3>How do pruning and prefix caching interact?</h3>
+              <p>Editing earlier turns every step invalidates the KV cache from the edited byte onward. Stay strictly append-only across turns <code>1..K</code>, then apply masking and summarization together at explicit checkpoints.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Slide 15: Summary -->
+        <section class="slide visual-slide" data-title="Summary &amp; Key Takeaways" data-notes="Let's wrap up the core takeaways. Context engineering means packing your context window like a disciplined carry-on bag rather than an attic—avoiding context rot by filtering distractors and swapping old 20-page tool receipts for 1-line ledger summaries. Prompt Prefix Caching gives you 50 to 90 percent input cost savings and faster Time To First Token whenever the static top half of your restaurant prep station stays byte-exact across calls, which means putting static rules, sorted tool schemas, and few-shot examples first, appending new turns strictly at the tail between checkpoints, and placing volatile timestamps last. Always monitor cached_tokens in telemetry so silent layout bugs never drain your margins. Ready to enforce rock-solid guarantees on what comes OUT of the model next? Explore Structured Outputs with Constrained Decoding, Pydantic v2, and Zod.">
           <div class="slide-copy">
             <div class="eyebrow">Summary &amp; Key Takeaways</div>
             <h2>Context curated. <span class="accent">Cache kept hot.</span></h2>
-            <p class="lede">High-signal carry-on packing + byte-exact static prefixes + ledger observation masking = faster, cheaper, sharper systems.</p>
+            <p class="lede">High-signal carry-on packing + byte-exact static prefixes + append-only checkpoints = faster, cheaper, sharper systems.</p>
             <p class="closing-note">Want to lock down model outputs next? Explore Structured Outputs with Constrained Decoding, Pydantic v2 &amp; Zod.</p>
           </div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Curate Signal</strong><span>Avoid 100k-token context rot; enforce per-slot token budgets</span></div>
             <div class="flow-step"><strong>Prefix Ordering</strong><span>Static rules + sorted tools + examples FIRST → volatile tail LAST</span></div>
-            <div class="flow-step"><strong>Cache Telemetry</strong><span>Use OpenAI auto-cache or Anthropic <code>cache_control</code>; track hit %</span></div>
-            <div class="flow-step"><strong>History &amp; Pruning</strong><span>Rolling checkpoints + mask verbose tool outputs after N turns</span></div>
+            <div class="flow-step"><strong>Provider Rules</strong><span>Anthropic <code>1.25&times;/0.1&times;</code> (5m TTL); OpenAI auto <code>&ge;1,024</code> in <code>128</code>-tok blocks</span></div>
+            <div class="flow-step"><strong>Append &amp; Compact</strong><span>Append turns at tail between checkpoints; mask stale tool dumps</span></div>
           </div>
         </section>
       </main>
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 13</span>
-          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
@@ -679,7 +774,43 @@ hit_rate = cached / resp.usage.prompt_tokens</pre>
       <p id="notes-content"></p>
     </aside>
 
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"10-context-engineering-and-caching.html","ytTitle":"Context Engineering: Fix Prompt Rot & Cut Token Costs 90% with Prefix Caching","bullets":["Why dumping 100k noisy tokens causes context rot","Static-first layout for OpenAI/Anthropic prefix caching","Sliding windows vs. rolling summarization","Observation masking for bloated tool histories","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+
     <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
       const slides = [...document.querySelectorAll(".slide")];
       const counter = document.querySelector("#counter");
       const progress = document.querySelector("#progress");
@@ -779,6 +910,7 @@ hit_rate = cached / resp.usage.prompt_tokens</pre>
           if (editMode) setEditMode(false);
           notes.hidden = true;
           notesToggle.setAttribute("aria-expanded", "false");
+          if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
           stage.focus({ preventScroll: true });
         } else {
           presentToggle.focus({ preventScroll: true });
@@ -815,6 +947,7 @@ hit_rate = cached / resp.usage.prompt_tokens</pre>
       }
 
       function toggleNotes() {
+        if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
         if (presentationMode) return;
         const open = notes.hidden;
         notes.hidden = !open;
@@ -830,6 +963,7 @@ hit_rate = cached / resp.usage.prompt_tokens</pre>
         copy.querySelector("body").classList.remove("edit-mode");
         copy.querySelector("#speaker-notes").hidden = true;
         copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle"); if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
         const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
@@ -890,12 +1024,94 @@ hit_rate = cached / resp.usage.prompt_tokens</pre>
           event.preventDefault();
           showSlide(current - 1);
         } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
         else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
         else if (event.key.toLowerCase() === "f") toggleFullscreen();
         else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
         else if (event.key === "Home") showSlide(0);
         else if (event.key === "End") showSlide(slides.length - 1);
       });
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we go beyond buzzwords and break down " + topicHead + " using intuitive analogies, worked production code, real failure modes, a hands-on lab, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked code + hands-on lab:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone AI Engineering decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/",
+          "",
+          "#AIEngineering #LLM #SoftwareEngineering #MachineLearning #TechExplained",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      if (ytToggle) ytToggle.addEventListener("click", toggleYtDrawer);
+      if (copyYtTitleBtn) copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      if (copyYtDescBtn) copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      refreshYtDrawer();
+
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);

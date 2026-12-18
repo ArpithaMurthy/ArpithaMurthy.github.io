@@ -119,7 +119,7 @@
           radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
           rgb(11 18 32 / 58%);
       }
-      .illustration svg { display: block; width: 100%; max-height: 315px; margin: auto; overflow: visible; }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
       .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
 
       .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
@@ -266,6 +266,17 @@
       body.presentation-mode .topbar,
       body.presentation-mode .controls,
       body.presentation-mode .notes { display: none !important; }
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      body.presentation-mode .yt-drawer { display: none !important; }
       body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
       body.presentation-mode .slide {
         width: 100vw;
@@ -278,6 +289,23 @@
         border-radius: 0;
         box-shadow: none;
       }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
 
       @media (max-width: 820px) {
         .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
@@ -303,6 +331,8 @@
         <div>
           <div class="brand-row">
             <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#llm">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
             <span class="brand">Tech, one story at a time · AI Engineering</span>
           </div>
           <div class="deck-title">Building Golden Eval Sets &amp; Deterministic Graders</div>
@@ -315,6 +345,7 @@
           <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
           <button id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
           <button id="download-copy" type="button">Download copy</button>
+          <button id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
           <button id="reset-edits" type="button">Reset edits</button>
         </div>
       </header>
@@ -415,9 +446,9 @@
               <text x="599" y="124" text-anchor="middle" fill="#fca5a5" font-size="10">Edge</text>
 
               <text x="48" y="176" fill="#d7e1ed" font-size="12.5" font-weight="700">Each JSONL row captures:</text>
-              <text x="48" y="202" fill="#aab4c4" font-size="11.5">• <code>id</code> &amp; <code>bucket</code> (&quot;ordinary&quot; | &quot;ambiguous&quot; | &quot;abstain&quot; | &quot;edge&quot;)</text>
-              <text x="48" y="226" fill="#aab4c4" font-size="11.5">• <code>input</code> + <code>tenant_role</code> + <code>expected_doc_ids</code> (for retrieval eval)</text>
-              <text x="48" y="250" fill="#aab4c4" font-size="11.5">• <code>expected_enum</code> / <code>must_abstain</code> / <code>forbidden_regex</code></text>
+              <text x="48" y="202" fill="#aab4c4" font-size="11.5">• id &amp; bucket ("ordinary" | "ambiguous" | "abstain" | "edge")</text>
+              <text x="48" y="226" fill="#aab4c4" font-size="11.5">• input + tenant_role + expected_doc_ids (for retrieval eval)</text>
+              <text x="48" y="250" fill="#aab4c4" font-size="11.5">• expected_enum / must_abstain / forbidden_regex</text>
             </svg>
             <figcaption>Start with 20–30 curated cases in Git and expand continuously from real production failures.</figcaption>
           </figure>
@@ -503,7 +534,7 @@ latencies, failures = [], []
         failures.append((c[<span class="v">"id"</span>], c[<span class="v">"category"</span>], res.category, res.abstain))
 
 pass_rate = (<span class="v">len</span>(cases) - <span class="v">len</span>(failures)) / <span class="v">len</span>(cases)
-p95_ms = <span class="v">sorted</span>(latencies)[<span class="v">int</span>(<span class="v">0.95</span> * <span class="v">len</span>(latencies)) - <span class="v">1</span>]
+p95_ms = <span class="v">sorted</span>(latencies)[<span class="v">max</span>(<span class="v">0</span>, <span class="v">int</span>(<span class="v">0.95</span> * (<span class="v">len</span>(latencies) - <span class="v">1</span>)))]  <span class="c"># Safe for small N</span>
 print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {len(failures)}"</span>)
 <span class="k">for</span> fid, exp, got, abst <span class="k">in</span> failures:
     print(f<span class="v">"  FAIL {fid}: expected={exp}, got={got} (abstain={abst})"</span>)
@@ -650,6 +681,31 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           </div>
         </section>
 
+        <section class="slide visual-slide" data-title="Statistical Confidence & pass@k vs. pass^k" data-notes="Two statistical pitfalls trip up teams evaluating non-deterministic agents. First, small-sample noise: on 30 cases, flipping a single question shifts pass rate by 3.3 percentage points, and a 95% confidence interval spans roughly plus or minus 15 points! A &apos;+2% improvement&apos; on 30 cases is pure noise—scale critical suites to 100+ cases and use a paired McNemar&apos;s test (or bootstrap confidence intervals) comparing per-case wins and losses between Model A and Model B. Second, distinguish pass@k from pass^k for multi-step agents. pass@k measures capability: the probability at least 1 of k independent attempts succeeds (useful when a human or test suite picks the best code patch). pass^k measures reliability: the probability all k attempts succeed (p to the k)—an agent with 85% single-run accuracy drops to 0.85^5 = 44% under pass^5!">
+          <div class="slide-copy">
+            <div class="eyebrow">Statistical Rigor</div>
+            <h2>Confidence intervals &amp; <span class="accent">pass@k</span> vs. <span class="cool">pass^k</span></h2>
+            <p class="lede">Don&apos;t celebrate a +2% bump on 30 cases—use paired significance tests and separate agent capability from consistency.</p>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card">
+              <span class="compare-tag">Sample Size · N=30</span>
+              <h3>Why +2% Is Pure Noise</h3>
+              <p>At N=30, 1 flip = 3.3% and 95% CIs span ~±15%. Use <strong>100+ cases</strong> and a <strong>paired McNemar&apos;s test</strong> on matched pass/fail flips before shipping.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Capability Ceiling</span>
+              <h3><code>pass@k</code> (≥ 1 of k)</h3>
+              <p>Probability <strong>at least 1</strong> of <em>k</em> tries succeeds. Ideal for coding or search agents where tests or users pick the winning candidate.</p>
+            </div>
+            <div class="compare-card highlight">
+              <span class="compare-tag">Production Reliability</span>
+              <h3><code>pass^k</code> (All k Succeed)</h3>
+              <p>Probability <strong>all</strong> <em>k</em> tries succeed (<em>p<sup>k</sup></em>). An 85% agent drops to <code>0.85^5 = 44%</code> across 5 runs—critical for autonomous workflows!</p>
+            </div>
+          </div>
+        </section>
+
         <section class="slide visual-slide" data-title="Hands-On Practice: 20-Case JSONL + Grader + Recall@5" data-notes="In this hands-on exercise, you will build a real evaluation harness from scratch. Start by creating a 20-case `golden.jsonl` file partitioned into 10 ordinary cases, 4 ambiguous cases, 3 missing-evidence abstention cases, and 3 adversarial/edge cases, each including expected document IDs and expected structured outputs. Next, write a Python deterministic grader checking Pydantic schema conformance, abstention flags, and latency budgets. Then run `recall_at_k(..., k=5)` and `mean_reciprocal_rank()` on your RAG retriever across two chunking settings—such as 512 vs 256 tokens—and record which wins objectively.">
           <div class="slide-copy">
             <div class="eyebrow">Hands-On Practice</div>
@@ -662,6 +718,31 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
             <p><strong>2. Baseline:</strong> Run a simple keyword/BM25 baseline first and record its pass rate and latency.</p>
             <p><strong>3. Retrieval Eval:</strong> Compute <code>Recall@5</code> and <code>MRR</code> for your retriever at chunk size 512 vs. 256.</p>
             <p><strong>4. Tier 1 Grader:</strong> Run your Python eval runner checking Pydantic validity, <code>abstain</code> accuracy, and P95 latency, printing failure diffs.</p>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Retrieval vs. Generation Evals" data-notes="In senior AI engineering interviews, RAG evaluation questions test whether you diagnose systems methodically rather than tweaking prompts blindly. Question 1: Why evaluate Retrieval Recall@K separately from Generation instead of only end-to-end accuracy? Because if the retriever fails to pull the evidence chunk into top-K context, even a frontier LLM must either abstain or hallucinate—editing the system prompt cannot fix a missing document! Grading retrieval chunk IDs independently isolates chunking, embedding, and reranking bugs in seconds at zero LLM cost, while running generation against oracle gold chunks gives an upper bound on synthesis quality. Question 2: When does Recall@K matter more than Precision@K or MRR? Optimize Recall@K first to ensure required evidence enters the context window at all; once Recall@K is high, optimize MRR and Precision@K so reranking puts the best chunk at rank 1 or 2 and trims noisy distractors.">
+          <div class="slide-copy">
+            <div class="eyebrow">Senior Interview Q&amp;A</div>
+            <h2>Separating <span class="accent">Retrieval</span> from <span class="cool">Generation</span> evals</h2>
+            <p class="lede">Show interviewers how you pinpoint whether a bad RAG answer came from search or synthesis.</p>
+            <ul class="takeaway-list">
+              <li>Grade chunk IDs independently before paying for generation tokens</li>
+              <li>Use oracle gold-chunk runs to isolate pure LLM faithfulness</li>
+              <li>Sequence optimizations: <code>Recall@K</code> first, then <code>MRR</code> &amp; <code>Precision@K</code></li>
+            </ul>
+          </div>
+          <div class="compare-grid">
+            <div class="compare-card highlight">
+              <span class="compare-tag">Q1 · Attribution</span>
+              <h3>Why separate Retrieval Recall@K from Generation grading?</h3>
+              <p><strong>Answer:</strong> If <code>Recall@K</code> misses the target doc, prompt tuning is futile—the LLM never saw the answer. Grading retrieved IDs first diagnoses chunking/search/rerank in seconds for $0, while testing generation with <strong>oracle gold chunks</strong> measures pure synthesis &amp; abstention.</p>
+            </div>
+            <div class="compare-card cool-card">
+              <span class="compare-tag">Q2 · Metric Tradeoffs</span>
+              <h3>When do you prioritize Recall@K vs. Precision@K &amp; MRR?</h3>
+              <p><strong>Answer:</strong> Maximize <code>Recall@K</code> first so necessary evidence enters context (e.g. top-20 hybrid search). Then optimize <code>MRR</code> and <code>Precision@K</code> via cross-encoder reranking so top-5 chunks sit near rank 1 without context bloat or distractor noise.</p>
+            </div>
           </div>
         </section>
 
@@ -683,8 +764,8 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 13</span>
-          <progress id="progress" value="1" max="13" aria-label="Slide progress"></progress>
+          <span id="counter">1 / 15</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
@@ -699,7 +780,43 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
       <p id="notes-content"></p>
     </aside>
 
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script id="yt-meta" type="application/json">{"deck":"26-eval-datasets-and-deterministic-graders.html","ytTitle":"Stop Vibes Testing: Build Golden AI Eval Sets & Retrieval Metrics (Recall@K, MRR)","bullets":["4-bucket golden dataset + non-AI baseline","Worked Python eval runner with P95 & pass-rate diffs","Separating retrieval evals from generation evals","Worked Precision@5, Recall@5 & MRR calculations","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+
     <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
       const slides = [...document.querySelectorAll(".slide")];
       const counter = document.querySelector("#counter");
       const progress = document.querySelector("#progress");
@@ -799,6 +916,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           if (editMode) setEditMode(false);
           notes.hidden = true;
           notesToggle.setAttribute("aria-expanded", "false");
+          if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
           stage.focus({ preventScroll: true });
         } else {
           presentToggle.focus({ preventScroll: true });
@@ -835,6 +953,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
       }
 
       function toggleNotes() {
+        if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
         if (presentationMode) return;
         const open = notes.hidden;
         notes.hidden = !open;
@@ -850,6 +969,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
         copy.querySelector("body").classList.remove("edit-mode");
         copy.querySelector("#speaker-notes").hidden = true;
         copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle"); if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
         const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
         const link = document.createElement("a");
         link.href = URL.createObjectURL(blob);
@@ -910,12 +1030,94 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           event.preventDefault();
           showSlide(current - 1);
         } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
         else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
         else if (event.key.toLowerCase() === "f") toggleFullscreen();
         else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
         else if (event.key === "Home") showSlide(0);
         else if (event.key === "End") showSlide(slides.length - 1);
       });
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we go beyond buzzwords and break down " + topicHead + " using intuitive analogies, worked production code, real failure modes, a hands-on lab, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked code + hands-on lab:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone AI Engineering decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/",
+          "",
+          "#AIEngineering #LLM #SoftwareEngineering #MachineLearning #TechExplained",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      if (ytToggle) ytToggle.addEventListener("click", toggleYtDrawer);
+      if (copyYtTitleBtn) copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      if (copyYtDescBtn) copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      refreshYtDrawer();
+
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
