@@ -390,7 +390,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Designing Reliable LLM-as-a-Judge Prompts" data-notes="Most DIY LLM judges fail because engineers ask them to &apos;rate 1 to 10 on vibes&apos;—what is the real difference between a 6 and a 7? Instead, train your judge like a sports referee with a crisp binary checklist: `PASS` or `FAIL`, or at most a 3-point rubric where every level has concrete rules. Equally important: put `unsupported_claims` and `reasoning` BEFORE the `verdict` field in your Pydantic output schema (a typed JSON contract) so the referee writes down the foul before blowing the whistle. Finally, distinguish reference-free judges—checking an answer directly against retrieved context—from reference-based judges that compare against a human-written gold answer.">
+        <section class="slide visual-slide" data-title="Designing Reliable LLM-as-a-Judge Prompts" data-notes="Most DIY LLM judges fail because engineers ask them to &apos;rate 1 to 10 on vibes&apos;—what is the real difference between a 6 and a 7? Instead, train your judge like a sports referee with a crisp binary checklist: PASS or FAIL, or at most a 3-point rubric where every level has concrete rules. Equally important: put unsupported_claims and reasoning BEFORE the verdict field in your Pydantic output schema (a typed JSON contract) so the referee writes down the foul before blowing the whistle. Finally, distinguish reference-free judges—checking an answer directly against retrieved context—from reference-based judges that compare against a human-written gold answer.">
           <div class="slide-copy">
             <div class="eyebrow">Judge Design</div>
             <h2>Binary rubrics &amp; <span class="accent">reasoning-first</span> schemas</h2>
@@ -440,7 +440,7 @@ Never reward style or length. Extract unsupported claims first."""</span></pre>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Calibrating Your Judge Against Human Labels" data-notes="Never trust an LLM judge on faith—calibrate it like any classifier before putting it in CI. Pull 50 representative traces and have domain engineers label them `PASS` or `FAIL` independently using your written rubric. Run your judge prompt on those 50 cases and build a 2x2 confusion matrix. Compute Precision, Recall, and Cohen&apos;s Kappa—a chance-corrected agreement score. Aim for Cohen&apos;s Kappa of 0.80 or higher; if your judge disagrees frequently with humans, inspect the false positives and tighten your rubric wording until they align.">
+        <section class="slide visual-slide" data-title="Calibrating Your Judge Against Human Labels" data-notes="Never trust an LLM judge on faith—calibrate it like any classifier before putting it in CI. Pull 50 representative traces and have domain engineers label them PASS or FAIL independently using your written rubric. Run your judge prompt on those 50 cases and build a 2x2 confusion matrix. Compute Precision, Recall, and Cohen&apos;s Kappa—a chance-corrected agreement score. Aim for Cohen&apos;s Kappa of 0.80 or higher; if your judge disagrees frequently with humans, inspect the false positives and tighten your rubric wording until they align.">
           <div class="slide-copy">
             <div class="eyebrow">Judge Calibration</div>
             <h2>Validate against <span class="accent">50 human labels</span></h2>
@@ -483,7 +483,7 @@ Never reward style or length. Extract unsupported claims first."""</span></pre>
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Distributed Observability: Hierarchical Trace Spans" data-notes="When an AI request fails or takes four seconds in production, console print statements won&apos;t tell you where the time or error came from. You need distributed tracing that acts like an aircraft flight recorder, capturing every hop from runway takeoff to landing. One root `trace_id` breaks each request into hierarchical child spans: query rewriting, hybrid vector plus BM25 retrieval, cross-encoder reranking, LLM generation including Time-to-First-Token, tool execution, and Pydantic validation. Seeing a waterfall timeline lets you tell instantly whether turbulence hit inside Postgres or inside a tool call—and lets you inspect the exact retrieved chunks behind a hallucination.">
+        <section class="slide cinematic-slide" data-title="Distributed Observability: Hierarchical Trace Spans" data-notes="When an AI request fails or takes four seconds in production, console print statements won&apos;t tell you where the time or error came from. You need distributed tracing that acts like an aircraft flight recorder, capturing every hop from runway takeoff to landing. One root trace_id breaks each request into hierarchical child spans: query rewriting, hybrid vector plus BM25 retrieval, cross-encoder reranking, LLM generation including Time-to-First-Token, tool execution, and Pydantic validation. Seeing a waterfall timeline lets you tell instantly whether turbulence hit inside Postgres or inside a tool call—and lets you inspect the exact retrieved chunks behind a hallucination.">
           <div class="cinematic-heading">
             <div class="eyebrow">Observability</div>
             <h1>Trace every hop like an <span class="accent">aircraft flight recorder</span>.</h1>
@@ -558,7 +558,7 @@ Never reward style or length. Extract unsupported claims first."""</span></pre>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="What to Log & What to Redact" data-notes="Instrumentation is only safe when you log the right metadata and redact the wrong payload fields. Always log `prompt_version`, immutable `model_snapshot`, cached token counts (reading `resp.usage.prompt_tokens_details.cached_tokens` in OpenAI Chat Completions, `input_tokens_details.cached_tokens` in the Responses API, or `cache_read_input_tokens` in Anthropic), `ttft_ms` (Time-to-First-Token), total latency, calculated `cost_usd`, retrieved chunk IDs, and user feedback scores. Never log raw user emails, SSNs, auth headers, or unmasked customer messages into your tracing platform—run a deterministic regex/NER PII scrubber (`scrub_pii()`) right inside the span decorator to mask identifiers before any event leaves your server.">
+        <section class="slide visual-slide" data-title="What to Log & What to Redact" data-notes="Instrumentation is only safe when you log the right metadata and redact the wrong payload fields. Always log prompt_version, immutable model_snapshot, cached token counts (reading resp.usage.prompt_tokens_details.cached_tokens in OpenAI Chat Completions, input_tokens_details.cached_tokens in the Responses API, or cache_read_input_tokens in Anthropic), ttft_ms (Time-to-First-Token), total latency, calculated cost_usd, retrieved chunk IDs, and user feedback scores. Never log raw user emails, SSNs, auth headers, or unmasked customer messages into your tracing platform—run a deterministic regex/NER PII scrubber (scrub_pii()) right inside the span decorator to mask identifiers before any event leaves your server.">
           <div class="slide-copy">
             <div class="eyebrow">Telemetry Hygiene</div>
             <h2>What to log—and <span class="accent">what to redact</span></h2>
@@ -617,7 +617,7 @@ span.set_attributes({
     <span class="k">return</span> <span class="v">"TIE"</span>  <span class="c"># Order disagreement -&gt; position bias</span></pre>
         </section>
 
-        <section class="slide visual-slide" data-title="Closing the Trace to Eval Flywheel" data-notes="Observability and evaluations are not separate silos—together they form a continuous improvement flywheel. Every week, filter production traces by thumbs-down ratings, high human edit distance, tool errors, or async judge failures. Curate the real bugs into anonymized cases and append them straight into your `golden.jsonl` eval suite. Fix the root cause—whether chunking, reranking, or prompt phrasing—verify all existing and new cases pass in CI, and ship. Over six months, this flywheel turns your golden eval set into an unbeatable moat.">
+        <section class="slide visual-slide" data-title="Closing the Trace to Eval Flywheel" data-notes="Observability and evaluations are not separate silos—together they form a continuous improvement flywheel. Every week, filter production traces by thumbs-down ratings, high human edit distance, tool errors, or async judge failures. Curate the real bugs into anonymized cases and append them straight into your golden.jsonl eval suite. Fix the root cause—whether chunking, reranking, or prompt phrasing—verify all existing and new cases pass in CI, and ship. Over six months, this flywheel turns your golden eval set into an unbeatable moat.">
           <div class="slide-copy">
             <div class="eyebrow">Continuous Quality</div>
             <h2>The <span class="accent">Trace → Eval</span> Flywheel</h2>
@@ -664,7 +664,7 @@ span.set_attributes({
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Debugging a Bad Answer Using Trace Spans" data-notes="Here is how hierarchical traces save hours of guesswork during an incident. A customer reports the assistant hallucinated a 60-day warranty. Instead of immediately editing the system prompt, open the trace waterfall. Check the `hybrid_retrieve` span: did the 30-day warranty chunk appear in the top 20 candidates? Yes, at rank 6. Next check `cross_rerank`: the reranker dropped it to rank 8, outside your top-5 context window! Now you know the real fix is tuning `top_k` or reranker weights—something prompt editing could never solve.">
+        <section class="slide visual-slide" data-title="Debugging a Bad Answer Using Trace Spans" data-notes="Here is how hierarchical traces save hours of guesswork during an incident. A customer reports the assistant hallucinated a 60-day warranty. Instead of immediately editing the system prompt, open the trace waterfall. Check the hybrid_retrieve span: did the 30-day warranty chunk appear in the top 20 candidates? Yes, at rank 6. Next check cross_rerank: the reranker dropped it to rank 8, outside your top-5 context window! Now you know the real fix is tuning top_k or reranker weights—something prompt editing could never solve.">
           <div class="slide-copy">
             <div class="eyebrow">Incident Walkthrough</div>
             <h2>Debug hallucinations via <span class="accent">span inspection</span></h2>
@@ -694,7 +694,7 @@ span.set_attributes({
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Trace Spans + Calibrated Judge" data-notes="In this hands-on exercise, you will wire observability and calibrated semantic judging into your assistant. First, instrument a multi-step RAG pipeline with hierarchical trace spans (`trace_id`, `rewrite`, `retrieve`, `generate`, `validate`) logging `prompt_version`, `model_snapshot`, `ttft_ms`, and `cost_usd` while confirming PII is scrubbed before spans emit. Second, build a binary `PASS/FAIL` Faithfulness Judge with `unsupported_claims` and `reasoning` generated prior to `verdict`. Third, evaluate your judge against 20 human-labeled examples and compute Precision, Recall, and Cohen&apos;s Kappa.">
+        <section class="slide visual-slide" data-title="Hands-On Practice: Trace Spans + Calibrated Judge" data-notes="In this hands-on exercise, you will wire observability and calibrated semantic judging into your assistant. First, instrument a multi-step RAG pipeline with hierarchical trace spans (trace_id, rewrite, retrieve, generate, validate) logging prompt_version, model_snapshot, ttft_ms, and cost_usd while confirming PII is scrubbed before spans emit. Second, build a binary PASS/FAIL Faithfulness Judge with unsupported_claims and reasoning generated prior to verdict. Third, evaluate your judge against 20 human-labeled examples and compute Precision, Recall, and Cohen&apos;s Kappa.">
           <div class="slide-copy">
             <div class="eyebrow">Hands-On Practice</div>
             <h2>Instrument spans &amp; <span class="accent">calibrate a judge</span></h2>

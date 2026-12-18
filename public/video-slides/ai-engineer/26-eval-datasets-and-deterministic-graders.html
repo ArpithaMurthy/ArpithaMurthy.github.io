@@ -479,7 +479,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Tier 1 Deterministic Code Graders" data-notes="Before calling another LLM to judge quality, exhaust everything deterministic code can grade in microseconds for zero cost. Tier 1 graders check four pillars: First, structural contract via Pydantic or JSON Schema (libraries that validate typed JSON shapes)—did the model emit valid types and required fields? Second, exact or enum match—did ticket triage pick the right team, or did the agent choose the expected tool name? Third, regex and lexical constraints—did it avoid forbidden disclaimers, cite valid `[doc_12]` IDs, or emit `abstain=true` when evidence is absent? Fourth, execution checks and budgets—does generated SQL execute cleanly on SQLite, do unit tests pass, and did it stay within latency and cost limits?">
+        <section class="slide visual-slide" data-title="Tier 1 Deterministic Code Graders" data-notes="Before calling another LLM to judge quality, exhaust everything deterministic code can grade in microseconds for zero cost. Tier 1 graders check four pillars: First, structural contract via Pydantic or JSON Schema (libraries that validate typed JSON shapes)—did the model emit valid types and required fields? Second, exact or enum match—did ticket triage pick the right team, or did the agent choose the expected tool name? Third, regex and lexical constraints—did it avoid forbidden disclaimers, cite valid [doc_12] IDs, or emit abstain=true when evidence is absent? Fourth, execution checks and budgets—does generated SQL execute cleanly on SQLite, do unit tests pass, and did it stay within latency and cost limits?">
           <div class="slide-copy">
             <div class="eyebrow">Tier 1 Graders</div>
             <h2>Grade with <span class="accent">deterministic code</span> first</h2>
@@ -509,7 +509,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python Eval Runner (30 Cases)" data-notes="Here is a compact, production-style Python eval runner that scores 30 golden cases in one command. It iterates over `golden_30.jsonl`, times each pipeline call, validates the Pydantic schema, verifies bucket-specific deterministic rules like expected category or `abstain == True`, computes overall pass rate and p95 latency, and prints crisp failure diffs showing exactly what was expected versus what the model emitted. When a PR drops pass rate below your threshold or spikes p95 latency, exiting non-zero fails the CI check cleanly.">
+        <section class="slide visual-slide" data-title="Worked Python Eval Runner (30 Cases)" data-notes="Here is a compact, production-style Python eval runner that scores 30 golden cases in one command. It iterates over golden_30.jsonl, times each pipeline call, validates the Pydantic schema, verifies bucket-specific deterministic rules like expected category or abstain == True, computes overall pass rate and p95 latency, and prints crisp failure diffs showing exactly what was expected versus what the model emitted. When a PR drops pass rate below your threshold or spikes p95 latency, exiting non-zero fails the CI check cleanly.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Eval Script</div>
             <h2>30-case <span class="accent">Python eval runner</span> with diffs</h2>
@@ -706,7 +706,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: 20-Case JSONL + Grader + Recall@5" data-notes="In this hands-on exercise, you will build a real evaluation harness from scratch. Start by creating a 20-case `golden.jsonl` file partitioned into 10 ordinary cases, 4 ambiguous cases, 3 missing-evidence abstention cases, and 3 adversarial/edge cases, each including expected document IDs and expected structured outputs. Next, write a Python deterministic grader checking Pydantic schema conformance, abstention flags, and latency budgets. Then run `recall_at_k(..., k=5)` and `mean_reciprocal_rank()` on your RAG retriever across two chunking settings—such as 512 vs 256 tokens—and record which wins objectively.">
+        <section class="slide visual-slide" data-title="Hands-On Practice: 20-Case JSONL + Grader + Recall@5" data-notes="In this hands-on exercise, you will build a real evaluation harness from scratch. Start by creating a 20-case golden.jsonl file partitioned into 10 ordinary cases, 4 ambiguous cases, 3 missing-evidence abstention cases, and 3 adversarial/edge cases, each including expected document IDs and expected structured outputs. Next, write a Python deterministic grader checking Pydantic schema conformance, abstention flags, and latency budgets. Then run recall_at_k(..., k=5) and mean_reciprocal_rank() on your RAG retriever across two chunking settings—such as 512 vs 256 tokens—and record which wins objectively.">
           <div class="slide-copy">
             <div class="eyebrow">Hands-On Practice</div>
             <h2>Author a <span class="accent">20-case golden set</span> &amp; grader</h2>

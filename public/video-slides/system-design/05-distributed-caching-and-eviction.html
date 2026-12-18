@@ -379,7 +379,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: The Midnight Cache Avalanche" data-notes="Consider a real outage pattern that has hit major social and e-commerce teams at midnight UTC. During a daytime deploy, an engineer loaded two million homepage keys into Redis with an exact twenty-four-hour TTL aligned to midnight. Everything purred at ninety-nine percent hit rate—fifty thousand requests per second in Redis, only five hundred hitting Postgres. At 00:00:00 UTC, all two million keys expired simultaneously. Within half a second, fifty thousand queries per second slammed straight into Postgres, exhausting connection pools in two seconds. Worse, users hammered refresh, multiplying the miss storm while a cold cache could not refill fast enough. That catastrophic feedback loop is why caching requires failure engineering, not just a GET and SET.">
+        <section class="slide cinematic-slide" data-title="Outage Story: The Midnight Cache Avalanche" data-notes="Consider a real outage pattern that has hit major social and e-commerce teams at midnight UTC. During a daytime deploy, an engineer loaded two million homepage keys into Redis with an exact twenty-four-hour TTL aligned to midnight. Everything purred at ninety-nine percent hit rate—fifty thousand requests per second in Redis, only five hundred hitting Postgres. At 00:00:00 UTC, all two million keys expired simultaneously. Within half a second, forty-five thousand queries per second slammed straight into Postgres, exhausting connection pools in two seconds. Worse, users hammered refresh, multiplying the miss storm while a cold cache could not refill fast enough. That catastrophic feedback loop is why caching requires failure engineering, not just a GET and SET.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real-World Outage Pattern</div>
             <h1>At 00:00:00 UTC, <span class="rose">2M synchronized TTLs</span> melted the DB.</h1>
@@ -699,8 +699,8 @@
               <text x="783" y="166" text-anchor="middle" fill="#aab4c4" font-size="10.5">Balanced Load (10%)</text>
 
               <rect class="svg-chip" x="678" y="204" width="210" height="60" rx="12" />
-              <text x="783" y="232" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Shard C · drop:42#2..9</text>
-              <text x="783" y="250" text-anchor="middle" fill="#aab4c4" font-size="10.5">Balanced Load (80%)</text>
+              <text x="783" y="232" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="700">Shards C..J · drop:42#2..9</text>
+              <text x="783" y="250" text-anchor="middle" fill="#aab4c4" font-size="10.5">10% per shard (8 shards)</text>
             </svg>
             <figcaption>L1 in-process caching cuts cross-network Redis traffic dramatically, while random key suffixes scatter remaining hot misses across N shards.</figcaption>
           </figure>
@@ -745,7 +745,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Harden a 120k QPS Catalog Cache" data-notes="Take ten minutes to design a rock-solid caching layer for a global e-commerce catalog serving 120,000 peak read queries per second across fifty million SKUs. Assume twenty percent of SKUs drive eighty percent of traffic, each serialized item is 800 bytes, and your database read cluster saturates above 2,500 QPS. Calculate the minimum cache hit rate required to keep the database safe, size the Redis cluster RAM including metadata and the seventy-five percent headroom rule, and list the exact three mechanisms you will deploy to survive scraper penetration, midnight bulk imports, and a sudden celebrity sneaker drop.">
+        <section class="slide" data-title="Hands-On Lab: Harden a 120k QPS Catalog Cache" data-notes="Take ten minutes to design a rock-solid caching layer for a global e-commerce catalog serving 120,000 peak read queries per second across fifty million SKUs. Assume twenty percent of SKUs drive eighty percent of traffic, each serialized item is 800 bytes, and your database read cluster saturates above 2,400 QPS. Calculate the minimum cache hit rate required to keep the database safe, size the Redis cluster RAM including metadata and the seventy-five percent headroom rule, and list the exact three mechanisms you will deploy to survive scraper penetration, midnight bulk imports, and a sudden celebrity sneaker drop.">
           <div class="eyebrow">Architecture Drill</div>
           <h2>Hands-On Lab: <span class="cool">Harden a 120k QPS Catalog Cache</span></h2>
           <div class="lab-card">

@@ -727,7 +727,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide" data-title="4 Load Balancer &amp; Connection Pool Traps" data-notes="Before moving on, lock down the four reliability bugs that take down proxy tiers in real incidents. First, Keep-Alive timeout races—when backend idle timers are shorter than proxy pool timers, causing silent 502 resets. Second, connection pool starvation—when one slow downstream dependency holds all 500 upstream worker threads hostage so unrelated fast endpoints starve. Third, sticky session hotspots—pinning logged-in users by IP address behind a corporate NAT collapses fifty thousand employees onto a single pod. Fourth, retry storms—blindly retrying timed-out requests at every hop multiplies 1× load into 9× meltdown.">
+        <section class="slide" data-title="4 Load Balancer &amp; Connection Pool Traps" data-notes="Before moving on, lock down the four reliability bugs that take down proxy tiers in real incidents. First, Keep-Alive timeout races—when backend idle timers are shorter than proxy pool timers, causing silent 502 resets. Second, connection pool starvation—when one slow downstream dependency holds all 500 upstream worker threads hostage so unrelated fast endpoints starve. Third, sticky session hotspots—pinning logged-in users by IP address behind a corporate NAT collapses fifty thousand employees onto a single pod. Fourth, retry storms—blindly retrying timed-out requests across three tiers multiplies 1× load into 27× flood.">
           <div class="eyebrow">Outage Playbook</div>
           <h2>4 Proxy &amp; Connection Pool <span class="rose">Production Traps</span></h2>
           <div class="compare-grid">
@@ -755,13 +755,13 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Anatomy of Connection Pool Exhaustion" data-notes="Trace step by step how connection pool exhaustion cascades from a mild database slowdown into a site-wide outage. Step one: a slow query adds 400 milliseconds to checkout calls. Step two: proxy and API worker pools are capped at 200 connections; with requests arriving at 600 per second and taking half a second each, Little's Law demands 300 active connections—exceeding the 200-connection ceiling. Step three: new arrivals queue for a free socket until the 2-second acquire timeout fires, throwing HTTP 503s. Step four: without jittered backoff and retry budgets, callers retry immediately and pin pools at 100 percent even after the database recovers.">
+        <section class="slide" data-title="Anatomy of Connection Pool Exhaustion" data-notes="Trace step by step how connection pool exhaustion cascades from a mild database slowdown into a site-wide outage. Step one: a slow query adds 400 milliseconds to checkout calls. Step two: proxy and API worker pools are capped at 200 connections—400 requests per second max throughput at half a second each; with requests arriving at 600 per second, Little's Law demands 300 active connections—a 100-connection slot deficit. Step three: the overflowing 200 requests per second wait in queue for a free socket until the 2-second acquire timeout fires, throwing HTTP 503s. Step four: without jittered backoff and retry budgets, callers retry immediately and pin pools at 100 percent even after the database recovers.">
           <div class="eyebrow">Queueing Collapse</div>
           <h2>How <span class="accent">Connection Pool Exhaustion</span> Cascades (Little's Law)</h2>
           <div class="flow-vertical">
-            <div class="flow-step"><strong>1. Latency Creeps Up</strong><span>DB lock slows <code>/checkout</code> from <code>20ms → 500ms</code>; throughput stays steady at 600 RPS</span></div>
-            <div class="flow-step"><strong>2. Little's Law Overflow</strong><span><code>Concurrency = 600 RPS × 0.5s = 300</code> needed, but API connection pool caps at <code>200</code></span></div>
-            <div class="flow-step"><strong>3. Head-of-Pool Starvation</strong><span>Remaining 100 RPS wait in queue, expire at <code>acquire_timeout</code>, and return <code>503</code></span></div>
+            <div class="flow-step"><strong>1. Latency Creeps Up</strong><span>DB lock slows <code>/checkout</code> from <code>20ms → 500ms</code>; arrival rate stays steady at 600 RPS</span></div>
+            <div class="flow-step"><strong>2. Little's Law Overflow</strong><span><code>Concurrency = 600 RPS × 0.5s = 300</code> needed, but pool caps at <code>200</code> (<code>400 RPS</code> capacity; 100-slot deficit)</span></div>
+            <div class="flow-step"><strong>3. Head-of-Pool Starvation</strong><span>Overflowing <code>200 RPS</code> wait in queue, expire at <code>acquire_timeout</code>, and return <code>503</code></span></div>
             <div class="flow-step"><strong>4. Bulkhead + Circuit Fix</strong><span>Isolate pools per route, fail fast on queue saturation, and cap retry budgets at 10%</span></div>
           </div>
         </section>

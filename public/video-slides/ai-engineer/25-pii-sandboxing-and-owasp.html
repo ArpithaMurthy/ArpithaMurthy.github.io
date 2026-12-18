@@ -410,7 +410,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked PII Redaction & Re-Hydration Code" data-notes="Here is a clean, deterministic PII scrubbing pattern you can wrap around any LLM call and trace logger. Regex rules reliably catch structured identifiers like SSNs, credit cards, and emails, while an NER analyzer like Microsoft Presidio catches unstructured person names, street addresses, and organizations. Each matched entity is assigned a sequential typed token such as `&lt;EMAIL_1&gt;` or `&lt;SSN_1&gt;`, preserving syntactic context so the LLM can still reason about &quot;send confirmation to &lt;EMAIL_1&gt;&quot; without ever knowing the actual email address. Crucially, pass the scrubbed string to your observability tracer as well so traces never become a shadow PII database.">
+        <section class="slide visual-slide" data-title="Worked PII Redaction & Re-Hydration Code" data-notes="Here is a clean, deterministic PII scrubbing pattern you can wrap around any LLM call and trace logger. Regex rules reliably catch structured identifiers like SSNs, credit cards, and emails, while an NER analyzer like Microsoft Presidio catches unstructured person names, street addresses, and organizations. Each matched entity is assigned a sequential typed token such as &lt;EMAIL_1&gt; or &lt;SSN_1&gt;, preserving syntactic context so the LLM can still reason about &quot;send confirmation to &lt;EMAIL_1&gt;&quot; without ever knowing the actual email address. Crucially, pass the scrubbed string to your observability tracer as well so traces never become a shadow PII database.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Code</div>
             <h2>Mask before inference, <span class="accent">re-hydrate</span> locally</h2>
@@ -426,7 +426,7 @@
 PATTERNS = [
     (<span class="v">"SSN"</span>,   re.compile(r<span class="v">"\b\d{3}-\d{2}-\d{4}\b"</span>)),
     (<span class="v">"EMAIL"</span>, re.compile(r<span class="v">"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"</span>)),
-    (<span class="v">"PHONE"</span>, re.compile(r<span class="v">"\b(?:\+1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b"</span>)),
+    (<span class="v">"PHONE"</span>, re.compile(r<span class="v">"(?&lt;!\w)(?:\+1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b"</span>)),
 ]
 
 <span class="k">def</span> <span class="v">scrub_pii</span>(text: str) -&gt; tuple[str, dict[str, str]]:
@@ -522,7 +522,7 @@ PATTERNS = [
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Least-Privilege DBs & Ephemeral Sandboxes" data-notes="When an AI agent writes SQL queries or executes generated Python code, running it on your main application server is like doing untrusted chemistry experiments on an open desk—one bad reaction takes down the whole building. Sandboxing means moving every untrusted experiment inside a locked blast box with zero outside vents. For database access, issue read-only Postgres credentials scoped to safe views with Row-Level Security enabled—never expose raw user tables or write roles to text-to-SQL agents. For code execution, isolate every run inside an ephemeral blast box with egress networking completely disabled: hardened Docker containers (`--network=none --read-only`), Firecracker microVMs like E2B for true kernel isolation, or WebAssembly sandboxes that expose zero filesystem or socket syscalls by default.">
+        <section class="slide visual-slide" data-title="Least-Privilege DBs & Ephemeral Sandboxes" data-notes="When an AI agent writes SQL queries or executes generated Python code, running it on your main application server is like doing untrusted chemistry experiments on an open desk—one bad reaction takes down the whole building. Sandboxing means moving every untrusted experiment inside a locked blast box with zero outside vents. For database access, issue read-only Postgres credentials scoped to safe views with Row-Level Security enabled—never expose raw user tables or write roles to text-to-SQL agents. For code execution, isolate every run inside an ephemeral blast box with egress networking completely disabled: hardened Docker containers (--network=none --read-only), Firecracker microVMs like E2B for true kernel isolation, or WebAssembly sandboxes that expose zero filesystem or socket syscalls by default.">
           <div class="slide-copy">
             <div class="eyebrow">Runtime Isolation</div>
             <h2>Least-privilege DBs &amp; <span class="accent">ephemeral sandboxes</span></h2>
@@ -577,7 +577,7 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Moderation, Bias Audits & Abuse Isolation" data-notes="Security also covers platform safety, abuse isolation, and algorithmic fairness. First, run input and output moderation classifiers to block hate speech, self-harm, or CSAM before content is stored or displayed. Second, pass a salted SHA-256 hash of each user ID in the API `user` field: this lets providers isolate abusive accounts without falsely throttling your entire company key, while keeping raw emails out of provider telemetry. Third, in high-stakes domains such as hiring, credit lending, or clinical triage, run structured fairness and disparate-impact audits across demographic test pairs—never deploy an uncalibrated LLM as an opaque gatekeeper.">
+        <section class="slide visual-slide" data-title="Moderation, Bias Audits & Abuse Isolation" data-notes="Security also covers platform safety, abuse isolation, and algorithmic fairness. First, run input and output moderation classifiers to block hate speech, self-harm, or CSAM before content is stored or displayed. Second, pass a salted SHA-256 hash of each user ID in the API user field: this lets providers isolate abusive accounts without falsely throttling your entire company key, while keeping raw emails out of provider telemetry. Third, in high-stakes domains such as hiring, credit lending, or clinical triage, run structured fairness and disparate-impact audits across demographic test pairs—never deploy an uncalibrated LLM as an opaque gatekeeper.">
           <div class="slide-copy">
             <div class="eyebrow">Safety &amp; Governance</div>
             <h2>Moderation, <span class="accent">fairness audits</span> &amp; abuse isolation</h2>
@@ -592,7 +592,7 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Inputs & Data)" data-notes="The OWASP Top 10 for LLM Applications gives engineering teams a shared checklist for threat modeling. On the input and data side, LLM01 is Prompt Injection—both direct overrides and indirect poisoned documents. LLM02 is Sensitive Information Disclosure—leaking PII, API keys, or cross-tenant RAG chunks. LLM03 is Supply Chain Vulnerabilities—compromised third-party MCP servers, malicious pickle checkpoints on Hugging Face (prefer `safetensors`!), or poisoned dependency packages. LLM04 is Data and Model Poisoning—corrupted fine-tuning datasets or backdoored knowledge bases.">
+        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Inputs & Data)" data-notes="The OWASP Top 10 for LLM Applications gives engineering teams a shared checklist for threat modeling. On the input and data side, LLM01 is Prompt Injection—both direct overrides and indirect poisoned documents. LLM02 is Sensitive Information Disclosure—leaking PII, API keys, or cross-tenant RAG chunks. LLM03 is Supply Chain Vulnerabilities—compromised third-party MCP servers, malicious pickle checkpoints on Hugging Face (prefer safetensors!), or poisoned dependency packages. LLM04 is Data and Model Poisoning—corrupted fine-tuning datasets or backdoored knowledge bases.">
           <div class="slide-copy">
             <div class="eyebrow">OWASP LLM Top 10 (1/2)</div>
             <h2>Inputs, data &amp; <span class="accent">supply chain</span> risks</h2>
@@ -622,7 +622,7 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Outputs & Agency)" data-notes="Now look at the output and execution side of the OWASP Top 10. LLM05 is Improper Output Handling—passing raw LLM output directly into `innerHTML`, `eval()`, shell commands, or raw SQL, enabling XSS, SQLi, and SSRF. LLM06 is Excessive Agency—giving an agent unnecessary write/delete tools, broad permissions, or autonomous action without human confirmation. LLM07 is System Prompt Leakage, and LLM08 covers Vector and Embedding Weaknesses like cross-tenant retrieval leaks. Finally, LLM09 is Misinformation (addressed by RAG citations and evals) and LLM10 is Unbounded Consumption—denial-of-wallet attacks triggering infinite tool loops or massive token generations.">
+        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Outputs & Agency)" data-notes="Now look at the output and execution side of the OWASP Top 10. LLM05 is Improper Output Handling—passing raw LLM output directly into innerHTML, eval(), shell commands, or raw SQL, enabling XSS, SQLi, and SSRF. LLM06 is Excessive Agency—giving an agent unnecessary write/delete tools, broad permissions, or autonomous action without human confirmation. LLM07 is System Prompt Leakage, and LLM08 covers Vector and Embedding Weaknesses like cross-tenant retrieval leaks. Finally, LLM09 is Misinformation (addressed by RAG citations and evals) and LLM10 is Unbounded Consumption—denial-of-wallet attacks triggering infinite tool loops or massive token generations.">
           <div class="slide-copy">
             <div class="eyebrow">OWASP LLM Top 10 (2/2)</div>
             <h2>Improper output, <span class="accent">agency</span> &amp; DoS</h2>
@@ -652,14 +652,14 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Read-Only Tool Allowlist & Budget Caps" data-notes="Let&apos;s put LLM06 and LLM10 controls into concrete Python code. Your tool dispatcher should never accept an arbitrary function name blindly or execute SQL strings without validation. Maintain an explicit `READ_ONLY_TOOLS` set, reject any tool not on the allowlist or lacking the caller&apos;s OAuth scope, enforce a hard `MAX_TOOL_CALLS_PER_TURN` counter to kill runaway loops, and cap input size before inference. Notice how clean and testable this is—every invariant lives in 20 lines of pure Python rather than wishful prompt instructions.">
+        <section class="slide visual-slide" data-title="Worked Code: Read-Only Tool Allowlist & Budget Caps" data-notes="Let&apos;s put LLM06 and LLM10 controls into concrete Python code. Your tool dispatcher should never accept an arbitrary function name blindly or execute SQL strings without validation. Maintain an explicit READ_ONLY_TOOLS set, reject any tool not on the allowlist or lacking the caller&apos;s OAuth scope, enforce a hard MAX_TOOL_CALLS counter to kill runaway loops, and cap input size before inference. Notice how clean and testable this is—every invariant lives in 20 lines of pure Python rather than wishful prompt instructions.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Defense Code</div>
             <h2>Enforce <span class="accent">tool allowlists</span> &amp; step budgets</h2>
             <p class="lede">Block Excessive Agency (LLM06) and Unbounded Consumption (LLM10) inside your tool dispatcher.</p>
             <ul class="takeaway-list">
               <li>Explicit allowlist maps tool names to required OAuth scopes</li>
-              <li>Hard <code>MAX_STEPS</code> counter prevents infinite agent loops</li>
+              <li>Hard <code>MAX_TOOL_CALLS</code> counter prevents infinite agent loops</li>
               <li>Per-request input byte cap stops token-exhaustion attacks</li>
             </ul>
           </div>
@@ -695,7 +695,7 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: PII Scrubber + Allowlist + OWASP Tests" data-notes="In this hands-on exercise, you will implement three concrete defenses in code. First, write a PII scrubber supporting emails, phone numbers, and SSNs that outputs masked strings plus an ephemeral re-hydration map, and verify your logger prints only masked strings. Second, build a strict tool dispatcher with a read-only allowlist and caller OAuth scope checks so unauthorized write tools or cross-tenant reads fail immediately. Third, create an automated `test_owasp.py` pytest suite testing five scenarios: prompt injection (LLM01), PII leak prevention (LLM02), XSS/HTML output sanitization (LLM05), unapproved write tool rejection (LLM06), and step-budget cutoff (LLM10).">
+        <section class="slide visual-slide" data-title="Hands-On Practice: PII Scrubber + Allowlist + OWASP Tests" data-notes="In this hands-on exercise, you will implement three concrete defenses in code. First, write a PII scrubber supporting emails, phone numbers, and SSNs that outputs masked strings plus an ephemeral re-hydration map, and verify your logger prints only masked strings. Second, build a strict tool dispatcher with a read-only allowlist and caller OAuth scope checks so unauthorized write tools or cross-tenant reads fail immediately. Third, create an automated test_owasp.py pytest suite testing five scenarios: prompt injection (LLM01), PII leak prevention (LLM02), XSS/HTML output sanitization (LLM05), unapproved write tool rejection (LLM06), and step-budget cutoff (LLM10).">
           <div class="slide-copy">
             <div class="eyebrow">Hands-On Practice</div>
             <h2>Implement <span class="accent">PII scrubbing</span> &amp; OWASP checks</h2>

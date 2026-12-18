@@ -540,7 +540,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="How Randomized Timeouts Beat Split Votes" data-notes="What happens if two Followers wake up at the exact same millisecond in a five-node cluster? Node A votes for itself and grabs Node C; Node B votes for itself and grabs Node D. Neither gets three votes—a classic split vote! If both retried after a fixed two-hundred-millisecond delay, they could tie forever. Raft solves this in one line of engineering elegance: every node picks a randomized election timeout between 150 and 300 milliseconds. When Term 3 splits, Node B's shorter random timer fires first at 165 milliseconds, increments to Term 4, collects three votes before Node A even wakes up, and wins cleanly.">
+        <section class="slide visual-slide" data-title="How Randomized Timeouts Beat Split Votes" data-notes="What happens if two Followers wake up at the exact same millisecond in a five-node cluster? Node A votes for itself and grabs Node C; Node B votes for itself and grabs Node D. Neither gets three votes—a classic split vote! If both retried after a fixed two-hundred-millisecond delay, they could tie forever. Raft solves this in one line of engineering elegance: every node picks a randomized election timeout between 150 and 300 milliseconds. When Term 3 splits, Node B's shorter random timer fires first at 162 milliseconds, increments to Term 4, collects three votes before Node A even wakes up, and wins cleanly.">
           <div class="slide-copy">
             <div class="eyebrow">Breaking Deadlocks</div>
             <h2>Randomized Timeouts Kill <span class="cool">Split Votes</span></h2>
@@ -696,7 +696,7 @@ Index :   1      2      3      4      5
           <div class="slide-copy">
             <div class="eyebrow">Linearizable Reads</div>
             <h2>Why Reading Leader RAM Can Still Be <span class="rose">Stale</span></h2>
-            <p class="lede">A partitioned old Leader does not know it lost the crown yet—so etcd and ZooKeeper verify authority before returning strong reads.</p>
+            <p class="lede">A partitioned old Leader does not know it lost the crown yet—so Raft engines (<code>etcd</code>, <code>TiKV</code>) verify authority via <code>ReadIndex</code> or leader leases, whereas ZooKeeper (<code>Zab</code>) requires an explicit <code>sync()</code> for linearizable reads.</p>
             <ul class="takeaway-list">
               <li><strong>Stale Follower Read:</strong> Fast &amp; local, but lags behind <code>commitIndex</code> by milliseconds.</li>
               <li><strong>ReadIndex (etcd default):</strong> Leader captures <code>commitIndex</code> + pings majority heartbeat before replying.</li>

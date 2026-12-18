@@ -566,7 +566,8 @@
           </div>
           <pre class="code-card"><span class="c"># Two-Stage Dedup Gate (Pre-Transcode)</span>
 <span class="k">1. Exact File Hash</span>:
-   sha256 = S3_ETag_or_SHA256(raw_video)
+   <span class="c"># Multipart S3 ETags are part-size MD5-of-MD5s, not full-file SHA-256</span>
+   sha256 = client_sha256 <span class="k">or</span> ChecksumSHA256(raw_video)
    <span class="k">if</span> dedup_index.exists(sha256):
      <span class="k">return</span> linkExistingManifest(video_id, sha256) <span class="c">// 0s encode!</span>
 

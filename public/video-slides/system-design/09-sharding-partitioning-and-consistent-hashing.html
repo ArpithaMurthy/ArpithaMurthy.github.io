@@ -369,7 +369,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide" data-title="Sharding, Partitioning &amp; Consistent Hashing" data-notes="For three years your company scales smoothly by adding read replicas in front of one giant primary database. Then Black Friday arrives, writes surge past forty thousand inserts per second, the primary database disk saturates, and every checkout stalls because read replicas cannot absorb writes. Vertical hardware upgrades hit a wall, and adding more replicas only replicates the write bottleneck. In this video, you will learn how engineers break past single-node limits using vertical and horizontal partitioning, why naive modulo sharding triggers catastrophic rebalance storms, how consistent hashing and virtual nodes smooth cluster growth, how to split shards with zero downtime, and how key salting tames celebrity hot spots.">
+        <section class="slide active title-slide" data-title="Sharding, Partitioning &amp; Consistent Hashing" data-notes="For three years your company scales smoothly by adding read replicas in front of one giant primary database. Then Black Friday arrives, writes surge to forty-five thousand inserts per second, the primary database disk saturates, and every checkout stalls because read replicas cannot absorb writes. Vertical hardware upgrades hit a wall, and adding more replicas only replicates the write bottleneck. In this video, you will learn how engineers break past single-node limits using vertical and horizontal partitioning, why naive modulo sharding triggers catastrophic rebalance storms, how consistent hashing and virtual nodes smooth cluster growth, how to split shards with zero downtime, and how key salting tames celebrity hot spots.">
           <div class="eyebrow">Tech, one story at a time · System Design</div>
           <h1>Sharding, Partitioning &amp; <span class="accent">Consistent Hashing</span></h1>
           <p class="lede">Break past single-database write ceilings using range, hash, and ring topologies—while avoiding rebalance storms, split-downtime, and celebrity hot shards.</p>
@@ -567,14 +567,14 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Why Modulo Hashing Triggers a Rebalance Tsunami" data-notes="Let's prove with tiny numbers why hash modulo N fails in elastic clusters. Suppose you store keys zero through nine across four shards using key modulo four. Key five sits on shard one, key six on shard two, and key seven on shard three. Now traffic grows and you add just one machine—shard four—changing the formula to key modulo five. Key five jumps from shard one to shard zero, key six jumps from shard two to shard one, and key seven jumps from shard three to shard two. Across ten billion keys, eighty percent suddenly map to the wrong shard, causing cache misses and terabytes of frantic network shuffling.">
+        <section class="slide visual-slide" data-title="Why Modulo Hashing Triggers a Rebalance Tsunami" data-notes="Let's prove with tiny numbers why hash modulo N fails in elastic clusters. Suppose you store keys zero through nine across four shards using key modulo four. When traffic grows and you add a fifth shard—changing the formula to key modulo five—keys zero through three stay put, while keys four through nine, six out of ten, jump to different shards. Over the full modulo cycle of zero through nineteen and across ten billion real keys, sixteen out of twenty—eighty percent—suddenly map to the wrong shard, causing cache misses and terabytes of frantic network shuffling.">
           <div class="slide-copy">
             <div class="eyebrow">The Modulo Trap</div>
             <h2>Why Adding 1 Node Moves <span class="rose">80% of Keys</span></h2>
             <p class="lede">Under <code>hash(key) % N</code>, incrementing <code>N</code> from 4 to 5 changes almost every remainder simultaneously.</p>
             <ul class="takeaway-list">
               <li><strong>Ideal movement:</strong> Adding 1 server to 4 should move only <code>1 / 5 = 20%</code> of keys.</li>
-              <li><strong>Actual modulo movement:</strong> <code>8 out of 10</code> keys change destination!</li>
+              <li><strong>Actual modulo movement:</strong> <code>6 of 10 (60%)</code> move in keys <code>0..9</code>, and <code>16 of 20 (80%)</code> across the full <code>0..19</code> cycle!</li>
               <li><strong>Production fallout:</strong> Cache hit rate collapses to ~20% and cross-rack copies saturate NICs.</li>
             </ul>
           </div>
@@ -592,6 +592,7 @@
   8  |    0    |    3    |  <span class="v">YES</span>
   9  |    1    |    4    |  <span class="v">YES</span>
 
+<span class="c"># Keys 0..9: 6/10 (60%) move; full 0..19 cycle: 16/20 (80%) move!</span>
 <span class="c"># Adding 1 node at N=100 moves ~99% of all keys!</span></pre>
         </section>
 

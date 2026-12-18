@@ -672,7 +672,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Worked Avro / Protobuf Wire Format &amp; Safe Evolution" data-notes="Look at what actually travels on the wire when you pair Kafka with a Schema Registry. Byte zero is a magic byte, bytes one through four hold the integer schema ID—say, schema ID 42—and the remaining bytes are tightly packed binary Avro or Protobuf fields without repeated JSON key strings. That alone cuts payload size by 50 to 70 percent! When you need a breaking change—like splitting a string price into integer cents plus currency—never mutate field 3 in place. Add field 4 and 5 with defaults, dual-write during migration, drain old consumers, and then deprecate.">
+        <section class="slide visual-slide" data-title="Worked Avro / Protobuf Wire Format &amp; Safe Evolution" data-notes="Look at what actually travels on the wire when you pair Kafka with a Schema Registry. Byte zero is a 0x00 magic byte and bytes one through four hold the integer schema ID—say, schema ID 42. For Avro, that five-byte prefix is followed directly by the binary Avro payload; for Protobuf, the wire format adds a variable-length message index array right after the schema ID—a single 0x00 byte for the first top-level message—followed by tightly packed binary Protobuf bytes without repeated JSON key strings. That alone cuts payload size by 50 to 70 percent! When you need a breaking change—like splitting a string price into integer cents plus currency—never mutate field 3 in place. Add field 4 and 5 with defaults, dual-write during migration, drain old consumers, and then deprecate.">
           <div class="slide-copy">
             <div class="eyebrow">Wire Contract</div>
             <h2>4-Byte <span class="cool">Schema ID</span> &amp; Zero-Downtime Edits</h2>
@@ -691,8 +691,9 @@
   <span class="c">// NEVER reuse tag 2 or change int64 → string!</span>
 }
 
-<span class="c">// Kafka Value Frame Layout:</span>
-<span class="c">// [0x00 Magic] [4-byte Schema ID = 42] [Binary Protobuf Bytes]</span></pre>
+<span class="c">// Kafka Value Frame Layouts:</span>
+<span class="c">// Avro:     [0x00 Magic] [4B Schema ID] [Avro Payload]</span>
+<span class="c">// Protobuf: [0x00 Magic] [4B Schema ID] [varint msg index] [Binary Protobuf Bytes]</span></pre>
         </section>
 
         <!-- SLIDE 11 -->

@@ -379,7 +379,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Silent Overwrites &amp; Backward Leap Seconds" data-notes="Physical clocks fail in two sneaky ways. First, quartz oscillators drift with temperature by tens of milliseconds per day, and NTP sync periodically steps or smears clocks backward. In 2017, a negative leap-second adjustment caused Go's time.Now() to yield negative durations, crashing edge DNS routers. Second, even tiny skew destroys Last-Write-Wins databases: Server A writes item equals available at 12:00:00.200, then Server B—whose clock lags by 400 milliseconds—processes a subsequent purchase at 11:59:59.950. Because 11:59:59.950 looks older than 12:00:00.200, the database silently discards the newer purchase without throwing a single error!">
+        <section class="slide cinematic-slide" data-title="Outage Story: Silent Overwrites &amp; Backward Leap Seconds" data-notes="Physical clocks fail in two sneaky ways. First, quartz oscillators drift with temperature by tens of milliseconds per day, and NTP sync periodically steps or smears clocks backward. In 2017, a positive leap-second adjustment (23:59:60) caused Go's time.Now() to yield negative durations, crashing edge DNS routers. Second, even tiny skew destroys Last-Write-Wins databases: Server A—running 200ms fast—writes status = PENDING at 12:00:00.200, then Server B—whose clock lags true time by 200ms (400ms behind Server A)—processes a subsequent update reading 11:59:59.950 150ms later with status = PAID. Because 11:59:59.950 looks older than 12:00:00.200, the database silently discards the newer PAID update without throwing a single error!">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Story</div>
             <h1>Clock skew turns <span class="rose">Last-Write-Wins</span> into silent data loss.</h1>
@@ -399,7 +399,7 @@
               <rect class="svg-warn-box" x="34" y="172" width="240" height="90" rx="14" />
               <text x="154" y="204" text-anchor="middle" fill="#fecdd3" font-size="13.5" font-weight="700">2. Server B (t = 11:59:59.950)</text>
               <text x="154" y="226" text-anchor="middle" fill="#fb7185" font-size="11.5">PUT status = "PAID" (150ms later!)</text>
-              <text x="154" y="246" text-anchor="middle" fill="#aab4c4" font-size="10.5">NTP skewed −400ms</text>
+              <text x="154" y="246" text-anchor="middle" fill="#aab4c4" font-size="10.5">−200ms skew (−400ms vs A)</text>
 
               <path class="svg-wire svg-flow cool" d="M 274 86 L 560 150" />
               <path class="svg-wire svg-flow rose" d="M 274 214 L 560 150" />
@@ -534,7 +534,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Vector Clocks: Detecting True Concurrent Conflicts" data-notes="When an AP database like Amazon Dynamo wants to keep both concurrent edits to a shopping cart instead of silently dropping one, a single Lamport integer is not enough. Enter Vector Clocks: instead of one counter, each object carries an array of counters—one slot per participating node, like [A:2, B:1, C:0]. Whenever Node A updates the key, it increments slot A. Comparing two vectors reveals the exact causal truth: if every slot of V1 is less than or equal to V2, then V1 is safely an ancestor of V2 and can be discarded. If V1 is ahead in slot A while V2 is ahead in slot B—like [2, 1, 0] versus [1, 2, 0]—the system proves true concurrency and preserves both siblings for conflict resolution!">
+        <section class="slide visual-slide" data-title="Vector Clocks: Detecting True Concurrent Conflicts" data-notes="When an AP database like Amazon Dynamo wants to keep both concurrent edits to a shopping cart instead of silently dropping one, a single Lamport integer is not enough. Enter Vector Clocks: instead of one counter, each object carries an array of counters—one slot per participating node, like [A:1, B:0, C:0]. Whenever Node A updates the key, it increments slot A. Comparing two vectors reveals the exact causal truth: if every slot of V1 is less than or equal to V2, then V1 is safely an ancestor of V2 and can be discarded. If V1 is ahead in slot A while V2 is ahead in slot B—like [2, 0, 0] versus [1, 1, 0]—the system proves true concurrency and preserves both siblings for conflict resolution!">
           <div class="slide-copy">
             <div class="eyebrow">Conflict Detection</div>
             <h2>Vector Clocks Spot <span class="accent">Concurrent Siblings</span></h2>
@@ -546,7 +546,7 @@
             </ul>
           </div>
           <figure class="illustration">
-            <svg viewBox="0 0 470 300" role="img" aria-label="Vector clock comparison showing ancestor merge vs concurrent conflict between [2,1,0] and [1,2,0]">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Vector clock comparison showing initial [1, 0, 0] diverging into concurrent conflict between [2, 0, 0] and [1, 1, 0]">
               <rect class="svg-device" x="145" y="22" width="180" height="52" rx="10" />
               <text x="235" y="45" text-anchor="middle" fill="#f4f7fb" font-size="11.5" font-weight="700">Initial Cart: ["Milk"]</text>
               <text x="235" y="63" text-anchor="middle" fill="#72d6cf" font-size="11">[A:1, B:0, C:0]</text>
@@ -611,7 +611,7 @@
               <text x="687" y="236" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="650">Used by CockroachDB, YugabyteDB, MongoDB</text>
               <text x="687" y="256" text-anchor="middle" fill="#aab4c4" font-size="10.5">Restarts read if skew exceeds max_offset</text>
             </svg>
-            <figcaption>TrueTime eliminates clock uncertainty via specialized hardware; HLC achieves causal monotonicity on standard servers.</figcaption>
+            <figcaption>TrueTime strictly bounds clock uncertainty (ε) via specialized hardware; HLC achieves causal monotonicity on standard servers.</figcaption>
           </figure>
         </section>
 
@@ -691,7 +691,7 @@
             <div class="compare-card highlight">
               <span class="compare-tag">Compact 64-Bit</span>
               <h3>Snowflake (64-bit BIGINT)</h3>
-              <p>Half the storage of UUID, naturally time-sortable, 4M+ IDs/sec/cluster—requires unique worker IDs and NTP clock-rollback protection.</p>
+              <p>Half the storage of UUID, naturally time-sortable, 4.096M/s/worker (up to ~4.19B/s/cluster)—requires unique worker IDs and NTP clock-rollback protection.</p>
             </div>
           </div>
         </section>

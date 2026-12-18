@@ -482,13 +482,13 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Full Fine-Tuning vs. PEFT and LoRA Math" data-notes="Full fine-tuning updates all 8 billion parameters of a model—requiring 16-bit weights, gradients, and AdamW optimizer states that easily exceed 120 gigabytes of GPU VRAM. That's like reprinting an entire 30-volume encyclopedia just to add a few margin notes. Parameter-Efficient Fine-Tuning via LoRA solves this by clipping thin, transparent acetate sheets over the 30-volume encyclopedia: you write your custom notes on the clear overlay without reprinting a single base page. In linear algebra, you freeze the massive d-by-d base weight matrix W completely, and attach a low-rank bypass made of two tiny matrices: A (d by r) and B (r by d), where rank r is just 8, 16, or 32. Because r is tiny compared to d=4096, you train less than 1% of the parameters—and at inference, B times A can even be merged straight back into W for zero latency overhead.">
+        <section class="slide cinematic-slide" data-title="Full Fine-Tuning vs. PEFT and LoRA Math" data-notes="Full fine-tuning updates all 8 billion parameters of a model—requiring 16-bit weights, gradients, and AdamW optimizer states that easily exceed 120 gigabytes of GPU VRAM. That's like reprinting an entire 30-volume encyclopedia just to add a few margin notes. Parameter-Efficient Fine-Tuning via LoRA solves this by clipping thin, transparent acetate sheets over the 30-volume encyclopedia: you write your custom notes on the clear overlay without reprinting a single base page. In linear algebra, you freeze the massive d-by-d base weight matrix W completely, and attach a low-rank bypass made of two tiny matrices: A (r by d) and B (d by r), where rank r is just 8, 16, or 32, so B(Ax) maps d-dim input down to rank r and back up to d. Because r is tiny compared to d=4096, you train less than 1% of the parameters—and at inference, B times A can even be merged straight back into W for zero latency overhead.">
           <div class="cinematic-heading">
             <div class="eyebrow">PEFT &amp; LoRA Math</div>
             <h1>Freeze base weights <span class="accent">W</span>. Train tiny low-rank <span class="accent">B·A</span> (&lt;1% params).</h1>
             <p class="lede">Like clipping transparent acetate sheets over a 30-volume encyclopedia without reprinting a page—<code>h = Wx + (α / r) · B(Ax)</code> isolates adaptation in two narrow matrices.</p>
           </div>
-          <figure class="cinematic-scene" aria-label="Input x split through frozen 4096x4096 base weight W and trainable low-rank A (4096x16) and B (16x4096) matrices summed into output h">
+          <figure class="cinematic-scene" aria-label="Input x split through frozen 4096x4096 base weight W and trainable low-rank A (16x4096) and B (4096x16) matrices summed into output h">
             <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
               <rect width="1000" height="340" fill="#101827"/>
               <path class="svg-wire svg-flow cool" d="M165 170 H260 L345 105 M575 105 L665 170"/>
@@ -506,13 +506,13 @@
               <text x="460" y="132" text-anchor="middle" fill="#aab4c4" font-size="11">requires_grad = False (No Adam!)</text>
 
               <rect class="svg-chip" x="345" y="198" width="145" height="94" rx="14"/>
-              <text x="417" y="232" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">TRAIN A (d×r)</text>
-              <text x="417" y="256" text-anchor="middle" fill="#f9fafb" font-size="11">4096 × 16 = 65K</text>
+              <text x="417" y="232" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">TRAIN A (r×d)</text>
+              <text x="417" y="256" text-anchor="middle" fill="#f9fafb" font-size="11">16 × 4096 = 65K</text>
               <text x="417" y="274" text-anchor="middle" fill="#aab4c4" font-size="10">Gaussian init</text>
 
               <rect class="svg-chip" x="520" y="198" width="145" height="94" rx="14"/>
-              <text x="592" y="232" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">TRAIN B (r×d)</text>
-              <text x="592" y="256" text-anchor="middle" fill="#f9fafb" font-size="11">16 × 4096 = 65K</text>
+              <text x="592" y="232" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">TRAIN B (d×r)</text>
+              <text x="592" y="256" text-anchor="middle" fill="#f9fafb" font-size="11">4096 × 16 = 65K</text>
               <text x="592" y="274" text-anchor="middle" fill="#aab4c4" font-size="10">Zero init (ΔW=0 at t₀)</text>
 
               <circle cx="695" cy="170" r="24" fill="#2a384d" stroke="#ffc27a" stroke-width="2.5"/>
@@ -527,7 +527,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Exact LoRA Parameter Count Math & Alpha Scaling" data-notes="Interviewers love asking you to calculate LoRA parameter counts on a whiteboard. For each adapted d-by-d projection, LoRA adds matrix A (d by r) plus matrix B (r by d), which equals 2 times d times r trainable parameters. Multiply across every layer and target module: 2 times d_model times r times num_layers times num_modules. Plug in typical 8B numbers—d equals 4,096, rank r equals 16, 32 transformer layers, and 7 adapted modules (q, k, v, o, gate, up, down): 2 times 4,096 times 16 times 32 times 7 equals roughly 29 million trainable parameters, compared to 8,030 million total weights—just 0.36% of the model! Note that in real GQA and SwiGLU architectures, k and v are smaller while MLP projections are wider, giving ~42M exact parameters, but the uniform formula nails the order of magnitude immediately. And why do we scale the adapter output by lora_alpha divided by r? Because summing more rank-1 components increases the activation variance of B times A as r grows—dividing by r normalizes the update magnitude so your learning rate stays stable as you sweep ranks.">
+        <section class="slide visual-slide" data-title="Exact LoRA Parameter Count Math & Alpha Scaling" data-notes="Interviewers love asking you to calculate LoRA parameter counts on a whiteboard. For each adapted d-by-d projection, LoRA adds matrix A (r by d) plus matrix B (d by r), which equals 2 times d times r trainable parameters. Multiply across every layer and target module: 2 times d_model times r times num_layers times num_modules. Plug in typical 8B numbers—d equals 4,096, rank r equals 16, 32 transformer layers, and 7 adapted modules (q, k, v, o, gate, up, down): 2 times 4,096 times 16 times 32 times 7 equals roughly 29 million trainable parameters, compared to 8,030 million total weights—just 0.36% of the model! Note that in real GQA and SwiGLU architectures, k and v are smaller while MLP projections are wider, giving ~42M exact parameters, but the uniform formula nails the order of magnitude immediately. And why do we scale the adapter output by lora_alpha divided by r? Because summing more rank-1 components increases the activation variance of B times A as r grows—dividing by r normalizes the update magnitude so your learning rate stays stable as you sweep ranks.">
           <div class="slide-copy">
             <div class="eyebrow">Exact LoRA Math</div>
             <h2>Parameter count &amp; <span class="accent"><code>α / r</code> scaling</span></h2>

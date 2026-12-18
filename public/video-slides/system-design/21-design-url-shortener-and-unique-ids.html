@@ -678,15 +678,15 @@
 [<span class="v">0</span> (1b)] [<span class="k">timestamp_ms - EPOCH</span> (41b)] [<span class="v">worker_id</span> (10b)] [<span class="k">seq</span> (12b)]
 
 <span class="k">function</span> nextSnowflakeId(workerId) {
-  <span class="k">let</span> now = monotonicNowMs();
+  <span class="k">let</span> now = BigInt(monotonicNowMs());
   <span class="k">if</span> (now &lt; lastMs) {
-    <span class="k">if</span> (lastMs - now &lt;= <span class="v">5</span>) now = waitUntil(lastMs); <span class="c">// small NTP drift</span>
+    <span class="k">if</span> (lastMs - now &lt;= <span class="v">5n</span>) now = waitUntil(lastMs); <span class="c">// small NTP drift</span>
     <span class="k">else throw</span> Error(<span class="v">"Clock rollback exceeds 5ms"</span>);
   }
-  seq = (now === lastMs) ? (seq + <span class="v">1</span>) &amp; <span class="v">0xFFF</span> : <span class="v">0</span>;
-  <span class="k">if</span> (seq === <span class="v">0</span> &amp;&amp; now === lastMs) now = waitUntil(lastMs + <span class="v">1</span>);
+  seq = (now === lastMs) ? (seq + <span class="v">1n</span>) &amp; <span class="v">0xFFFn</span> : <span class="v">0n</span>;
+  <span class="k">if</span> (seq === <span class="v">0n</span> &amp;&amp; now === lastMs) now = waitUntil(lastMs + <span class="v">1n</span>);
   lastMs = now;
-  <span class="k">return</span> ((now - EPOCH) &lt;&lt; <span class="v">22n</span>) | (workerId &lt;&lt; <span class="v">12n</span>) | seq;
+  <span class="k">return</span> ((now - EPOCH) &lt;&lt; <span class="v">22n</span>) | (BigInt(workerId) &lt;&lt; <span class="v">12n</span>) | seq;
 }</pre>
         </section>
 

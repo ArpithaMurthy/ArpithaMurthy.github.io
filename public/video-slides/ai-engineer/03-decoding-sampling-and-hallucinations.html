@@ -534,7 +534,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Penalties, Stop Sequences & GPU Seed Caveat" data-notes="Beyond temperature and top_p, APIs expose three other controls that often surprise developers. Frequency penalty docks a token's score each time it already appeared, while presence penalty docks it once if it appeared at all—never crank these up on JSON or code, because repeated keys and closing braces get suppressed! Stop sequences halt generation the instant the model outputs a delimiter like `</tool>`, saving latency and keeping agent steps clean. Finally, teams often assume `seed` plus `temperature=0` guarantees bitwise-identical replies forever. Because GPU floating-point addition isn't associative across changing concurrent batch sizes or Mixture-of-Experts (MoE) routing, near-tie logits can still occasionally flip.">
+        <section class="slide visual-slide" data-title="Penalties, Stop Sequences & GPU Seed Caveat" data-notes="Beyond temperature and top_p, APIs expose three other controls that often surprise developers. Frequency penalty docks a token's score each time it already appeared, while presence penalty docks it once if it appeared at all—never crank these up on JSON or code, because repeated keys and closing braces get suppressed! Stop sequences halt generation the instant the model outputs a delimiter like </tool>, saving latency and keeping agent steps clean. Finally, teams often assume seed plus temperature=0 guarantees bitwise-identical replies forever. Because GPU floating-point addition isn't associative across changing concurrent batch sizes or Mixture-of-Experts (MoE) routing, near-tie logits can still occasionally flip.">
           <div class="slide-copy">
             <div class="eyebrow">Decode Controls</div>
             <h2>Penalties, stop sequences &amp; <span class="accent">the seed caveat</span></h2>
@@ -564,7 +564,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Why T=0 Isn't 100% Deterministic & Beam Search vs Sampling" data-notes="Teams are often shocked when `temperature=0` still returns two slightly different outputs on back-to-back API calls. Two hardware realities explain why. First, floating-point addition in FP16 and BF16 is non-associative: `(a + b) + c` does not strictly equal `a + (b + c)`. On shared inference servers using continuous batching, your request gets grouped with a changing number of concurrent requests every millisecond, altering CUDA parallel reduction order and occasionally flipping near-tie logits. Second, Mixture-of-Experts (MoE) architectures route tokens to top-k experts where batch capacity and tie-breaking can shift slightly under load—which is why providers expose `seed` alongside a `system_fingerprint` field to detect backend drift. And why don't chat LLMs use Beam Search like classic translation models? Beam Search tracks the top-B cumulative probability paths, which works well for short exact translation but turns open-ended chat into stiff, generic, repetitive loops—so modern LLMs pair sampling with `seed` instead.">
+        <section class="slide visual-slide" data-title="Why T=0 Isn't 100% Deterministic & Beam Search vs Sampling" data-notes="Teams are often shocked when temperature=0 still returns two slightly different outputs on back-to-back API calls. Two hardware realities explain why. First, floating-point addition in FP16 and BF16 is non-associative: (a + b) + c does not strictly equal a + (b + c). On shared inference servers using continuous batching, your request gets grouped with a changing number of concurrent requests every millisecond, altering CUDA parallel reduction order and occasionally flipping near-tie logits. Second, Mixture-of-Experts (MoE) architectures route tokens to top-k experts where batch capacity and tie-breaking can shift slightly under load—which is why providers expose seed alongside a system_fingerprint field to detect backend drift. And why don't chat LLMs use Beam Search like classic translation models? Beam Search tracks the top-B cumulative probability paths, which works well for short exact translation but turns open-ended chat into stiff, generic, repetitive loops—so modern LLMs pair sampling with seed instead.">
           <div class="slide-copy">
             <div class="eyebrow">Determinism &amp; Search</div>
             <h2>Why <span class="accent">T = 0 still drifts</span> &amp; why chat skips Beam Search</h2>
@@ -594,7 +594,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Autoregressive Decode Loop & Streaming Illusion" data-notes="Why does reading a 1,000-token prompt happen almost instantly while writing a 1,000-token reply takes several seconds? Because reading the prompt—called prefill—processes all 1,000 tokens in parallel across GPU cores. Generating output tokens—called decoding—is strictly sequential: token t+1 cannot start until token t is drawn from the raffle bowl and fed right back into the input. One full forward pass produces exactly one output token. Turning on `stream=True` (Server-Sent Events) does not make the GPU faster; it just delivers each token to the user's screen the millisecond it finishes, hiding total wait time behind a fast Time-to-First-Token (TTFT).">
+        <section class="slide visual-slide" data-title="Autoregressive Decode Loop & Streaming Illusion" data-notes="Why does reading a 1,000-token prompt happen almost instantly while writing a 1,000-token reply takes several seconds? Because reading the prompt—called prefill—processes all 1,000 tokens in parallel across GPU cores. Generating output tokens—called decoding—is strictly sequential: token t+1 cannot start until token t is drawn from the raffle bowl and fed right back into the input. One full forward pass produces exactly one output token. Turning on stream=True (Server-Sent Events) does not make the GPU faster; it just delivers each token to the user's screen the millisecond it finishes, hiding total wait time behind a fast Time-to-First-Token (TTFT).">
           <div class="slide-copy">
             <div class="eyebrow">Sequential Cost</div>
             <h2>1 forward pass = 1 token. <span class="accent">Streaming hides latency.</span></h2>
@@ -677,7 +677,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do you put it into production safely? Never ask the improv actor to fact-check their own lines. Put a deterministic Python or TypeScript fact-checker offstage. In this pattern, we ask the model at `temperature=0` to fill a strict Pydantic schema (`GroundedAnswer`) with an answer, a source `doc_id`, and an exact `verbatim_quote`—or explicitly set `sufficient_evidence=False`. Plain deterministic code then checks that `doc_id` exists in our retrieved documents and that the normalized quote actually appears inside that source text. Any made-up citation fails instantly before reaching the user.">
+        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do you put it into production safely? Never ask the improv actor to fact-check their own lines. Put a deterministic Python or TypeScript fact-checker offstage. In this pattern, we ask the model at temperature=0 to fill a strict Pydantic schema (GroundedAnswer) with an answer, a source doc_id, and an exact verbatim_quote—or explicitly set sufficient_evidence=False. Plain deterministic code then checks that doc_id exists in our retrieved documents and that the normalized quote actually appears inside that source text. Any made-up citation fails instantly before reaching the user.">
           <div class="slide-copy">
             <div class="eyebrow">Architectural Defense</div>
             <h2>Separate generation from <span class="accent">deterministic checks</span></h2>
@@ -697,7 +697,7 @@
     sufficient_evidence: bool
 
 <span class="k">def</span> <span class="v">verify_grounded</span>(out: GroundedAnswer, docs: dict[str, str]) -&gt; str:
-    <span class="k">if not</span> out.sufficient_evidence <span class="k">or not</span> out.doc_id:
+    <span class="k">if not</span> out.sufficient_evidence <span class="k">or not</span> out.doc_id <span class="k">or not</span> out.answer:
         <span class="k">return</span> <span class="v">"I don't have verified evidence to answer that."</span>
     src = docs.get(out.doc_id, <span class="v">""</span>)
     quote = (out.verbatim_quote <span class="k">or</span> <span class="v">""</span>).strip()
@@ -720,7 +720,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="What Fails vs What Works Against Hallucinations" data-notes="Let's clear up the two biggest myths from our opening story. Myth one: yelling 'DO NOT HALLUCINATE!' in all caps stops the improv actor from inventing lines. Negative warnings add tokens without supplying missing facts. Myth two: setting `temperature=0` eliminates hallucinations. As we saw, `T=0` only locks your hand onto the single tallest raffle stack—if the improv actor's top guess is wrong, `T=0` makes that wrong guess 100% repeatable! Real protection gives the actor an open policy binder via Retrieval-Augmented Generation (RAG), an explicit `'not_found'` escape hatch, deterministic code verifiers, and automated eval tests.">
+        <section class="slide visual-slide" data-title="What Fails vs What Works Against Hallucinations" data-notes="Let's clear up the two biggest myths from our opening story. Myth one: yelling 'DO NOT HALLUCINATE!' in all caps stops the improv actor from inventing lines. Negative warnings add tokens without supplying missing facts. Myth two: setting temperature=0 eliminates hallucinations. As we saw, T=0 only locks your hand onto the single tallest raffle stack—if the improv actor's top guess is wrong, T=0 makes that wrong guess 100% repeatable! Real protection gives the actor an open policy binder via Retrieval-Augmented Generation (RAG), an explicit 'not_found' escape hatch, deterministic code verifiers, and automated eval tests.">
           <div class="slide-copy">
             <div class="eyebrow">Evidence-Based Fixes</div>
             <h2>Prompt yelling fails. <span class="accent">Grounding &amp; checks win.</span></h2>
@@ -750,7 +750,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Sampling Variance Experiment" data-notes="Try this 15-minute experiment in Python to watch sampling variance and hallucinations happen firsthand. Take an ambiguous customer email that omits an order total and extract JSON with `order_id`, `amount`, and `reason` 10 times under three settings: `temperature=0.0`, `temperature=1.2`, and `temperature=1.0` with `top_p=0.3`. Count how often each setting changes fields or invents missing amounts instead of returning `null`. Where your API supports `logprobs=True`, print the top 5 candidate percentages on the decisive token. Finally, add a Python verifier confirming any extracted `order_id` actually appears verbatim in the raw email.">
+        <section class="slide visual-slide" data-title="Hands-On Practice: Sampling Variance Experiment" data-notes="Try this 15-minute experiment in Python to watch sampling variance and hallucinations happen firsthand. Take an ambiguous customer email that omits an order total and extract JSON with order_id, amount, and reason 10 times under three settings: temperature=0.0, temperature=1.2, and temperature=1.0 with top_p=0.3. Count how often each setting changes fields or invents missing amounts instead of returning null. Where your API supports logprobs=True, print the top 5 candidate percentages on the decisive token. Finally, add a Python verifier confirming any extracted order_id actually appears verbatim in the raw email.">
           <div class="slide-copy">
             <div class="eyebrow">Hands-On Practice</div>
             <h2>Test <span class="accent">T=0 vs. T=1.2 vs. Top-P=0.3</span> on JSON</h2>
@@ -765,7 +765,7 @@
           </div>
         </section>
 
-        <section class="slide" data-title="Senior Interview Q&A: Decoding & Hallucinations" data-notes="Here are three senior-level interview questions on decoding math and hallucination control, with crisp 60-second answers. Question 1: Explain Temperature vs. Top-K vs. Top-P mathematically. Temperature scales every raw logit before Softmax via exp(z_i / T): T less than 1 widens gaps to sharpen the distribution toward argmax, while T greater than 1 flattens gaps to boost tail entropy. Top-K truncates to a fixed K highest-probability tokens regardless of confidence. Top-P (nucleus sampling) sorts probabilities descending and keeps the smallest prefix whose cumulative sum reaches P, dynamically shrinking to 1 token when confident or widening when multiple valid options tie. Question 2: Why does prompting 'do not hallucinate' fail? An LLM predicts likely next tokens rather than querying a truth table; negative instructions add tokens without supplying missing facts or calibrating uncertain logits. Question 3: How do you architecturally eliminate hallucinations in high-stakes workflows? Never rely on prompt wording alone: ground inputs with ACL-filtered hybrid RAG, force structured JSON schemas with an explicit 'unverified' abstention path, require verbatim quote plus doc_id substring checks in code, delegate math or SQL to deterministic tools, and gate irreversible writes behind human approval.">
+        <section class="slide" data-title="Senior Interview Q&A: Decoding & Hallucinations" data-notes="Here are three senior-level interview questions on decoding math and hallucination control, with crisp 60-second answers. Question 1: Explain Temperature vs. Top-K vs. Top-P mathematically. Temperature scales every raw logit before Softmax via exp(z_i / T): T less than 1 widens gaps to sharpen the distribution toward argmax, while T greater than 1 flattens gaps to boost tail entropy. Top-K truncates to a fixed K highest-probability tokens regardless of confidence. Top-P (nucleus sampling) sorts probabilities descending and keeps the smallest prefix whose cumulative sum reaches P, dynamically shrinking to 1 token when confident or widening when multiple valid options tie. Question 2: Why does prompting 'do not hallucinate' fail? An LLM predicts likely next tokens rather than querying a truth table; negative instructions add tokens without supplying missing facts or calibrating uncertain logits. Question 3: How do you architecturally mitigate and catch hallucinations in high-stakes workflows? Grounded checks slash unverified claims rather than guaranteeing 100% elimination. Never rely on prompt wording alone: ground inputs with ACL-filtered hybrid RAG, force structured JSON schemas with an explicit 'unverified' abstention path, require verbatim quote plus doc_id substring checks in code, delegate math or SQL to deterministic tools, and gate irreversible writes behind human approval.">
           <div class="eyebrow">Senior Interview Q&amp;A</div>
           <h2>3 real interview questions &amp; <span class="accent">60-second answers</span></h2>
           <p class="lede">Articulate sampling math cleanly and show why hallucination prevention is an architecture problem, not a prompt tweak.</p>
@@ -782,8 +782,8 @@
             </div>
             <div class="compare-card">
               <span class="compare-tag">Q3 · High-Stakes Defense</span>
-              <h3>How do you eliminate hallucinations architecturally?</h3>
-              <p>Ground via ACL-filtered RAG, enforce schemas with an explicit <code>&quot;unverified&quot;</code> enum, verify verbatim <code>quote + doc_id</code> in code, run deterministic math/SQL tools, and add HITL approval gates.</p>
+              <h3>How do you mitigate &amp; catch hallucinations architecturally?</h3>
+              <p>Grounded checks slash unverified claims rather than guaranteeing 100% elimination: use ACL-filtered RAG, schemas with an explicit <code>&quot;unverified&quot;</code> enum, verbatim <code>quote + doc_id</code> checks, deterministic tools, and HITL gates.</p>
             </div>
           </div>
         </section>

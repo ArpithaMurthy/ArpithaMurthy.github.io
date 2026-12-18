@@ -591,10 +591,10 @@
 <span class="k">dead_tuples</span>   = <span class="v">5,000 × 7,200</span> = <span class="v">36,000,000 dead versions</span>
 <span class="k">table_bloat</span>   = <span class="v">36M × 500 B</span>   = <span class="v">+18 GB dead heap</span> (+ indexes!)
 
-<span class="c">-- Mandatory Postgres Guardrails in postgresql.conf</span>
-<span class="k">SET</span> idle_in_transaction_session_timeout = <span class="v">'30s'</span>;
-<span class="k">SET</span> lock_timeout = <span class="v">'2s'</span>;
-<span class="k">SET</span> statement_timeout = <span class="v">'15s'</span>;</pre>
+<span class="c"># Mandatory Postgres Guardrails in postgresql.conf</span>
+<span class="k">idle_in_transaction_session_timeout</span> = <span class="v">'30s'</span>
+<span class="k">lock_timeout</span> = <span class="v">'2s'</span>
+<span class="k">statement_timeout</span> = <span class="v">'15s'</span></pre>
         </section>
 
         <!-- SLIDE 8 -->
@@ -669,7 +669,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide" data-title="How Serializable Works: 2PL vs. SSI" data-notes="Databases implement true Serializable isolation using two wildly different strategies. Traditional Strict Two-Phase Locking—used in SQL Server and MySQL InnoDB's Serializable mode—turns reads into shared locks and writes into exclusive plus gap locks, holding all locks until commit. Readers block writers, writers block readers, and lock graphs deadlock frequently. PostgreSQL and CockroachDB use Serializable Snapshot Isolation, or SSI: reads remain completely lock-free on MVCC snapshots, while the engine tracks lightweight SIREAD predicate flags to detect dangerous read-write dependency cycles—like Alice reading Bob's row before Bob writes it and vice versa. When a cycle completes, SSI aborts one transaction with SQLSTATE 40001 so your client cleanly retries.">
+        <section class="slide" data-title="How Serializable Works: 2PL vs. SSI" data-notes="Databases implement true Serializable isolation using two wildly different strategies. Traditional Strict Two-Phase Locking—used in SQL Server and MySQL InnoDB's Serializable mode—turns reads into shared locks and writes into exclusive plus gap locks, holding all locks until commit. Readers block writers, writers block readers, and lock graphs deadlock frequently. PostgreSQL uses Serializable Snapshot Isolation, or SSI: reads remain lock-free on MVCC snapshots, while the engine tracks lightweight SIREAD predicate locks to detect dangerous read-write dependency cycles—like Alice reading Bob's row before Bob writes it and vice versa—and aborts one transaction with SQLSTATE 40001 so your client cleanly retries. Distributed SQL engines like CockroachDB achieve serializability without SIREAD locks, combining MVCC, write intents, and Hybrid Logical Clock (HLC) timestamp ordering to resolve conflicts.">
           <div class="eyebrow">True Serializability</div>
           <h2>Pessimistic <span class="accent">2PL</span> vs. Optimistic <span class="cool">SSI</span></h2>
           <div class="compare-grid">
@@ -679,9 +679,9 @@
               <p>Acquires shared locks on reads and exclusive + next-key gap locks on writes until <code>COMMIT</code>. Blocks readers behind writers and risks deadlocks under contention.</p>
             </div>
             <div class="compare-card highlight">
-              <span class="compare-tag">Optimistic · Postgres / CockroachDB</span>
+              <span class="compare-tag">Optimistic · Postgres SSI / CockroachDB</span>
               <h3>Serializable Snapshot Isolation (SSI)</h3>
-              <p>Keeps lock-free MVCC reads! Tracks lightweight <code>SIREAD</code> locks for rw-antidependency cycles and aborts one conflicting tx (<code>40001</code>) for safe client retry.</p>
+              <p><strong>Postgres</strong> keeps lock-free MVCC reads and tracks lightweight <code>SIREAD</code> predicate locks to abort rw-antidependency cycles (<code>40001</code>). <strong>CockroachDB</strong> uses MVCC + write intents + HLC timestamp ordering instead.</p>
             </div>
           </div>
         </section>

@@ -582,7 +582,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python Interrupt Gate" data-notes="Look at how compact and rock-solid a deterministic interrupt gate is in Python. Because TIER_3_TOOLS is enforced in code inside the dispatcher, no amount of clever prompt injection in a support ticket can trick the agent into issuing a refund silently. Before pausing, we validate the arguments with Pydantic so the approval UI only renders clean typed values, save the checkpoint keyed by run_id, and exit the loop with stop_reason equals awaiting_approval. On resume, if the human denies the request, we don't crash—we append a tool message saying 'Action rejected by human reviewer' so the model can gracefully apologize or offer an alternative.">
+        <section class="slide visual-slide" data-title="Worked Python Interrupt Gate" data-notes="Look at how compact and rock-solid a deterministic interrupt gate is in Python. Because TIER_3_SCHEMAS is enforced in code inside the dispatcher, no amount of clever prompt injection in a support ticket can trick the agent into issuing a refund or sending an external email silently. Before pausing, we look up the tool's Pydantic schema (RefundArgs or EmailArgs) and validate the arguments so the approval UI only renders clean typed values, save the checkpoint keyed by run_id, and exit the loop with stop_reason equals awaiting_approval. On resume, if the human denies the request, we don't crash—we append a tool message saying 'Action rejected by human reviewer' so the model can gracefully apologize or offer an alternative.">
           <div class="slide-copy">
             <div class="eyebrow">Implementation Pattern</div>
             <h2>Enforce the <span class="accent">interrupt gate</span> in Python</h2>
@@ -593,11 +593,15 @@
               <li>On rejection, feed denial reason back as a <code>tool</code> message</li>
             </ul>
           </div>
-          <pre class="code-card" style="font-size:0.65rem;line-height:1.38;padding:0.75rem 0.9rem;"><span class="k">TIER_3_TOOLS</span> = {<span class="v">"issue_refund"</span>, <span class="v">"send_external_email"</span>}
+          <pre class="code-card" style="font-size:0.65rem;line-height:1.38;padding:0.75rem 0.9rem;"><span class="k">TIER_3_SCHEMAS</span> = {
+    <span class="v">"issue_refund"</span>: RefundArgs,
+    <span class="v">"send_external_email"</span>: EmailArgs,
+}
 
-<span class="k">if</span> tc.function.name <span class="k">in</span> TIER_3_TOOLS:
-    args = RefundArgs.model_validate_json(tc.function.arguments)
+<span class="k">if</span> schema := TIER_3_SCHEMAS.get(tc.function.name):
+    args = schema.model_validate_json(tc.function.arguments)
     chk_id = db.save_checkpoint(
+        run_id=session.run_id,
         actor_id=session.user_id,
         messages=msgs,
         pending_tool_call=tc.model_dump(),

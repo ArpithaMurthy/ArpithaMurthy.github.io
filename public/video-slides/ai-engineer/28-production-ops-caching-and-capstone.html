@@ -390,7 +390,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Semantic Caching & Prefix Cache Layout" data-notes="Think of semantic caching like keeping an instant FAQ cheat-sheet desk right at the lobby door—with separate locked binders for each tenant badge. Two implementation rules make caching fast and safe. First, in prompt prefix caching, cache hits depend on byte-for-byte identical prefixes: never put a dynamic timestamp, `user_id`, or `request_id` above your static system prompt or tool definitions! Put static rules, tools, and shared reference docs first, and append per-request user data at the very bottom. Second, when using a semantic Redis cache with `cosine >= 0.96`, always partition or filter cache keys by `tenant_id`, `role`, and `prompt_version`—otherwise Tenant A could accidentally receive a cached answer built from Tenant B&apos;s private documents.">
+        <section class="slide visual-slide" data-title="Semantic Caching & Prefix Cache Layout" data-notes="Think of semantic caching like keeping an instant FAQ cheat-sheet desk right at the lobby door—with separate locked binders for each tenant badge. Two implementation rules make caching fast and safe. First, in prompt prefix caching, cache hits depend on byte-for-byte identical prefixes: never put a dynamic timestamp, user_id, or request_id above your static system prompt or tool definitions! Put static rules, tools, and shared reference docs first, and append per-request user data at the very bottom. Second, when using a semantic Redis cache with cosine >= 0.96, always partition or filter cache keys by tenant_id, role, and prompt_version—otherwise Tenant A could accidentally receive a cached answer built from Tenant B&apos;s private documents.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Caching Pattern</div>
             <h2>Prefix ordering &amp; <span class="accent">ACL-safe Redis</span> cache</h2>
@@ -398,7 +398,7 @@
             <ul class="takeaway-list">
               <li>Static prefix first → dynamic query last unlocks KV-cache hits</li>
               <li>Exact hash check first, then vector similarity <code>≥ 0.96</code></li>
-              <li>Include <code>tenant_id</code> and <code>prompt_ver</code> in every cache key</li>
+              <li>Include <code>tenant_id</code>, <code>role</code>, and <code>prompt_ver</code> in every cache key</li>
             </ul>
           </div>
           <pre class="code-card"><span class="c"># 1. Prompt layout for maximum Provider Prefix Cache hits:</span>
@@ -408,14 +408,17 @@ messages = [
 ]
 
 <span class="c"># 2. ACL-scoped Exact + Semantic Redis Cache lookup:</span>
-<span class="k">def</span> <span class="v">cache_lookup</span>(tenant_id: str, prompt_ver: str, query: str, vec: list[float]):
-    exact_key = f<span class="v">"ans:{tenant_id}:{prompt_ver}:{sha256(query)}"</span>
+<span class="k">def</span> <span class="v">cache_lookup</span>(tenant_id: str, role: str, prompt_ver: str, query: str, vec: list[float]):
+    exact_key = f<span class="v">"ans:{tenant_id}:{role}:{prompt_ver}:{sha256(query)}"</span>
     <span class="k">if</span> hit := redis.get(exact_key):
         <span class="k">return</span> hit  <span class="c"># ~2ms, $0</span>
-    <span class="k">return</span> redis.vector_search(vec, filter=f<span class="v">"tenant={tenant_id}"</span>, min_cos=<span class="v">0.96</span>)</pre>
+    <span class="k">return</span> redis.vector_search(
+        vec, min_cos=<span class="v">0.96</span>,
+        filter=f<span class="v">"tenant={tenant_id} AND role={role} AND prompt_ver={prompt_ver}"</span>,
+    )</pre>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Tail Latency (P99) & Async Parallelization" data-notes="Users don&apos;t judge your app by median latency—they judge your app by P99 tail latency, when the slowest 1% of requests stall for eight seconds. In a sequential pipeline, tail latencies add up multiplicatively: if input moderation, embedding generation, ACL lookup, and keyword search run one after another, a minor hiccup in any one of them pushes total wait time sky-high before the LLM even starts streaming. Instead, launch independent pre-LLM steps concurrently with `asyncio.gather()` (or `Promise.all()`), stream tokens immediately via SSE to slash Time-to-First-Token, and use speculative fast checks.">
+        <section class="slide cinematic-slide" data-title="Tail Latency (P99) & Async Parallelization" data-notes="Users don&apos;t judge your app by median latency—they judge your app by P99 tail latency, when the slowest 1% of requests stall for eight seconds. In a sequential pipeline, tail latencies add up additively: if input moderation, embedding generation, ACL lookup, and keyword search run one after another, a minor hiccup in any one of them pushes total wait time sky-high before the LLM even starts streaming. Instead, launch independent pre-LLM steps concurrently with asyncio.gather() (or Promise.all()), stream tokens immediately via SSE to slash Time-to-First-Token, and use speculative fast checks.">
           <div class="cinematic-heading">
             <div class="eyebrow">Tail Latency Engineering</div>
             <h1>Why <span class="accent">P99 explodes</span> sequentially—and how <span class="cool">asyncio.gather</span> fixes it.</h1>
@@ -437,7 +440,7 @@ messages = [
               <text x="778" y="88" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">Rerank + LLM TTFT (+1,040ms)</text>
 
               <line x1="42" y1="142" x2="958" y2="142" stroke="#263244" stroke-width="2"/>
-              <text x="42" y="176" fill="#72d6cf" font-size="13" font-weight="800">PARALLELIZED WITH ASYNCIO.GATHER() + SSE STREAMING (TTFT DROPS ~350ms)</text>
+              <text x="42" y="176" fill="#72d6cf" font-size="13" font-weight="800">PARALLELIZED WITH ASYNCIO.GATHER() + SSE STREAMING (TTFT 1,450ms → 480ms · -970ms)</text>
 
               <rect x="42" y="196" width="175" height="34" rx="7" fill="#1b2f3c" stroke="#72d6cf"/>
               <text x="129" y="217" text-anchor="middle" fill="#d7e1ed" font-size="11">Moderation (120ms)</text>
@@ -454,7 +457,7 @@ messages = [
               <path class="svg-wire svg-flow" d="M455 255 H515"/>
               <rect class="svg-chip" x="515" y="220" width="440" height="70" rx="10"/>
               <text x="735" y="250" text-anchor="middle" fill="#fff1d7" font-size="12.5" font-weight="800">SSE Stream Starts Early (First Token ~200ms after RAG)</text>
-              <text x="735" y="272" text-anchor="middle" fill="#ffc27a" font-size="11">Total wait dominated by max(parallel) instead of sum(all)</text>
+              <text x="735" y="272" text-anchor="middle" fill="#ffc27a" font-size="11">max(120, 60, 90)=120ms pre-flight + 160ms + 200ms = 480ms TTFT</text>
 
               <circle class="svg-packet cool" r="5"><animateMotion dur="2s" repeatCount="indefinite" path="M217 255 H285"/></circle>
               <circle class="svg-packet" r="5"><animateMotion dur="2s" begin="0.8s" repeatCount="indefinite" path="M455 255 H515"/></circle>
@@ -528,7 +531,7 @@ openai_cb = CircuitBreaker(provider=<span class="v">"openai"</span>)
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Production Ops, Drift & Rollout Safety" data-notes="Models and retrieval corpora drift over time, so treat every AI change like opening a newly paved highway lane. First, always pin immutable dated model snapshots—never deploy floating `-latest` aliases to production. Second, validate risky prompt or model upgrades in Shadow Mode by running them asynchronously on live traffic without exposing results to users. Third, promote via a 5% Canary rollout—like opening one highway lane at 5% traffic while watching schema error rate, abstention rate, P95 latency, and token cost spikes. Fourth, keep a giant red gate ready to close in 1 second: a feature-flag kill switch that reverts immediately to the previous snapshot or non-AI fallback.">
+        <section class="slide visual-slide" data-title="Production Ops, Drift & Rollout Safety" data-notes="Models and retrieval corpora drift over time, so treat every AI change like opening a newly paved highway lane. First, always pin immutable dated model snapshots—never deploy floating -latest aliases to production. Second, validate risky prompt or model upgrades in Shadow Mode by running them asynchronously on live traffic without exposing results to users. Third, promote via a 5% Canary rollout—like opening one highway lane at 5% traffic while watching schema error rate, abstention rate, P95 latency, and token cost spikes. Fourth, keep a giant red gate ready to close in 1 second: a feature-flag kill switch that reverts immediately to the previous snapshot or non-AI fallback.">
           <div class="slide-copy">
             <div class="eyebrow">Release &amp; Drift Ops</div>
             <h2>Pinned snapshots, <span class="accent">canaries</span> &amp; kill switches</h2>
@@ -662,7 +665,7 @@ openai_cb = CircuitBreaker(provider=<span class="v">"openai"</span>)
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: End-to-End Capstone Build" data-notes="In this capstone hands-on exercise, you bring every production layer together into one deployable Assistant service. Wire up your hybrid BM25 plus dense RAG pipeline with tenant ACL filtering, randomized document delimiters, and strict Pydantic schema outputs. Wrap inbound requests with PII scrubbing and `asyncio.gather` parallel pre-flight checks, add an ACL-scoped Redis exact/semantic cache and prefix-cached prompt layout, enforce Markdown URL allowlists and HITL confirmation for write tools, emit PII-scrubbed hierarchical trace spans, add a circuit breaker falling back to BM25 results, and pass your 20+ case golden eval and OWASP CI suite.">
+        <section class="slide visual-slide" data-title="Hands-On Practice: End-to-End Capstone Build" data-notes="In this capstone hands-on exercise, you bring every production layer together into one deployable Assistant service. Wire up your hybrid BM25 plus dense RAG pipeline with tenant ACL filtering, randomized document delimiters, and strict Pydantic schema outputs. Wrap inbound requests with PII scrubbing and asyncio.gather parallel pre-flight checks, add an ACL-scoped Redis exact/semantic cache and prefix-cached prompt layout, enforce Markdown URL allowlists and HITL confirmation for write tools, emit PII-scrubbed hierarchical trace spans, add a circuit breaker falling back to BM25 results, and pass your 20+ case golden eval and OWASP CI suite.">
           <div class="slide-copy">
             <div class="eyebrow">Hands-On Capstone</div>
             <h2>End-to-End Capstone: <span class="accent">Production Assistant</span></h2>

@@ -471,14 +471,14 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="Scale Math &amp; Exact Integer Money Types" data-notes="Let us size a global payment platform handling 10 million completed orders per day. Ten million divided by 100,000 seconds gives roughly 100 payment executions per second on average, scaling up to 1,000 or 2,000 TPS during Black Friday spikes. Because each payment generates around four ledger entry rows across buyer, merchant, fee, and settlement accounts, we append 40 million immutable ledger rows per day—roughly 1.2 terabytes per year, or 6 terabytes over five years, which fits comfortably in a partitioned PostgreSQL or CockroachDB cluster. And one strict engineering rule: never store money in IEEE-754 floating-point numbers where 0.1 plus 0.2 fails equality—store integer minor units like BIGINT cents plus explicit ISO-4217 currency codes.">
+        <section class="slide visual-slide" data-title="Scale Math &amp; Exact Integer Money Types" data-notes="Let us size a global payment platform handling 10 million completed orders per day. Ten million divided by 100,000 seconds gives roughly 100 payment executions per second on average, scaling up to 1,000 or 2,000 TPS during Black Friday spikes. Because each payment generates around four ledger entry rows across buyer, merchant, fee, and settlement accounts, we append 40 million immutable ledger rows per day—at 160 bytes per row that is 6.4 gigabytes per day—roughly 2.34 terabytes per year, or 11.7 terabytes over five years, which fits comfortably in a partitioned PostgreSQL or CockroachDB cluster. And one strict engineering rule: never store money in IEEE-754 floating-point numbers where 0.1 plus 0.2 fails equality—store integer minor units like BIGINT cents plus explicit ISO-4217 currency codes.">
           <div class="slide-copy">
             <div class="eyebrow">Scale &amp; Precision Math</div>
             <h2>10M Daily Payments &amp; <span class="accent">Exact Integer Cents</span></h2>
             <p class="lede">Payment throughput is modest compared to social feeds, so optimize ruthlessly for ACID durability and exact arithmetic.</p>
             <ul class="takeaway-list">
               <li><code>10M orders/day ÷ 10⁵s</code> = <strong>~100 avg TPS</strong> (1,500 TPS Black Friday peak).</li>
-              <li><code>4 ledger rows/tx</code> = <strong>40M rows/day</strong> → ~6 TB over 5 years (time-partitioned SQL).</li>
+              <li><code>4 ledger rows/tx</code> = <strong>40M rows/day</strong> (6.4 GB/day) → <strong>~11.7 TB over 5 years</strong> (~2.34 TB/yr).</li>
               <li><strong>Zero floats:</strong> Store <code>BIGINT amount_minor</code> (e.g., <code>4850</code> for <code>$48.50 USD</code>).</li>
             </ul>
           </div>
@@ -619,7 +619,7 @@
                 <path id="sd26-sm2" d="M 244 95 L 302 95" />
                 <path id="sd26-sm3" d="M 392 125 L 392 186" />
                 <path id="sd26-sm4" d="M 340 218 L 244 218" />
-                <path id="sd26-sm5" d="M 199 125 L 150 186" />
+                <path id="sd26-sm5" d="M 199 126 L 100 186" />
               </defs>
               <rect class="svg-device" x="14" y="64" width="84" height="62" rx="10" />
               <text x="56" y="99" text-anchor="middle" fill="#f4f7fb" font-size="11" font-weight="700">INITIATED</text>

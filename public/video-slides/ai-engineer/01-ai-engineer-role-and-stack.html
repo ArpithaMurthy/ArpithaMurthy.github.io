@@ -351,7 +351,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide" data-title="The AI Engineer Role, Stack & Prerequisites" data-notes="Imagine launching a customer support assistant wired directly to your billing system. A user asks for a refund, and the model confidently invents a 90-day policy that doesn't exist—or replies with a paragraph of chatty prose where your billing API expected strict JSON. That failure isn't about training a bigger model; it's missing software around the model. In this session, you'll see what AI engineers actually build, how the seven-layer production stack fits together, when plain code beats an LLM, and how to write your first resilient, schema-checked API call.">
+        <section class="slide active title-slide" data-title="The AI Engineer Role, Stack & Prerequisites" data-notes="Imagine launching an Expense & Invoice Audit Agent wired directly to your finance payout system. An employee uploads a receipt, and the model confidently invents a $500 hotel cap that doesn't exist—or replies with a paragraph of chatty prose where your payout API expected strict JSON. That failure isn't about training a bigger model; it's missing software around the model. In this session, you'll see what AI engineers actually build, how the seven-layer production stack fits together, when plain code beats an LLM, and how to write your first resilient, schema-checked API call.">
           <div class="eyebrow">Tech, one story at a time · AI Engineering</div>
           <h1>The AI Engineer Role, <span class="accent">System Stack</span> &amp; Prerequisites</h1>
           <p class="lede">What AI application engineers often build, one useful seven-layer map, and the software foundations to get started.</p>
@@ -360,7 +360,7 @@
           </div>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Why Software Around the Model Matters Most" data-notes="Here is the single mental model behind all modern AI engineering: a pre-trained LLM is a raw high-horsepower engine sitting on a garage pallet. On its own, it can't drive anyone anywhere. Look at what happens when a user asks about a refund: before a request ever touches the model, your software authenticates who the user is, pulls only the policy documents they're allowed to read via hybrid retrieval, injects a versioned prompt template, and scrubs PII. The model simply takes those context tokens and predicts next tokens probabilistically. Then your outbound code checks the Pydantic schema, runs policy and human-approval gates before any refund mutates state, verifies citations, and logs traces and eval scores. You build the car around the engine.">
+        <section class="slide cinematic-slide" data-title="Why Software Around the Model Matters Most" data-notes="Here is the single mental model behind all modern AI engineering: a pre-trained LLM is a raw high-horsepower engine sitting on a garage pallet. On its own, it can't drive anyone anywhere. Look at what happens when an employee submits an expense claim: before a request ever touches the model, your software authenticates who the user is, pulls only the travel policies and receipts they're allowed to read via hybrid retrieval, injects a versioned prompt template, and scrubs PII. The model simply takes those context tokens and predicts next tokens probabilistically. Then your outbound code checks the Pydantic schema, runs policy and human-approval gates before any reimbursement mutates state, verifies citations, and logs traces and eval scores. You build the car around the engine.">
           <div class="cinematic-heading">
             <div class="eyebrow">Core Mental Model</div>
             <h1>The model is the engine. <span class="accent">Your software is the car.</span></h1>
@@ -423,7 +423,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="AI vs Machine Learning vs GenAI vs AGI" data-notes="Before importing an SDK, anchor these four terms because they determine which tool belongs in your stack. Artificial intelligence is the broad umbrella—from classic search and rules to planning. Inside that sits machine learning, which learns patterns from data for scoring, ranking, or classification. Inside ML sits generative AI—models like LLMs and diffusion networks that synthesize fluent text, code, or media, rather than verifying truth. And at the edge sits hypothetical AGI, a contested concept with no agreed benchmark and no production system today. For tax math or permissions, plain tested code still beats every model.">
+        <section class="slide visual-slide" data-title="AI vs Machine Learning vs GenAI vs AGI" data-notes="Before importing an SDK, anchor these four terms because they determine which tool belongs in your stack. Artificial intelligence is the broad umbrella—from classic search and rules to planning. Inside that sits machine learning, which learns patterns from data for scoring, ranking, or classification. Inside ML sits generative AI—models like LLMs and diffusion networks that synthesize fluent text, code, or media, rather than verifying truth. And at the edge sits hypothetical AGI, a contested concept with no agreed benchmark and no production system today. For tax math or permissions, plain tested code sometimes beats every model.">
           <div class="slide-copy">
             <div class="eyebrow">Core Terminology</div>
             <h2>AI vs. ML vs. <span class="accent">GenAI</span> vs. AGI</h2>
@@ -518,7 +518,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Example: Demo Script vs Production Wrapper" data-notes="Compare a five-line tutorial snippet with an actual production-ready call on screen. First, configure explicit timeouts—here 15 seconds—plus bounded retries so a stalled model endpoint can't exhaust your worker threads. Second, parse directly into a typed Pydantic TicketTriage model instead of trusting raw text or brittle string slicing. Third, reference a dated model snapshot when supported, and run your eval suite before migrating when providers retire snapshots. Keep in mind that setting temperature to zero cuts sampling variation, though floating-point batching still keeps outputs slightly non-deterministic across requests. Finally, log provider-reported input and output tokens per feature.">
+        <section class="slide visual-slide" data-title="Worked Example: Demo Script vs Production Wrapper" data-notes="Compare a five-line tutorial snippet with an actual production-ready call on screen. First, configure explicit timeouts—here 15 seconds—plus bounded retries so a stalled model endpoint can't exhaust your worker threads. Second, parse directly into a typed Pydantic ExpenseAudit model instead of trusting raw text or brittle string slicing. Third, reference a dated model snapshot when supported, and run your eval suite before migrating when providers retire snapshots. Keep in mind that setting temperature to zero cuts sampling variation, though floating-point batching still keeps outputs slightly non-deterministic across requests. Finally, log provider-reported input and output tokens per feature.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Code</div>
             <h2>Tutorial snippet vs. <span class="accent">production call</span></h2>
@@ -535,22 +535,22 @@
 
 client = OpenAI(timeout=<span class="v">15.0</span>, max_retries=<span class="v">2</span>)
 
-<span class="k">class</span> <span class="v">TicketTriage</span>(BaseModel):
+<span class="k">class</span> <span class="v">ExpenseAudit</span>(BaseModel):
     category: str
-    urgency: str
+    policy_flag: str
     needs_human: bool
 
 resp = client.chat.completions.parse(
     model=<span class="v">"gpt-4.1-mini-2025-04-14"</span>,
     temperature=<span class="v">0.0</span>,
     max_tokens=<span class="v">150</span>,
-    response_format=TicketTriage,
+    response_format=ExpenseAudit,
     messages=[
-        {<span class="k">"role"</span>: <span class="v">"developer"</span>, <span class="k">"content"</span>: <span class="v">"Classify."</span>},
-        {<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: <span class="v">"Webhook 500."</span>},
+        {<span class="k">"role"</span>: <span class="v">"developer"</span>, <span class="k">"content"</span>: <span class="v">"Audit expense."</span>},
+        {<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: <span class="v">"Taxi $85, no receipt."</span>},
     ],
 )
-triage = resp.choices[0].message.parsed
+audit = resp.choices[0].message.parsed
 <span class="c"># Record provider-reported usage for input and output tokens</span></pre>
         </section>
 
@@ -584,11 +584,11 @@ triage = resp.choices[0].message.parsed
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="How One AI System Evolves From Prototype to Production" data-notes="Watch how that same customer support assistant matures across four practical stages—don't try to build Stage 4 on Monday morning. Start in Stage 1 with versioned prompt contracts, tight timeouts, strict Pydantic parsing, and token telemetry. In Stage 2, add hybrid search over company policies, enforce per-user document permissions before retrieval, and verify every generated claim against retrieved sources. In Stage 3, unlock bounded tools and require human approval before issuing real refunds. Finally, in Stage 4, harden against prompt injections, cache repeat lookups, add request tracing, and gate every prompt deploy with golden evals.">
+        <section class="slide visual-slide" data-title="How One AI System Evolves From Prototype to Production" data-notes="Watch how that same Expense & Invoice Audit Agent matures across four practical stages—don't try to build Stage 4 on Monday morning. Start in Stage 1 with versioned prompt contracts, tight timeouts, strict Pydantic parsing, and token telemetry. In Stage 2, add hybrid search over travel and procurement policies, enforce per-user document permissions before retrieval, and verify every generated claim against retrieved sources. In Stage 3, unlock bounded tools and require human approval before triggering real payouts. Finally, in Stage 4, harden against prompt injections, cache repeat lookups, add request tracing, and gate every prompt deploy with golden evals.">
           <div class="slide-copy">
             <div class="eyebrow">System Evolution</div>
             <h2>How one AI product grows from <span class="accent">demo to production</span></h2>
-            <p class="lede">Watch how a simple Q&amp;A assistant matures step by step into a secure, evaluated production architecture.</p>
+            <p class="lede">Watch how a simple audit workflow matures step by step into a secure, evaluated production agent.</p>
           </div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Stage 1 · Interface</strong><span>Token budgets + resilient API client + strict Pydantic outputs</span></div>
@@ -598,7 +598,7 @@ triage = resp.choices[0].message.parsed
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Build Your First Instrumented Call" data-notes="Let's make this real in 15 minutes on your own machine. Grab either a cloud provider API key or a local model endpoint with Pydantic or Zod, and build a triage_ticket function returning category, urgency, and needs_human with a 15-second timeout and temperature set to zero. Log both wall-clock latency and provider-reported token usage across five realistic tickets. Then try to break your own code: pass an empty string and a 10,000-character message to confirm validation failures, timeouts, and API errors fail cleanly instead of crashing the process.">
+        <section class="slide visual-slide" data-title="Hands-On Practice: Build Your First Instrumented Call" data-notes="Let's make this real in 15 minutes on your own machine. Grab either a cloud provider API key or a local model endpoint with Pydantic or Zod, and build an audit_expense function returning category, policy_flag, and needs_human with a 15-second timeout and temperature set to zero. Log both wall-clock latency and provider-reported token usage across five realistic receipts. Then try to break your own code: pass an empty string and a 10,000-character message to confirm validation failures, timeouts, and API errors fail cleanly instead of crashing the process.">
           <div class="slide-copy">
             <div class="eyebrow">Hands-On Practice</div>
             <h2>Build &amp; run your <span class="accent">first typed call</span></h2>
@@ -607,16 +607,16 @@ triage = resp.choices[0].message.parsed
           <div class="lab-card">
             <h3>Starter Exercise (setup time varies)</h3>
             <p><strong>1. Setup:</strong> Create a project with a provider API client or configure a compatible local model, plus <code>pydantic</code> / <code>zod</code>.</p>
-            <p><strong>2. Build:</strong> Implement <code>triage_ticket(text)</code> returning <code>{category, urgency, needs_human}</code> with <code>timeout=15s</code> and <code>temperature=0</code>.</p>
-            <p><strong>3. Measure:</strong> Record provider-reported input/output usage when available, and wall-clock latency across 5 representative tickets.</p>
+            <p><strong>2. Build:</strong> Implement <code>audit_expense(text)</code> returning <code>{category, policy_flag, needs_human}</code> with <code>timeout=15s</code> and <code>temperature=0</code>.</p>
+            <p><strong>3. Measure:</strong> Record provider-reported input/output usage when available, and wall-clock latency across 5 representative receipts.</p>
             <p><strong>4. Break it:</strong> Pass an empty string and a 10,000-char string—verify your code catches errors cleanly without crashing.</p>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="System Design Blueprint: Enterprise Support AI" data-notes="In an interview whiteboard prompt like 'Design an enterprise support assistant,' start by splitting responsibilities across reliability boundaries before naming any tools. Step one—keep JWT authentication, tenant access checks, exact refund math, and idempotent billing updates strictly in deterministic code. Step two—evaluate lightweight classifiers or embeddings for fast intent routing when benchmarks confirm they hold accuracy. Step three—feed the LLM only ACL-filtered policy snippets and force strict Pydantic output with verifiable citations. Finally, wrap everything in PII protection, human approval gates on refunds, and automated regression evaluations.">
+        <section class="slide visual-slide" data-title="System Design Blueprint: Expense & Invoice Audit Agent" data-notes="In an interview whiteboard prompt like 'Design an enterprise Expense & Invoice Audit Agent,' start by splitting responsibilities across reliability boundaries before naming any tools. Step one—keep JWT authentication, tenant access checks, exact tax and per-diem math, and idempotent payout updates strictly in deterministic code. Step two—evaluate lightweight classifiers or embeddings for fast category routing when benchmarks confirm they hold accuracy. Step three—feed the LLM only ACL-filtered policy snippets and force strict Pydantic output with verifiable citations. Finally, wrap everything in PII protection, human approval gates on high-value payouts, and automated regression evaluations.">
           <div class="slide-copy">
             <div class="eyebrow">System Design Interview Blueprint</div>
-            <h2>Design an <span class="accent">enterprise support AI</span> from scratch</h2>
+            <h2>Design an <span class="accent">expense &amp; invoice audit agent</span></h2>
             <p class="lede">Whiteboard prompt: how do you split deterministic code, classical ML, and an LLM across one production architecture?</p>
             <ul class="takeaway-list">
               <li>Never let an LLM compute money, enforce ACLs, or mutate state unchecked</li>
@@ -625,10 +625,10 @@ triage = resp.choices[0].message.parsed
             </ul>
           </div>
           <div class="flow-vertical">
-            <div class="flow-step"><strong>1. Deterministic Code</strong><span>JWT auth, tenant ACLs, exact refund math, idempotent billing APIs</span></div>
-            <div class="flow-step"><strong>2. Classical ML / Embeds</strong><span>Benchmark intent routing, urgency scoring, and FAQ deflection</span></div>
-            <div class="flow-step"><strong>3. Grounded LLM Core</strong><span>ACL-filtered hybrid RAG → Pydantic action schema + doc citations</span></div>
-            <div class="flow-step"><strong>4. Safety &amp; Eval Loop</strong><span>Check source support, add approval gates, protect PII, and run evaluations</span></div>
+            <div class="flow-step"><strong>1. Deterministic Code</strong><span>JWT auth, tenant ACLs, tax &amp; cap math, idempotent payout APIs</span></div>
+            <div class="flow-step"><strong>2. Classical ML / Embeds</strong><span>Benchmark category routing, anomaly scoring, and duplicate checks</span></div>
+            <div class="flow-step"><strong>3. Grounded LLM Core</strong><span>ACL-filtered hybrid RAG → Pydantic audit schema + policy citations</span></div>
+            <div class="flow-step"><strong>4. Safety &amp; Eval Loop</strong><span>Check source support, add payout gates, protect PII, and run evals</span></div>
           </div>
         </section>
 

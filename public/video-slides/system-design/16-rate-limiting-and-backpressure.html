@@ -691,25 +691,26 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Backoff, Full Jitter &amp; Retry Amplification Math" data-notes="Let us check the math behind retry storms. Suppose a microservice chain has three hops and each hop retries three times on timeout. One user click suddenly turns into three times three times three—twenty-seven requests hitting the bottom database! Even worse, if every client retries deterministically at exact powers of two—one second, two seconds, four seconds—they synchronize into hammering thundering herds. Always cap retries at one attempt per layer, enforce a client-side retry budget, and multiply exponential backoff by a random uniform factor—Full Jitter—to smear arrivals evenly.">
+        <section class="slide visual-slide" data-title="Backoff, Full Jitter &amp; Retry Amplification Math" data-notes="Let us check the math behind retry storms. Suppose a microservice chain has three hops and each hop allows three total attempts—one initial call plus two retries—on timeout. One user click suddenly turns into three times three times three—twenty-seven requests hitting the bottom database, versus sixty-four if each layer allowed three retries! Even worse, if every client retries deterministically at exact powers of two—one second, two seconds, four seconds—they synchronize into hammering thundering herds. Always cap retries at one attempt or enforce a client-side retry budget, and multiply exponential backoff by a random uniform factor—Full Jitter—to smear arrivals evenly.">
           <div class="slide-copy">
             <div class="eyebrow">Stop Retry Storms</div>
-            <h2>Why <span class="rose">3× Retries Per Layer</span> Multiply by 27×</h2>
+            <h2>Why <span class="rose">3× Attempts Per Layer</span> Multiply by 27×</h2>
             <p class="lede">Retry only at the outermost edge—or cap retry tokens—and add Full Jitter to break synchronized client waves.</p>
             <ul class="takeaway-list">
-              <li><strong>Geometric Cascade:</strong> 3 hops × 3 retries each = <code>3³ = 27×</code> load on a struggling DB!</li>
+              <li><strong>Geometric Cascade:</strong> 3 hops × 3 total attempts (1 initial + 2 retries) = <code>3³ = 27×</code> load (vs. <code>4³ = 64×</code> for 3 retries)!</li>
               <li><strong>Full Jitter Formula:</strong> <code>sleep = random(0, min(cap, base × 2^attempt))</code>.</li>
               <li><strong>Deadline Propagation:</strong> Pass remaining gRPC/HTTP <code>request-deadline</code> so timed-out work aborts early.</li>
             </ul>
           </div>
           <pre class="code-card"><span class="c"># Full Jitter Exponential Backoff + Token Retry Budget</span>
 <span class="k">def</span> <span class="v">call_with_budget</span>(fn, budget_tokens, base=<span class="v">0.05</span>, cap=<span class="v">2.0</span>):
-  <span class="k">for</span> attempt <span class="k">in</span> range(<span class="v">3</span>):
+  <span class="k">for</span> attempt <span class="k">in</span> range(<span class="v">3</span>):  <span class="c"># 1 initial + 2 retries</span>
     <span class="k">try</span>:
       res = fn()
       budget_tokens.deposit(<span class="v">0.1</span>)  <span class="c"># 10% retry allowance</span>
       <span class="k">return</span> res
     <span class="k">except</span> TransientError:
+      <span class="k">if</span> attempt == <span class="v">2</span>: <span class="k">raise</span>  <span class="c"># final attempt: re-raise</span>
       <span class="k">if not</span> budget_tokens.withdraw(<span class="v">1.0</span>):
         <span class="k">raise</span> RetryBudgetExhausted()
       sleep_s = random.uniform(<span class="v">0</span>, min(cap, base * (<span class="v">2</span> ** attempt)))
@@ -717,7 +718,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide visual-slide" data-title="End-to-End Defense: Rate Limit + Backpressure Stack" data-notes="Put all layers together into a single resilient request lifecycle. At the edge CDN and Layer-7 gateway, an IP and tenant Token Bucket blocks abusive bots and unauthenticated scrapers immediately in under one millisecond. Inside the API service, an AIMD adaptive concurrency guard measures real downstream response times and sheds P2 bulk calls before connection pools saturate. Finally, propagating request deadlines and capping client retry budgets guarantees that if a database ever hiccups, the cluster drains cleanly and snaps straight back to peak throughput.">
+        <section class="slide visual-slide" data-title="End-to-End Defense: Rate Limit + Backpressure Stack" data-notes="Put all layers together into a single resilient request lifecycle. At the edge CDN and Layer-7 gateway, an IP and tenant Token Bucket blocks abusive bots and unauthenticated scrapers immediately in under one millisecond. Inside the API service, an AIMD adaptive concurrency guard measures real downstream response times and sheds P2 bulk calls before connection pools saturate. Finally, propagating request deadlines and capping client retry budgets prevent retry storms and let healthy capacity recover cleanly once overload subsides.">
           <div class="slide-copy">
             <div class="eyebrow">Layered Defense</div>
             <h2>Full <span class="cool">Rate Limit &amp; Backpressure</span> Stack</h2>
@@ -769,7 +770,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Redis Lua Limiter &amp; AIMD Simulator" data-notes="Build both defenses locally in fifteen minutes. First, load our atomic Token Bucket Lua script into a local Redis instance and blast it with fifty concurrent asyncio requests from Python—verifying that exactly your configured burst capacity passes while excess calls receive zero remaining tokens. Second, write a tiny fifty-line simulator with a mock database whose latency jumps linearly past twenty concurrent slots. Compare a fixed RPS limit against an AIMD concurrency guard and watch how AIMD holds throughput near peak while fixed RPS collapses into timeouts.">
+        <section class="slide" data-title="Hands-On Lab: Redis Lua Limiter &amp; AIMD Simulator" data-notes="Build both defenses locally in fifteen minutes. First, load our atomic Token Bucket Lua script into a local Redis instance with capacity ten and rate five per second, and blast it with thirty concurrent async requests from Python—verifying that exactly ten return ok=1 while twenty receive HTTP 429. Second, write a tiny simulator with a mock worker pool whose latency doubles above L equals fifteen in-flight tasks. Compare a static RPS limit against an AIMD concurrency guard at 120 requests per second and watch how AIMD recovers P99 cleanly while static RPS collapses into timeouts.">
           <div class="eyebrow">Practice Lab</div>
           <h2>Hands-On Lab: <span class="cool">Benchmark Token Bucket vs. AIMD</span></h2>
           <div class="lab-card">

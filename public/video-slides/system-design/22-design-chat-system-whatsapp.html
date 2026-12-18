@@ -428,7 +428,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Airport Check-In vs. Walkie-Talkie Towers" data-notes="Think of a chat architecture like a massive international hotel and switchboard. Checking in at the front desk, updating your profile photo, or fetching your contact list works like standard stateless HTTP: any clerk behind the counter can serve you and forget you immediately. Real-time messaging is completely different—once checked in, you keep an open walkie-talkie channel connected to one specific radio tower. Because your phone stays pinned to Gateway Tower 42, the hotel switchboard stores one tiny sticky note in Redis: User Alice equals Tower 42. When Bob on Tower 7 sends Alice a message, Tower 7 checks Redis, forwards the packet straight to Tower 42, and Alice hears the chime in milliseconds.">
+        <section class="slide visual-slide" data-title="Analogy: Hotel Front Desk vs. Switchboard Towers" data-notes="Think of a chat architecture like a massive international hotel and switchboard. Checking in at the front desk, updating your profile photo, or fetching your contact list works like standard stateless HTTP: any clerk behind the counter can serve you and forget you immediately. Real-time messaging is completely different—once checked in, you keep an open walkie-talkie channel connected to one specific radio tower. Because your phone stays pinned to Gateway Tower 42, the hotel switchboard stores one tiny sticky note in Redis: User Alice equals Tower 42. When Bob on Tower 7 sends Alice a message, Tower 7 checks Redis, forwards the packet straight to Tower 42, and Alice hears the chime in milliseconds.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Stateless <span class="cool">front desk</span> vs. stateful <span class="accent">switchboard</span> towers.</h2>
@@ -580,8 +580,8 @@
 
 <span class="c">-- Offline Sync Inbox (per recipient device)</span>
 <span class="k">CREATE TABLE</span> user_inbox (
-  user_id  <span class="v">BIGINT</span>,  msg_seq <span class="v">BIGINT</span>,  conversation_id <span class="v">UUID</span>,
-  <span class="k">PRIMARY KEY</span> ((user_id), msg_seq) <span class="c">-- drain on reconnect</span>
+  user_id  <span class="v">BIGINT</span>,  conversation_id <span class="v">UUID</span>,  msg_seq <span class="v">BIGINT</span>,
+  <span class="k">PRIMARY KEY</span> ((user_id), conversation_id, msg_seq) <span class="c">-- no seq collision</span>
 );</pre>
         </section>
 

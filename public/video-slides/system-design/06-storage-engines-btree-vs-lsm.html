@@ -677,7 +677,7 @@
 
 <span class="k">Leveled LSM (T=10 multiplier, 4 levels, 10b Bloom)</span>:
   <span class="k">WA</span> ≈ <span class="v">O(T × L)</span> ≈ <span class="v">10–30×</span> sequential batched rewrites
-  <span class="k">SA</span> ≈ <span class="v">1 + 1/T</span>  = <span class="v">1.11×</span> (~111 GB on disk — tightest!)
+  <span class="k">SA</span> ≈ <span class="v">1 + 1/(T − 1)</span> = <span class="v">1.11×</span> (~111 GB on disk — tightest!)
   <span class="k">RA</span> ≈ <span class="v">1–2 SSD reads</span> (L0 check + target level via Bloom)</pre>
         </section>
 
@@ -720,7 +720,8 @@
 <span class="k">UUIDv4</span>: <span class="v">9f8a21c0</span>-7b3d-4e1a-8c2f-0192837465ab  <span class="c">-- Scatters across 100% of pages</span>
 <span class="k">UUIDv7</span>: <span class="v">0193a8f2-4c10</span>-7a9b-8f21-7d3e9012a4bc  <span class="c">-- 48-bit Unix ms + 74b random</span>
 
-<span class="c">-- Postgres 17+ / App-generated UUIDv7 B+Tree Benchmark Impact:</span>
+<span class="c">-- Postgres 18+ native uuidv7() (or PG 17 + extension / app-generated)</span>
+<span class="c">-- B+Tree Benchmark Impact:</span>
 <span class="k">Index Size (100M rows)</span>:  UUIDv4 = <span class="v">~4.9 GB</span>  vs  UUIDv7 = <span class="v">~3.1 GB</span> (-37%)
 <span class="k">WAL Bytes / 1M Inserts</span>:  UUIDv4 = <span class="v">~3.8 GB</span>  vs  UUIDv7 = <span class="v">~420 MB</span> (-89%)
 <span class="k">Sustained Insert TPS</span>:    UUIDv4 = <span class="v">6k TPS</span>   vs  UUIDv7 = <span class="v">48k TPS</span> (8×!)</pre>

@@ -379,7 +379,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Deep OFFSET &amp; N+1 Stampede" data-notes="Consider a real-world API meltdown that hits fast-growing platforms right after a mobile redesign. The mobile team ships a shiny activity feed backed by a newly added GraphQL endpoint and standard SQL OFFSET pagination. Within an hour, two hidden bugs collide. First, scrolling down to page two hundred triggers OFFSET 4,000 in Postgres—forcing the database to scan and discard four thousand index rows on every scroll. Worse, an unthrottled nested query lets a scraper request user, posts, comments, and author recursively, firing hundreds of N+1 SQL queries per request. The gateway threads saturate, database IOPS hits 100%, and even login requests time out.">
+        <section class="slide cinematic-slide" data-title="Outage Story: Deep OFFSET &amp; N+1 Stampede" data-notes="Consider a real-world API meltdown that hits fast-growing platforms right after a mobile redesign. The mobile team ships a shiny activity feed backed by a newly added GraphQL endpoint and standard SQL OFFSET pagination. Within an hour, two hidden bugs collide. First, scrolling deep into the feed triggers OFFSET 50,000 in Postgres—forcing the database to scan and discard fifty thousand index rows on every scroll. Worse, an unthrottled nested query lets a scraper request user, posts, comments, and author recursively, firing hundreds of N+1 SQL queries per request. The gateway threads saturate, database IOPS hits 100%, and even login requests time out.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Anatomy</div>
             <h1>Deep <span class="rose">OFFSET</span> + N+1 queries melt the database behind one endpoint.</h1>
@@ -545,21 +545,21 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Inside gRPC: Protobuf Binary &amp; HTTP/2 Streams" data-notes="Why is gRPC dramatically faster than REST JSON for internal microservices? First, look at serialization. JSON repeats every field name as UTF-8 text on every single message, and formats numbers as ASCII strings. Protobuf strips field names completely, replacing each with a one-byte field tag plus wire type, and packs integers using compact Varint bytes. On a typical order object, payload size drops from ninety bytes down to roughly twenty bytes—and serialization CPU drops by five to ten times. Second, gRPC runs over HTTP/2, multiplexing hundreds of concurrent RPC calls and bidirectional streams across one persistent TCP connection without head-of-line blocking at the HTTP layer.">
+        <section class="slide visual-slide" data-title="Inside gRPC: Protobuf Binary &amp; HTTP/2 Streams" data-notes="Why is gRPC dramatically faster than REST JSON for internal microservices? First, look at serialization. JSON repeats every field name as UTF-8 text on every single message, and formats numbers as ASCII strings. Protobuf strips field names completely, replacing each with a one-byte field tag plus wire type, and packs integers using compact Varint bytes. On our charge request payload, wire size drops from fifty-three UTF-8 bytes down to just eleven bytes—4.8 times smaller—and serialization CPU drops dramatically. Second, gRPC runs over HTTP/2, multiplexing hundreds of concurrent RPC calls and bidirectional streams across one persistent TCP connection without head-of-line blocking at the HTTP layer.">
           <div class="slide-copy">
             <div class="eyebrow">Wire Efficiency</div>
             <h2>Why <span class="cool">Protobuf + HTTP/2</span> Dominates Internal RPC</h2>
-            <p class="lede">Replacing ASCII JSON field names with numbered binary tags shrinks payload bytes by 4× and skips expensive string parsing.</p>
+            <p class="lede">Replacing ASCII JSON field names with numbered binary tags shrinks this payload by 4.8× and skips expensive string parsing.</p>
             <ul class="takeaway-list">
               <li><strong>No field strings on wire:</strong> Keys compress to 1-byte tags (<code>(field_num &lt;&lt; 3) | wire_type</code>).</li>
               <li><strong>Varint integers:</strong> Small numbers take 1 byte instead of 4–10 ASCII characters.</li>
               <li><strong>HTTP/2 streams:</strong> Concurrent calls share one warm TCP+TLS connection with header compression (HPACK).</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="c">// JSON Payload: 76 bytes on the wire</span>
+          <pre class="code-card"><span class="c">// JSON Payload: 53 UTF-8 bytes on the wire</span>
 {<span class="v">"user_id"</span>:1042,<span class="v">"currency"</span>:<span class="v">"USD"</span>,<span class="v">"amount_cents"</span>:4999}
 
-<span class="c">// Protobuf Schema &amp; Binary Wire: 14 bytes (5.4× smaller!)</span>
+<span class="c">// Protobuf Schema &amp; Binary Wire: 11 bytes (3+5+3, 4.8× smaller!)</span>
 <span class="k">message</span> <span class="v">ChargeReq</span> {
   int64  user_id      = 1; <span class="c">// tag 0x08 + varint 92 08 (3B)</span>
   string currency     = 2; <span class="c">// tag 0x12 + len 03 + "USD" (5B)</span>

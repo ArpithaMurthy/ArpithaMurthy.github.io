@@ -627,19 +627,19 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Distributed Sagas: Pivot Transactions &amp; LIFO Rollbacks" data-notes="To span multiple microservices without holding global locks, replace Two-Phase Commit with a Saga. A Saga breaks one business flow into sequential local ACID transactions. Before the irreversible pivot transaction—for example, capturing a payment or dispatching a shipping label—every step has an explicit semantic compensating action. If step three, reserving warehouse shipping, fails after step one and step two succeeded, the Saga does not roll back database bytes. Instead, it runs compensating actions in strict reverse order, LIFO: refund the payment first, then release the held inventory. Once you pass the pivot transaction, you never go backward—you retry forward until done.">
+        <section class="slide visual-slide" data-title="Distributed Sagas: Pivot Transactions &amp; LIFO Rollbacks" data-notes="To span multiple microservices without holding global locks, replace Two-Phase Commit with a Saga. A Saga breaks one business flow into sequential local ACID transactions. Before the irreversible pivot transaction—here, T3 capturing payment—every prior step has an explicit semantic compensating action. T1 reserves inventory and T2 reserves a carrier slot; both are compensatable. When the pivot transaction T3 fails, the Saga does not roll back database bytes—it runs compensating actions in strict reverse order, LIFO: release the carrier hold C2 first, then restock inventory C1. Once the pivot T3 succeeds, you never go backward—any post-pivot steps retry forward idempotently until done.">
           <div class="slide-copy">
             <div class="eyebrow">Lock-Free Coordination</div>
             <h2>Sagas: <span class="cool">LIFO Compensations</span> &amp; Pivot Steps</h2>
             <p class="lede">Replace cross-service locks with local ACID steps paired with reverse-order compensating actions up to the pivot point.</p>
             <ul class="takeaway-list">
-              <li><strong>Compensatable steps (T1, T2):</strong> Undo via semantic actions (<code>Refund</code>, <code>ReleaseStock</code>) in LIFO order.</li>
-              <li><strong>Pivot transaction (T2):</strong> Point of no return (e.g., Capture Payment); success means retry forward.</li>
-              <li><strong>Retriable steps (T3):</strong> Guaranteed to finish eventually using idempotency keys and backoff.</li>
+              <li><strong>Compensatable steps (T1, T2):</strong> Undo via semantic actions (<code>ReleaseCarrier</code>, <code>RestockInventory</code>) in LIFO order if <code>T3</code> fails.</li>
+              <li><strong>Pivot transaction (T3):</strong> Point of no return (<code>CapturePayment</code>); once <code>T3</code> succeeds, never compensate—retry forward.</li>
+              <li><strong>Retriable steps (post-pivot):</strong> Confirm shipment &amp; notify user using idempotency keys and backoff.</li>
             </ul>
           </div>
           <figure class="illustration">
-            <svg viewBox="0 0 470 300" role="img" aria-label="Animated Saga workflow showing forward path T1, T2, T3 failing and LIFO compensating path C2 then C1">
+            <svg viewBox="0 0 470 300" role="img" aria-label="Animated Saga workflow showing compensatable steps T1 and T2 failing at pivot T3 and unwinding in LIFO order C2 then C1">
               <defs>
                 <path id="sd13-sf1" d="M 118 85 L 182 85" />
                 <path id="sd13-sf2" d="M 288 85 L 352 85" />
@@ -647,28 +647,28 @@
                 <path id="sd13-sc1" d="M 182 195 L 118 195" />
               </defs>
               <rect class="svg-cool-box" x="16" y="52" width="102" height="66" rx="10" />
-              <text x="67" y="81" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">T1: Reserve</text>
-              <text x="67" y="99" text-anchor="middle" fill="#d7e1ed" font-size="10">Local ACID ✓</text>
+              <text x="67" y="81" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">T1: Inventory</text>
+              <text x="67" y="99" text-anchor="middle" fill="#d7e1ed" font-size="10">Compensatable ✓</text>
 
               <path class="svg-wire svg-flow cool" d="M 118 85 L 182 85" />
               <circle class="svg-packet cool" r="4"><animateMotion dur="1.3s" repeatCount="indefinite"><mpath href="#sd13-sf1" /></animateMotion></circle>
 
-              <rect class="svg-chip" x="184" y="52" width="104" height="66" rx="10" />
-              <text x="236" y="81" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="700">T2: Charge</text>
-              <text x="236" y="99" text-anchor="middle" fill="#ffc27a" font-size="10">Pivot Step ✓</text>
+              <rect class="svg-cool-box" x="184" y="52" width="104" height="66" rx="10" />
+              <text x="236" y="81" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">T2: Carrier</text>
+              <text x="236" y="99" text-anchor="middle" fill="#d7e1ed" font-size="10">Compensatable ✓</text>
 
               <path class="svg-wire svg-flow" d="M 288 85 L 352 85" />
               <circle class="svg-packet" r="4"><animateMotion dur="1.3s" begin="0.4s" repeatCount="indefinite"><mpath href="#sd13-sf2" /></animateMotion></circle>
 
               <rect class="svg-warn-box" x="354" y="52" width="102" height="66" rx="10" />
-              <text x="405" y="81" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">T3: Ship ✕</text>
-              <text x="405" y="99" text-anchor="middle" fill="#fecdd3" font-size="10">Carrier Down</text>
+              <text x="405" y="81" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">T3: Charge ✕</text>
+              <text x="405" y="99" text-anchor="middle" fill="#fecdd3" font-size="10">Pivot Fails (402)</text>
 
               <path class="svg-wire svg-flow rose" d="M 405 118 L 405 195 L 288 195" />
               <circle class="svg-packet rose" r="4"><animateMotion dur="1.8s" repeatCount="indefinite"><mpath href="#sd13-sc2" /></animateMotion></circle>
 
               <rect class="svg-device" x="184" y="162" width="104" height="66" rx="10" />
-              <text x="236" y="191" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">C2: Refund</text>
+              <text x="236" y="191" text-anchor="middle" fill="#fb7185" font-size="11.5" font-weight="700">C2: Release</text>
               <text x="236" y="209" text-anchor="middle" fill="#aab4c4" font-size="10">LIFO Step 1</text>
 
               <path class="svg-wire svg-flow rose" d="M 182 195 L 118 195" />
@@ -680,7 +680,7 @@
 
               <text x="235" y="268" text-anchor="middle" fill="#aab4c4" font-size="11">All compensations must be idempotent &amp; retried until success</text>
             </svg>
-            <figcaption>Forward steps execute left-to-right; upon failure before completion, compensations unwind strictly in reverse (LIFO).</figcaption>
+            <figcaption>Forward steps execute left-to-right; if pivot T3 fails, compensatable steps T2 and T1 unwind strictly in reverse (LIFO).</figcaption>
           </figure>
         </section>
 
@@ -734,7 +734,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide visual-slide" data-title="4 Saga Traps: Lack of Isolation &amp; Semantic Locks" data-notes="Here is the subtle trade-off interviews test most: Sagas sacrifice ACID Isolation. Because step one commits immediately to the Inventory database while step two is still running, another concurrent shopper can observe partial state—known as a dirty read or lost update. Suppose Alice's Saga reserves the last seat, then Bob reads available stock before Alice's payment fails and rolls back, causing Bob to miss a purchase. Or worse, Alice updates a profile and a concurrent admin overwrites it before Alice's Saga compensates. Fix this using semantic locks: mark rows as PENDING_RESERVATION until the Saga finishes.">
+        <section class="slide visual-slide" data-title="Saga Isolation Traps: Dirty Reads, Lost Updates &amp; Semantic Locks" data-notes="Here is the subtle trade-off interviews test most: Sagas sacrifice ACID Isolation. Because step one commits immediately to the Inventory database while step two is still running, another concurrent shopper can observe partial state—known as a dirty read or lost update. Suppose Alice's Saga reserves the last seat, then Bob reads available stock before Alice's payment fails and rolls back, causing Bob to miss a purchase. Or worse, Alice updates a profile and a concurrent admin overwrites it before Alice's Saga compensates. Fix this using semantic locks: mark rows as PENDING_RESERVATION until the Saga finishes.">
           <div class="slide-copy">
             <div class="eyebrow">Isolation Tradeoff</div>
             <h2>Sagas Have <span class="rose">ACD</span>, Not Full Isolation</h2>
@@ -788,7 +788,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Break &amp; Fence a Distributed Lock" data-notes="Try this short local experiment to see fencing tokens in action with your own eyes. Spin up a single Postgres table with a balance column and a last_fence_token integer initialized to zero. Write a Python script spawning two worker threads against a ten-second Redis lease. Force Worker One to sleep for twelve seconds right after grabbing the lock and token one, while Worker Two acquires token two at second ten and commits first. Watch the naive query corrupt the balance, then add the WHERE last_fence_token less than token guard and verify Worker One's delayed update returns zero rows.">
+        <section class="slide" data-title="Hands-On Lab: Break &amp; Fence a Distributed Lock" data-notes="Try this short local experiment to see fencing tokens in action with your own eyes. Spin up local Redis and a Postgres accounts table with balance and last_fence_token columns. Write a Python script spawning two worker threads against a five-second Redis lease using SET lock:acct tokA NX EX 5. Force Worker A to sleep for seven seconds right after grabbing the lock and token one, while Worker B grabs the lock and token two at t equals five seconds and writes first. Watch the un-fenced query let Worker A overwrite Worker B, then add the AND last_fence_token less than token guard and verify Worker A's delayed update updates zero rows.">
           <div class="eyebrow">Practice Lab</div>
           <h2>Hands-On Lab: <span class="cool">Simulate a GC Freeze &amp; Fence It</span></h2>
           <div class="lab-card">

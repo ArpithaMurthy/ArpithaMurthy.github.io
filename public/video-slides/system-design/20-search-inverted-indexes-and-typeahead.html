@@ -623,9 +623,9 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide" data-title="Distributed Search: Scatter-Gather Query Execution" data-notes="When an index grows past one node's RAM and NVMe budget, partition it across N primary shards by document ID hash. A user query lands on any stateless Coordinator node, which executes a two-step Scatter-Gather flow. First, the Query Step fans out the search to one replica of every shard in parallel; each shard computes local BM25 scores and returns only its top K compact pairs of DocID and score—say ten IDs rather than full JSON blobs. Second, the Coordinator merges those N lists into the global top ten, then executes the Fetch Step asking only the winning shards for the actual stored document payloads.">
+        <section class="slide" data-title="Distributed Search: Scatter-Gather Query Execution" data-notes="When an index grows past one node's RAM and NVMe budget, partition it across N primary shards by document ID hash. A user query lands on any stateless Coordinator node, which executes a three-step Scatter-Gather flow. First, the Query Step fans out the search to one replica of every shard in parallel; each shard computes local BM25 scores and returns only its top K compact pairs of DocID and score—say ten IDs rather than full JSON blobs. Second, the Merge Step merges those N lists into the global top ten with a priority queue. Third, the Fetch Step asks only the winning shards for the actual stored document payloads.">
           <div class="eyebrow">Cluster Scaling</div>
-          <h2>Two-Step <span class="accent">Scatter-Gather</span> Across Shards</h2>
+          <h2>Three-Step <span class="accent">Scatter-Gather</span> Across Shards</h2>
           <div class="compare-grid">
             <div class="compare-card">
               <span class="compare-tag">Step 1 · Query</span>

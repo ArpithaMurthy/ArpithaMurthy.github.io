@@ -463,13 +463,13 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="Capacity Math: Billion-Page Crawl &amp; 2M Samples/s TSDB" data-notes="Let us run the back-of-the-envelope numbers for both systems. For our Web Crawler, indexing 1 billion web pages per month works out to 1 billion divided by 2.5 million seconds—roughly 400 pages per second average and 1,200 pages per second at peak. At 250 KB average compressed HTML, storing 1 billion pages needs 250 TB per month on object storage, plus roughly 10 GB of RAM for a 10-billion-URL Bloom filter. For our Time-Series Metrics system, suppose 100,000 servers emit 200 metrics every 10 seconds: that is 2 million samples per second! Uncompressed 8-byte timestamps plus 8-byte floats demand 32 MB per second, or 2.7 TB per day—while Gorilla compression at 1.4 bytes per sample cuts that by 11× down to 240 GB per day.">
+        <section class="slide visual-slide" data-title="Capacity Math: Billion-Page Crawl &amp; 2M Samples/s TSDB" data-notes="Let us run the back-of-the-envelope numbers for both systems. For our Web Crawler, indexing 1 billion web pages per 30-day month works out to 1 billion divided by 2.592 million seconds—roughly 386 pages per second average and around 1,200 pages per second at peak. At 250 KB average compressed HTML, storing 1 billion pages needs 250 TB per month on object storage, plus 12.5 GB of RAM for a 1% false-positive 10-billion-URL Bloom filter. For our Time-Series Metrics system, suppose 100,000 servers emit 200 metrics every 10 seconds: that is 2 million samples per second! Uncompressed 8-byte timestamps plus 8-byte floats demand 32 MB per second, or 2.7 TB per day—while Gorilla compression at 1.4 bytes per sample cuts that by 11× down to 240 GB per day.">
           <div class="slide-copy">
             <div class="eyebrow">Capacity Estimation</div>
             <h2>Back-of-the-Envelope <span class="accent">Scale Math</span> for Both Designs</h2>
             <p class="lede">Numbers dictate storage choices: object stores for crawled HTML, and Gorilla-compressed RAM blocks for 2M metric samples/sec.</p>
             <ul class="takeaway-list">
-              <li><strong>Crawler:</strong> <code>1B pages/mo</code> = <strong>400 avg / 1.2k peak QPS</strong> · <code>250 TB/mo</code> HTML.</li>
+              <li><strong>Crawler:</strong> <code>1B pages/mo</code> = <strong>~386 avg / ~1.2k peak QPS</strong> · <code>250 TB/mo</code> HTML · <code>12.5 GB</code> Bloom.</li>
               <li><strong>Metrics:</strong> <code>100k hosts × 200 metrics ÷ 10s</code> = <strong>2M samples/sec</strong>.</li>
               <li><strong>Gorilla compression:</strong> Cuts <code>16 B/sample</code> down to <code>~1.37 B/sample</code> (~11× savings!).</li>
             </ul>
@@ -763,14 +763,14 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Code &amp; Layout: SimHash Banding &amp; Gorilla Bit Stream" data-notes="Inspect the compact core algorithms behind both designs. On the crawler side, a 64-bit SimHash combines weighted token hashes across 64 counters—positive totals emit 1, negative emit 0—and indexing four 16-bit substrings guarantees by pigeonhole principle that any two documents within Hamming distance 3 share at least one exact 16-bit bucket! On the metrics side, Gorilla packs delta-of-delta timestamps with variable bit prefixes: 0 for zero delta-of-delta, 10 plus 7 bits for small jitter up to 63 seconds, and 1111 plus 64 bits only on rare clock jumps, alongside an inverted label posting list mapping tags like env=prod to roaring bitmaps of series IDs.">
+        <section class="slide visual-slide" data-title="Code &amp; Layout: SimHash Banding &amp; Gorilla Bit Stream" data-notes="Inspect the compact core algorithms behind both designs. On the crawler side, a 64-bit SimHash combines weighted token hashes across 64 counters—positive totals emit 1, negative emit 0—and indexing four 16-bit substrings guarantees by pigeonhole principle that any two documents within Hamming distance 3 share at least one exact 16-bit bucket! On the metrics side, Gorilla packs delta-of-delta timestamps with biased variable bit prefixes: 0 for zero delta-of-delta, 10 plus 7 bits for [-63, 64], 110 plus 9 bits for [-255, 256], 1110 plus 12 bits for [-2047, 2048], and 1111 plus 32 or 64 bits only on rare clock jumps, alongside an inverted label posting list mapping tags like env=prod to roaring bitmaps of series IDs.">
           <div class="slide-copy">
             <div class="eyebrow">Core Algorithms</div>
             <h2>SimHash <span class="accent">4-Band Lookup</span> &amp; Gorilla <span class="cool">Bit Codes</span></h2>
             <p class="lede">Two tiny, clever bit-level tricks eliminate O(N²) content scanning and shrink floating-point telemetry by an order of magnitude.</p>
             <ul class="takeaway-list">
               <li><strong>Pigeonhole SimHash:</strong> 4×16-bit buckets turn billion-page near-dup search into 4 hash lookups.</li>
-              <li><strong>Gorilla prefix codes:</strong> <code>'0'</code> = 1 bit (96% of samples), <code>'10'+7b</code> = jitter, <code>'110'+9b</code> = pause.</li>
+              <li><strong>Gorilla prefix codes:</strong> <code>'0'</code> (1b), <code>'10'+7b</code> (<code>[-63,64]</code>), <code>'110'+9b</code> (<code>[-255,256]</code>), <code>'1110'+12b</code> (<code>[-2047,2048]</code>), <code>'1111'</code> fallback.</li>
               <li><strong>Inverted Label Index:</strong> Roaring bitmaps intersect <code>env=prod AND status=500</code> in microseconds.</li>
             </ul>
           </div>
@@ -778,11 +778,13 @@
 <span class="k">band_keys</span> = [h &gt;&gt; 48, (h &gt;&gt; 32) &amp; 0xFFFF, (h &gt;&gt; 16) &amp; 0xFFFF, h &amp; 0xFFFF]
 <span class="c">// Any pair differing in &lt;= 3 bits MUST match in &gt;= 1 band!</span>
 
-<span class="c">// Design B: Gorilla Timestamp Delta-of-Delta Bit Encoding</span>
+<span class="c">// Design B: Gorilla Timestamp Delta-of-Delta (biased unsigned tiers)</span>
 <span class="k">dd</span> = (t_now - t_prev) - (t_prev - t_prev2)
-<span class="k">if</span> dd == 0:        write_bits(<span class="v">0b0</span>, 1)        <span class="c"># 1 bit!</span>
-<span class="k">elif</span> -63 &lt;= dd &lt;= 64: write_bits(<span class="v">0b10</span>, 2), write_signed(dd, 7)
-<span class="k">else</span>:              write_bits(<span class="v">0b1111</span>, 4), write_signed(dd, 64)</pre>
+<span class="k">if</span>   dd == 0:               emit(<span class="v">0b0</span>, 1)                 <span class="c"># 1 bit!</span>
+<span class="k">elif</span> -63   &lt;= dd &lt;= 64:   emit(<span class="v">0b10</span>, 2),   emit(dd + 63, 7)
+<span class="k">elif</span> -255  &lt;= dd &lt;= 256:  emit(<span class="v">0b110</span>, 3),  emit(dd + 255, 9)
+<span class="k">elif</span> -2047 &lt;= dd &lt;= 2048: emit(<span class="v">0b1110</span>, 4), emit(dd + 2047, 12)
+<span class="k">else</span>:                     emit(<span class="v">0b1111</span>, 4), emit_bits(dd, 64)</pre>
         </section>
 
         <!-- SLIDE 12 -->

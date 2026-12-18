@@ -426,7 +426,7 @@
             <p class="lede">Like flying cross-country express highways before taking regional roads down to a local street address, HNSW zooms into the right neighborhood in milliseconds.</p>
             <ul class="takeaway-list">
               <li><strong>Upper layers:</strong> sparse nodes, long jumps to zoom into region in <code>O(log N)</code></li>
-              <li><strong>Layer 0:</strong> every vector linked to <code>M</code> nearest neighbors for fine ranking</li>
+              <li><strong>Layer 0:</strong> every vector linked to <code>2M</code> nearest neighbors for fine ranking</li>
               <li>Requires graph + vectors in RAM (or mmap) for low-latency traversal</li>
             </ul>
           </div>
@@ -545,7 +545,7 @@
             <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
               <rect class="svg-device" x="24" y="26" width="632" height="72" rx="12"/>
               <text x="44" y="54" fill="#ffc27a" font-size="13" font-weight="800">Float32 HNSW (Uncompressed)</text>
-              <text x="636" y="54" text-anchor="end" fill="#f9fafb" font-size="12.5">1536d × 4B = 6,144 B/vec (10M ≈ 90 GB w/ graph)</text>
+              <text x="636" y="54" text-anchor="end" fill="#f9fafb" font-size="12.5">1536d × 4B = 6,144 B/vec (10M ≈ 64 GB w/ graph)</text>
               <rect x="44" y="68" width="590" height="12" rx="4" fill="#ffc27a"/>
 
               <rect class="svg-cool-box" x="24" y="118" width="632" height="72" rx="12"/>
@@ -555,7 +555,7 @@
 
               <rect class="svg-chip" x="24" y="210" width="632" height="76" rx="12"/>
               <text x="44" y="238" fill="#fff1d7" font-size="13" font-weight="800">IVF + Product Quantization + Disk Rescore (32× Smaller)</text>
-              <text x="636" y="238" text-anchor="end" fill="#ffc27a" font-size="12.5">96 sub-codes × 1B = 96–192 B/vec (10M ≈ 2–3 GB)</text>
+              <text x="636" y="238" text-anchor="end" fill="#ffc27a" font-size="12.5">192 sub-codes × 1B = 192 B/vec (10M ≈ 2 GB)</text>
               <rect x="44" y="254" width="32" height="12" rx="4" fill="#ffc27a"/>
               <text x="88" y="264" fill="#aab4c4" font-size="11">Oversample Top-100 in RAM → exact Float32 rescore from NVMe SSD</text>
             </svg>
@@ -597,7 +597,7 @@
               <text x="159" y="254" text-anchor="middle" fill="#72d6cf" font-size="10.5">Skip/hop past unauthorized nodes</text>
               <path class="svg-wire svg-flow cool" d="M274 240 H332"/>
               <rect x="332" y="212" width="304" height="56" rx="10" fill="#141f30" stroke="#ffc27a"/>
-              <text x="484" y="236" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">2. Full Top-10 Guaranteed for Acme</text>
+              <text x="484" y="236" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">2. Recovers Top-10 When Available</text>
               <text x="484" y="254" text-anchor="middle" fill="#d7e1ed" font-size="10.5">Zero cross-tenant leakage · High recall</text>
             </svg>
             <figcaption>Always test filtered recall on a 0.5% minority tenant—never only on your biggest customer.</figcaption>
