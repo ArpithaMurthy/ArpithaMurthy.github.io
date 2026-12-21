@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -772,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -862,7 +888,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Why 3 Manual Prompts Always Fails" data-notes="Testing an LLM manually with three friendly prompts is like checking brake pads once in your driveway instead of running a 30-scenario crash-test track before every car release. It fails for three structural reasons. First, LLM outputs are non-deterministic—a prompt that works once at temperature 0.7 may fail one in five times in production. Second, prompt whack-a-mole: you edit wording to fix Bug A, and without a regression suite you silently break Cases B, C, and D that used to pass. Third, silent provider drift: unpinned aliases, updated system weights, or changed chunk sizes quietly degrade accuracy or latency while everything looks green. An automated eval harness runs the entire crash-test track on every change and catches regressions before users ever see them.">
+        <section class="slide cinematic-slide" data-title="Why 3 Manual Prompts Always Fails" data-notes="Testing an LLM manually with three friendly prompts is like checking brake pads once in your driveway instead of running a 30-scenario crash-test track before every car release. It fails for three structural reasons.&#10;&#10;First, LLM outputs are non-deterministic—a prompt that works once at temperature 0.7 may fail one in five times in production.&#10;&#10;Second, prompt whack-a-mole: you edit wording to fix Bug A, and without a regression suite you silently break Cases B, C, and D that used to pass.&#10;&#10;Third, silent provider drift: unpinned aliases, updated system weights, or changed chunk sizes quietly degrade accuracy or latency while everything looks green. An automated eval harness runs the entire crash-test track on every change and catches regressions before users ever see them.">
           <div class="cinematic-heading">
             <div class="eyebrow">Why Evals Matter</div>
             <h1>Driveway checks fail; run a <span class="accent">crash-test track</span> on every change.</h1>
@@ -956,7 +982,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Baselines & Held-Out Test Splits" data-notes="Two scientific habits separate rigorous AI engineers from prompt tinkerers. First, always build a simple non-AI baseline—a regex rule, a lookup table, or BM25 keyword search—and run it on the exact same eval dataset. If BM25 or 10 lines of regex hits 86% accuracy at 3 milliseconds and zero API cost, you have a crisp benchmark your LLM pipeline must beat decisively to justify its latency and spend. Second, split your data into a Dev set for prompt iteration and an untouched Held-Out Test set. If you tune your prompt over and over on every test case, you overfit to those exact phrasing quirks and fool yourself about production accuracy.">
+        <section class="slide visual-slide" data-title="Baselines & Held-Out Test Splits" data-notes="Two scientific habits separate rigorous AI engineers from prompt tinkerers.&#10;&#10;First, always build a simple non-AI baseline—a regex rule, a lookup table, or BM25 keyword search—and run it on the exact same eval dataset. If BM25 or 10 lines of regex hits 86% accuracy at 3 milliseconds and zero API cost, you have a crisp benchmark your LLM pipeline must beat decisively to justify its latency and spend.&#10;&#10;Second, split your data into a Dev set for prompt iteration and an untouched Held-Out Test set. If you tune your prompt over and over on every test case, you overfit to those exact phrasing quirks and fool yourself about production accuracy.">
           <div class="slide-copy">
             <div class="eyebrow">Experimental Hygiene</div>
             <h2>Non-AI baselines &amp; <span class="accent">held-out splits</span></h2>
@@ -981,7 +1007,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Tier 1 Deterministic Code Graders" data-notes="Before calling another LLM to judge quality, exhaust everything deterministic code can grade in microseconds for zero cost. Tier 1 graders check four pillars: First, structural contract via Pydantic or JSON Schema (libraries that validate typed JSON shapes)—did the model emit valid types and required fields? Second, exact or enum match—did ticket triage pick the right team, or did the agent choose the expected tool name? Third, regex and lexical constraints—did it avoid forbidden disclaimers, cite valid [doc_12] IDs, or emit abstain=true when evidence is absent? Fourth, execution checks and budgets—does generated SQL execute cleanly on SQLite, do unit tests pass, and did it stay within latency and cost limits?">
+        <section class="slide visual-slide" data-title="Tier 1 Deterministic Code Graders" data-notes="Before calling another LLM to judge quality, exhaust everything deterministic code can grade in microseconds for zero cost. Tier 1 graders check four pillars: First, structural contract via Pydantic or JSON Schema (libraries that validate typed JSON shapes)—did the model emit valid types and required fields?&#10;&#10;Second, exact or enum match—did ticket triage pick the right team, or did the agent choose the expected tool name?&#10;&#10;Third, regex and lexical constraints—did it avoid forbidden disclaimers, cite valid [doc_12] IDs, or emit abstain=true when evidence is absent?&#10;&#10;Fourth, execution checks and budgets—does generated SQL execute cleanly on SQLite, do unit tests pass, and did it stay within latency and cost limits?">
           <div class="slide-copy">
             <div class="eyebrow">Tier 1 Graders</div>
             <h2>Grade with <span class="accent">deterministic code</span> first</h2>
@@ -1011,36 +1037,24 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python Eval Runner (30 Cases)" data-notes="Here is a compact, production-style Python eval runner that scores 30 golden cases in one command. It iterates over golden_30.jsonl, times each pipeline call, validates the Pydantic schema, verifies bucket-specific deterministic rules like expected category or abstain == True, computes overall pass rate and p95 latency, and prints crisp failure diffs showing exactly what was expected versus what the model emitted. When a PR drops pass rate below your threshold or spikes p95 latency, exiting non-zero fails the CI check cleanly.">
+        <section class="slide visual-slide" data-title="Worked Python Eval Runner (30 Cases)" data-notes="Automated evals turn prompt changes into measurable engineering: run 30 golden cases on every pull request, track pass rate and P95 latency, and block merges automatically whenever quality drops.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Eval Script</div>
-            <h2>30-case <span class="accent">Python eval runner</span> with diffs</h2>
-            <p class="lede">Measure pass rate, P95 latency, and exact failure diffs in under 25 lines of Python.</p>
-            <ul class="takeaway-list">
-              <li>Measures real wall-clock latency alongside correctness</li>
-              <li>Prints compact <code>expected vs got</code> diffs on every failure</li>
-              <li>Exits non-zero if pass rate or P95 breaches threshold</li>
-            </ul>
+            <div class="eyebrow">Automated Gate</div>
+            <h2>30-case <span class="accent">CI eval gate</span> with diffs</h2>
+            <p class="lede">Measure pass rate and latency on every PR—blocking silent prompt regressions before shipping.</p>
           </div>
-          <pre class="code-card"><span class="k">import</span> json, time, statistics
-
-cases = [json.loads(l) <span class="k">for</span> l <span class="k">in</span> open(<span class="v">"evals/golden_30.jsonl"</span>)]
-latencies, failures = [], []
-
-<span class="k">for</span> c <span class="k">in</span> cases:
-    t0 = time.perf_counter()
-    res = run_pipeline(c[<span class="v">"input"</span>])  <span class="c"># returns Pydantic TicketAnswer</span>
-    latencies.append((time.perf_counter() - t0) * <span class="v">1000</span>)
-    ok = (res.category == c[<span class="v">"category"</span>] <span class="k">and</span> res.abstain == c[<span class="v">"must_abstain"</span>])
-    <span class="k">if not</span> ok:
-        failures.append((c[<span class="v">"id"</span>], c[<span class="v">"category"</span>], res.category, res.abstain))
-
-pass_rate = (<span class="v">len</span>(cases) - <span class="v">len</span>(failures)) / <span class="v">len</span>(cases)
-p95_ms = <span class="v">sorted</span>(latencies)[<span class="v">max</span>(<span class="v">0</span>, <span class="v">int</span>(<span class="v">0.95</span> * (<span class="v">len</span>(latencies) - <span class="v">1</span>)))]  <span class="c"># Safe for small N</span>
-print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {len(failures)}"</span>)
-<span class="k">for</span> fid, exp, got, abst <span class="k">in</span> failures:
-    print(f<span class="v">"  FAIL {fid}: expected={exp}, got={got} (abstain={abst})"</span>)
-<span class="k">assert</span> pass_rate &gt;= <span class="v">0.90</span> <span class="k">and</span> p95_ms &lt;= <span class="v">2500</span></pre>
+          <div class="sandbox-box" id="ep26-run-box">
+            <div class="demo-bar" id="ep26-run-bar">
+              <span class="demo-label">Pull Request:</span>
+              <button type="button" class="demo-pill is-on" data-r="v1">PR #41 (93% Pass ✅)</button>
+              <button type="button" class="demo-pill" data-r="v2">PR #42 (Regression ❌)</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Golden Pass Rate</small><strong id="ep26-r-pass" style="color:#72d6cf;">93.3% (28 / 30) ✅</strong></div>
+              <div class="kv-stat"><small>P95 Latency</small><strong id="ep26-r-lat">1,420 ms (&le; 2.5s)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep26-r-note">CI PASSED ✅ — Ready to merge safely!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Separating Retrieval Evals from Generation Evals" data-notes="One of the biggest debugging mistakes in RAG (Retrieval-Augmented Generation—searching documents first and passing them to an LLM to answer) is evaluating only the final essay. Think of separating retrieval from generation evals like checking whether the librarian pulled the right book off the shelf before grading the essay someone wrote from it! If your assistant gives wrong answers 30% of the time, is the LLM hallucinating, or did the search layer hand it the wrong book? Grade the retriever purely on retrieved document IDs using Precision@K, Recall@K, and Mean Reciprocal Rank (MRR). Once Recall@5 is high—say above 90%—you can feed gold or retrieved chunks to the generator and grade faithfulness and schema compliance separately.">
@@ -1110,32 +1124,24 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Python Retrieval Metrics Helper" data-notes="Computing Precision@K, Recall@K, and MRR takes less than 20 lines of pure Python—no heavy external libraries required. Notice how clean this makes chunking and embedding experiments: if you test changing chunk size from 512 tokens to 256 tokens, or switch from pure vector search to hybrid BM25 plus reranking, you can evaluate 100 queries in under two seconds and see objectively whether Recall@5 and MRR improved before paying for a single generation token.">
+        <section class="slide visual-slide" data-title="Python Retrieval Metrics Helper" data-notes="Compare chunk sizes and search settings objectively in seconds—without spending a cent on generation tokens—by measuring Recall@5 and MRR.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Retrieval Code</div>
-            <h2>Fast <span class="accent">Recall@K &amp; MRR</span> in 18 lines</h2>
-            <p class="lede">Compare chunk sizes, embedding models, and rerankers in seconds without calling a generation LLM.</p>
-            <ul class="takeaway-list">
-              <li><code>Recall@5</code> gates whether the LLM ever receives the evidence</li>
-              <li><code>MRR</code> measures whether the reranker boosts hits to rank 1–2</li>
-              <li>Test chunking and hybrid weights with zero generation token cost</li>
-            </ul>
+            <div class="eyebrow">Retrieval Benchmark</div>
+            <h2>Fast <span class="accent">Recall@5 &amp; MRR</span> comparison</h2>
+            <p class="lede">Measure whether search actually finds the right document before blaming the LLM.</p>
           </div>
-          <pre class="code-card"><span class="k">def</span> <span class="v">precision_at_k</span>(retrieved: list[str], relevant: set[str], k: int) -&gt; float:
-    top_k = retrieved[:k]
-    <span class="k">return</span> <span class="v">sum</span>(doc <span class="k">in</span> relevant <span class="k">for</span> doc <span class="k">in</span> top_k) / k
-
-<span class="k">def</span> <span class="v">recall_at_k</span>(retrieved: list[str], relevant: set[str], k: int) -&gt; float:
-    <span class="k">if not</span> relevant:
-        <span class="k">return</span> <span class="v">1.0</span>
-    <span class="k">return</span> <span class="v">sum</span>(doc <span class="k">in</span> relevant <span class="k">for</span> doc <span class="k">in</span> retrieved[:k]) / <span class="v">len</span>(relevant)
-
-<span class="k">def</span> <span class="v">mean_reciprocal_rank</span>(runs: list[tuple[list[str], set[str]]]) -&gt; float:
-    rr_scores = []
-    <span class="k">for</span> retrieved, relevant <span class="k">in</span> runs:
-        rr = next((<span class="v">1.0</span> / (i + <span class="v">1</span>) <span class="k">for</span> i, d <span class="k">in</span> enumerate(retrieved) <span class="k">if</span> d <span class="k">in</span> relevant), <span class="v">0.0</span>)
-        rr_scores.append(rr)
-    <span class="k">return</span> <span class="v">sum</span>(rr_scores) / <span class="v">len</span>(rr_scores)</pre>
+          <div class="sandbox-box" id="ep26-ret-box">
+            <div class="demo-bar" id="ep26-ret-bar">
+              <span class="demo-label">Retriever Setup:</span>
+              <button type="button" class="demo-pill" data-rt="512">512-tok Chunks</button>
+              <button type="button" class="demo-pill is-on" data-rt="256">256-tok + Hybrid ✅</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Recall@5</small><strong id="ep26-rt-rec" style="color:#72d6cf;">92% ✅</strong></div>
+              <div class="kv-stat"><small>MRR (Top-Rank)</small><strong id="ep26-rt-mrr">0.84 (Rank 1–2)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep26-rt-note">Tested 100 queries in 1.4s with $0 spent on generation tokens!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Running Evals in CI on Every PR" data-notes="Evals only protect your product if they run automatically where changes happen: inside Continuous Integration on every pull request touching prompts, chunking scripts, retrieval weights, or pinned model IDs. A GitHub Actions job runs your deterministic code graders and retrieval suite, compares pass rate, Recall@5, and P95 latency against the main branch baseline, posts a crisp diff table directly on the PR, and blocks merging if any regression breaches your threshold.">
@@ -1153,7 +1159,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Common Eval Pitfalls to Avoid" data-notes="Watch out for four subtle eval traps that invalidate results. First, data leakage: copying few-shot examples from your prompt straight into your golden test set guarantees inflated fake scores. Second, unseeded high-temperature variance: always run CI evals at temperature 0 with pinned model snapshots, or average across 3 runs when measuring noisy reasoning models. Third, testing only happy paths while ignoring missing-evidence abstention—a model that guesses confidently on every question will score great on happy paths and fail catastrophically in production. Fourth, ignoring cost and latency regressions when a prompt change doubles input tokens.">
+        <section class="slide visual-slide" data-title="Common Eval Pitfalls to Avoid" data-notes="Watch out for four subtle eval traps that invalidate results.&#10;&#10;First, data leakage: copying few-shot examples from your prompt straight into your golden test set guarantees inflated fake scores.&#10;&#10;Second, unseeded high-temperature variance: always run CI evals at temperature 0 with pinned model snapshots, or average across 3 runs when measuring noisy reasoning models.&#10;&#10;Third, testing only happy paths while ignoring missing-evidence abstention—a model that guesses confidently on every question will score great on happy paths and fail catastrophically in production.&#10;&#10;Fourth, ignoring cost and latency regressions when a prompt change doubles input tokens.">
           <div class="slide-copy">
             <div class="eyebrow">Pitfalls</div>
             <h2>4 evaluation traps that <span class="accent">mislead teams</span></h2>
@@ -1183,7 +1189,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Statistical Confidence & pass@k vs. pass^k" data-notes="Two statistical pitfalls trip up teams evaluating non-deterministic agents. First, small-sample noise: on 30 cases, flipping a single question shifts pass rate by 3.3 percentage points, and a 95% confidence interval spans roughly plus or minus 15 points! A &apos;+2% improvement&apos; on 30 cases is pure noise—scale critical suites to 100+ cases and use a paired McNemar&apos;s test (or bootstrap confidence intervals) comparing per-case wins and losses between Model A and Model B. Second, distinguish pass@k from pass^k for multi-step agents. pass@k measures capability: the probability at least 1 of k independent attempts succeeds (useful when a human or test suite picks the best code patch). pass^k measures reliability: the probability all k attempts succeed (p to the k)—an agent with 85% single-run accuracy drops to 0.85^5 = 44% under pass^5!">
+        <section class="slide visual-slide" data-title="Statistical Confidence & pass@k vs. pass^k" data-notes="Two statistical pitfalls trip up teams evaluating non-deterministic agents.&#10;&#10;First, small-sample noise: on 30 cases, flipping a single question shifts pass rate by 3.3 percentage points, and a 95% confidence interval spans roughly plus or minus 15 points! A &apos;+2% improvement&apos; on 30 cases is pure noise—scale critical suites to 100+ cases and use a paired McNemar&apos;s test (or bootstrap confidence intervals) comparing per-case wins and losses between Model A and Model B.&#10;&#10;Second, distinguish pass@k from pass^k for multi-step agents. pass@k measures capability: the probability at least 1 of k independent attempts succeeds (useful when a human or test suite picks the best code patch). pass^k measures reliability: the probability all k attempts succeed (p to the k)—an agent with 85% single-run accuracy drops to 0.85^5 = 44% under pass^5!">
           <div class="slide-copy">
             <div class="eyebrow">Statistical Rigor</div>
             <h2>Confidence intervals &amp; <span class="accent">pass@k</span> vs. <span class="cool">pass^k</span></h2>
@@ -1208,22 +1214,24 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: 20-Case JSONL + Grader + Recall@5" data-notes="In this hands-on exercise, you will build a real evaluation harness from scratch. Start by creating a 20-case golden.jsonl file partitioned into 10 ordinary cases, 4 ambiguous cases, 3 missing-evidence abstention cases, and 3 adversarial/edge cases, each including expected document IDs and expected structured outputs. Next, write a Python deterministic grader checking Pydantic schema conformance, abstention flags, and latency budgets. Then run recall_at_k(..., k=5) and mean_reciprocal_rank() on your RAG retriever across two chunking settings—such as 512 vs 256 tokens—and record which wins objectively.">
+        <section class="slide visual-slide" data-title="Live Eval: 20-Case Golden Set Breakdown" data-notes="See how a balanced 20-case golden set tests all four real-world buckets—ordinary questions, ambiguous prompts, missing-evidence abstentions, and adversarial edge cases—before shipping.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Author a <span class="accent">20-case golden set</span> &amp; grader</h2>
-            <p class="lede">Measure both your RAG retriever and your structured generator before touching another prompt.</p>
+            <div class="eyebrow">Golden Eval Set</div>
+            <h2>Inspect a <span class="accent">4-bucket golden set</span></h2>
+            <p class="lede">Never test only happy paths—verify abstentions and edge cases deterministically.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice Exercise · Eval Harness (30 mins)</h3>
-            <p><strong>1. Dataset:</strong> Create <code>evals/golden.jsonl</code> with 20 cases: 10 ordinary, 4 ambiguous, 3 missing-evidence abstention, 3 adversarial/edge.</p>
-            <p><strong>2. Baseline:</strong> Run a simple keyword/BM25 baseline first and record its pass rate and latency.</p>
-            <p><strong>3. Retrieval Eval:</strong> Compute <code>Recall@5</code> and <code>MRR</code> for your retriever at chunk size 512 vs. 256.</p>
-            <p><strong>4. Tier 1 Grader:</strong> Run your Python eval runner checking Pydantic validity, <code>abstain</code> accuracy, and P95 latency, printing failure diffs.</p>
+          <div class="sandbox-box" id="ep26-gld-box">
+            <div class="demo-bar" id="ep26-gld-bar">
+              <span class="demo-label">Eval Bucket:</span>
+              <button type="button" class="demo-pill is-on" data-g="ord">Ordinary (10)</button>
+              <button type="button" class="demo-pill" data-g="abs">Abstain (3)</button>
+              <button type="button" class="demo-pill" data-g="adv">Adversarial (3)</button>
+            </div>
+            <div class="sandbox-readout" id="ep26-g-note">10/10 Pass ✅ — Routine invoices &amp; policy questions match expected JSON!</div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Retrieval vs. Generation Evals" data-notes="In senior AI engineering interviews, RAG evaluation questions test whether you diagnose systems methodically rather than tweaking prompts blindly. Question 1: Why evaluate Retrieval Recall@K separately from Generation instead of only end-to-end accuracy? Because if the retriever fails to pull the evidence chunk into top-K context, even a frontier LLM must either abstain or hallucinate—editing the system prompt cannot fix a missing document! Grading retrieval chunk IDs independently isolates chunking, embedding, and reranking bugs in seconds at zero LLM cost, while running generation against oracle gold chunks gives an upper bound on synthesis quality. Question 2: When does Recall@K matter more than Precision@K or MRR? Optimize Recall@K first to ensure required evidence enters the context window at all; once Recall@K is high, optimize MRR and Precision@K so reranking puts the best chunk at rank 1 or 2 and trims noisy distractors.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Retrieval vs. Generation Evals" data-notes="In senior AI engineering interviews, RAG evaluation questions test whether you diagnose systems methodically rather than tweaking prompts blindly.&#10;&#10;Question 1: Why evaluate Retrieval Recall@K separately from Generation instead of only end-to-end accuracy? Because if the retriever fails to pull the evidence chunk into top-K context, even a frontier LLM must either abstain or hallucinate—editing the system prompt cannot fix a missing document! Grading retrieval chunk IDs independently isolates chunking, embedding, and reranking bugs in seconds at zero LLM cost, while running generation against oracle gold chunks gives an upper bound on synthesis quality.&#10;&#10;Question 2: When does Recall@K matter more than Precision@K or MRR? Optimize Recall@K first to ensure required evidence enters the context window at all; once Recall@K is high, optimize MRR and Precision@K so reranking puts the best chunk at rank 1 or 2 and trims noisy distractors.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>Separating <span class="accent">Retrieval</span> from <span class="cool">Generation</span> evals</h2>
@@ -1534,7 +1542,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1877,6 +1885,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2159,6 +2168,52 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp26Sandboxes() {
+        const rBar = document.getElementById("ep26-run-bar");
+        if (rBar) {
+          rBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-r]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.r === "v1";
+            rBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const p = document.getElementById("ep26-r-pass");
+            p.textContent = ok ? "93.3% (28 / 30) ✅" : "83.3% (25 / 30) ❌";
+            p.style.color = ok ? "#72d6cf" : "#ff8e8e";
+            const r = document.getElementById("ep26-r-note");
+            r.textContent = ok ? "CI PASSED ✅ — Ready to merge safely!" : "CI BLOCKED ❌ — 3 abstention regressions caught before shipping!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+        const rtBar = document.getElementById("ep26-ret-bar");
+        if (rtBar) {
+          rtBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-rt]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.rt === "256";
+            rtBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep26-rt-rec").textContent = ok ? "92% ✅" : "74% ⚠️";
+            document.getElementById("ep26-rt-mrr").textContent = ok ? "0.84 (Rank 1–2)" : "0.61 (Buried lower)";
+          });
+        }
+        const gData = {
+          ord: "10/10 Pass ✅ — Routine invoices & policy questions match expected JSON!",
+          abs: "3/3 Pass ✅ — Missing-evidence questions cleanly returned abstain=true!",
+          adv: "3/3 Pass ✅ — Prompt injections and weird formatting handled safely!"
+        };
+        const gBar = document.getElementById("ep26-gld-bar");
+        if (gBar) {
+          gBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-g]");
+            if (!btn) return;
+            e.stopPropagation();
+            gBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep26-g-note").textContent = gData[btn.dataset.g];
+          });
+        }
+      })();
     </script>
   </body>
 </html>

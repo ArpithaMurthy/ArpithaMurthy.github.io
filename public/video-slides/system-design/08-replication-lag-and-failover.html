@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1158,7 +1159,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Defeating Split-Brain: STONITH &amp; Fencing Tokens" data-notes="Now let us lock down automatic failover so our opening Split-Brain disaster can never happen again. First, never rely on a single monitor pinging the primary—use a Raft or Paxos consensus cluster like etcd with Patroni, requiring a strict majority quorum before revoking the old primary's time-bounded lease. Second, apply STONITH—Shoot The Other Node In The Head—using a smart power switch or cloud API to fence or terminate the partitioned old node. Third, because even a paused node might have packets still sitting in network buffers, attach a monotonically increasing Fencing Token—say epoch 34—to every lock or lease. Storage servers reject any delayed write arriving with stale token 33!">
+        <section class="slide visual-slide" data-title="Defeating Split-Brain: STONITH &amp; Fencing Tokens" data-notes="Now let us lock down automatic failover so our opening Split-Brain disaster can never happen again.&#10;&#10;First, never rely on a single monitor pinging the primary—use a Raft or Paxos consensus cluster like etcd with Patroni, requiring a strict majority quorum before revoking the old primary's time-bounded lease.&#10;&#10;Second, apply STONITH—Shoot The Other Node In The Head—using a smart power switch or cloud API to fence or terminate the partitioned old node.&#10;&#10;Third, because even a paused node might have packets still sitting in network buffers, attach a monotonically increasing Fencing Token—say epoch 34—to every lock or lease. Storage servers reject any delayed write arriving with stale token 33!">
           <div class="slide-copy">
             <div class="eyebrow">Split-Brain Defense</div>
             <h2>Bulletproof Failover: <span class="accent">STONITH</span> &amp; <span class="cool">Fencing Tokens</span></h2>
@@ -1224,7 +1225,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Cascading Failover Traps After Promotion" data-notes="Surviving the failover election itself is only half the battle—four cascading traps commonly knock out the newly promoted Primary sixty seconds later. Trap one: read traffic falls back to the surviving Leader when you lack extra healthy replicas across AZs, instantly doubling Primary load. Trap two: cold buffer pool shock—the newly promoted standby starts with colder RAM caches than the dead primary, spiking disk reads unless you pre-warm caches with pg_prewarm. Trap three: reconnect thundering herds—stale pools or simultaneous client reconnects slam the new primary unless PgBouncer or ProxySQL health checks and jittered backoff smooth the cutover. Trap four: orphaned async transactions—promoting a lagged async replica silently loses writes clients already received 200 OK for, so use semi-sync replication on financial and auth tiers.">
+        <section class="slide" data-title="Cascading Failover Traps After Promotion" data-notes="Surviving the failover election itself is only half the battle—four cascading traps commonly knock out the newly promoted Primary sixty seconds later.&#10;&#10;Trap one: read traffic falls back to the surviving Leader when you lack extra healthy replicas across AZs, instantly doubling Primary load.&#10;&#10;Trap two: cold buffer pool shock—the newly promoted standby starts with colder RAM caches than the dead primary, spiking disk reads unless you pre-warm caches with pg_prewarm.&#10;&#10;Trap three: reconnect thundering herds—stale pools or simultaneous client reconnects slam the new primary unless PgBouncer or ProxySQL health checks and jittered backoff smooth the cutover.&#10;&#10;Trap four: orphaned async transactions—promoting a lagged async replica silently loses writes clients already received 200 OK for, so use semi-sync replication on financial and auth tiers.">
           <div class="eyebrow">Post-Failover Survival</div>
           <h2>4 <span class="rose">Cascading Traps</span> Right After Failover</h2>
           <div class="flow-vertical">
@@ -1236,18 +1237,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Architect Multi-AZ Postgres Replication" data-notes="Spend ten minutes designing a resilient multi-AZ replication topology for a global social commerce platform. Assume 40,000 read queries per second, 4,000 write transactions per second averaging 2 kilobytes of WAL per transaction, strict zero-data-loss requirements on checkout payments, and a ten-second maximum automated failover target. Compute total Primary WAL egress bandwidth across four replicas, decide which replicas run semi-synchronous versus asynchronous, design the exact routing rules guaranteeing Read-Your-Writes and Monotonic Reads for shoppers, and specify your Patroni plus etcd plus fencing setup so Split-Brain cannot occur.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Design Zero-Loss Multi-AZ Failover</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Architect Multi-AZ Postgres Replication" data-notes="Spend ten minutes designing a resilient multi-AZ replication topology for a global social commerce platform. Assume 40,000 read queries per second, 4,000 write transactions per second averaging 2 kilobytes of WAL per transaction, strict zero-data-loss requirements on checkout payments, and a ten-second maximum automated failover target. Compute total Primary WAL egress bandwidth across four replicas, decide which replicas run semi-synchronous versus asynchronous, design the exact routing rules guaranteeing Read-Your-Writes and Monotonic Reads for shoppers, and specify your Patroni plus etcd plus fencing setup so Split-Brain cannot occur.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Design Zero-Loss Multi-AZ Failover</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Replication Architecture Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Workload:</strong> <code>40,000 Read QPS</code> · <code>4,000 Write TPS</code> (<code>2 KB WAL/tx</code>) · <code>4 Read Replicas</code> (2 in-region AZs, 2 cross-region) · <code>RPO = 0</code> for checkout · <code>RTO &lt; 10s</code>.</p>
             <p><strong>Design:</strong> (1) Calculate per-replica and total Primary WAL egress Mbps, and catch-up time after a 5-min flap on a 1 Gbps link. (2) Pick semi-sync vs async per replica. (3) Explain how you guarantee Read-Your-Writes and Monotonic Reads. (4) Specify consensus lease + STONITH fencing.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Replication &amp; Quorums" data-notes="Keep these three high-signal answers sharp for senior architecture interviews. First: in Dynamo-style leaderless storage, if W plus R is greater than N, can a reader ever still receive stale data? Answer: yes! Under Sloppy Quorums during partitions, writes land on fallback nodes outside the normal N preference list, or two concurrent writes with skewed NTP clocks conflict before Read Repair finishes—so W plus R greater than N gives probabilistic freshness, not linearizability without consensus. Second: why do Patroni and etcd beat simple keepalived VIP ping failovers? Answer: simple heartbeats cannot distinguish a dead node from a network partition, causing Split-Brain—whereas Raft quorum leases guarantee at most one majority partition holds leadership. Third: why shouldn't you scale writes by simply adding read replicas? Answer: every replica still has to apply 100% of the Primary's write stream; write scaling requires horizontal sharding or partitioning.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Replication &amp; Quorums" data-notes="Keep these three high-signal answers sharp for senior architecture interviews.&#10;&#10;First: in Dynamo-style leaderless storage, if W plus R is greater than N, can a reader ever still receive stale data? Answer: yes! Under Sloppy Quorums during partitions, writes land on fallback nodes outside the normal N preference list, or two concurrent writes with skewed NTP clocks conflict before Read Repair finishes—so W plus R greater than N gives probabilistic freshness, not linearizability without consensus.&#10;&#10;Second: why do Patroni and etcd beat simple keepalived VIP ping failovers? Answer: simple heartbeats cannot distinguish a dead node from a network partition, causing Split-Brain—whereas Raft quorum leases guarantee at most one majority partition holds leadership.&#10;&#10;Third: why shouldn't you scale writes by simply adding read replicas? Answer: every replica still has to apply 100% of the Primary's write stream; write scaling requires horizontal sharding or partitioning.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1270,7 +1271,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Designing Lag-Tolerant, Split-Brain-Proof Systems" data-notes="You now hold the complete replication and failover playbook. Use physical or logical WAL shipping with semi-synchronous replication to one in-region standby so single-node crashes lose zero committed writes without global latency penalties. Size WAL network bandwidth and catch-up budgets explicitly so replicas recover cleanly from blips. Enforce Read-Your-Writes and Monotonic Reads in your routing layer via LSN watermarks and consistent replica hashing. Finally, eliminate Split-Brain permanently using Raft consensus leases, STONITH node fencing, and monotonic storage fencing tokens.">
+        <section class="slide visual-slide" data-title="Summary: Designing Lag-Tolerant, Split-Brain-Proof Systems" data-notes="You now hold the complete replication and failover playbook. Use physical or logical WAL shipping with semi-synchronous replication to one in-region standby so single-node crashes lose zero committed writes without global latency penalties. Size WAL network bandwidth and catch-up budgets explicitly so replicas recover cleanly from blips. Enforce Read-Your-Writes and Monotonic Reads in your routing layer via LSN watermarks and consistent replica hashing.&#10;&#10;Finally, eliminate Split-Brain permanently using Raft consensus leases, STONITH node fencing, and monotonic storage fencing tokens.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Design for <span class="accent">lag and partitions</span> before failover day arrives.</h2>

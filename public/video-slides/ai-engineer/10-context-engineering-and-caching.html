@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -977,7 +978,7 @@
         </section>
 
         <!-- Slide 4: 4 Costs of Bloat -->
-        <section class="slide visual-slide" data-title="Four Production Costs of Context Bloat" data-notes="Let's quantify why context bloat damages production systems across four distinct axes. First, attention dilution: irrelevant RAG chunks or redundant instructions cause the model to hedge, mix policies, or miss subtle constraints. Second, prefill latency: before generating token one, the GPU must compute Key and Value vectors for every single input token, spiking Time To First Token from 300 milliseconds to several seconds. Third, compounding token spend: in a 10-turn agent loop, sending 40k unpruned tokens each turn bills 400k input tokens for a single conversation! Fourth, cache thrashing: changing volatile fields early in the prompt destroys prefix reuse.">
+        <section class="slide visual-slide" data-title="Four Production Costs of Context Bloat" data-notes="Let's quantify why context bloat damages production systems across four distinct axes.&#10;&#10;First, attention dilution: irrelevant RAG chunks or redundant instructions cause the model to hedge, mix policies, or miss subtle constraints.&#10;&#10;Second, prefill latency: before generating token one, the GPU must compute Key and Value vectors for every single input token, spiking Time To First Token from 300 milliseconds to several seconds.&#10;&#10;Third, compounding token spend: in a 10-turn agent loop, sending 40k unpruned tokens each turn bills 400k input tokens for a single conversation!&#10;&#10;Fourth, cache thrashing: changing volatile fields early in the prompt destroys prefix reuse.">
           <div class="slide-copy">
             <div class="eyebrow">Cost &amp; Latency</div>
             <h2>Four ways bloated context <span class="accent">breaks production</span></h2>
@@ -1008,7 +1009,7 @@
         </section>
 
         <!-- Slide 5: KV Prefix Caching Mechanics -->
-        <section class="slide visual-slide" data-title="How Prompt Prefix Caching Works Under the Hood" data-notes="How does Prompt Prefix Caching cut input costs by 50 to 90 percent and slash Time To First Token? First, what is a KV cache? Before an LLM generates its first reply word, it reads your entire prompt and computes two lookup matrices per layer—Keys and Values, called the KV cache—capturing what each token means in context. Because reading flows strictly left-to-right, token 500's math depends ONLY on tokens 1 through 500. Think of a busy restaurant kitchen: keeping the static top half of the prep station untouched—diced onions, base stock, spices—means cooks don't re-chop onions from scratch for every single order! When your next API call starts with the exact same byte-for-byte prefix, the GPU skips recomputing those thousands of KV tensors and reads them straight from memory. Change one character at line 2, though, and the whole prep station gets thrown out and rebuilt.">
+        <section class="slide visual-slide" data-title="How Prompt Prefix Caching Works Under the Hood" data-notes="How does Prompt Prefix Caching cut input costs by 50 to 90 percent and slash Time To First Token?&#10;&#10;First, what is a KV cache? Before an LLM generates its first reply word, it reads your entire prompt and computes two lookup matrices per layer—Keys and Values, called the KV cache—capturing what each token means in context. Because reading flows strictly left-to-right, token 500's math depends ONLY on tokens 1 through 500. Think of a busy restaurant kitchen: keeping the static top half of the prep station untouched—diced onions, base stock, spices—means cooks don't re-chop onions from scratch for every single order! When your next API call starts with the exact same byte-for-byte prefix, the GPU skips recomputing those thousands of KV tensors and reads them straight from memory. Change one character at line 2, though, and the whole prep station gets thrown out and rebuilt.">
           <div class="slide-copy">
             <div class="eyebrow">KV Cache Mechanics</div>
             <h2>Byte-exact prefix match = <span class="accent">50%–90% savings</span></h2>
@@ -1132,7 +1133,7 @@
         </section>
 
         <!-- Slide 8: Conversation History Management -->
-        <section class="slide visual-slide" data-title="Conversation History: Sliding Window, Allocator & Summarization" data-notes="In multi-turn conversations, how do you stop chat history from growing forever without losing key user goals? Compare three production patterns. First, a Sliding Window simply keeps the last K turns—trivial to implement, great for short Q&A, but it forgets constraints stated in turn 1. Second, a Token Budget Allocator assigns hard token caps to every context slot—for example 2k for system rules, 4k for RAG, 4k for recent turns—so one noisy section can never crowd out another. Third, Rolling Summarization periodically compresses older turns into a concise pinned state summary every N turns, preserving key facts while keeping the prefix stable between checkpoints.">
+        <section class="slide visual-slide" data-title="Conversation History: Sliding Window, Allocator & Summarization" data-notes="In multi-turn conversations, how do you stop chat history from growing forever without losing key user goals? Compare three production patterns.&#10;&#10;First, a Sliding Window simply keeps the last K turns—trivial to implement, great for short Q&A, but it forgets constraints stated in turn 1.&#10;&#10;Second, a Token Budget Allocator assigns hard token caps to every context slot—for example 2k for system rules, 4k for RAG, 4k for recent turns—so one noisy section can never crowd out another.&#10;&#10;Third, Rolling Summarization periodically compresses older turns into a concise pinned state summary every N turns, preserving key facts while keeping the prefix stable between checkpoints.">
           <div class="slide-copy">
             <div class="eyebrow">Multi-Turn State</div>
             <h2>Managing <span class="accent">conversation history</span> cleanly</h2>
@@ -1216,7 +1217,7 @@
         </section>
 
         <!-- Slide 11: Prefix Caching Gotchas -->
-        <section class="slide visual-slide" data-title="Four Prefix Caching Gotchas That Drop Hits to Zero" data-notes="Before shipping prefix caching to production, watch out for four subtle bugs that silently drop your cached_tokens metric to zero. First, non-deterministic JSON serialization: if Python or JS serializes your tool schemas or metadata dictionary with changing key order across requests, the byte prefix changes and misses cache. Always pass sort_keys equals True. Second, per-user IDs or timestamps placed inside the system prompt: move every user-specific or time-varying field into the final user message. Third, mutating your tool list on every turn: keep one canonical sorted tool array instead of dynamically filtering tools mid-conversation. Fourth, prefixes shorter than the provider minimum threshold—such as 1,024 tokens on OpenAI—will not enter cache at all.">
+        <section class="slide visual-slide" data-title="Four Prefix Caching Gotchas That Drop Hits to Zero" data-notes="Before shipping prefix caching to production, watch out for four subtle bugs that silently drop your cached_tokens metric to zero.&#10;&#10;First, non-deterministic JSON serialization: if Python or JS serializes your tool schemas or metadata dictionary with changing key order across requests, the byte prefix changes and misses cache. Always pass sort_keys equals True.&#10;&#10;Second, per-user IDs or timestamps placed inside the system prompt: move every user-specific or time-varying field into the final user message.&#10;&#10;Third, mutating your tool list on every turn: keep one canonical sorted tool array instead of dynamically filtering tools mid-conversation.&#10;&#10;Fourth, prefixes shorter than the provider minimum threshold—such as 1,024 tokens on OpenAI—will not enter cache at all.">
           <div class="slide-copy">
             <div class="eyebrow">Production Gotchas</div>
             <h2>4 silent bugs that <span class="accent">break prefix caching</span></h2>
@@ -1231,7 +1232,7 @@
         </section>
 
         <!-- Slide 12: Hands-On Practice -->
-        <section class="slide visual-slide" data-title="Live Simulation: 5-Turn Prefix Cache Hit Rate" data-notes="Watch what happens across a 5-turn conversation when you put a timestamp on Line 1 versus putting static rules first. With a timestamp on Line 1, every turn gets 0% cache hits. Move the timestamp to the bottom and sort your tools—now Turns 2 through 5 jump to 78% to 90% cache hits!">
+        <section class="slide visual-slide" data-title="Live Simulation: 5-Turn Prefix Cache Hit Rate" data-notes="Notice what happens across a 5-turn conversation when you put a timestamp on Line 1 versus putting static rules first. With a timestamp on Line 1, every turn gets 0% cache hits. Move the timestamp to the bottom and sort your tools—now Turns 2 through 5 jump to 78% to 90% cache hits!">
           <div class="slide-copy">
             <div class="eyebrow">5-Turn Session Tracker</div>
             <h2>See <span class="accent">5-turn cache hits</span> jump 0% → 90%</h2>
@@ -1251,7 +1252,7 @@
         </section>
 
         <!-- Slide 14: Senior Interview Q&A -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Context Engineering &amp; Caching" data-notes="Here are three high-signal senior interview questions that test whether you truly understand context systems. First: what is the difference between Context Engineering and Prompt Engineering? Prompt engineering crafts the static instructions and examples inside a template. Context engineering designs the dynamic runtime pipeline that selects, orders, budgets, and caches every token entering the finite attention window on each turn—including RAG chunks, tool outputs, and history state. Second: when should you use Observation Masking versus Summarization? Observation masking deterministically swaps bulky stale tool payloads for 1-line ledger placeholders at zero LLM cost and zero hallucination risk, while keeping tool-call IDs intact. Summarization calls an LLM to compress narrative turns over long sessions—use masking first for noisy tool blobs, and summarize narrative turns only at periodic checkpoints. Third: how do pruning and prefix caching interact? Mutating earlier turns on every step shatters the KV prefix cache, so keep multi-turn history append-only between explicit compaction checkpoints.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Context Engineering &amp; Caching" data-notes="Here are three high-signal senior interview questions that test whether you truly understand context systems.&#10;&#10;First: what is the difference between Context Engineering and Prompt Engineering? Prompt engineering crafts the static instructions and examples inside a template. Context engineering designs the dynamic runtime pipeline that selects, orders, budgets, and caches every token entering the finite attention window on each turn—including RAG chunks, tool outputs, and history state.&#10;&#10;Second: when should you use Observation Masking versus Summarization? Observation masking deterministically swaps bulky stale tool payloads for 1-line ledger placeholders at zero LLM cost and zero hallucination risk, while keeping tool-call IDs intact. Summarization calls an LLM to compress narrative turns over long sessions—use masking first for noisy tool blobs, and summarize narrative turns only at periodic checkpoints.&#10;&#10;Third: how do pruning and prefix caching interact? Mutating earlier turns on every step shatters the KV prefix cache, so keep multi-turn history append-only between explicit compaction checkpoints.">
           <div class="eyebrow">Senior Interview Prep</div>
           <h2>Senior Interview <span class="accent">Q&amp;A</span></h2>
           <p class="lede">Interviewers probe whether you can trade off attention quality, compaction overhead, and KV prefix economics cleanly.</p>

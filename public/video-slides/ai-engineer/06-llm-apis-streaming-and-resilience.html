@@ -802,6 +802,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -963,7 +964,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Always Inspect finish_reason Before Using Output" data-notes="One of the easiest bugs to ship is reading choices[0].message.content without checking finish_reason. Only stop means the model naturally completed its response. If finish_reason is length, the output hit max_tokens mid-sentence or mid-JSON—silent truncation! Never feed a length-truncated string into a database or partial UI without flagging it or retrying with a higher cap. When finish_reason is tool_calls, the text content is often null and your code must execute the requested functions and append tool messages. Finally, content_filter means a safety policy halted generation mid-stream, so your app should return a graceful fallback message.">
+        <section class="slide visual-slide" data-title="Always Inspect finish_reason Before Using Output" data-notes="One of the easiest bugs to ship is reading choices[0].message.content without checking finish_reason. Only stop means the model naturally completed its response. If finish_reason is length, the output hit max_tokens mid-sentence or mid-JSON—silent truncation! Never feed a length-truncated string into a database or partial UI without flagging it or retrying with a higher cap. When finish_reason is tool_calls, the text content is often null and your code must execute the requested functions and append tool messages.&#10;&#10;Finally, content_filter means a safety policy halted generation mid-stream, so your app should return a graceful fallback message.">
           <div class="slide-copy">
             <div class="eyebrow">Response Validation</div>
             <h2>Never trust output without <span class="accent">finish_reason</span></h2>
@@ -977,7 +978,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Streaming via Server-Sent Events (SSE)" data-notes="Because generating 500 tokens can take 5 to 12 seconds, waiting for the whole answer makes apps feel frozen. Watch the difference right on screen between Blocking HTTP and Live SSE Streaming—words appear instantly on a ticker tape under 400ms!">
+        <section class="slide visual-slide" data-title="Streaming via Server-Sent Events (SSE)" data-notes="Because generating 500 tokens can take 5 to 12 seconds, waiting for the whole answer makes apps feel frozen. Watch the difference step by step between Blocking HTTP and Live SSE Streaming—words appear instantly on a ticker tape under 400ms!">
           <div class="slide-copy">
             <div class="eyebrow">Live Streaming Sandbox</div>
             <h2>Watch <span class="accent">SSE streaming</span> beat blocking HTTP</h2>
@@ -999,7 +1000,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Client: Streaming + AbortController Stop Button" data-notes="When a user clicks Stop mid-reply, simply hiding text on the frontend wastes money if the AI server keeps generating. Watch what happens on screen when we hit Stop mid-sentence—the server connection closes and freezes our token bill immediately!">
+        <section class="slide visual-slide" data-title="Worked Client: Streaming + AbortController Stop Button" data-notes="When a user clicks Stop mid-reply, simply hiding text on the frontend wastes money if the AI server keeps generating. Notice what happens when we hit Stop mid-sentence—the server connection closes and freezes our token bill immediately!">
           <div class="slide-copy">
             <div class="eyebrow">Live Stop Button</div>
             <h2>Wire <span class="accent">Stop</span> to freeze billing immediately</h2>
@@ -1092,7 +1093,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Exponential Backoff, Full Jitter & Retry-After" data-notes="When a 429 rate limit hits, never make 500 callers wait the exact same 1 second—they will all retry together and crash the server again! Compare Fixed 1s Retry versus Full Random Jitter right on screen to see how spreading retries out keeps traffic smooth.">
+        <section class="slide visual-slide" data-title="Exponential Backoff, Full Jitter & Retry-After" data-notes="When a 429 rate limit hits, never make 500 callers wait the exact same 1 second—they will all retry together and crash the server again! Compare Fixed 1s Retry versus Full Random Jitter step by step to see how spreading retries out keeps traffic smooth.">
           <div class="slide-copy">
             <div class="eyebrow">Live Retry Sandbox</div>
             <h2>Break the <span class="accent">thundering herd</span> with jitter</h2>
@@ -1138,7 +1139,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Pattern: Resilient Streaming Wrapper" data-notes="What happens when a stream fails? Test both cases right here: if the primary model fails BEFORE sending the first word, safely switch to your backup model. If it stalls MID-SENTENCE after words are already on screen, stop cleanly instead of stitching two different answers together!">
+        <section class="slide visual-slide" data-title="Worked Pattern: Resilient Streaming Wrapper" data-notes="What happens when a stream fails? Test both cases right here: if the primary model fails BEFORE sending the first word, safely switch to your backup model. If it stalls MID-SENTENCE after words are already here, stop cleanly instead of stitching two different answers together!">
           <div class="slide-copy">
             <div class="eyebrow">Stream Recovery</div>
             <h2>When to <span class="accent">switch models</span> vs. stop</h2>
@@ -1154,7 +1155,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Sandbox: Chaos-Test Your AI Client" data-notes="Let's watch how a resilient client responds to three real API faults right on screen—a 429 Rate Limit, a 15-second Stream Stall, and a 400 Bad Prompt—in milliseconds.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Chaos-Test Your AI Client" data-notes="Let's watch how a resilient client responds to three real API faults step by step—a 429 Rate Limit, a 15-second Stream Stall, and a 400 Bad Prompt—in milliseconds.">
           <div class="slide-copy">
             <div class="eyebrow">Live Chaos Switchboard</div>
             <h2>Chaos-test <span class="accent">API failures</span> on screen</h2>
@@ -1175,7 +1176,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&amp;A: Streaming, Rate Limits &amp; Resilience" data-notes="Let's rehearse three classic senior-engineer interview questions on LLM APIs and resilience. Question 1: Explain RPM vs. TPM token buckets—why do big RAG prompts hit 429 even at low RPS? Answer: API gateways run two independent token buckets—Requests Per Minute and Tokens Per Minute. Ten 25,000-token RAG prompts only consume 10 RPM, yet burn 250,000 TPM (plus upfront max_tokens reservations), instantly draining a 200k TPM bucket while RPM sits nearly idle. Question 2: Why is random jitter required in exponential backoff? Answer: Without jitter, workers hit by a burst at t=0 all sleep identical 2^k intervals (1s, 2s, 4s) and wake up in synchronized thundering-herd spikes that knock the gateway back down. Full random jitter spreads retries uniformly across the window. Question 3: How do you avoid double-charging when a streaming response drops at token 90? Answer: Never blindly retry from token 0 after tokens already reached the user—that bills 90 + N tokens and duplicates prose. Retry transparently only before token 1 arrives; mid-stream, surface the 90 tokens with a Resume continuation prompt (using the partial text as assistant context), pass stream_options.include_usage or local token accounting, and gate any tool/billing writes behind turn-level idempotency keys.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&amp;A: Streaming, Rate Limits &amp; Resilience" data-notes="Let's rehearse three classic senior-engineer interview questions on LLM APIs and resilience.&#10;&#10;Question 1: Explain RPM vs. TPM token buckets—why do big RAG prompts hit 429 even at low RPS? Answer: API gateways run two independent token buckets—Requests Per Minute and Tokens Per Minute. Ten 25,000-token RAG prompts only consume 10 RPM, yet burn 250,000 TPM (plus upfront max_tokens reservations), instantly draining a 200k TPM bucket while RPM sits nearly idle.&#10;&#10;Question 2: Why is random jitter required in exponential backoff? Answer: Without jitter, workers hit by a burst at t=0 all sleep identical 2^k intervals (1s, 2s, 4s) and wake up in synchronized thundering-herd spikes that knock the gateway back down. Full random jitter spreads retries uniformly across the window.&#10;&#10;Question 3: How do you avoid double-charging when a streaming response drops at token 90? Answer: Never blindly retry from token 0 after tokens already reached the user—that bills 90 + N tokens and duplicates prose. Retry transparently only before token 1 arrives; mid-stream, surface the 90 tokens with a Resume continuation prompt (using the partial text as assistant context), pass stream_options.include_usage or local token accounting, and gate any tool/billing writes behind turn-level idempotency keys.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 wire questions <span class="accent">interviewers love</span></h2>

@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1000,7 +1001,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Abstention Design: Confidence Floors Over Guessing" data-notes="Nothing erodes user trust faster than an AI confidently inventing an answer when your knowledge base doesn't cover the question. Good abstention works at two layers. First, a deterministic retrieval confidence floor: if your Cross-Encoder reranker's top score is below your calibrated threshold—say 0.25—don't even call the LLM to improvise; immediately return a helpful abstention message listing what topics ARE indexed or offering escalation. Second, prompt-level abstention: even if a chunk scores 0.50 on keywords, instruct the model that partial overlap is not enough—when the specific policy detail is missing, say 'Not covered in the provided sources.'">
+        <section class="slide visual-slide" data-title="Abstention Design: Confidence Floors Over Guessing" data-notes="Nothing erodes user trust faster than an AI confidently inventing an answer when your knowledge base doesn't cover the question. Good abstention works at two layers.&#10;&#10;First, a deterministic retrieval confidence floor: if your Cross-Encoder reranker's top score is below your calibrated threshold—say 0.25—don't even call the LLM to improvise; immediately return a helpful abstention message listing what topics ARE indexed or offering escalation.&#10;&#10;Second, prompt-level abstention: even if a chunk scores 0.50 on keywords, instruct the model that partial overlap is not enough—when the specific policy detail is missing, say 'Not covered in the provided sources.'">
           <div class="slide-copy">
             <div class="eyebrow">Safety &amp; Honesty</div>
             <h2>Abstention: <span class="accent">confidence floor</span> beats guessing</h2>
@@ -1051,7 +1052,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Advanced Patterns: Corrective RAG (CRAG) & GraphRAG" data-notes="When standard hybrid plus reranking still struggles, two advanced architectures help—each with clear tradeoffs. First, Corrective RAG (CRAG): after retrieval, a fast lightweight evaluator grades whether the retrieved chunks actually support the question (Correct, Ambiguous, or Incorrect); if Incorrect, CRAG automatically rewrites the query or falls back to a web search / secondary tool instead of failing silently. Second, GraphRAG vs. Vector RAG: Vector RAG excels at fast local fact lookup (~80% of use cases) with cheap ingestion, whereas GraphRAG extracts entities and edges at ingest and builds hierarchical Leiden community summaries—unlocking global 'theme' questions across an entire corpus and multi-hop entity traversal, at the cost of heavy ingestion LLM token bills and harder incremental updates.">
+        <section class="slide visual-slide" data-title="Advanced Patterns: Corrective RAG (CRAG) & GraphRAG" data-notes="When standard hybrid plus reranking still struggles, two advanced architectures help—each with clear tradeoffs.&#10;&#10;First, Corrective RAG (CRAG): after retrieval, a fast lightweight evaluator grades whether the retrieved chunks actually support the question (Correct, Ambiguous, or Incorrect); if Incorrect, CRAG automatically rewrites the query or falls back to a web search / secondary tool instead of failing silently.&#10;&#10;Second, GraphRAG vs. Vector RAG: Vector RAG excels at fast local fact lookup (~80% of use cases) with cheap ingestion, whereas GraphRAG extracts entities and edges at ingest and builds hierarchical Leiden community summaries—unlocking global 'theme' questions across an entire corpus and multi-hop entity traversal, at the cost of heavy ingestion LLM token bills and harder incremental updates.">
           <div class="slide-copy">
             <div class="eyebrow">Advanced RAG</div>
             <h2>CRAG &amp; <span class="cool">GraphRAG vs. Vector RAG</span></h2>
@@ -1076,7 +1077,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="The RAG Triad & Handling Conflicting or Stale Sources" data-notes="How do you evaluate RAG quality systematically AND stop the model from randomly picking an outdated 2023 policy over a 2026 update? First, evaluate every trace along the RAG Triad: Context Relevance checks whether retrieved chunks are focused and relevant; Groundedness (or Faithfulness) checks whether every generated sentence is entailed by those chunks with zero hallucination; and Answer Relevance checks whether the reply actually answers the user's question. Second, handle stale and conflicting sources explicitly: filter or rank by effective_date and status='active' metadata, and instruct the prompt to surface genuine conflicts side by side with [S1] versus [S2] dates and scopes rather than guessing randomly.">
+        <section class="slide visual-slide" data-title="The RAG Triad & Handling Conflicting or Stale Sources" data-notes="How do you evaluate RAG quality systematically AND stop the model from randomly picking an outdated 2023 policy over a 2026 update?&#10;&#10;First, evaluate every trace along the RAG Triad: Context Relevance checks whether retrieved chunks are focused and relevant; Groundedness (or Faithfulness) checks whether every generated sentence is entailed by those chunks with zero hallucination; and Answer Relevance checks whether the reply actually answers the user's question.&#10;&#10;Second, handle stale and conflicting sources explicitly: filter or rank by effective_date and status='active' metadata, and instruct the prompt to surface genuine conflicts side by side with [S1] versus [S2] dates and scopes rather than guessing randomly.">
           <div class="slide-copy">
             <div class="eyebrow">Quality &amp; Freshness</div>
             <h2>The <span class="accent">RAG Triad</span> &amp; conflicting sources</h2>
@@ -1120,7 +1121,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Step-by-Step RAG Debugging Decision Tree" data-notes="When a user reports 'the bot gave the wrong answer,' amateurs immediately tweak the system prompt. Senior AI Engineers run a 4-stage binary search to pinpoint the exact broken stage in under two minutes! Step 1: Is the ground-truth text even in your index—and parsed cleanly without shredded tables or wrong tenant ACL tags? Step 2: Run your hybrid search—does the gold chunk appear in the Top-50 RRF candidates? If not, debug query rewriting, BM25 tokenization, prefixes, or MRL/HNSW settings. Step 3: Does it survive reranking into the Top-5? If it dropped from #12 to #38, check missing contextual prefixes or reranker truncation. Step 4: Only if the gold chunk IS inside <sources> Top-5 and the LLM still misread it should you adjust prompt structure or model tier!">
+        <section class="slide visual-slide" data-title="Step-by-Step RAG Debugging Decision Tree" data-notes="When a user reports 'the bot gave the wrong answer,' amateurs immediately tweak the system prompt. Senior AI Engineers run a 4-stage binary search to pinpoint the exact broken stage in under two minutes!&#10;&#10;Step 1: Is the ground-truth text even in your index—and parsed cleanly without shredded tables or wrong tenant ACL tags?&#10;&#10;Step 2: Run your hybrid search—does the gold chunk appear in the Top-50 RRF candidates? If not, debug query rewriting, BM25 tokenization, prefixes, or MRL/HNSW settings.&#10;&#10;Step 3: Does it survive reranking into the Top-5? If it dropped from #12 to #38, check missing contextual prefixes or reranker truncation.&#10;&#10;Step 4: Only if the gold chunk IS inside <sources> Top-5 and the LLM still misread it should you adjust prompt structure or model tier!">
           <div class="slide-copy">
             <div class="eyebrow">Diagnostic Playbook</div>
             <h2>The 4-step RAG <span class="accent">debugging tree</span></h2>
@@ -1185,7 +1186,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Production RAG Metrics to Track Weekly" data-notes="To keep your RAG pipeline reliable week after week, track these four metric groups continuously on your production RAG dashboard. First, Stage 1 Funnel (Recall@50)—are gold documents entering the Top-50 from hybrid RRF? Second, Stage 2 Prompt (Precision@5 &amp; MRR)—did the cross-encoder promote the exact evidence into the Top-5 LLM slots? Third, Stage 3 Output (Citation &amp; Abstain Rate)—what percentage of answers have valid [S#] citations without ungrounded claims, and does the system abstain accurately on unanswerable trap questions? Fourth, CI Security Gate (0% ACL Leak Rate)—automated cross-tenant leak tests run on every CI deploy must stay strictly at zero.">
+        <section class="slide visual-slide" data-title="Production RAG Metrics to Track Weekly" data-notes="To keep your RAG pipeline reliable week after week, track these four metric groups continuously on your production RAG dashboard.&#10;&#10;First, Stage 1 Funnel (Recall@50)—are gold documents entering the Top-50 from hybrid RRF?&#10;&#10;Second, Stage 2 Prompt (Precision@5 &amp; MRR)—did the cross-encoder promote the exact evidence into the Top-5 LLM slots?&#10;&#10;Third, Stage 3 Output (Citation &amp; Abstain Rate)—what percentage of answers have valid [S#] citations without ungrounded claims, and does the system abstain accurately on unanswerable trap questions?&#10;&#10;Fourth, CI Security Gate (0% ACL Leak Rate)—automated cross-tenant leak tests run on every CI deploy must stay strictly at zero.">
           <div class="slide-copy">
             <div class="eyebrow">Observability</div>
             <h2>4 RAG metric groups to <span class="accent">track weekly</span></h2>
@@ -1215,7 +1216,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Forensics: Diagnose 3 Common RAG Failures" data-notes="When RAG gives a wrong answer, trace the exact stage where it broke! Compare three classic failures on screen: a mangled PDF table, an exact error code missed without BM25, and an orphan pronoun dropped by the reranker.">
+        <section class="slide visual-slide" data-title="Live Forensics: Diagnose 3 Common RAG Failures" data-notes="When RAG gives a wrong answer, trace the exact stage where it broke! Compare three classic failures here: a mangled PDF table, an exact error code missed without BM25, and an orphan pronoun dropped by the reranker.">
           <div class="slide-copy">
             <div class="eyebrow">RAG Forensics</div>
             <h2>Debug <span class="accent">3 classic RAG bugs</span> on screen</h2>
@@ -1236,7 +1237,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Citations, ACLs & Debugging" data-notes="Let's close with three classic senior RAG production interview questions. First: walk me through debugging a RAG system that hallucinates even when the doc exists in the database. Run the 4-stage binary search: check whether the doc is parsed cleanly and ACL-visible in the index; check whether it enters Top-50 Hybrid RRF (fixing prefixes, query rewrite, or BM25); check whether it survives reranking into Top-5 (fixing missing contextual breadcrumbs or parent deduplication); and only if it sits in Top-5 <sources> do you fix prompt grounding, citation verification, or conflicting dates. Second: how do you guarantee zero cross-tenant leaks in RAG? Derive tenant_id and group principals from a verified server JWT and enforce them in backend Dense and BM25 WHERE clauses plus semantic caches—never in the system prompt—use inline or iterative HNSW scans so minority tenants don't starve, sync ACL revocations fast, and gate CI on automated cross-tenant leak tests. Third: how do you evaluate RAG end-to-end? Track retrieval Recall@50 and Precision@5 alongside the RAG Triad: Context Relevance, Groundedness, and Answer Relevance.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Citations, ACLs & Debugging" data-notes="Let's close with three classic senior RAG production interview questions.&#10;&#10;First: walk me through debugging a RAG system that hallucinates even when the doc exists in the database. Run the 4-stage binary search: check whether the doc is parsed cleanly and ACL-visible in the index; check whether it enters Top-50 Hybrid RRF (fixing prefixes, query rewrite, or BM25); check whether it survives reranking into Top-5 (fixing missing contextual breadcrumbs or parent deduplication); and only if it sits in Top-5 <sources> do you fix prompt grounding, citation verification, or conflicting dates.&#10;&#10;Second: how do you guarantee zero cross-tenant leaks in RAG? Derive tenant_id and group principals from a verified server JWT and enforce them in backend Dense and BM25 WHERE clauses plus semantic caches—never in the system prompt—use inline or iterative HNSW scans so minority tenants don't starve, sync ACL revocations fast, and gate CI on automated cross-tenant leak tests.&#10;&#10;Third: how do you evaluate RAG end-to-end? Track retrieval Recall@50 and Precision@5 alongside the RAG Triad: Context Relevance, Groundedness, and Answer Relevance.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions <span class="accent">interviewers</span> ask</h2>

@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -964,7 +965,7 @@
             </div>
             <div class="compare-card highlight">
               <span class="compare-tag">AP · Uptime First</span>
-              <h3>Available under Partition</h3>
+              <h3>Step-by-Step Walkthrough</h3>
               <p>Any reachable node accepts reads and writes locally, reconciling conflicts afterward via vector clocks or LWW (Dynamo, Cassandra, CouchDB).</p>
             </div>
             <div class="compare-card">
@@ -1241,7 +1242,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Production Traps When Tuning Quorums" data-notes="Even teams who memorize W plus R greater than N run into subtle production pitfalls. First, sloppy quorums silently violate quorum intersection because standby nodes are outside the home N set—meaning a read from home nodes misses the standby write until hinted handoff replays. Second, hinted handoffs pile up during long outages; if a crashed node returns after six hours and ten peers blast it with millions of buffered hints simultaneously, the recovering node crashes again under the hint storm. Third, never confuse W plus R greater than N with linearizability: without read repair or single-leader ordering, two readers can still observe new then old during an incomplete write.">
+        <section class="slide" data-title="Production Traps When Tuning Quorums" data-notes="Even teams who memorize W plus R greater than N run into subtle production pitfalls.&#10;&#10;First, sloppy quorums silently violate quorum intersection because standby nodes are outside the home N set—meaning a read from home nodes misses the standby write until hinted handoff replays.&#10;&#10;Second, hinted handoffs pile up during long outages; if a crashed node returns after six hours and ten peers blast it with millions of buffered hints simultaneously, the recovering node crashes again under the hint storm.&#10;&#10;Third, never confuse W plus R greater than N with linearizability: without read repair or single-leader ordering, two readers can still observe new then old during an incomplete write.">
           <div class="eyebrow">Outage Playbook</div>
           <h2>3 Subtle Quorum Traps <span class="rose">In Production</span></h2>
           <div class="compare-grid">
@@ -1264,18 +1265,18 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Tune N, W, R for Two Real Workloads" data-notes="Practice tuning consistency per workload with this quick design drill. You operate a five-replica global cluster with N equals five across three regions. Workload A is a fintech wallet balance service where double-spending is unacceptable and reads outnumber writes ten to one. Workload B is an e-commerce shopping cart where users must always be able to add items even during a cross-region outage, and concurrent edits merge cleanly. Choose W, R, strict versus sloppy quorum, and conflict resolution for both workloads.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Configure (N=5, W, R) for Two Systems</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Tune N, W, R for Two Real Workloads" data-notes="Practice tuning consistency per workload with this quick design drill. You operate a five-replica global cluster with N equals five across three regions. Workload A is a fintech wallet balance service where double-spending is unacceptable and reads outnumber writes ten to one. Workload B is an e-commerce shopping cart where users must always be able to add items even during a cross-region outage, and concurrent edits merge cleanly. Choose W, R, strict versus sloppy quorum, and conflict resolution for both workloads.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Configure (N=5, W, R) for Two Systems</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Quorum Architecture Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Given:</strong> A 5-replica cluster (<code>N = 5</code>) spanning 2 Availability Zones (3 nodes in AZ-1, 2 nodes in AZ-2).</p>
             <p><strong>Design two distinct configs:</strong> (1) <strong>Fintech Wallet Ledger</strong> (<code>10:1</code> read:write, zero stale balances allowed, must survive 1 AZ-2 failure of 2 nodes): pick <code>W</code>, <code>R</code>, strict vs. sloppy, and PACELC class. (2) <strong>Global Shopping Cart</strong> (must stay writable if 3 nodes partition, merge concurrent adds): pick <code>W</code>, <code>R</code>, hinted handoff TTL, and anti-entropy strategy.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: CAP, PACELC &amp; Quorums" data-notes="Watch for these three senior interview traps. First: why is saying a system is CA wrong? Because partitions happen involuntarily across any network, so CA is physically impossible when links drop—you only choose CP or AP. Second: does W plus R greater than N automatically guarantee linearizable reads? No! A read that does not repair all replicas—or concurrent writes colliding without a leader or causal order—can still expose non-monotonic reads unless reads repair synchronously before returning. Third: how does PACELC help you pick a database? It forces you to ask what latency price you pay during normal healthy traffic, not just during rare outages.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: CAP, PACELC &amp; Quorums" data-notes="Watch for these three senior interview traps.&#10;&#10;First: why is saying a system is CA wrong? Because partitions happen involuntarily across any network, so CA is physically impossible when links drop—you only choose CP or AP.&#10;&#10;Second: does W plus R greater than N automatically guarantee linearizable reads? No! A read that does not repair all replicas—or concurrent writes colliding without a leader or causal order—can still expose non-monotonic reads unless reads repair synchronously before returning.&#10;&#10;Third: how does PACELC help you pick a database? It forces you to ask what latency price you pay during normal healthy traffic, not just during rare outages.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

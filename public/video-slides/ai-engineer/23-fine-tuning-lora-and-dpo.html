@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -772,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -887,7 +913,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="When Fine-Tuning Shines in Production" data-notes="So when does fine-tuning actually pay for itself? First, when you need rock-solid adherence to an uncommon custom DSL—like proprietary SQL dialects, internal workflow YAML, or deeply nested schemas that few-shot prompts still break 5% of the time. Second, when you need a crisp clinical, legal, or brand voice without burning 2,000 input tokens of style guides on every single API call. Third, and most common at scale: model distillation—generating high-quality synthetic traces from a flagship model, filtering them with deterministic verifiers, and training an 8B model to hit the same accuracy at 10× lower latency and cost.">
+        <section class="slide visual-slide" data-title="When Fine-Tuning Shines in Production" data-notes="So when does fine-tuning actually pay for itself?&#10;&#10;First, when you need rock-solid adherence to an uncommon custom DSL—like proprietary SQL dialects, internal workflow YAML, or deeply nested schemas that few-shot prompts still break 5% of the time.&#10;&#10;Second, when you need a crisp clinical, legal, or brand voice without burning 2,000 input tokens of style guides on every single API call.&#10;&#10;Third, and most common at scale: model distillation—generating high-quality synthetic traces from a flagship model, filtering them with deterministic verifiers, and training an 8B model to hit the same accuracy at 10× lower latency and cost.">
           <div class="slide-copy">
             <div class="eyebrow">High-ROI Use Cases</div>
             <h2>When fine-tuning <span class="accent">actually pays off</span></h2>
@@ -1064,7 +1090,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Tuning LoRA Hyperparameters" data-notes="Which LoRA knobs actually matter in practice? First, rank r sets adapter capacity: r=8 is plenty for tone or simple classification, r=16 is the universal sweet spot, and r=32 or 64 helps for dense code or multi-step reasoning. Second, lora_alpha scales the adapter output by alpha divided by r—setting alpha to 2×r is a rock-solid default. Third, don't attach LoRA only to q_proj and v_proj like older tutorials; targeting all attention AND MLP linear projections (gate, up, down) matches full fine-tuning far better. Finally, LoRA uses higher learning rates than full fine-tuning—around 1e-4 to 2e-4 with cosine decay.">
+        <section class="slide visual-slide" data-title="Tuning LoRA Hyperparameters" data-notes="Which LoRA knobs actually matter in practice?&#10;&#10;First, rank r sets adapter capacity: r=8 is plenty for tone or simple classification, r=16 is the universal sweet spot, and r=32 or 64 helps for dense code or multi-step reasoning.&#10;&#10;Second, lora_alpha scales the adapter output by alpha divided by r—setting alpha to 2×r is a rock-solid default.&#10;&#10;Third, don't attach LoRA only to q_proj and v_proj like older tutorials; targeting all attention AND MLP linear projections (gate, up, down) matches full fine-tuning far better.&#10;&#10;Finally, LoRA uses higher learning rates than full fine-tuning—around 1e-4 to 2e-4 with cosine decay.">
           <div class="slide-copy">
             <div class="eyebrow">Hyperparameters</div>
             <h2>Practical <span class="accent">LoRA tuning</span> defaults</h2>
@@ -1135,7 +1161,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Preference Alignment: DPO vs. GRPO / Verifiable-Reward RL" data-notes="SFT teaches a model what good answers look like, but it does not directly penalize subtle bad habits or teach self-correcting reasoning. Modern post-training relies on two dominant alternatives to classical PPO RLHF. First, Direct Preference Optimization (DPO) skips the reward model completely: you feed offline triples of (prompt, chosen, rejected) and directly boost chosen over rejected probabilities—making DPO the clean default for tone, conciseness, formatting, and safety style. Second, Group Relative Policy Optimization (GRPO) and Verifiable-Reward RL (RLVR) power modern reasoning models like DeepSeek-R1: instead of a noisy human-preference reward model or an expensive critic network, the model generates a group of rollouts per prompt, grades them with deterministic verifiers like unit tests or exact math checks, and reinforces solutions that beat the group average.">
+        <section class="slide visual-slide" data-title="Preference Alignment: DPO vs. GRPO / Verifiable-Reward RL" data-notes="SFT teaches a model what good answers look like, but it does not directly penalize subtle bad habits or teach self-correcting reasoning. Modern post-training relies on two dominant alternatives to classical PPO RLHF.&#10;&#10;First, Direct Preference Optimization (DPO) skips the reward model completely: you feed offline triples of (prompt, chosen, rejected) and directly boost chosen over rejected probabilities—making DPO the clean default for tone, conciseness, formatting, and safety style.&#10;&#10;Second, Group Relative Policy Optimization (GRPO) and Verifiable-Reward RL (RLVR) power modern reasoning models like DeepSeek-R1: instead of a noisy human-preference reward model or an expensive critic network, the model generates a group of rollouts per prompt, grades them with deterministic verifiers like unit tests or exact math checks, and reinforces solutions that beat the group average.">
           <div class="slide-copy">
             <div class="eyebrow">Post-Training Alignment</div>
             <h2>DPO vs. <span class="accent">GRPO / Verifiable RL</span></h2>
@@ -1160,37 +1186,27 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: QLoRA Config with BitsAndBytes and PEFT" data-notes="Here is a clean, production-standard QLoRA setup using Hugging Face BitsAndBytes and PEFT. First, load the base checkpoint quantized to 4-bit NF4 with compute dtype set to bfloat16 and double quantization enabled. Second, define a LoraConfig targeting all seven attention and MLP linear projections with rank 16 and alpha 32. Third, pass both into TRL's SFTTrainer (or DPOTrainer if using chosen/rejected triples) with a short cosine learning-rate schedule and an evaluation split checked every epoch.">
+        <section class="slide visual-slide" data-title="Worked Code: QLoRA Config with BitsAndBytes and PEFT" data-notes="QLoRA lets you fine-tune massive models on a single GPU by freezing the base weights in 4-bit precision and training tiny LoRA adapters (less than 1% of parameters) in 16-bit precision.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code</div>
-            <h2>QLoRA + <code>LoraConfig</code> <span class="accent">in 20 lines</span></h2>
-            <p class="lede">Target both attention and MLP projections in <code>NF4</code> 4-bit base precision with <code>BF16</code> adapter math.</p>
-            <ul class="takeaway-list">
-              <li><code>bnb_4bit_quant_type="nf4"</code> preserves normal weight distributions</li>
-              <li><code>r=16, lora_alpha=32</code> gives strong capacity with ~0.5% params</li>
-              <li>Swap <code>SFTTrainer</code> for <code>DPOTrainer</code> on preference triples</li>
-            </ul>
+            <div class="eyebrow">QLoRA Setup</div>
+            <h2>Full Fine-Tune vs. <span class="accent">4-bit QLoRA</span></h2>
+            <p class="lede">Freeze the big base model in 4-bit NF4 and train tiny 0.5% adapter layers in BF16.</p>
           </div>
-          <pre class="code-card"><span class="k">import</span> torch
-<span class="k">from</span> transformers <span class="k">import</span> BitsAndBytesConfig
-<span class="k">from</span> peft <span class="k">import</span> LoraConfig
-
-bnb = BitsAndBytesConfig(
-    load_in_4bit=<span class="k">True</span>, bnb_4bit_quant_type=<span class="v">"nf4"</span>,
-    bnb_4bit_use_double_quant=<span class="k">True</span>,
-    bnb_4bit_compute_dtype=torch.bfloat16,
-)
-lora = LoraConfig(
-    r=<span class="v">16</span>, lora_alpha=<span class="v">32</span>, lora_dropout=<span class="v">0.05</span>,
-    task_type=<span class="v">"CAUSAL_LM"</span>,
-    target_modules=[
-        <span class="v">"q_proj"</span>, <span class="v">"k_proj"</span>, <span class="v">"v_proj"</span>, <span class="v">"o_proj"</span>,
-        <span class="v">"gate_proj"</span>, <span class="v">"up_proj"</span>, <span class="v">"down_proj"</span>,
-    ],
-)</pre>
+          <div class="sandbox-box" id="ep23-ql-box">
+            <div class="demo-bar" id="ep23-ql-bar">
+              <span class="demo-label">Training Mode (8B Model):</span>
+              <button type="button" class="demo-pill" data-ql="full">Full Fine-Tune (FP16) ❌</button>
+              <button type="button" class="demo-pill is-on" data-ql="qlora">QLoRA (4-bit + r=16) ✅</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Training VRAM Needed</small><strong id="ep23-q-vram" style="color:#72d6cf;">~12 GB (1× Laptop/L4 ✅)</strong></div>
+              <div class="kv-stat"><small>Params Updated</small><strong id="ep23-q-par">~0.5% (Tiny Adapter)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep23-q-note">Fits on a single 24 GB GPU while matching full fine-tune quality on domain tasks!</div>
+          </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Fine-Tuning Mistakes That Waste GPU Hours" data-notes="Avoid these four classic mistakes before launching any training run. First, mismatched chat templates: if you train with Llama-3 header tokens but serve with ChatML tokens, output quality collapses mysteriously. Second, skipping a zero-shot and few-shot baseline eval—many teams spend three days fine-tuning only to realize a 5-line prompt change already solved the issue. Third, training on uncleaned logs containing boilerplate error messages or PII. Fourth, evaluating only on your narrow task while forgetting to check general reasoning and safety regressions.">
+        <section class="slide visual-slide" data-title="Fine-Tuning Mistakes That Waste GPU Hours" data-notes="Avoid these four classic mistakes before launching any training run.&#10;&#10;First, mismatched chat templates: if you train with Llama-3 header tokens but serve with ChatML tokens, output quality collapses mysteriously.&#10;&#10;Second, skipping a zero-shot and few-shot baseline eval—many teams spend three days fine-tuning only to realize a 5-line prompt change already solved the issue.&#10;&#10;Third, training on uncleaned logs containing boilerplate error messages or PII.&#10;&#10;Fourth, evaluating only on your narrow task while forgetting to check general reasoning and safety regressions.">
           <div class="slide-copy">
             <div class="eyebrow">Failure Modes</div>
             <h2>4 mistakes that waste <span class="accent">GPU runs</span></h2>
@@ -1220,7 +1236,7 @@ lora = LoraConfig(
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Fine-Tuning Decisions" data-notes="Let's close with two high-frequency senior interview scenarios. First: an executive asks you to fine-tune Llama on 10,000 company PDFs so it knows your policies—why do you push back? Because fine-tuning builds behavioral muscle memory, not a reliable knowledge database. Company policies change weekly—meaning weights go stale immediately—and fine-tuned weights cannot enforce per-user access controls or emit verifiable page citations, while still hallucinating policy numbers. Instead, pitch RAG with hybrid search, citations, and ACLs for the 10,000 PDFs, and reserve LoRA for formatting or distillation. Second: how do you diagnose overfitting versus catastrophic forgetting in SFT? In overfitting, training loss plunges while held-out validation loss rises into a U-curve, and the model parrots exact training phrasing. In catastrophic forgetting, your narrow task score improves while a general regression suite—covering coding, reasoning, and safety refusals—drops sharply, requiring lower rank or LR, general replay mix, or early stopping.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Fine-Tuning Decisions" data-notes="Let's close with two high-frequency senior interview scenarios.&#10;&#10;First: an executive asks you to fine-tune Llama on 10,000 company PDFs so it knows your policies—why do you push back? Because fine-tuning builds behavioral muscle memory, not a reliable knowledge database. Company policies change weekly—meaning weights go stale immediately—and fine-tuned weights cannot enforce per-user access controls or emit verifiable page citations, while still hallucinating policy numbers. Instead, pitch RAG with hybrid search, citations, and ACLs for the 10,000 PDFs, and reserve LoRA for formatting or distillation.&#10;&#10;Second: how do you diagnose overfitting versus catastrophic forgetting in SFT? In overfitting, training loss plunges while held-out validation loss rises into a U-curve, and the model parrots exact training phrasing. In catastrophic forgetting, your narrow task score improves while a general regression suite—covering coding, reasoning, and safety refusals—drops sharply, requiring lower rank or LR, general replay mix, or early stopping.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>Pushback &amp; diagnostics <span class="accent">in interviews</span></h2>
@@ -1244,18 +1260,23 @@ lora = LoraConfig(
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: SFT Dataset and LoRA Eval" data-notes="In this hands-on exercise, you will run a complete end-to-end LoRA workflow on a realistic small task—for example, converting messy customer bug reports into a strict custom JSON triage schema with an explicit abstention class. Prepare a clean 200-example JSONL file and split it 170 train and 30 validation. First benchmark the frozen base 3B or 8B model on those 30 validation cases so you have a hard baseline. Then train a QLoRA adapter (r=16, alpha=32) for 2 to 3 epochs, inspect train vs. val loss, and run the exact same automated eval script comparing Base vs. LoRA schema pass rate and accuracy.">
+        <section class="slide visual-slide" data-title="Live Eval: Base Model vs. LoRA Adapter" data-notes="Compare a frozen 8B base model against a QLoRA adapter trained on 170 clean bug-triage examples: JSON validity jumps from 72% to 99%, and exact classification accuracy climbs from 68% to 94% without forgetting general knowledge.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Build a 200-row SFT set &amp; <span class="accent">eval LoRA vs. Base</span></h2>
-            <p class="lede">Prove quantitatively that your adapter beats zero-shot prompting on held-out examples without overfitting.</p>
+            <div class="eyebrow">Adapter Benchmark</div>
+            <h2>Eval <span class="accent">Base vs. QLoRA</span> on 30 held-out cases</h2>
+            <p class="lede">Always prove quantitatively that your adapter beats zero-shot prompting without overfitting.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice Exercise · SFT + QLoRA Evaluation (30 mins)</h3>
-            <p><strong>1. Curate JSONL:</strong> Build <code>200</code> diverse chat-template examples (incl. 20 abstention cases) and split <code>170 train / 30 val</code>.</p>
-            <p><strong>2. Baseline First:</strong> Run your <code>30</code> val cases against the frozen base 3B/8B model; log JSON validity &amp; exact accuracy.</p>
-            <p><strong>3. Train QLoRA:</strong> Fine-tune with <code>r=16, α=32</code> (4-bit NF4, 2–3 epochs) and confirm val loss doesn't rebound.</p>
-            <p><strong>4. Compare &amp; Regress:</strong> Re-run the 30-case eval + 15 general prompts to verify task lift with zero catastrophic forgetting.</p>
+          <div class="sandbox-box" id="ep23-ev-box">
+            <div class="demo-bar" id="ep23-ev-bar">
+              <span class="demo-label">Checkpoint:</span>
+              <button type="button" class="demo-pill" data-ev="base">Frozen Base 8B ❌</button>
+              <button type="button" class="demo-pill is-on" data-ev="lora">QLoRA (2 Epochs) ✅</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Schema &amp; Accuracy</small><strong id="ep23-e-acc" style="color:#72d6cf;">99% JSON · 94% Exact ✅</strong></div>
+              <div class="kv-stat"><small>General Prompts</small><strong id="ep23-e-gen">No Forgetting ✅</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep23-e-note">Stopped at epoch 2 before val loss rebounded—clean lift across held-out tickets!</div>
           </div>
         </section>
 
@@ -1545,7 +1566,7 @@ lora = LoraConfig(
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1888,6 +1909,7 @@ lora = LoraConfig(
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2170,6 +2192,46 @@ lora = LoraConfig(
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp23Sandboxes() {
+        const qBar = document.getElementById("ep23-ql-bar");
+        if (qBar) {
+          qBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-ql]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.ql === "qlora";
+            qBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const v = document.getElementById("ep23-q-vram");
+            v.textContent = ok ? "~12 GB (1× Laptop/L4 ✅)" : "~64+ GB (Needs Multi-GPU ❌)";
+            v.style.color = ok ? "#72d6cf" : "#ff8e8e";
+            document.getElementById("ep23-q-par").textContent = ok ? "~0.5% (Tiny Adapter)" : "100% (All Weights)";
+            const r = document.getElementById("ep23-q-note");
+            r.textContent = ok
+              ? "Fits on a single 24 GB GPU while matching full fine-tune quality on domain tasks!"
+              : "Requires storing FP16 weights + gradients + optimizer states across expensive GPUs!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+        const eBar = document.getElementById("ep23-ev-bar");
+        if (eBar) {
+          eBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-ev]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.ev === "lora";
+            eBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const acc = document.getElementById("ep23-e-acc");
+            acc.textContent = ok ? "99% JSON · 94% Exact ✅" : "72% JSON · 68% Exact ❌";
+            acc.style.color = ok ? "#72d6cf" : "#ff8e8e";
+            const r = document.getElementById("ep23-e-note");
+            r.textContent = ok
+              ? "Stopped at epoch 2 before val loss rebounded—clean lift across held-out tickets!"
+              : "Base model struggled with custom triage enums and missed edge-case abstentions.";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+      })();
     </script>
   </body>
 </html>

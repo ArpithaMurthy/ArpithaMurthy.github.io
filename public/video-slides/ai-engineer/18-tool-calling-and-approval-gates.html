@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -887,7 +888,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="How Function Calling Actually Works" data-notes="Let's clear up the biggest misconception about tool calling. OpenAI, Anthropic, and Gemini models never execute your Python functions or touch your database. Picture a smart advisor sitting behind a glass window: they slide a written request slip under the door—a JSON proposal containing a call_id, a function name, and an arguments string. Your backend sits on the real side of the glass, checking their badge and running the app. Treat that JSON slip like untrusted user HTTP input: parse it, validate it against Pydantic or Zod, verify server-side tenant authorization, check whether human approval is needed, and only then execute your function. Finally, slide the receipt back under the door as a tool message matching the exact tool_call_id.">
+        <section class="slide cinematic-slide" data-title="How Function Calling Actually Works" data-notes="Let's clear up the biggest misconception about tool calling. OpenAI, Anthropic, and Gemini models never execute your Python functions or touch your database. Picture a smart advisor sitting behind a glass window: they slide a written request slip under the door—a JSON proposal containing a call_id, a function name, and an arguments string. Your backend sits on the real side of the glass, checking their badge and running the app. Treat that JSON slip like untrusted user HTTP input: parse it, validate it against Pydantic or Zod, verify server-side tenant authorization, check whether human approval is needed, and only then execute your function.&#10;&#10;Finally, slide the receipt back under the door as a tool message matching the exact tool_call_id.">
           <div class="cinematic-heading">
             <div class="eyebrow">Wire Protocol Reality</div>
             <h1>The LLM <span class="accent">never runs tools</span>. It emits untrusted JSON.</h1>
@@ -928,7 +929,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Tool Schema Ergonomics" data-notes="Good tool design is Agent-Computer Interface design—think of schemas as user interfaces for the LLM. First, pick crisp verb-noun names like search_policy_docs or stage_payout_draft instead of ambiguous catch-alls like run_query. Second, write docstrings as explicit model instructions: include both when to call the tool and when NOT to call it, because negative examples prevent wrong-tool selection. Third, use strict enums and explicit format descriptions—like Literal usd or eur and ISO YYYY-MM-DD—rather than freeform strings. Fourth, eliminate overlapping tools: if you expose both find_user_by_email and find_user_by_id, merge them into one lookup_user tool so the model doesn't hesitate or pick the wrong variant.">
+        <section class="slide visual-slide" data-title="Tool Schema Ergonomics" data-notes="Good tool design is Agent-Computer Interface design—think of schemas as user interfaces for the LLM.&#10;&#10;First, pick crisp verb-noun names like search_policy_docs or stage_payout_draft instead of ambiguous catch-alls like run_query.&#10;&#10;Second, write docstrings as explicit model instructions: include both when to call the tool and when NOT to call it, because negative examples prevent wrong-tool selection.&#10;&#10;Third, use strict enums and explicit format descriptions—like Literal usd or eur and ISO YYYY-MM-DD—rather than freeform strings.&#10;&#10;Fourth, eliminate overlapping tools: if you expose both find_user_by_email and find_user_by_id, merge them into one lookup_user tool so the model doesn't hesitate or pick the wrong variant.">
           <div class="slide-copy">
             <div class="eyebrow">Schema Ergonomics</div>
             <h2>Design tool schemas as <span class="accent">UI for the model</span></h2>
@@ -1124,7 +1125,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Async Long-Running Tools & Saga Rollbacks" data-notes="What happens when a tool takes forty-five seconds—like generating a warehouse export or running an integration test suite—or when step three of a four-step workflow fails after steps one and two already charged APIs? First, for 30-second-plus jobs, never hold an HTTP worker thread open; hand the agent a claim ticket like a busy restaurant pager. Your tool returns 202 Accepted with a job_id immediately, your loop checkpoints state to Postgres or Redis, and a webhook callback or exponential backoff poller wakes the loop with the completed tool message. Second, multi-API mutations—like reserving a flight, charging a card, and booking a hotel—cannot share one database transaction. Use the Saga pattern: record an ordered compensation log as each forward step succeeds, and if step three fails permanently, run idempotent compensating cancellations in reverse LIFO order.">
+        <section class="slide visual-slide" data-title="Async Long-Running Tools & Saga Rollbacks" data-notes="What happens when a tool takes forty-five seconds—like generating a warehouse export or running an integration test suite—or when step three of a four-step workflow fails after steps one and two already charged APIs?&#10;&#10;First, for 30-second-plus jobs, never hold an HTTP worker thread open; hand the agent a claim ticket like a busy restaurant pager. Your tool returns 202 Accepted with a job_id immediately, your loop checkpoints state to Postgres or Redis, and a webhook callback or exponential backoff poller wakes the loop with the completed tool message.&#10;&#10;Second, multi-API mutations—like reserving a flight, charging a card, and booking a hotel—cannot share one database transaction. Use the Saga pattern: record an ordered compensation log as each forward step succeeds, and if step three fails permanently, run idempotent compensating cancellations in reverse LIFO order.">
           <div class="slide-copy">
             <div class="eyebrow">Long Jobs &amp; Partial Failures</div>
             <h2>Async <span class="accent">202 jobs</span> &amp; Saga rollbacks</h2>
@@ -1149,7 +1150,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Guard the Tool Boundary Both Ways" data-notes="Validation protects your backend from bad inputs coming in, but you also need guardrails on what flows back out of tools into the LLM context. First, wrap every external tool call in an explicit timeout like asyncio.wait_for at eight seconds so one sluggish partner API cannot hang your agent worker. Second, truncate oversized tool payloads—cap results around two thousand to four thousand characters with a clear truncation notice and offset hint, otherwise a single SQL dump can eat thirty thousand tokens. Third, isolate secrets completely: never accept API keys or bearer tokens as tool arguments or return them in tool outputs.">
+        <section class="slide visual-slide" data-title="Guard the Tool Boundary Both Ways" data-notes="Validation protects your backend from bad inputs coming in, but you also need guardrails on what flows back out of tools into the LLM context.&#10;&#10;First, wrap every external tool call in an explicit timeout like asyncio.wait_for at eight seconds so one sluggish partner API cannot hang your agent worker.&#10;&#10;Second, truncate oversized tool payloads—cap results around two thousand to four thousand characters with a clear truncation notice and offset hint, otherwise a single SQL dump can eat thirty thousand tokens.&#10;&#10;Third, isolate secrets completely: never accept API keys or bearer tokens as tool arguments or return them in tool outputs.">
           <div class="slide-copy">
             <div class="eyebrow">Runtime Hygiene</div>
             <h2>Guard the <span class="accent">tool boundary</span> both ways</h2>
@@ -1174,7 +1175,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="4 Subtle Tool-Calling Bugs in Production" data-notes="Before moving to the lab, watch out for four subtle production bugs that trip up experienced teams. First, dumping forty or more tools into context hurts tool-selection accuracy and wastes thousands of tokens—scope tools dynamically to keep active choices around eight to fifteen. Second, forgetting to return a tool message for every tool_call_id in a parallel batch causes hard 400 API errors. Third, returning an empty string or Python None tricks the model into assuming the tool crashed and retrying blindly; always return explicit JSON like matches empty list. Fourth, never let the LLM supply user_id or tenant_id as a tool parameter—bind identity exclusively from the verified session token.">
+        <section class="slide visual-slide" data-title="4 Subtle Tool-Calling Bugs in Production" data-notes="Before moving to the lab, watch out for four subtle production bugs that trip up experienced teams.&#10;&#10;First, dumping forty or more tools into context hurts tool-selection accuracy and wastes thousands of tokens—scope tools dynamically to keep active choices around eight to fifteen.&#10;&#10;Second, forgetting to return a tool message for every tool_call_id in a parallel batch causes hard 400 API errors.&#10;&#10;Third, returning an empty string or Python None tricks the model into assuming the tool crashed and retrying blindly; always return explicit JSON like matches empty list.&#10;&#10;Fourth, never let the LLM supply user_id or tenant_id as a tool parameter—bind identity exclusively from the verified session token.">
           <div class="slide-copy">
             <div class="eyebrow">Production Pitfalls</div>
             <h2>4 subtle bugs that break <span class="accent">tool-calling agents</span></h2>
@@ -1204,7 +1205,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Simulator: 3-Tier Tool Safety in Action" data-notes="Compare how a safe agent handles all three tool tiers on screen: Tier 1 reads run automatically, invalid arguments return a clear fix hint so the model self-heals on turn 2, and Tier 3 payouts pause for human confirmation.">
+        <section class="slide visual-slide" data-title="Live Simulator: 3-Tier Tool Safety in Action" data-notes="Compare how a safe agent handles all three tool tiers here: Tier 1 reads run automatically, invalid arguments return a clear fix hint so the model self-heals on turn 2, and Tier 3 payouts pause for human confirmation.">
           <div class="slide-copy">
             <div class="eyebrow">Tool Safety Matrix</div>
             <h2>Test <span class="accent">read, self-heal &amp; gated</span> tools</h2>
@@ -1225,7 +1226,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's tackle three high-signal senior interview questions on tool calling. First: how does function calling actually work under the hood? Tool JSON schemas are serialized into the model's prompt template, and post-training teaches the model to emit special tool-call tokens—often constrained by grammar decoding so outputs match your JSON schema. Crucially, the LLM stops generation and returns an untrusted JSON slip plus a call ID; your host code executes the function and returns a role=tool message matching tool_call_id. Second: how do you prevent double-payouts when an agent retries a tool call? Combine deterministic backend HITL gating with two idempotency layers: a unique DB ledger constraint keyed by run or business intent (like claim_id plus payout action) so even a brand-new LLM retry turn cannot re-execute, plus forwarding Idempotency-Key to Stripe. Third: how do you design schemas for 30-plus backend functions? Consolidate overlapping CRUD calls into coarse task tools, scope active tools per workflow state to 8–15, or use dynamic tool search.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's tackle three high-signal senior interview questions on tool calling.&#10;&#10;First: how does function calling actually work under the hood? Tool JSON schemas are serialized into the model's prompt template, and post-training teaches the model to emit special tool-call tokens—often constrained by grammar decoding so outputs match your JSON schema. Crucially, the LLM stops generation and returns an untrusted JSON slip plus a call ID; your host code executes the function and returns a role=tool message matching tool_call_id.&#10;&#10;Second: how do you prevent double-payouts when an agent retries a tool call? Combine deterministic backend HITL gating with two idempotency layers: a unique DB ledger constraint keyed by run or business intent (like claim_id plus payout action) so even a brand-new LLM retry turn cannot re-execute, plus forwarding Idempotency-Key to Stripe.&#10;&#10;Third: how do you design schemas for 30-plus backend functions? Consolidate overlapping CRUD calls into coarse task tools, scope active tools per workflow state to 8–15, or use dynamic tool search.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions on <span class="accent">production tool systems</span></h2>

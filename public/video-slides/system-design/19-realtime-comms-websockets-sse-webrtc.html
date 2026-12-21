@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1078,7 +1079,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Scaling to 1,000,000 Concurrent Sockets on Linux" data-notes="Can a single modern Linux server hold one million simultaneous open WebSockets? Yes—provided you bypass four classic kernel bottlenecks. First, thread-per-connection collapses instantly: one million threads at 1 MB stack each need one terabyte of RAM! Instead, use event-driven non-blocking I/O with epoll on Linux or kqueue on macOS, handling millions of file descriptors on just a handful of CPU-pinned event-loop threads in O(1) readiness time. Second, raise ulimit -n and sysctl fs.file-max well above one million. Third, size kernel TCP receive and send buffers tightly around 16 to 32 KB per socket so one million connections fit inside ~25 GB of RAM. Fourth, remember outbound upstream connections hit a 65k ephemeral port limit per target IP unless you bind multiple local IPs.">
+        <section class="slide visual-slide" data-title="Scaling to 1,000,000 Concurrent Sockets on Linux" data-notes="Can a single modern Linux server hold one million simultaneous open WebSockets? Yes—provided you bypass four classic kernel bottlenecks.&#10;&#10;First, thread-per-connection collapses instantly: one million threads at 1 MB stack each need one terabyte of RAM! Instead, use event-driven non-blocking I/O with epoll on Linux or kqueue on macOS, handling millions of file descriptors on just a handful of CPU-pinned event-loop threads in O(1) readiness time.&#10;&#10;Second, raise ulimit -n and sysctl fs.file-max well above one million.&#10;&#10;Third, size kernel TCP receive and send buffers tightly around 16 to 32 KB per socket so one million connections fit inside ~25 GB of RAM.&#10;&#10;Fourth, remember outbound upstream connections hit a 65k ephemeral port limit per target IP unless you bind multiple local IPs.">
           <div class="slide-copy">
             <div class="eyebrow">OS Kernel Tuning</div>
             <h2>The Math of <span class="accent">1,000,000</span> Open Sockets</h2>
@@ -1196,7 +1197,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="WebRTC P2P: SDP, ICE, STUN &amp; TURN" data-notes="For real-time audio and video below one hundred fifty milliseconds, TCP head-of-line blocking ruins call quality—you want UDP peer-to-peer streams via WebRTC. Because laptops sit behind home routers and corporate NATs without public IP addresses, browsers cannot directly dial each other. WebRTC solves this with four acronyms. First, a lightweight Signaling server swaps SDP descriptions containing codecs and media keys. Second, each browser asks a public STUN server, 'What is my external IP and port?' Third, the ICE agent tests candidate IP pairs until both peers punch through NAT. Fourth, for the fifteen to twenty percent of strict corporate firewalls that block P2P UDP, traffic falls back transparently to a TURN relay server.">
+        <section class="slide visual-slide" data-title="WebRTC P2P: SDP, ICE, STUN &amp; TURN" data-notes="For real-time audio and video below one hundred fifty milliseconds, TCP head-of-line blocking ruins call quality—you want UDP peer-to-peer streams via WebRTC. Because laptops sit behind home routers and corporate NATs without public IP addresses, browsers cannot directly dial each other. WebRTC solves this with four acronyms.&#10;&#10;First, a lightweight Signaling server swaps SDP descriptions containing codecs and media keys.&#10;&#10;Second, each browser asks a public STUN server, 'What is my external IP and port?' Third, the ICE agent tests candidate IP pairs until both peers punch through NAT.&#10;&#10;Fourth, for the fifteen to twenty percent of strict corporate firewalls that block P2P UDP, traffic falls back transparently to a TURN relay server.">
           <div class="slide-copy">
             <div class="eyebrow">Sub-150ms Media</div>
             <h2>WebRTC: <span class="cool">SDP, ICE, STUN</span> &amp; <span class="accent">TURN</span></h2>
@@ -1269,7 +1270,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Decision Matrix &amp; Multi-Person Video SFUs" data-notes="Use this crisp four-step decision guide whenever an architecture needs live updates. For one-way feeds like AI token streams, notifications, or live sports tickers, pick Server-Sent Events over HTTP/2. For low-latency two-way collaboration like chat, multiplayer cursor sync, or Figma-style canvases, pick WebSockets backed by Redis Pub/Sub or NATS. For two-person audio or video calls, pick direct WebRTC P2P with STUN and TURN. Finally, once a video room grows to five or fifty participants, pure mesh WebRTC breaks because every laptop must upload N minus 1 video streams—switch to a Selective Forwarding Unit (SFU) that receives one stream per speaker and fans it out efficiently.">
+        <section class="slide" data-title="Decision Matrix &amp; Multi-Person Video SFUs" data-notes="Use this crisp four-step decision guide whenever an architecture needs live updates. For one-way feeds like AI token streams, notifications, or live sports tickers, pick Server-Sent Events over HTTP/2. For low-latency two-way collaboration like chat, multiplayer cursor sync, or Figma-style canvases, pick WebSockets backed by Redis Pub/Sub or NATS. For two-person audio or video calls, pick direct WebRTC P2P with STUN and TURN.&#10;&#10;Finally, once a video room grows to five or fifty participants, pure mesh WebRTC breaks because every laptop must upload N minus 1 video streams—switch to a Selective Forwarding Unit (SFU) that receives one stream per speaker and fans it out efficiently.">
           <div class="eyebrow">Architecture Decision Tree</div>
           <h2>Pick the Right Real-Time Tool <span class="accent">(Including Video SFUs)</span></h2>
           <div class="flow-vertical">
@@ -1281,18 +1282,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: 2M-Socket Live Chat Sizing" data-notes="Test your real-time capacity intuition with a quick ten-minute sizing exercise. Suppose you are designing live stream chat for a major sports broadcast peaking at 2 million concurrent viewers, with 10,000 chat messages posted per second globally across 500 channels. First, estimate total socket RAM and how many 8 GB gateway pods you need at 100k sockets per pod with headroom. Second, calculate the Redis Pub/Sub or NATS egress bandwidth if each channel averages 4,000 viewers distributed across 40 pods. Third, design a slow-consumer ring buffer policy so a cellular lag spike never triggers a pod OOM.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Size a 2M-Viewer Live Stream Chat</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: 2M-Socket Live Chat Sizing" data-notes="Test your real-time capacity intuition with a quick ten-minute sizing exercise. Suppose you are designing live stream chat for a major sports broadcast peaking at 2 million concurrent viewers, with 10,000 chat messages posted per second globally across 500 channels.&#10;&#10;First, estimate total socket RAM and how many 8 GB gateway pods you need at 100k sockets per pod with headroom.&#10;&#10;Second, calculate the Redis Pub/Sub or NATS egress bandwidth if each channel averages 4,000 viewers distributed across 40 pods.&#10;&#10;Third, design a slow-consumer ring buffer policy so a cellular lag spike never triggers a pod OOM.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Size a 2M-Viewer Live Stream Chat</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Real-Time Sizing Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Given:</strong> <code>2,000,000</code> concurrent WebSockets · <code>10,000</code> chat messages/sec (avg <code>200 B</code>) across <code>500</code> rooms · <code>25 KB</code> RAM per socket · bounded ring buffer <code>64 msgs/socket</code>.</p>
             <p><strong>Calculate &amp; design:</strong> (1) Total socket memory + minimum gateway pods (target 100k sockets/pod), (2) Total outbound client egress Gbps, (3) Why pod-level Pub/Sub coalescing saves 100× internal backplane bandwidth, and (4) Drop/disconnect thresholds for slow consumers.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Real-Time Systems" data-notes="Three sharp questions interviewers ask to distinguish engineers who have operated stateful sockets at scale. First: why choose SSE over WebSockets for streaming LLM tokens? Answer: SSE runs over standard HTTP/2 with zero upgrade complexity, inherits automatic browser Last-Event-ID reconnects, works cleanly with standard HTTP auth headers and proxies, and doesn't waste duplex framing when only the server streams. Second: why can a single server hit an outbound port wall at 65,000 connections even with ulimit at one million? Answer: TCP identifies connections by a 4-tuple; if one gateway opens outbound sockets to a single target IP and port, ephemeral source ports cap around 64k unless you add target ports or bind extra source VIPs. Third: why does pure P2P WebRTC fail for a twenty-person meeting? Answer: uploading nineteen separate HD video streams saturates home uplink bandwidth—an SFU receives one uplink stream and forwards copies.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Real-Time Systems" data-notes="Three sharp questions interviewers ask to distinguish engineers who have operated stateful sockets at scale.&#10;&#10;First: why choose SSE over WebSockets for streaming LLM tokens? Answer: SSE runs over standard HTTP/2 with zero upgrade complexity, inherits automatic browser Last-Event-ID reconnects, works cleanly with standard HTTP auth headers and proxies, and doesn't waste duplex framing when only the server streams.&#10;&#10;Second: why can a single server hit an outbound port wall at 65,000 connections even with ulimit at one million? Answer: TCP identifies connections by a 4-tuple; if one gateway opens outbound sockets to a single target IP and port, ephemeral source ports cap around 64k unless you add target ports or bind extra source VIPs.&#10;&#10;Third: why does pure P2P WebRTC fail for a twenty-person meeting? Answer: uploading nineteen separate HD video streams saturates home uplink bandwidth—an SFU receives one uplink stream and forwards copies.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

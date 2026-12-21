@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1012,7 +1013,7 @@
         </section>
 
         <!-- Slide 5: Stable OpenAI SDK .parse() Usage -->
-        <section class="slide visual-slide" data-title="OpenAI SDK .parse() &amp; Strict JSON Schema Wire Format" data-notes="In production, you don't write raw JSON Schema by hand—you pass your typed schema directly to the SDK and let it enforce strict mode. Compare Loose JSON versus Strict Schema on screen: Loose JSON lets the model invent extra keys or drop fields, while Strict Schema guarantees exact keys and types every single time.">
+        <section class="slide visual-slide" data-title="OpenAI SDK .parse() &amp; Strict JSON Schema Wire Format" data-notes="In production, you don't write raw JSON Schema by hand—you pass your typed schema directly to the SDK and let it enforce strict mode. Compare Loose JSON versus Strict Schema here: Loose JSON lets the model invent extra keys or drop fields, while Strict Schema guarantees exact keys and types every single time.">
           <div class="slide-copy">
             <div class="eyebrow">Strict Wire Contract</div>
             <h2>Guarantee <span class="accent">exact JSON shape</span> every time</h2>
@@ -1074,7 +1075,7 @@
         </section>
 
         <!-- Slide 6: Schema Design Best Practices -->
-        <section class="slide visual-slide" data-title="Schema Design Best Practices for Production" data-notes="Good schema design dramatically improves extraction accuracy before you even write a single retry loop. Follow four strict habits. First, set additionalProperties to false—or use ConfigDict extra equals forbid in Pydantic and .strict() in Zod—so the model cannot invent sneaky extra keys. Second, replace open strings with tight Literal enums whenever values are finite. Third, make uncertain fields nullable—like str | None—and explicitly instruct the model to return null instead of guessing when a value is missing. Fourth, write clear Field descriptions explaining units, date formats like ISO-8601, and edge cases, because those descriptions sit right inside the prompt schema!">
+        <section class="slide visual-slide" data-title="Schema Design Best Practices for Production" data-notes="Good schema design dramatically improves extraction accuracy before you even write a single retry loop. Follow four strict habits.&#10;&#10;First, set additionalProperties to false—or use ConfigDict extra equals forbid in Pydantic and .strict() in Zod—so the model cannot invent sneaky extra keys.&#10;&#10;Second, replace open strings with tight Literal enums whenever values are finite.&#10;&#10;Third, make uncertain fields nullable—like str | None—and explicitly instruct the model to return null instead of guessing when a value is missing.&#10;&#10;Fourth, write clear Field descriptions explaining units, date formats like ISO-8601, and edge cases, because those descriptions sit right inside the prompt schema!">
           <div class="slide-copy">
             <div class="eyebrow">Schema Hygiene</div>
             <h2>4 schema rules that <span class="accent">prevent silent bugs</span></h2>
@@ -1241,7 +1242,7 @@
         </section>
 
         <!-- Slide 11: Provider Schema Gotchas -->
-        <section class="slide visual-slide" data-title="Strict Schema Gotchas Across Providers" data-notes="Before deploying strict structured outputs across OpenAI, Anthropic, or Gemini, keep four real-world schema constraints in mind. First, your root schema must be a JSON object—if you want a list of extracted items, wrap it as an object with an items array key. Second, in OpenAI strict mode, every property in properties must also be listed in required; optional values are expressed via nullable unions like str or null rather than omitting keys from required. Third, avoid deeply nested recursive schemas or dozens of union branches, which can trigger grammar compilation limits or latency spikes on cold calls. Fourth, if your provider supports refusal fields, always inspect refusal before assuming parsed output exists.">
+        <section class="slide visual-slide" data-title="Strict Schema Gotchas Across Providers" data-notes="Before deploying strict structured outputs across OpenAI, Anthropic, or Gemini, keep four real-world schema constraints in mind.&#10;&#10;First, your root schema must be a JSON object—if you want a list of extracted items, wrap it as an object with an items array key.&#10;&#10;Second, in OpenAI strict mode, every property in properties must also be listed in required; optional values are expressed via nullable unions like str or null rather than omitting keys from required.&#10;&#10;Third, avoid deeply nested recursive schemas or dozens of union branches, which can trigger grammar compilation limits or latency spikes on cold calls.&#10;&#10;Fourth, if your provider supports refusal fields, always inspect refusal before assuming parsed output exists.">
           <div class="slide-copy">
             <div class="eyebrow">Provider Limits</div>
             <h2>4 strict-mode gotchas <span class="accent">to avoid</span></h2>
@@ -1256,7 +1257,7 @@
         </section>
 
         <!-- Slide 12: Hands-On Practice -->
-        <section class="slide visual-slide" data-title="Live Stress Test: Invoice Extractor with Policy Repair" data-notes="Watch how the full extractor handles three real invoice edge cases right on screen: a clean invoice, a missing PO number (which safely stays null), and a deliberate math trap caught and fixed by the repair loop.">
+        <section class="slide visual-slide" data-title="Live Stress Test: Invoice Extractor with Policy Repair" data-notes="Watch how the full extractor handles three real invoice edge cases step by step: a clean invoice, a missing PO number (which safely stays null), and a deliberate math trap caught and fixed by the repair loop.">
           <div class="slide-copy">
             <div class="eyebrow">Stress Test</div>
             <h2>Test <span class="accent">3 messy invoices</span> through the pipeline</h2>
@@ -1278,7 +1279,7 @@
         </section>
 
         <!-- Slide 14: Senior Interview Q&A -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Structured Outputs" data-notes="Let's walk through three senior AI engineering interview questions that test how well you understand structured outputs end-to-end. First: how does constrained decoding guarantee valid JSON without retraining? It compiles your JSON Schema into a Deterministic Finite Automaton or Context-Free Grammar over the model's BPE token strings, and masks illegal token logits to negative infinity before sampling—zero weight updates required, with only brief cold-start compilation latency on the first request for a new schema. Second: why can strict JSON Schema still produce catastrophic business bugs? Because constrained decoding guarantees shape and types, never factual truth or domain logic. A strict schema will happily accept a hallucinated invoice total, force invented IDs if optional fields aren't nullable, or pass impossible dates like end_date before start_date. Third: how do you design a safe repair retry loop? Validate parsed output with Pydantic or Zod invariants; on ValidationError, append the faulty JSON and exact field-path error message, hard-cap retries at 1 to 2 attempts to bound latency and spend, log repair_count telemetry, and fall back to a safe NeedsReview state.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Structured Outputs" data-notes="Let's walk through three senior AI engineering interview questions that test how well you understand structured outputs end-to-end.&#10;&#10;First: how does constrained decoding guarantee valid JSON without retraining? It compiles your JSON Schema into a Deterministic Finite Automaton or Context-Free Grammar over the model's BPE token strings, and masks illegal token logits to negative infinity before sampling—zero weight updates required, with only brief cold-start compilation latency on the first request for a new schema.&#10;&#10;Second: why can strict JSON Schema still produce catastrophic business bugs? Because constrained decoding guarantees shape and types, never factual truth or domain logic. A strict schema will happily accept a hallucinated invoice total, force invented IDs if optional fields aren't nullable, or pass impossible dates like end_date before start_date.&#10;&#10;Third: how do you design a safe repair retry loop? Validate parsed output with Pydantic or Zod invariants; on ValidationError, append the faulty JSON and exact field-path error message, hard-cap retries at 1 to 2 attempts to bound latency and spend, log repair_count telemetry, and fall back to a safe NeedsReview state.">
           <div class="eyebrow">Senior Interview Prep</div>
           <h2>Senior Interview <span class="accent">Q&amp;A</span></h2>
           <p class="lede">Interviewers look beyond JSON syntax to DFA mechanics, semantic failure modes, and bounded recovery architecture.</p>

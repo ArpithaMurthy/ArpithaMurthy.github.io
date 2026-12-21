@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1280,11 +1281,11 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Break &amp; Fence a Distributed Lock" data-notes="Try this short local experiment to see fencing tokens in action with your own eyes. Spin up local Redis and a Postgres accounts table with balance and last_fence_token columns. Write a Python script spawning two worker threads against a five-second Redis lease using SET lock:acct tokA NX EX 5. Force Worker A to sleep for seven seconds right after grabbing the lock and token one, while Worker B grabs the lock and token two at t equals five seconds and writes first. Watch the un-fenced query let Worker A overwrite Worker B, then add the AND last_fence_token less than token guard and verify Worker A's delayed update updates zero rows.">
-          <div class="eyebrow">Practice Lab</div>
-          <h2>Hands-On Lab: <span class="cool">Simulate a GC Freeze &amp; Fence It</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Break &amp; Fence a Distributed Lock" data-notes="Try this short local experiment to see fencing tokens in action with your own eyes. Spin up local Redis and a Postgres accounts table with balance and last_fence_token columns. Write a Python script spawning two worker threads against a five-second Redis lease using SET lock:acct tokA NX EX 5. Force Worker A to sleep for seven seconds right after grabbing the lock and token one, while Worker B grabs the lock and token two at t equals five seconds and writes first. Watch the un-fenced query let Worker A overwrite Worker B, then add the AND last_fence_token less than token guard and verify Worker A's delayed update updates zero rows.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Simulate a GC Freeze &amp; Fence It</span></h2>
           <div class="lab-card">
-            <h3>15-Minute Correctness Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Setup:</strong> Run local Redis + Postgres with table <code>accounts(id, balance, last_fence_token)</code>. Use Redis <code>INCR fence:seq</code> to issue monotonic tokens.</p>
             <p><strong>Test 1 (Broken):</strong> Worker A calls <code>SET lock:acct tokA NX EX 5</code>, sleeps <code>7s</code> (simulated GC pause), then runs an un-fenced <code>UPDATE</code>. Worker B grabs the lock at <code>t=5s</code> and writes first. Observe A overwrite B.</p>
             <p><strong>Test 2 (Fenced):</strong> Pass <code>fence_token</code> to Postgres and add <code>AND last_fence_token &lt; $token</code>. Verify Worker A updates <code>0 rows</code> and logs a clean stale-token abort.</p>

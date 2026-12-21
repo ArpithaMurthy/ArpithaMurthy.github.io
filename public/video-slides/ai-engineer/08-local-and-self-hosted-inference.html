@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -950,7 +951,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="LM Studio Workbench: GGUF & GPU Layer Offloading" data-notes="While Ollama excels as a background CLI daemon, LM Studio shines as an interactive engineering workbench. Inside LM Studio you can search Hugging Face GGUF repos and visually compare memory footprints across Q4_K_M, Q5_K_M, and Q8_0 quantizations before downloading. When a model slightly exceeds your GPU memory, the GPU Layer Offload slider lets you keep most transformer layers in VRAM and spill the rest to system RAM. You can also inspect the exact rendered prompt after the Jinja chat template runs, which is invaluable when debugging formatting glitches. Finally, LM Studio ships a headless lms server start command that exposes an OpenAI-compatible API on port 1234 with live tokens-per-second metrics.">
+        <section class="slide visual-slide" data-title="LM Studio Workbench: GGUF & GPU Layer Offloading" data-notes="While Ollama excels as a background CLI daemon, LM Studio shines as an interactive engineering workbench. Inside LM Studio you can search Hugging Face GGUF repos and visually compare memory footprints across Q4_K_M, Q5_K_M, and Q8_0 quantizations before downloading. When a model slightly exceeds your GPU memory, the GPU Layer Offload slider lets you keep most transformer layers in VRAM and spill the rest to system RAM. You can also inspect the exact rendered prompt after the Jinja chat template runs, which is invaluable when debugging formatting glitches.&#10;&#10;Finally, LM Studio ships a headless lms server start command that exposes an OpenAI-compatible API on port 1234 with live tokens-per-second metrics.">
           <div class="slide-copy">
             <div class="eyebrow">Local Runtime #2</div>
             <h2>LM Studio: <span class="accent">GGUF inspection</span> &amp; layer offloading</h2>
@@ -975,7 +976,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Why Naive PyTorch Fails Under Production Concurrency" data-notes="If you wrap Hugging Face transformers model.generate() inside a FastAPI server and send 20 concurrent users to it, throughput collapses and your GPU runs out of memory fast. Why? Two hardware bottlenecks. First, static batching works like a bus that refuses to let anyone new board until the slowest passenger reaches the final stop—leaving GPU compute cores idle on finished slots while a 20-token question waits behind a 2,000-token essay. Second, naive PyTorch acts like a hotel demanding one entire contiguous empty floor upfront for every single guest (say 32k tokens of KV cache), even if that guest only uses 300 tokens of space. Up to 60–80% of expensive GPU VRAM sits trapped in empty, unusable fragments.">
+        <section class="slide visual-slide" data-title="Why Naive PyTorch Fails Under Production Concurrency" data-notes="If you wrap Hugging Face transformers model.generate() inside a FastAPI server and send 20 concurrent users to it, throughput collapses and your GPU runs out of memory fast. Why? Two hardware bottlenecks.&#10;&#10;First, head-of-line blocking from static batching: it works like a bus that refuses to let anyone new board until the slowest passenger reaches the final stop—leaving GPU compute cores idle on finished slots while a 20-token question waits behind a 2,000-token essay.&#10;&#10;Second, internal fragmentation in GPU memory: naive PyTorch acts like a hotel demanding one entire contiguous empty floor upfront for every single guest (32k tokens of KV cache), even if that guest only uses 300 tokens. Up to 60–80% of expensive GPU VRAM sits trapped in empty, unusable fragments—so concurrency collapses.">
           <div class="slide-copy">
             <div class="eyebrow">The Concurrency Wall</div>
             <h2>Why naive <code>model.generate()</code> <span class="accent">collapses at scale</span></h2>
@@ -1057,7 +1058,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Production Engines: vLLM vs. TGI vs. SGLang" data-notes="In production GPU clusters, three open-source serving engines lead the pack. vLLM is the de facto industry standard, offering PagedAttention, automatic prefix caching, and FP8, AWQ, or GPTQ quantization. For large 70B models, vLLM also splits layers cleanly across multiple GPUs using --tensor-parallel-size behind a port 8000 OpenAI-compatible server. Hugging Face TGI integrates tightly with Hugging Face Hub endpoints, Rust tokenization routers, and production OpenTelemetry metrics. Meanwhile, SGLang shines on multi-turn agentic workflows and structured JSON decoding thanks to RadixAttention prefix trees and fast constrained finite-state decoding.">
+        <section class="slide visual-slide" data-title="Production Engines: vLLM vs. TGI vs. SGLang" data-notes="In production GPU clusters, three open-source serving engines lead the pack. vLLM is the de facto industry standard, offering PagedAttention, automatic prefix caching, and FP8, AWQ, or GPTQ quantization. For large 70B models, vLLM also splits layers cleanly across multiple GPUs using --tensor-parallel-size behind a port 8000 OpenAI-compatible server. Hugging Face TGI integrates tightly with Hugging Face Hub endpoints, Rust tokenization routers, and production OpenTelemetry metrics.&#10;&#10;Meanwhile, SGLang shines on multi-turn agentic workflows and structured JSON decoding thanks to RadixAttention prefix trees and fast constrained finite-state decoding.">
           <div class="slide-copy">
             <div class="eyebrow">Production Serving</div>
             <h2>vLLM vs. <span class="accent">Hugging Face TGI</span> vs. SGLang</h2>
@@ -1082,7 +1083,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Speculative Decoding &amp; Tensor vs. Pipeline Parallelism" data-notes="Two more production speed levers separate junior setups from high-scale clusters: Speculative Decoding and Multi-GPU Parallelism. First, why is single-stream decoding slow? Because generating 1 token still reads 70 billion weights from VRAM. With Speculative Decoding, a tiny 1B draft model—or Medusa/Eagle heads—rapidly guesses K candidate tokens (say 5 words), and the 70B target model verifies all 6 positions in one single parallel forward pass! Via exact rejection sampling, any matching prefix plus one bonus token is accepted, giving 2x to 3x faster decode with a 100% mathematically lossless distribution. Second, when a 70B+ model exceeds one GPU, Tensor Parallelism (--tensor-parallel-size 4) shards every layer's matrices across GPUs on the same NVLink node with two fast all-reduce syncs per block, cutting latency. Pipeline Parallelism splits sequential layer groups across separate nodes when NVLink isn't available, trading lower interconnect bandwidth for pipeline bubble latency.">
+        <section class="slide visual-slide" data-title="Speculative Decoding &amp; Tensor vs. Pipeline Parallelism" data-notes="Two more production speed levers separate junior setups from high-scale clusters: Speculative Decoding and Multi-GPU Parallelism.&#10;&#10;First, why is single-stream decoding slow? Because generating 1 token still reads 70 billion weights from VRAM. With Speculative Decoding, a tiny 1B draft model—or Medusa/Eagle heads—rapidly guesses K candidate tokens (say 5 words), and the 70B target model verifies all 6 positions in one single parallel forward pass! Via exact rejection sampling, any matching prefix plus one bonus token is accepted, giving 2x to 3x faster decode with a 100% mathematically lossless distribution.&#10;&#10;Second, when a 70B+ model exceeds one GPU, Tensor Parallelism (--tensor-parallel-size 4) shards every layer's matrices across GPUs on the same NVLink node with two fast all-reduce syncs per block, cutting latency. Pipeline Parallelism splits sequential layer groups across separate nodes when NVLink isn't available, trading lower interconnect bandwidth for pipeline bubble latency.">
           <div class="slide-copy">
             <div class="eyebrow">Latency &amp; Multi-GPU</div>
             <h2><span class="accent">Speculative Decoding</span> &amp; Tensor Parallelism</h2>
@@ -1112,7 +1113,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="In-Browser & Edge Inference with Transformers.js" data-notes="What if you want zero backend GPU cost and total user privacy—even offline with no signal? Transformers.js powered by WebGPU works like carrying a pocket translator right on your phone with zero cell tower needed. Compare Cloud API versus On-Device WebGPU right on screen: zero bytes ever leave the user's device, and server bills drop to zero.">
+        <section class="slide visual-slide" data-title="In-Browser & Edge Inference with Transformers.js" data-notes="What if you want zero backend GPU cost and total user privacy—even offline with no signal? Transformers.js powered by WebGPU works like carrying a pocket translator right on your phone with zero cell tower needed. Compare Cloud API versus On-Device WebGPU step by step: zero bytes ever leave the user's device, and server bills drop to zero.">
           <div class="slide-copy">
             <div class="eyebrow">Client-Side AI</div>
             <h2>Zero-server AI in the browser with <span class="accent">Transformers.js</span></h2>
@@ -1156,7 +1157,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Local-to-Production Deployment Checklist" data-notes="Before promoting a self-hosted vLLM or TGI container to production traffic, verify these five guardrails. First, pin an immutable Hugging Face revision SHA and container tag so a restart never pulls altered weights. Second, explicitly set --max-model-len and --gpu-memory-utilization 0.90 based on your Weights plus per-user KV cache VRAM budget so concurrent long prompts queue gracefully instead of crashing CUDA. Third, enable --enable-prefix-caching whenever requests share a long system prompt or tool spec. Fourth, wire /health readiness probes that wait until weights finish loading (often 60–180 seconds!). Fifth, scrape Prometheus metrics for KV-cache utilization and queue depth so autoscaling fires before latency spikes.">
+        <section class="slide visual-slide" data-title="Local-to-Production Deployment Checklist" data-notes="Before promoting a self-hosted vLLM or TGI container to production traffic, verify these five guardrails.&#10;&#10;First, pin an immutable Hugging Face revision SHA and container tag so a restart never pulls altered weights.&#10;&#10;Second, explicitly set --max-model-len and --gpu-memory-utilization 0.90 based on your Weights plus per-user KV cache VRAM budget so concurrent long prompts queue gracefully instead of crashing CUDA.&#10;&#10;Third, enable --enable-prefix-caching whenever requests share a long system prompt or tool spec.&#10;&#10;Fourth, wire /health readiness probes that wait until weights finish loading (often 60–180 seconds!).&#10;&#10;Fifth, scrape Prometheus metrics for KV-cache utilization and queue depth so autoscaling fires before latency spikes.">
           <div class="slide-copy">
             <div class="eyebrow">Ops Readiness</div>
             <h2>5-step <span class="accent">local-to-production</span> checklist</h2>
@@ -1171,7 +1172,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Common Self-Hosted Failure Modes" data-notes="Watch out for four subtle bugs when running your own inference servers. First, GPU OOM under concurrent long contexts: leaving max-model-len at a 128k default without capping batch tokens lets a burst of long RAG prompts exhaust KV pages. Second, mismatched chat templates: sending raw prompt strings without the checkpoint's exact Jinja tokens (&lt;|im_start|&gt; vs &lt;|start_header_id|&gt;) causes models to babble indefinitely or miss stop tokens. Third, Ollama's silent num_ctx truncation: forgetting that Ollama defaults to a small 2k or 4k window silently drops the top of your RAG prompts with zero error! Fourth, two-minute cold starts when autoscaling a 40 GB checkpoint without weights pre-baked onto fast NVMe storage.">
+        <section class="slide visual-slide" data-title="Common Self-Hosted Failure Modes" data-notes="Watch out for four subtle bugs when running your own inference servers.&#10;&#10;First, GPU OOM under concurrent long contexts: leaving max-model-len at a 128k default without capping batch tokens lets a burst of long RAG prompts exhaust KV pages.&#10;&#10;Second, mismatched chat templates: sending raw prompt strings without the checkpoint's exact Jinja tokens (&lt;|im_start|&gt; vs &lt;|start_header_id|&gt;) causes models to babble indefinitely or miss stop tokens.&#10;&#10;Third, Ollama's silent num_ctx truncation: forgetting that Ollama defaults to a small 2k or 4k window silently drops the top of your RAG prompts with zero error!&#10;&#10;Fourth, two-minute cold starts when autoscaling a 40 GB checkpoint without weights pre-baked onto fast NVMe storage.">
           <div class="slide-copy">
             <div class="eyebrow">Debugging Playbook</div>
             <h2>4 self-hosted bugs that <span class="accent">cause gibberish &amp; OOMs</span></h2>
@@ -1201,7 +1202,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Comparison: Local vs. Self-Hosted vs. Cloud" data-notes="Let's compare all three serving setups side by side right on screen—Laptop Ollama, VPC vLLM Server, and Cloud Mini API—across speed, concurrency, privacy, and cost.">
+        <section class="slide visual-slide" data-title="Live Comparison: Local vs. Self-Hosted vs. Cloud" data-notes="Let's compare all three serving setups side by side step by step—Laptop Ollama, VPC vLLM Server, and Cloud Mini API—across speed, concurrency, privacy, and cost.">
           <div class="slide-copy">
             <div class="eyebrow">Serving Comparison</div>
             <h2>Local vs. <span class="accent">VPC vLLM vs. Cloud API</span></h2>
@@ -1222,7 +1223,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&amp;A: Local &amp; Production Serving" data-notes="Let's practice three senior-engineer interview questions on local, cluster, and edge inference. Question 1: Explain PagedAttention vs. Continuous Batching in 60 seconds. Answer: PagedAttention solves VRAM memory fragmentation by splitting KV cache into fixed-size blocks (e.g., 16 tokens) mapped through a Block Table rather than pre-allocating a contiguous max_model_len slab per user—lifting KV utilization from ~25% to ~96% and enabling prefix sharing. Continuous Batching solves compute idle time by scheduling at every token iteration: the moment one request emits EOS, a queued request swaps into that batch slot on the next forward pass. Question 2: Why did my local 8B Ollama server fail at 10 concurrent users? Answer: Ollama and llama.cpp optimize single-user GGUF latency. Under 10 simultaneous users, requests either queue behind OLLAMA_NUM_PARALLEL (causing timeouts) or replicate 10 separate KV caches (10 × num_ctx), spilling out of VRAM into slow system RAM/swap and thrashing CPU threads. Question 3: When should inference run in-browser with WebGPU? Answer: Use WebGPU (Transformers.js) for compact 0.5B–3B tasks—embeddings, local PII scrubbing, classification, offline assistants—when zero server bills and strict client-side data residency outweigh 70B reasoning depth and users accept an initial model cache download inside a Web Worker.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&amp;A: Local &amp; Production Serving" data-notes="Let's practice three senior-engineer interview questions on local, cluster, and edge inference.&#10;&#10;Question 1: Explain PagedAttention vs. Continuous Batching in 60 seconds. Answer: PagedAttention solves VRAM memory fragmentation by splitting KV cache into fixed-size blocks (e.g., 16 tokens) mapped through a Block Table rather than pre-allocating a contiguous max_model_len slab per user—lifting KV utilization from ~25% to ~96% and enabling prefix sharing. Continuous Batching solves compute idle time by scheduling at every token iteration: the moment one request emits EOS, a queued request swaps into that batch slot on the next forward pass.&#10;&#10;Question 2: Why did my local 8B Ollama server fail at 10 concurrent users? Answer: Ollama and llama.cpp optimize single-user GGUF latency. Under 10 simultaneous users, requests either queue behind OLLAMA_NUM_PARALLEL (causing timeouts) or replicate 10 separate KV caches (10 × num_ctx), spilling out of VRAM into slow system RAM/swap and thrashing CPU threads.&#10;&#10;Question 3: When should inference run in-browser with WebGPU? Answer: Use WebGPU (Transformers.js) for compact 0.5B–3B tasks—embeddings, local PII scrubbing, classification, offline assistants—when zero server bills and strict client-side data residency outweigh 70B reasoning depth and users accept an initial model cache download inside a Web Worker.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 serving architecture questions <span class="accent">to nail</span></h2>

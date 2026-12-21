@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -919,7 +920,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Modular Freight &amp; Neighborhood Pantries" data-notes="Imagine moving a two-hour cinema print across the country. Instead of loading one fragile 20-gigabyte uncut reel onto a single slow truck, you slice the film cleanly between scenes into numbered four-second boxes. If box 47 falls off in the rain, you only resend box 47. Inside the depot, twenty specialized crews open different scenes simultaneously—one crew prints compact flip-book editions for phones, another prints crisp 4K editions for theaters. Finally, overnight while the highways are empty at 3 AM, you stock tomorrow's hit movies inside neighborhood ISP pantries right down the street from viewers' homes.">
+        <section class="slide visual-slide" data-title="Analogy: Modular Freight &amp; Neighborhood Pantries" data-notes="Imagine moving a two-hour cinema print across the country. Instead of loading one fragile 20-gigabyte uncut reel onto a single slow truck, you slice the film cleanly between scenes into numbered four-second boxes. If box 47 falls off in the rain, you only resend box 47. Inside the depot, twenty specialized crews open different scenes simultaneously—one crew prints compact flip-book editions for phones, another prints crisp 4K editions for theaters.&#10;&#10;Finally, overnight while the highways are empty at 3 AM, you stock tomorrow's hit movies inside neighborhood ISP pantries right down the street from viewers' homes.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>4-second <span class="cool">scene boxes</span> &amp; overnight <span class="accent">local pantries</span>.</h2>
@@ -991,7 +992,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Direct Resumable Upload: S3 Pre-Signed URLs + TUS" data-notes="Trace how a creator uploads a 4-gigabyte video reliably over spotty Wi-Fi without touching our API server data plane. Step one: the browser sends metadata only to POST /v1/videos/uploads, receiving a video_id and either S3 multipart pre-signed chunk URLs or a TUS resumable upload endpoint. Step two: the client slices the video into 8-megabyte chunks, computes a SHA-256 checksum for each chunk, and PUTs chunks directly to S3 edge acceleration in parallel. If Wi-Fi drops mid-upload, the client queries HEAD for the exact Upload-Offset committed so far and resumes cleanly without re-uploading finished bytes.">
+        <section class="slide visual-slide" data-title="Direct Resumable Upload: S3 Pre-Signed URLs + TUS" data-notes="Trace how a creator uploads a 4-gigabyte video reliably over spotty Wi-Fi without touching our API server data plane.&#10;&#10;Step one: the browser sends metadata only to POST /v1/videos/uploads, receiving a video_id and either S3 multipart pre-signed chunk URLs or a TUS resumable upload endpoint.&#10;&#10;Step two: the client slices the video into 8-megabyte chunks, computes a SHA-256 checksum for each chunk, and PUTs chunks directly to S3 edge acceleration in parallel. If Wi-Fi drops mid-upload, the client queries HEAD for the exact Upload-Offset committed so far and resumes cleanly without re-uploading finished bytes.">
           <div class="slide-copy">
             <div class="eyebrow">Ingest Plane · Resumable Uploads</div>
             <h2>Client-Direct <span class="cool">S3 Pre-Signed</span> + <span class="accent">TUS</span> Protocol</h2>
@@ -1045,7 +1046,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="SHA-256 &amp; Perceptual Video Deduplication" data-notes="Before spinning up fifty GPU and CPU transcoding workers, always check whether our platform has already encoded this exact video! First, compute a fast exact SHA-256 hash of the uploaded raw object as chunks assemble in S3: if another creator re-uploaded the identical viral meme, game trailer, or raw stock clip, point the new video record to the existing transcoded manifest using reference counting and skip encoding completely—saving thousands of compute hours every single day. Second, run a lightweight perceptual fingerprint by sampling one-frame-per-second keyframes for 64-bit pHash and audio chromaprint landmarks to catch re-muxed, cropped, watermarked, or re-compressed duplicates for Content-ID copyright matching and trust-and-safety enforcement.">
+        <section class="slide visual-slide" data-title="SHA-256 &amp; Perceptual Video Deduplication" data-notes="Before spinning up fifty GPU and CPU transcoding workers, always check whether our platform has already encoded this exact video!&#10;&#10;First, compute a fast exact SHA-256 hash of the uploaded raw object as chunks assemble in S3: if another creator re-uploaded the identical viral meme, game trailer, or raw stock clip, point the new video record to the existing transcoded manifest using reference counting and skip encoding completely—saving thousands of compute hours every single day.&#10;&#10;Second, run a lightweight perceptual fingerprint by sampling one-frame-per-second keyframes for 64-bit pHash and audio chromaprint landmarks to catch re-muxed, cropped, watermarked, or re-compressed duplicates for Content-ID copyright matching and trust-and-safety enforcement.">
           <div class="slide-copy">
             <div class="eyebrow">Cost &amp; Copyright Gate</div>
             <h2>SHA-256 &amp; <span class="accent">Perceptual</span> Deduplication</h2>
@@ -1070,7 +1071,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="DAG Video Transcoding &amp; GOP Segment Splitting" data-notes="Now watch the DAG—Directed Acyclic Graph—transcoding pipeline turn one raw 4K upload into dozens of playable formats in minutes instead of hours. First, the Inspector validates codec headers and splits the file into video and audio tracks. Next, the GOP Splitter cuts the video cleanly on IDR keyframe boundaries into aligned 4-second segments. Why must every bitrate share identical keyframe cuts? Because when a viewer's player jumps from 1080p to 720p mid-sentence, aligned Group-of-Pictures boundaries ensure the switch lands seamlessly on an independent frame with zero artifacts! Parallel workers then encode every 4-second chunk across 360p, 720p, 1080p, and 4K in H.264 and AV1 while extracting thumbnails.">
+        <section class="slide visual-slide" data-title="DAG Video Transcoding &amp; GOP Segment Splitting" data-notes="Now watch the DAG—Directed Acyclic Graph—transcoding pipeline turn one raw 4K upload into dozens of playable formats in minutes instead of hours.&#10;&#10;First, the Inspector validates codec headers and splits the file into video and audio tracks.&#10;&#10;Next, the GOP Splitter cuts the video cleanly on IDR keyframe boundaries into aligned 4-second segments. Why must every bitrate share identical keyframe cuts? Because when a viewer's player jumps from 1080p to 720p mid-sentence, aligned Group-of-Pictures boundaries ensure the switch lands seamlessly on an independent frame with zero artifacts! Parallel workers then encode every 4-second chunk across 360p, 720p, 1080p, and 4K in H.264 and AV1 while extracting thumbnails.">
           <div class="slide-copy">
             <div class="eyebrow">Compute Plane · DAG Pipeline</div>
             <h2>Parallel <span class="accent">GOP-Aligned</span> DAG Transcoding</h2>
@@ -1258,7 +1259,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide" data-title="Transcoding &amp; Streaming Bottlenecks Compared" data-notes="Every stage of a video pipeline hides subtle failure modes that senior engineers catch upfront. First, straggler GOP chunks: if 99 four-second segments finish encoding in 20 seconds while one complex action scene takes 5 minutes on an overloaded spot worker, publish fails to finish! Defend with speculative retry—re-dispatch slow segments after P95 encode time and take whichever worker finishes first. Second, audio-video drift: encode audio in constant frame-aligned chunks matching video GOP cuts. Third, live premiere thundering herds: push manifest hot keys behind multi-tier CDN shield POPs so 5 million viewers never stampede S3 origin.">
+        <section class="slide" data-title="Transcoding &amp; Streaming Bottlenecks Compared" data-notes="Every stage of a video pipeline hides subtle failure modes that senior engineers catch upfront.&#10;&#10;First, straggler GOP chunks: if 99 four-second segments finish encoding in 20 seconds while one complex action scene takes 5 minutes on an overloaded spot worker, publish fails to finish! Defend with speculative retry—re-dispatch slow segments after P95 encode time and take whichever worker finishes first.&#10;&#10;Second, audio-video drift: encode audio in constant frame-aligned chunks matching video GOP cuts.&#10;&#10;Third, live premiere thundering herds: push manifest hot keys behind multi-tier CDN shield POPs so 5 million viewers never stampede S3 origin.">
           <div class="eyebrow">Step 4 · Bottlenecks &amp; Defenses</div>
           <h2>4 Video Pipeline Bottlenecks &amp; <span class="accent">Production Fixes</span></h2>
           <div class="compare-grid">
@@ -1286,7 +1287,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="End-to-End Video Lifecycle: Upload to First Frame" data-notes="Let us trace the complete lifecycle from a creator hitting Upload to a subscriber pressing Play in 400 milliseconds. First, the client uploads 8 MB chunks via TUS directly into S3. Second, S3 completion fires a Kafka event into Deduplication—either reusing an existing manifest instantly or fanning 4-second GOP slices across spot transcoding workers. Third, once HLS and DASH manifests are written and published, the popularity predictor schedules overnight pre-warming to ISP Open Connect appliances. Fourth, when a viewer presses Play, the control plane steers their player to the closest ISP box, starting at 720p for instant playback before ramping smoothly to 4K.">
+        <section class="slide" data-title="End-to-End Video Lifecycle: Upload to First Frame" data-notes="Let us trace the complete lifecycle from a creator hitting Upload to a subscriber pressing Play in 400 milliseconds.&#10;&#10;First, the client uploads 8 MB chunks via TUS directly into S3.&#10;&#10;Second, S3 completion fires a Kafka event into Deduplication—either reusing an existing manifest instantly or fanning 4-second GOP slices across spot transcoding workers.&#10;&#10;Third, once HLS and DASH manifests are written and published, the popularity predictor schedules overnight pre-warming to ISP Open Connect appliances.&#10;&#10;Fourth, when a viewer presses Play, the control plane steers their player to the closest ISP box, starting at 720p for instant playback before ramping smoothly to 4K.">
           <div class="eyebrow">Full System Trace</div>
           <h2>From Creator <span class="accent">Upload</span> to <span class="cool">400ms First Frame</span></h2>
           <div class="flow-vertical">
@@ -1298,18 +1299,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: FFmpeg GOP Split &amp; HLS ABR Stream" data-notes="Test the core video mechanics on your own laptop in ten minutes using FFmpeg. Take any 30-second MP4 clip and run FFmpeg with forced 4-second closed-GOP keyframes—using -force_key_frames expr:gte(t,n_forced*4)—to generate two aligned HLS renditions at 720p and 360p alongside a master.m3u8 playlist. Inspect the generated .m3u8 index in a text editor to verify matching segment durations, serve the folder with a local Python HTTP server, open Chrome DevTools Network throttling, and watch the HLS video player switch cleanly from 720p down to 360p on Slow 3G without dropping a single frame or desyncing audio.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Build a 2-Rung HLS Stream with FFmpeg</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: FFmpeg GOP Split &amp; HLS ABR Stream" data-notes="Test the core video mechanics on your own laptop in ten minutes using FFmpeg. Take any 30-second MP4 clip and run FFmpeg with forced 4-second closed-GOP keyframes—using -force_key_frames expr:gte(t,n_forced*4)—to generate two aligned HLS renditions at 720p and 360p alongside a master.m3u8 playlist. Inspect the generated .m3u8 index in a text editor to verify matching segment durations, serve the folder with a local Python HTTP server, open Chrome DevTools Network throttling, and watch the HLS video player switch cleanly from 720p down to 360p on Slow 3G without dropping a single frame or desyncing audio.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Build a 2-Rung HLS Stream with FFmpeg</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Streaming Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Run:</strong> Split a 30s MP4 into <code>4s</code> closed-GOP segments at <code>720p</code> and <code>360p</code> with <code>ffmpeg -g 120 -sc_threshold 0 -hls_time 4</code> and generate a <code>master.m3u8</code>.</p>
             <p><strong>Verify:</strong> Serve via local static HTTP, open an HLS player in Chrome DevTools, throttle bandwidth from <code>Fast 4G</code> to <code>Slow 3G</code>, and watch the player step down seamlessly at the exact <code>4s</code> segment boundary.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Video Platform Tradeoffs" data-notes="Three high-signal Staff interview questions on video streaming. First: why not encode every single uploaded video into AV1 and 4K immediately? Answer: most user-generated uploads get fewer than ten views; AV1 encoding burns 5x more compute than H.264, so encode baseline 360p/720p H.264 immediately for fast publish and trigger expensive 4K/AV1 passes lazily only after a video crosses a view-velocity threshold. Second: how does live streaming like Twitch or YouTube Live differ from Video on Demand? Answer: you cannot wait to split a finished file—you ingest RTMP/WHIP streams in real time, flush tiny 1-to-2-second Low-Latency HLS/CMAF chunks continuously, and sacrifice per-pass compression efficiency for sub-3-second glass-to-glass latency. Third: why prefer pull-based HTTP segments over custom UDP streaming protocols for VoD? Answer: HTTP chunks inherit standard CDNs, browser caching, firewalls, and stateless horizontal scaling effortlessly.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Video Platform Tradeoffs" data-notes="Three high-signal Staff interview questions on video streaming.&#10;&#10;First: why not encode every single uploaded video into AV1 and 4K immediately? Answer: most user-generated uploads get fewer than ten views; AV1 encoding burns 5x more compute than H.264, so encode baseline 360p/720p H.264 immediately for fast publish and trigger expensive 4K/AV1 passes lazily only after a video crosses a view-velocity threshold.&#10;&#10;Second: how does live streaming like Twitch or YouTube Live differ from Video on Demand? Answer: you cannot wait to split a finished file—you ingest RTMP/WHIP streams in real time, flush tiny 1-to-2-second Low-Latency HLS/CMAF chunks continuously, and sacrifice per-pass compression efficiency for sub-3-second glass-to-glass latency.&#10;&#10;Third: why prefer pull-based HTTP segments over custom UDP streaming protocols for VoD? Answer: HTTP chunks inherit standard CDNs, browser caching, firewalls, and stateless horizontal scaling effortlessly.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

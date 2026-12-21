@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -772,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -869,7 +895,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Data Privacy & Minimization Pipeline" data-notes="Privacy engineering works just like blacking out passport and credit card numbers with a marker before sending a file to an outside translator. First comes data minimization: never pass an entire database row—billing address, date of birth, or SSN—into an LLM prompt when the model only needs order status and product name. Next, pass remaining free text through a PII scrubber combining regex patterns and Named Entity Recognition (NER) such as Microsoft Presidio to swap emails, phone numbers, and government IDs for deterministic placeholders like &lt;EMAIL_1&gt; and &lt;SSN_1&gt;. Keep that lookup sheet strictly in ephemeral server memory inside your VPC—never write raw PII to prompt logs or traces—and re-hydrate placeholders locally only if the authorized caller needs them.">
+        <section class="slide cinematic-slide" data-title="Data Privacy & Minimization Pipeline" data-notes="Privacy engineering works just like blacking out passport and credit card numbers with a marker before sending a file to an outside translator. First comes data minimization: never pass an entire database row—billing address, date of birth, or SSN—into an LLM prompt when the model only needs order status and product name.&#10;&#10;Next, pass remaining free text through a PII scrubber combining regex patterns and Named Entity Recognition (NER) such as Microsoft Presidio to swap emails, phone numbers, and government IDs for deterministic placeholders like &lt;EMAIL_1&gt; and &lt;SSN_1&gt;. Keep that lookup sheet strictly in ephemeral server memory inside your VPC—never write raw PII to prompt logs or traces—and re-hydrate placeholders locally only if the authorized caller needs them.">
           <div class="cinematic-heading">
             <div class="eyebrow">Privacy Architecture</div>
             <h1>Strip columns first, <span class="accent">black out PII</span> before leaving your VPC.</h1>
@@ -919,41 +945,23 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked PII Redaction & Re-Hydration Code" data-notes="Here is a clean, deterministic PII scrubbing pattern you can wrap around any LLM call and trace logger. Regex rules reliably catch structured identifiers like SSNs, credit cards, and emails, while an NER analyzer like Microsoft Presidio catches unstructured person names, street addresses, and organizations. Each matched entity is assigned a sequential typed token such as &lt;EMAIL_1&gt; or &lt;SSN_1&gt;, preserving syntactic context so the LLM can still reason about &quot;send confirmation to &lt;EMAIL_1&gt;&quot; without ever knowing the actual email address. Crucially, pass the scrubbed string to your observability tracer as well so traces never become a shadow PII database.">
+        <section class="slide visual-slide" data-title="Worked PII Redaction & Re-Hydration Code" data-notes="Scrub sensitive identifiers like emails, SSNs, and phone numbers into typed placeholders before calling the LLM or logging traces, then swap the real values back locally only for the authorized user.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code</div>
+            <div class="eyebrow">PII Redaction</div>
             <h2>Mask before inference, <span class="accent">re-hydrate</span> locally</h2>
-            <p class="lede">Typed placeholders preserve sentence grammar for the model while keeping raw identifiers inside your server memory.</p>
-            <ul class="takeaway-list">
-              <li>Combine fast regex rules with NER (e.g. Presidio) for names</li>
-              <li>Scrub both outbound prompts AND observability trace logs</li>
-              <li>Only re-hydrate placeholders for the authorized caller</li>
-            </ul>
+            <p class="lede">Placeholders keep grammar intact for the LLM while raw personal data never leaves your server.</p>
           </div>
-          <pre class="code-card"><span class="k">import</span> re
-
-PATTERNS = [
-    (<span class="v">"SSN"</span>,   re.compile(r<span class="v">"\b\d{3}-\d{2}-\d{4}\b"</span>)),
-    (<span class="v">"EMAIL"</span>, re.compile(r<span class="v">"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"</span>)),
-    (<span class="v">"PHONE"</span>, re.compile(r<span class="v">"(?&lt;!\w)(?:\+1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b"</span>)),
-]
-
-<span class="k">def</span> <span class="v">scrub_pii</span>(text: str) -&gt; tuple[str, dict[str, str]]:
-    vault: dict[str, str] = {}
-    counts: dict[str, int] = {}
-    <span class="k">for</span> label, rx <span class="k">in</span> PATTERNS:
-        <span class="k">def</span> <span class="v">replace</span>(m: re.Match) -&gt; str:
-            counts[label] = counts.get(label, <span class="v">0</span>) + <span class="v">1</span>
-            token = f<span class="v">"&lt;{label}_{counts[label]}&gt;"</span>
-            vault[token] = m.group(<span class="v">0</span>)
-            <span class="k">return</span> token
-        text = rx.sub(replace, text)
-    <span class="k">return</span> text, vault
-
-<span class="k">def</span> <span class="v">rehydrate</span>(output: str, vault: dict[str, str]) -&gt; str:
-    <span class="k">for</span> token, raw <span class="k">in</span> vault.items():
-        output = output.replace(token, raw)
-    <span class="k">return</span> output</pre>
+          <div class="sandbox-box" id="ep25-pii-box">
+            <div class="demo-bar" id="ep25-pii-bar">
+              <span class="demo-label">Payload View:</span>
+              <button type="button" class="demo-pill" data-p="raw">Raw User Text ❌</button>
+              <button type="button" class="demo-pill is-on" data-p="mask">Scrubbed (&lt;EMAIL_1&gt;) ✅</button>
+            </div>
+            <div style="padding:0.55rem 0.75rem;border-radius:9px;background:#101b2c;border:1px solid #2b3c54;font-size:0.82rem;color:#e8f0fa;" id="ep25-p-txt">
+              &quot;Email invoice receipt to &lt;EMAIL_1&gt; (SSN: &lt;SSN_1&gt;).&quot;
+            </div>
+            <div class="sandbox-readout" id="ep25-p-note">SAFE ✅ — Neither the external LLM nor trace logs ever saw the real email or SSN!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="ZDR vs Standard API Logging vs Private VPC" data-notes="Where your tokens go matters as much as what is inside them. Standard commercial API endpoints often retain request logs for up to 30 days for abuse monitoring—even when model training is opted out by default on paid APIs. For regulated healthcare, finance, or enterprise contracts, negotiate a Zero Data Retention (ZDR) agreement so prompts and completions are processed purely in RAM and never written to provider disk. Alternatively, invoke foundation models inside your own cloud perimeter via AWS Bedrock, Google Vertex AI, or Azure OpenAI private endpoints, or self-host open-weight models via vLLM inside an air-gapped VPC.">
@@ -1061,7 +1069,7 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Safetensors vs. Pickle & Defense-in-Depth" data-notes="Defense-in-depth spans model weights, compute runtime, and database rows. First, never load untrusted PyTorch .bin or .pt checkpoints with pickle: Python&apos;s pickle protocol runs arbitrary opcodes like __reduce__ during deserialization, turning a Hugging Face weight download into instant remote code execution! Safetensors eliminates that vector by storing pure raw tensor buffers alongside a non-executable JSON header. Second, run agent-generated code inside egress-restricted microVMs (such as Firecracker or E2B) with outbound networking blocked—preventing SSRF attacks against cloud metadata endpoints like 169.254.169.254 or lateral VPC probing. Third, pair read-only Postgres roles with Row-Level Security (RLS) so even if text-to-SQL drops a WHERE filter, the database engine itself isolates tenant rows.">
+        <section class="slide visual-slide" data-title="Safetensors vs. Pickle & Defense-in-Depth" data-notes="Defense-in-depth spans model weights, compute runtime, and database rows.&#10;&#10;First, never load untrusted PyTorch .bin or .pt checkpoints with pickle: Python&apos;s pickle protocol runs arbitrary opcodes like __reduce__ during deserialization, turning a Hugging Face weight download into instant remote code execution! Safetensors eliminates that vector by storing pure raw tensor buffers alongside a non-executable JSON header.&#10;&#10;Second, run agent-generated code inside egress-restricted microVMs (such as Firecracker or E2B) with outbound networking blocked—preventing SSRF attacks against cloud metadata endpoints like 169.254.169.254 or lateral VPC probing.&#10;&#10;Third, pair read-only Postgres roles with Row-Level Security (RLS) so even if text-to-SQL drops a WHERE filter, the database engine itself isolates tenant rows.">
           <div class="slide-copy">
             <div class="eyebrow">Defense-in-Depth</div>
             <h2><span class="accent">Safetensors</span> vs. Pickle, MicroVMs &amp; RLS</h2>
@@ -1086,7 +1094,7 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Moderation, Bias Audits & Abuse Isolation" data-notes="Security also covers platform safety, abuse isolation, and algorithmic fairness. First, run input and output moderation classifiers to block hate speech, self-harm, or CSAM before content is stored or displayed. Second, pass a salted SHA-256 hash of each user ID in the API user field: this lets providers isolate abusive accounts without falsely throttling your entire company key, while keeping raw emails out of provider telemetry. Third, in high-stakes domains such as hiring, credit lending, or clinical triage, run structured fairness and disparate-impact audits across demographic test pairs—never deploy an uncalibrated LLM as an opaque gatekeeper.">
+        <section class="slide visual-slide" data-title="Moderation, Bias Audits & Abuse Isolation" data-notes="Security also covers platform safety, abuse isolation, and algorithmic fairness.&#10;&#10;First, run input and output moderation classifiers to block hate speech, self-harm, or CSAM before content is stored or displayed.&#10;&#10;Second, pass a salted SHA-256 hash of each user ID in the API user field: this lets providers isolate abusive accounts without falsely throttling your entire company key, while keeping raw emails out of provider telemetry.&#10;&#10;Third, in high-stakes domains such as hiring, credit lending, or clinical triage, run structured fairness and disparate-impact audits across demographic test pairs—never deploy an uncalibrated LLM as an opaque gatekeeper.">
           <div class="slide-copy">
             <div class="eyebrow">Safety &amp; Governance</div>
             <h2>Moderation, <span class="accent">fairness audits</span> &amp; abuse isolation</h2>
@@ -1131,7 +1139,7 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Outputs & Agency)" data-notes="Now look at the output and execution side of the OWASP Top 10. LLM05 is Improper Output Handling—passing raw LLM output directly into innerHTML, eval(), shell commands, or raw SQL, enabling XSS, SQLi, and SSRF. LLM06 is Excessive Agency—giving an agent unnecessary write/delete tools, broad permissions, or autonomous action without human confirmation. LLM07 is System Prompt Leakage, and LLM08 covers Vector and Embedding Weaknesses like cross-tenant retrieval leaks. Finally, LLM09 is Misinformation (addressed by RAG citations and evals) and LLM10 is Unbounded Consumption—denial-of-wallet attacks triggering infinite tool loops or massive token generations.">
+        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Outputs & Agency)" data-notes="Now look at the output and execution side of the OWASP Top 10. LLM05 is Improper Output Handling—passing raw LLM output directly into innerHTML, eval(), shell commands, or raw SQL, enabling XSS, SQLi, and SSRF. LLM06 is Excessive Agency—giving an agent unnecessary write/delete tools, broad permissions, or autonomous action without human confirmation. LLM07 is System Prompt Leakage, and LLM08 covers Vector and Embedding Weaknesses like cross-tenant retrieval leaks.&#10;&#10;Finally, LLM09 is Misinformation (addressed by RAG citations and evals) and LLM10 is Unbounded Consumption—denial-of-wallet attacks triggering infinite tool loops or massive token generations.">
           <div class="slide-copy">
             <div class="eyebrow">OWASP LLM Top 10 (2/2)</div>
             <h2>Improper output, <span class="accent">agency</span> &amp; DoS</h2>
@@ -1161,35 +1169,24 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Read-Only Tool Allowlist & Budget Caps" data-notes="Let&apos;s put LLM06 and LLM10 controls into concrete Python code. Your tool dispatcher should never accept an arbitrary function name blindly or execute SQL strings without validation. Maintain an explicit READ_ONLY_TOOLS set, reject any tool not on the allowlist or lacking the caller&apos;s OAuth scope, enforce a hard MAX_TOOL_CALLS counter to kill runaway loops, and cap input size before inference. Notice how clean and testable this is—every invariant lives in 20 lines of pure Python rather than wishful prompt instructions.">
+        <section class="slide visual-slide" data-title="Worked Code: Read-Only Tool Allowlist & Budget Caps" data-notes="Enforce tool allowlists, caller OAuth scopes, and a hard step counter inside your backend dispatcher—stopping Excessive Agency (LLM06) and Unbounded Consumption (LLM10) deterministically.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Defense Code</div>
+            <div class="eyebrow">Least Privilege</div>
             <h2>Enforce <span class="accent">tool allowlists</span> &amp; step budgets</h2>
-            <p class="lede">Block Excessive Agency (LLM06) and Unbounded Consumption (LLM10) inside your tool dispatcher.</p>
-            <ul class="takeaway-list">
-              <li>Explicit allowlist maps tool names to required OAuth scopes</li>
-              <li>Hard <code>MAX_TOOL_CALLS</code> counter prevents infinite agent loops</li>
-              <li>Per-request input byte cap stops token-exhaustion attacks</li>
-            </ul>
+            <p class="lede">Check allowlist membership, caller OAuth scope, and step count before running any tool.</p>
           </div>
-          <pre class="code-card"><span class="k">READ_ONLY_TOOLS</span> = {
-    <span class="v">"search_kb"</span>: <span class="v">"kb:read"</span>,
-    <span class="v">"get_order_status"</span>: <span class="v">"orders:read"</span>,
-}
-<span class="k">MAX_TOOL_CALLS</span> = <span class="v">4</span>
-
-<span class="k">def</span> <span class="v">dispatch_tool</span>(name: str, args: dict, caller_scopes: set[str], step: int):
-    <span class="k">if</span> step &gt; MAX_TOOL_CALLS:
-        <span class="k">raise</span> RuntimeError(<span class="v">"LLM10: Max tool call budget exceeded"</span>)
-    required_scope = READ_ONLY_TOOLS.get(name)
-    <span class="k">if not</span> required_scope:
-        <span class="k">raise</span> PermissionError(f<span class="v">"LLM06: Tool &apos;{name}&apos; not in read-only allowlist"</span>)
-    <span class="k">if</span> required_scope <span class="k">not in</span> caller_scopes:
-        <span class="k">raise</span> PermissionError(f<span class="v">"Confused Deputy blocked: missing {required_scope}"</span>)
-    <span class="k">return</span> TOOL_HANDLERS[name](**args, scopes=caller_scopes)</pre>
+          <div class="sandbox-box" id="ep25-alw-box">
+            <div class="demo-bar" id="ep25-alw-bar">
+              <span class="demo-label">Agent Requests:</span>
+              <button type="button" class="demo-pill is-on" data-a="ok">search_kb (Scoped) ✅</button>
+              <button type="button" class="demo-pill" data-a="ban">delete_db (Unlisted) ❌</button>
+              <button type="button" class="demo-pill" data-a="scp">orders (No Scope) ❌</button>
+            </div>
+            <div class="sandbox-readout" id="ep25-a-note">ALLOWED ✅ — Tool is in READ_ONLY_TOOLS and caller has kb:read scope!</div>
+          </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Pre-Ship Security & Compliance Checklist" data-notes="Before any AI feature moves from staging to production, walk through this five-point security gate. First, confirm data minimization: drop unnecessary columns before constructing prompts. Second, verify PII scrubbing runs on both outbound API payloads and internal trace logs. Third, confirm Zero Data Retention or VPC-isolated endpoints are active for regulated workloads. Fourth, audit every tool to ensure caller-scoped OAuth tokens and blocked-egress sandboxes are enforced. Fifth, run automated OWASP regression checks in CI on every PR.">
+        <section class="slide visual-slide" data-title="Pre-Ship Security & Compliance Checklist" data-notes="Before any AI feature moves from staging to production, walk through this five-point security gate.&#10;&#10;First, confirm data minimization: drop unnecessary columns before constructing prompts.&#10;&#10;Second, verify PII scrubbing runs on both outbound API payloads and internal trace logs.&#10;&#10;Third, confirm Zero Data Retention or VPC-isolated endpoints are active for regulated workloads.&#10;&#10;Fourth, audit every tool to ensure caller-scoped OAuth tokens and blocked-egress sandboxes are enforced.&#10;&#10;Fifth, run automated OWASP regression checks in CI on every PR.">
           <div class="slide-copy">
             <div class="eyebrow">Production Gate</div>
             <h2>5-point <span class="accent">security sign-off</span> before launch</h2>
@@ -1204,22 +1201,24 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: PII Scrubber + Allowlist + OWASP Tests" data-notes="In this hands-on exercise, you will implement three concrete defenses in code. First, write a PII scrubber supporting emails, phone numbers, and SSNs that outputs masked strings plus an ephemeral re-hydration map, and verify your logger prints only masked strings. Second, build a strict tool dispatcher with a read-only allowlist and caller OAuth scope checks so unauthorized write tools or cross-tenant reads fail immediately. Third, create an automated test_owasp.py pytest suite testing five scenarios: prompt injection (LLM01), PII leak prevention (LLM02), XSS/HTML output sanitization (LLM05), unapproved write tool rejection (LLM06), and step-budget cutoff (LLM10).">
+        <section class="slide visual-slide" data-title="Live Check: OWASP Top-5 Defense Controls" data-notes="Verify all key OWASP LLM defenses step by step: PII scrubbing blocks leaks, allowlists stop excessive agency, sanitizers block XSS, and step budgets cap runaway costs.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Implement <span class="accent">PII scrubbing</span> &amp; OWASP checks</h2>
-            <p class="lede">Build testable privacy and least-privilege controls that verify themselves on every CI run.</p>
+            <div class="eyebrow">OWASP Suite</div>
+            <h2>Verify <span class="accent">PII &amp; OWASP controls</span> on screen</h2>
+            <p class="lede">See the exact deterministic guard mapped to each OWASP LLM threat.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice Exercise · Privacy &amp; Sandbox (30 mins)</h3>
-            <p><strong>1. PII Scrubber:</strong> Implement <code>scrub_pii()</code> masking <code>&lt;EMAIL_N&gt;</code>, <code>&lt;PHONE_N&gt;</code>, <code>&lt;SSN_N&gt;</code>; assert raw values never appear in mock API payloads or trace logs.</p>
-            <p><strong>2. Tool Allowlist:</strong> Enforce <code>READ_ONLY_TOOLS</code> + caller <code>scopes</code> + <code>MAX_TOOL_CALLS = 4</code> inside <code>dispatch_tool()</code>.</p>
-            <p><strong>3. Sandbox Check:</strong> If running generated code, invoke via Docker <code>--network=none --read-only</code> or a mock sandbox rejecting outbound sockets.</p>
-            <p><strong>4. OWASP CI Suite:</strong> Write automated regression tests covering LLM01, LLM02, LLM05, LLM06, and LLM10.</p>
+          <div class="sandbox-box" id="ep25-ow-box">
+            <div class="demo-bar" id="ep25-ow-bar">
+              <span class="demo-label">OWASP Risk:</span>
+              <button type="button" class="demo-pill is-on" data-ow="pii">LLM02: PII Leak</button>
+              <button type="button" class="demo-pill" data-ow="ag">LLM06: Agency</button>
+              <button type="button" class="demo-pill" data-ow="dos">LLM10: Runaway</button>
+            </div>
+            <div class="sandbox-readout" id="ep25-o-note">Mask emails/SSNs into &lt;TYPE_N&gt; before LLM calls AND trace logs!</div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Privacy, Agents & Compliance" data-notes="Senior security interviews focus on multi-tenant blast radius and compliance audits. Question 1: Explain the Confused Deputy attack in multi-tenant RAG/Agents and how you stop it. A Confused Deputy happens when an agent holds a global admin API key or queries an unfiltered vector index: a prompt injection or clever query from Tenant A tricks the agent into reading or mutating Tenant B&apos;s data because the backend validates the agent&apos;s master key instead of the caller&apos;s identity. You stop it by propagating caller-scoped OAuth/JWT tokens down into every tool call, filtering vector and BM25 retrieval pre-query by verified tenant_id, and enforcing Postgres Row-Level Security. Question 2: How do you log AI traces for debugging without violating GDPR or SOC2? Scrub raw PII with regex plus NER before trace spans leave RAM, use salted hashes (sha256(salt + user_id)) to correlate user sessions, enforce ZDR or private VPC retention, log document IDs instead of raw sensitive payloads where needed, and apply strict TTL deletion policies.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Privacy, Agents & Compliance" data-notes="Senior security interviews focus on multi-tenant blast radius and compliance audits.&#10;&#10;Question 1: Explain the Confused Deputy attack in multi-tenant RAG/Agents and how you stop it. A Confused Deputy happens when an agent holds a global admin API key or queries an unfiltered vector index: a prompt injection or clever query from Tenant A tricks the agent into reading or mutating Tenant B&apos;s data because the backend validates the agent&apos;s master key instead of the caller&apos;s identity. You stop it by propagating caller-scoped OAuth/JWT tokens down into every tool call, filtering vector and BM25 retrieval pre-query by verified tenant_id, and enforcing Postgres Row-Level Security.&#10;&#10;Question 2: How do you log AI traces for debugging without violating GDPR or SOC2? Scrub raw PII with regex plus NER before trace spans leave RAM, use salted hashes (sha256(salt + user_id)) to correlate user sessions, enforce ZDR or private VPC retention, log document IDs instead of raw sensitive payloads where needed, and apply strict TTL deletion policies.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>Multi-tenant <span class="accent">security &amp; compliance</span> Q&amp;A</h2>
@@ -1244,7 +1243,7 @@ PATTERNS = [
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s recap. Protect user privacy by blacking out sensitive data before prompts leave your VPC or enter trace logs—column minimization plus deterministic PII scrubbing, backed by ZDR contracts or private VPC hosting. Prevent Confused Deputy exploits by passing caller-scoped OAuth tokens instead of the CEO&apos;s master key, isolate DB reads via views and RLS, and execute untrusted code inside locked blast-box microVMs or Wasm sandboxes. Finally, use the OWASP Top 10 for LLMs as your recurring threat-modeling checklist. Once your system is secure, the next discipline is measuring it systematically with golden evaluation sets and deterministic code graders.">
+        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s recap. Protect user privacy by blacking out sensitive data before prompts leave your VPC or enter trace logs—column minimization plus deterministic PII scrubbing, backed by ZDR contracts or private VPC hosting. Prevent Confused Deputy exploits by passing caller-scoped OAuth tokens instead of the CEO&apos;s master key, isolate DB reads via views and RLS, and execute untrusted code inside locked blast-box microVMs or Wasm sandboxes.&#10;&#10;Finally, use the OWASP Top 10 for LLMs as your recurring threat-modeling checklist. Once your system is secure, the next discipline is measuring it systematically with golden evaluation sets and deterministic code graders.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Data &amp; tools secured. <span class="accent">Ready to measure.</span></h2>
@@ -1530,7 +1529,7 @@ PATTERNS = [
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1873,6 +1872,7 @@ PATTERNS = [
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2155,6 +2155,60 @@ PATTERNS = [
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp25Sandboxes() {
+        const pBar = document.getElementById("ep25-pii-bar");
+        if (pBar) {
+          pBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-p]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.p === "mask";
+            pBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep25-p-txt").textContent = ok
+              ? '"Email invoice receipt to <EMAIL_1> (SSN: <SSN_1>)."'
+              : '"Email invoice receipt to jane@acme.com (SSN: 123-45-6789)."';
+            const r = document.getElementById("ep25-p-note");
+            r.textContent = ok
+              ? "SAFE ✅ — Neither the external LLM nor trace logs ever saw the real email or SSN!"
+              : "EXPOSED ❌ — Raw SSN and email sent to external API and stored in logs!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+        const aData = {
+          ok: { msg: "ALLOWED ✅ — Tool is in READ_ONLY_TOOLS and caller has kb:read scope!", bad: false },
+          ban: { msg: "BLOCKED ❌ — LLM06: delete_db is not in READ_ONLY_TOOLS allowlist!", bad: true },
+          scp: { msg: "BLOCKED ❌ — Confused Deputy blocked: caller lacks orders:read scope!", bad: true }
+        };
+        const aBar = document.getElementById("ep25-alw-bar");
+        if (aBar) {
+          aBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-a]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = aData[btn.dataset.a];
+            aBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const r = document.getElementById("ep25-a-note");
+            r.textContent = d.msg;
+            r.classList.toggle("is-bad", d.bad);
+          });
+        }
+        const owData = {
+          pii: "Mask emails/SSNs into <TYPE_N> before LLM calls AND trace logs!",
+          ag: "Enforce read-only allowlists, caller OAuth scopes, and HITL approval gates!",
+          dos: "Cap MAX_TOOL_CALLS = 4 and input payload bytes before inference!"
+        };
+        const owBar = document.getElementById("ep25-ow-bar");
+        if (owBar) {
+          owBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-ow]");
+            if (!btn) return;
+            e.stopPropagation();
+            owBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep25-o-note").textContent = owData[btn.dataset.ow];
+          });
+        }
+      })();
     </script>
   </body>
 </html>

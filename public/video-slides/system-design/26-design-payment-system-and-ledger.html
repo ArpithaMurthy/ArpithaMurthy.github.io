@@ -778,6 +778,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1010,7 +1011,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="How Double-Entry Flows Across Marketplace Accounts" data-notes="Trace one real 50-dollar marketplace checkout through our double-entry ledger to see why the zero-sum invariant catches bugs instantly. First, the customer's card clears into a PSP Clearing Asset account, debiting external funds and crediting the Buyer Holding account by 5000 cents. Immediately, a capture journal moves negative 5000 cents out of Buyer Holding, plus 4850 cents into Merchant Payable, and plus 150 cents into Platform Fee Revenue. Notice two guarantees: every single journal's entries sum strictly to zero, and we split Merchant Payable into Pending versus Available so payouts cannot withdraw uncaptured or disputed funds.">
+        <section class="slide visual-slide" data-title="How Double-Entry Flows Across Marketplace Accounts" data-notes="Trace one real 50-dollar marketplace checkout through our double-entry ledger to see why the zero-sum invariant catches bugs instantly.&#10;&#10;First, the customer's card clears into a PSP Clearing Asset account, debiting external funds and crediting the Buyer Holding account by 5000 cents. Immediately, a capture journal moves negative 5000 cents out of Buyer Holding, plus 4850 cents into Merchant Payable, and plus 150 cents into Platform Fee Revenue. Notice two guarantees: every single journal's entries sum strictly to zero, and we split Merchant Payable into Pending versus Available so payouts cannot withdraw uncaptured or disputed funds.">
           <div class="slide-copy">
             <div class="eyebrow">Double-Entry Mechanics</div>
             <h2>Tracing <span class="cool">Zero-Sum Posting</span> on a $50 Order</h2>
@@ -1065,7 +1066,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Immutable Ledger SQL Schema &amp; Zero-Sum Trigger" data-notes="Here is the exact relational schema that enforces double-entry correctness inside Postgres or CockroachDB. Every journal header carries a globally unique idempotency key so duplicate requests fail cleanly at the unique constraint instead of posting twice. Every child row in ledger_entries carries an account_id, an exact BIGINT signed minor amount, and a foreign key to the journal. Finally, to prevent concurrency deadlocks when thousands of payments credit the single Platform Fee Revenue account at the same moment, lock accounts in deterministic ascending UUID order or shard hot fee accounts into 32 sub-buckets merged nightly.">
+        <section class="slide visual-slide" data-title="Immutable Ledger SQL Schema &amp; Zero-Sum Trigger" data-notes="Here is the exact relational schema that enforces double-entry correctness inside Postgres or CockroachDB. Every journal header carries a globally unique idempotency key so duplicate requests fail cleanly at the unique constraint instead of posting twice. Every child row in ledger_entries carries an account_id, an exact BIGINT signed minor amount, and a foreign key to the journal.&#10;&#10;Finally, to prevent concurrency deadlocks when thousands of payments credit the single Platform Fee Revenue account at the same moment, lock accounts in deterministic ascending UUID order or shard hot fee accounts into 32 sub-buckets merged nightly.">
           <div class="slide-copy">
             <div class="eyebrow">Database Schema</div>
             <h2>SQL Schema with <span class="accent">Unique Idempotency</span> &amp; Deadlock Order</h2>
@@ -1307,7 +1308,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Payment Failure Playbook: 4 Silent Money Traps" data-notes="Four subtle bugs cost payment teams real cash. First, floating-point drift on tax or currency splits—always allocate remainder pennies deterministically in integer minor units. Second, trusting an HTTP timeout as a failed charge: a timeout only means you do not know the answer, so query the PSP status endpoint with the original idempotency key before showing failure. Third, single-row contention on the platform fee account—shard fee accounts across N buckets so concurrent checkouts never serialize on one row lock. Fourth, webhook replay races when CAPTURED and REFUNDED arrive out of order—enforce strict monotonic state transitions.">
+        <section class="slide" data-title="Payment Failure Playbook: 4 Silent Money Traps" data-notes="Four subtle bugs cost payment teams real cash.&#10;&#10;First, floating-point drift on tax or currency splits—always allocate remainder pennies deterministically in integer minor units.&#10;&#10;Second, trusting an HTTP timeout as a failed charge: a timeout only means you do not know the answer, so query the PSP status endpoint with the original idempotency key before showing failure.&#10;&#10;Third, single-row contention on the platform fee account—shard fee accounts across N buckets so concurrent checkouts never serialize on one row lock.&#10;&#10;Fourth, webhook replay races when CAPTURED and REFUNDED arrive out of order—enforce strict monotonic state transitions.">
           <div class="eyebrow">Outage Playbook</div>
           <h2>4 Payment Bugs That Create <span class="rose">Phantom Money</span></h2>
           <div class="compare-grid">
@@ -1335,18 +1336,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Double-Entry Split &amp; Partial Refund" data-notes="Take ten minutes to design the journal entries for a multi-party marketplace order. Suppose a rider pays 100 dollars for a ride split 82 percent to the driver, 15 percent to the platform fee, and 3 percent to local tax—and then customer support issues a partial 20-dollar courtesy refund absorbed by the platform. Write out the exact integer-cent ledger rows for both the initial capture journal and the refund journal, verify that every journal sums strictly to zero, and design the idempotency table keys preventing double payout.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Model a $100 Split + $20 Partial Refund</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Double-Entry Split &amp; Partial Refund" data-notes="Let's walk through how to design the journal entries for a multi-party marketplace order. Suppose a rider pays 100 dollars for a ride split 82 percent to the driver, 15 percent to the platform fee, and 3 percent to local tax—and then customer support issues a partial 20-dollar courtesy refund absorbed by the platform. Write out the exact integer-cent ledger rows for both the initial capture journal and the refund journal, verify that every journal sums strictly to zero, and design the idempotency table keys preventing double payout.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Model a $100 Split + $20 Partial Refund</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Ledger Modeling Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Given:</strong> <code>$100.00 USD</code> capture (<code>10000</code> cents) split <code>82% Driver</code>, <code>15% Platform Fee</code>, <code>3% Tax</code>, followed by a <code>$20.00</code> courtesy refund funded by the platform.</p>
             <p><strong>Build &amp; Verify:</strong> (1) Write all signed rows for <code>Journal #1 (Capture)</code> and <code>Journal #2 (Refund)</code> proving <code>SUM(amount_minor) = 0</code>, (2) Add the <code>idempotency_keys</code> schema with payload hash, and (3) Explain what happens if the refund webhook arrives twice.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Ledger &amp; Consistency" data-notes="Be ready for three classic Staff-level follow-ups in a payment interview. First: if your ledger is append-only, won't computing a merchant's balance require summing millions of rows? Answer: maintain a transactional account_balances snapshot table updated in the same ACID commit as the ledger journal, using sorted account locking to avoid deadlocks. Second: how do you survive a PSP crash right after charging the customer's card but before your database commits? Answer: persist INITIATED locally first, pass the idempotency key to the PSP, and let a background reconciliation sweeper or webhook resolve stuck AUTHORIZING rows. Third: why do you need T+1 reconciliation if your database is already ACID? Answer: ACID stops at your own cluster boundary; only 3-way reconciliation proves your ledger matches the PSP and bank.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Ledger &amp; Consistency" data-notes="Be ready for three classic Staff-level follow-ups in a payment interview.&#10;&#10;First: if your ledger is append-only, won't computing a merchant's balance require summing millions of rows? Answer: maintain a transactional account_balances snapshot table updated in the same ACID commit as the ledger journal, using sorted account locking to avoid deadlocks.&#10;&#10;Second: how do you survive a PSP crash right after charging the customer's card but before your database commits? Answer: persist INITIATED locally first, pass the idempotency key to the PSP, and let a background reconciliation sweeper or webhook resolve stuck AUTHORIZING rows.&#10;&#10;Third: why do you need T+1 reconciliation if your database is already ACID? Answer: ACID stops at your own cluster boundary; only 3-way reconciliation proves your ledger matches the PSP and bank.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

@@ -802,6 +802,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1027,7 +1028,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Why KV Cache Grows Linearly with Sequence & Batch" data-notes="Every active user needs their own saved KV notes sitting in fast GPU memory. Watch what happens as we scale from 4k to 128k context length and 1 to 8 concurrent users: 1 user at 128k already takes 40 GiB of memory—and 8 users explode past a single 80 GiB GPU into an out-of-memory crash!">
+        <section class="slide visual-slide" data-title="Why KV Cache Grows Linearly with Sequence & Batch" data-notes="Every active user needs their own saved KV notes sitting in fast GPU memory. Notice what happens as we scale from 4k to 128k context length and 1 to 8 concurrent users: 1 user at 128k already takes 40 GiB of memory—and 8 users explode past a single 80 GiB GPU into an out-of-memory crash!">
           <div class="slide-copy">
             <div class="eyebrow">Live VRAM Sandbox</div>
             <h2>Watch GPU memory fill with <span class="accent">length × users</span></h2>
@@ -1060,7 +1061,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="GQA vs MHA & FlashAttention SRAM Tiling" data-notes="Two hardware breakthroughs make 128k-token contexts practical in production: Grouped-Query Attention (GQA) and FlashAttention. Under classic Multi-Head Attention (MHA), 64 Query heads each carried their own separate Key and Value binder—consuming 320 GiB of KV Cache VRAM for one 128k-token user! GQA is like having 8 Query detectives share 1 Key-Value evidence binder, shrinking the KV Cache 8x (40 GiB instead of 320 GiB) with negligible quality loss. Meanwhile, FlashAttention is like prepping small batches right on the stovetop (ultra-fast on-chip GPU SRAM) instead of running back and forth to a warehouse freezer (slow off-chip HBM VRAM) for every N-by-N score.">
+        <section class="slide visual-slide" data-title="GQA vs MHA & FlashAttention SRAM Tiling" data-notes="Two hardware breakthroughs make 128k-token contexts practical in production: Grouped-Query Attention (GQA) and FlashAttention. Under classic Multi-Head Attention (MHA), 64 Query heads each carried their own separate Key and Value binder—consuming 320 GiB of KV Cache VRAM for one 128k-token user! GQA is like having 8 Query detectives share 1 Key-Value evidence binder, shrinking the KV Cache 8x (40 GiB instead of 320 GiB) with negligible quality loss.&#10;&#10;Meanwhile, FlashAttention is like prepping small batches right on the stovetop (ultra-fast on-chip GPU SRAM) instead of running back and forth to a warehouse freezer (slow off-chip HBM VRAM) for every N-by-N score.">
           <div class="slide-copy">
             <div class="eyebrow">VRAM &amp; Bandwidth Breakthroughs</div>
             <h2><span class="accent">GQA (8× smaller KV)</span> &amp; FlashAttention</h2>
@@ -1217,7 +1218,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Unit Economics: Monthly Bill Formula" data-notes="Before launching any AI feature, let's model its monthly bill right on screen across 10k, 50k, and 200k daily requests, with Prefix Caching ON versus OFF. Notice two huge surprises: output tokens cost 4x more than input tokens, and turning Prefix Caching ON saves $10,125 every month at 50k requests/day!">
+        <section class="slide visual-slide" data-title="Worked Unit Economics: Monthly Bill Formula" data-notes="Before launching any AI feature, let's model its monthly bill step by step across 10k, 50k, and 200k daily requests, with Prefix Caching ON versus OFF. Notice two huge surprises: output tokens cost 4x more than input tokens, and turning Prefix Caching ON saves $10,125 every month at 50k requests/day!">
           <div class="slide-copy">
             <div class="eyebrow">Live Monthly Bill Sandbox</div>
             <h2>Simulate your <span class="accent">monthly AI bill</span> live</h2>
@@ -1248,7 +1249,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="5 Engineering Levers to Cut Cost & Latency" data-notes="Once you see where the dollars go, five engineering levers cut spend by 50% to 85% without hurting quality. First, keep static system rules and tools frozen at the top for byte-exact prefix caching. Second, route 80% of simple triage to fast mini models and escalate only the 20% hard cases. Third, use Retrieval-Augmented Generation (RAG) with a reranker to send 5 tight evidence chunks instead of dumping 30 noisy chunks onto the prep table. Fourth, cap max_tokens and reasoning_effort per route. Fifth, cache frequent identical FAQ answers in Redis so repeat questions return in 5 milliseconds for zero dollars.">
+        <section class="slide visual-slide" data-title="5 Engineering Levers to Cut Cost & Latency" data-notes="Once you see where the dollars go, five engineering levers cut spend by 50% to 85% without hurting quality.&#10;&#10;First, keep static system rules and tools frozen at the top for byte-exact prefix caching.&#10;&#10;Second, route 80% of simple triage to fast mini models and escalate only the 20% hard cases.&#10;&#10;Third, use Retrieval-Augmented Generation (RAG) with a reranker to send 5 tight evidence chunks instead of dumping 30 noisy chunks onto the prep table.&#10;&#10;Fourth, cap max_tokens and reasoning_effort per route.&#10;&#10;Fifth, cache frequent identical FAQ answers in Redis so repeat questions return in 5 milliseconds for zero dollars.">
           <div class="slide-copy">
             <div class="eyebrow">Cost Optimization</div>
             <h2>5 engineering levers that <span class="accent">slash AI COGS</span></h2>
@@ -1263,7 +1264,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="4 Traps That Blow Budgets &amp; Context Limits" data-notes="Watch out for four common mistakes as prototype traffic scales up. Trap one: appending raw chat turns forever until history overflows the prep table—spiking prefill time quadratically and triggering 400 context-length errors on standard stateless cloud APIs (while fixed-window local runtimes or client sliding buffers silently truncate earlier rules from the top). Trap two: prefix poisoning—putting uuid4() or a live timestamp at line 1 so the kitchen has to re-chop every bowl on every call (0% cache hits). Trap three: leaving default hidden reasoning turned on for simple extraction, silently tripling your output bill. Trap four: stuffing entire 100-page PDFs into context, triggering Lost-in-the-Middle amnesia and 20x higher input bills.">
+        <section class="slide visual-slide" data-title="4 Traps That Blow Budgets &amp; Context Limits" data-notes="Watch out for four common mistakes as prototype traffic scales up.&#10;&#10;Trap one: appending raw chat turns forever until history overflows the prep table—spiking prefill time quadratically and triggering 400 context-length errors on standard stateless cloud APIs (while fixed-window local runtimes or client sliding buffers silently truncate earlier rules from the top).&#10;&#10;Trap two: prefix poisoning—putting uuid4() or a live timestamp at line 1 so the kitchen has to re-chop every bowl on every call (0% cache hits).&#10;&#10;Trap three: leaving default hidden reasoning turned on for simple extraction, silently tripling your output bill.&#10;&#10;Trap four: stuffing entire 100-page PDFs into context, triggering Lost-in-the-Middle amnesia and 20x higher input bills.">
           <div class="slide-copy">
             <div class="eyebrow">Production Pitfalls</div>
             <h2>4 traps that blow <span class="accent">context &amp; budgets</span></h2>
@@ -1293,7 +1294,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Sandbox: Fix the Broken Prefix Cache" data-notes="Let's spot and fix a real cache-buster right on screen—comparing a broken prompt with a timestamp on Line 1 versus a fixed prompt with static rules first. Putting a live timestamp at the top changes token #1 on every single request, dropping your cache hit rate to 0%. Move dynamic info to the bottom and your cache hit jumps to 85%!">
+        <section class="slide visual-slide" data-title="Live Sandbox: Fix the Broken Prefix Cache" data-notes="Let's spot and fix a real cache-buster step by step—comparing a broken prompt with a timestamp on Line 1 versus a fixed prompt with static rules first. Putting a live timestamp at the top changes token #1 on every single request, dropping your cache hit rate to 0%. Move dynamic info to the bottom and your cache hit jumps to 85%!">
           <div class="slide-copy">
             <div class="eyebrow">Live Cache Inspector</div>
             <h2>Fix the <span class="accent">cache-buster</span> on screen</h2>
@@ -1319,7 +1320,7 @@
           </div>
         </section>
 
-        <section class="slide" data-title="Senior Interview Q&A: Context & Unit Economics" data-notes="Here are three senior-level system-design interview questions on context windows and LLM unit economics, with crisp 60-second answers. Question 1: Why do output tokens cost 3x to 5x more than input tokens? Input prefill processes all prompt tokens in parallel, saturating GPU Tensor Cores (compute-bound). Output decoding runs sequentially one token at a time, streaming billions of model weights plus the entire KV Cache out of HBM VRAM on every single step—hitting the memory-bandwidth wall, tying up GPU memory slots over time, and limiting batch concurrency. Question 2: Why does placing a timestamp on line 1 destroy prefix caching? Prefix caching hashes and reuses frozen KV Cache vectors strictly from token zero forward. Putting a live timestamp, request ID, or user ID on line 1 alters token 1 on every request, which changes every downstream causal attention key and value—forcing 0% cache hits and full prefill recompute. Question 3: How do you fix Lost in the Middle? Because attention recall follows a U-shaped curve that peaks at the start and end of the prompt, keep static rules and sorted tools at the very top, trim noisy context down to top-5 reranked RAG chunks instead of dumping 30 raw chunks, and place your highest-ranked evidence right at the bottom immediately above the user question.">
+        <section class="slide" data-title="Senior Interview Q&A: Context & Unit Economics" data-notes="Here are three senior-level system-design interview questions on context windows and LLM unit economics, with crisp 60-second answers.&#10;&#10;Question 1: Why do output tokens cost 3x to 5x more than input tokens? Input prefill processes all prompt tokens in parallel, saturating GPU Tensor Cores (compute-bound). Output decoding runs sequentially one token at a time, streaming billions of model weights plus the entire KV Cache out of HBM VRAM on every single step—hitting the memory-bandwidth wall, tying up GPU memory slots over time, and limiting batch concurrency.&#10;&#10;Question 2: Why does placing a timestamp on line 1 destroy prefix caching? Prefix caching hashes and reuses frozen KV Cache vectors strictly from token zero forward. Putting a live timestamp, request ID, or user ID on line 1 alters token 1 on every request, which changes every downstream causal attention key and value—forcing 0% cache hits and full prefill recompute.&#10;&#10;Question 3: How do you fix Lost in the Middle? Because attention recall follows a U-shaped curve that peaks at the start and end of the prompt, keep static rules and sorted tools at the very top, trim noisy context down to top-5 reranked RAG chunks instead of dumping 30 raw chunks, and place your highest-ranked evidence right at the bottom immediately above the user question.">
           <div class="eyebrow">Senior Interview Q&amp;A</div>
           <h2>3 real interview questions &amp; <span class="accent">60-second answers</span></h2>
           <p class="lede">Link GPU bandwidth physics, byte-exact cache hashing, and attention recall curves directly to latency and unit cost.</p>

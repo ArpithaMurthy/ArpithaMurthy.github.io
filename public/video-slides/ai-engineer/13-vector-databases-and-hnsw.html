@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1001,7 +1002,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="HNSW Parameter Tuning: M, ef_construction & ef_search" data-notes="Think of tuning HNSW like designing a highway map with three knobs—two at map-build time and one per trip. First, M is how many highway exits each city connects to (16 to 32): more exits improve recall in dense clusters, at the cost of extra RAM per vector. Second, ef_construction is how carefully the city planner scouts nearby roads before paving the map (64 to 200): higher values build a cleaner graph with zero query-time memory penalty. Third, ef_search is how many side streets your GPS checks on the fly: raising ef_search from 40 to 128 boosts recall from 94% to 99% for just a few extra milliseconds.">
+        <section class="slide visual-slide" data-title="HNSW Parameter Tuning: M, ef_construction & ef_search" data-notes="Think of tuning HNSW like designing a highway map with three knobs—two at map-build time and one per trip.&#10;&#10;First, M is how many highway exits each city connects to (16 to 32): more exits improve recall in dense clusters, at the cost of extra RAM per vector.&#10;&#10;Second, ef_construction is how carefully the city planner scouts nearby roads before paving the map (64 to 200): higher values build a cleaner graph with zero query-time memory penalty.&#10;&#10;Third, ef_search is how many side streets your GPS checks on the fly: raising ef_search from 40 to 128 boosts recall from 94% to 99% for just a few extra milliseconds.">
           <div class="slide-copy">
             <div class="eyebrow">Tuning Knobs</div>
             <h2>HNSW parameters: <span class="accent">M</span>, <code>ef_construction</code>, <code>ef_search</code></h2>
@@ -1094,7 +1095,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="The Post-Filtering Trap vs Inline Filtered HNSW" data-notes="Here is the #1 bug that breaks multi-tenant AI search in production: the Post-Filtering Trap. Imagine judging a city marathon by picking the Top 5 runners globally and THEN disqualifying anyone who doesn't work at Acme Corp—leaving zero winners on the podium even though dozens of Acme runners finished the race! That is exactly what happens when your database holds 1 million chunks across 500 customers and Acme owns 0.5 percent of them: running global Top-10 HNSW first and filtering 'WHERE tenant_id = acme' afterward leaves Acme with empty results. Meanwhile, pure pre-filtering scans too many rows when filters are broad. Modern engines like Qdrant, Weaviate, and pgvector 0.8 iterative scan fix this with single-stage inline filtered HNSW: during graph traversal, the walker checks the tenant bitmap at each hop and keeps expanding until it collects K valid Acme winners.">
+        <section class="slide visual-slide" data-title="The Post-Filtering Trap vs Inline Filtered HNSW" data-notes="Here is the #1 bug that breaks multi-tenant AI search in production: the Post-Filtering Trap. Imagine judging a city marathon by picking the Top 5 runners globally and THEN disqualifying anyone who doesn't work at Acme Corp—leaving zero winners on the podium even though dozens of Acme runners finished the race! That is exactly what happens when your database holds 1 million chunks across 500 customers and Acme owns 0.5 percent of them: running global Top-10 HNSW first and filtering 'WHERE tenant_id = acme' afterward leaves Acme with empty results.&#10;&#10;Meanwhile, pure pre-filtering scans too many rows when filters are broad. Modern engines like Qdrant, Weaviate, and pgvector 0.8 iterative scan fix this with single-stage inline filtered HNSW: during graph traversal, the walker checks the tenant bitmap at each hop and keeps expanding until it collects K valid Acme winners.">
           <div class="slide-copy">
             <div class="eyebrow">Critical Bug</div>
             <h2>The <span class="accent">Post-Filtering Trap</span></h2>
@@ -1135,7 +1136,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Choosing a Vector Database in 2026" data-notes="Which vector database should you pick? Don't overcomplicate it! If your app already runs Postgres or Supabase and you have under a few million vectors, pgvector gives you ACID transactions, foreign-key joins to user permissions, and zero new infrastructure to operate. For local prototypes, CLI tools, or embedded desktop apps, Chroma and LanceDB store vectors right on local disk with zero server setup. When you grow to tens of millions of vectors, need built-in sparse plus dense hybrid search, payload indexes, or multi-region sharding, reach for dedicated engines like Qdrant, Pinecone, or Weaviate—or MongoDB Atlas Vector Search if your operational data already lives there. Finally, FAISS is a blazing-fast C++ library for custom research or in-memory batch jobs, not a full multi-tenant database.">
+        <section class="slide visual-slide" data-title="Choosing a Vector Database in 2026" data-notes="Which vector database should you pick? Don't overcomplicate it! If your app already runs Postgres or Supabase and you have under a few million vectors, pgvector gives you ACID transactions, foreign-key joins to user permissions, and zero new infrastructure to operate. For local prototypes, CLI tools, or embedded desktop apps, Chroma and LanceDB store vectors right on local disk with zero server setup. When you grow to tens of millions of vectors, need built-in sparse plus dense hybrid search, payload indexes, or multi-region sharding, reach for dedicated engines like Qdrant, Pinecone, or Weaviate—or MongoDB Atlas Vector Search if your operational data already lives there.&#10;&#10;Finally, FAISS is a blazing-fast C++ library for custom research or in-memory batch jobs, not a full multi-tenant database.">
           <div class="slide-copy">
             <div class="eyebrow">Engine Selection</div>
             <h2>Choosing the right <span class="accent">Vector DB</span></h2>
@@ -1185,7 +1186,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Production Capacity Planning & Operations" data-notes="Before shipping a vector database to production, run four quick operational checks. First, size your RAM honestly using the HNSW formula: 4 times dims plus 16 times M bytes per vector, plus payload metadata—so 1 million 1,536-dim float32 vectors already take ~6.4 GB before metadata, making MRL 512d, halfvec, or SQ8/Binary quantization a smart early win. Second, index every metadata field you filter on; filtering an unindexed JSON blob turns a 10ms vector lookup into a table scan. Third, remember deletes in HNSW are often soft tombstones—schedule periodic compaction or segment optimization if you churn more than 20 percent of chunks. Fourth, benchmark Recall@10 against an exact flat scan on 100 real queries before launching.">
+        <section class="slide visual-slide" data-title="Production Capacity Planning & Operations" data-notes="Before shipping a vector database to production, run four quick operational checks.&#10;&#10;First, size your RAM honestly using the HNSW formula: 4 times dims plus 16 times M bytes per vector, plus payload metadata—so 1 million 1,536-dim float32 vectors already take ~6.4 GB before metadata, making MRL 512d, halfvec, or SQ8/Binary quantization a smart early win.&#10;&#10;Second, index every metadata field you filter on; filtering an unindexed JSON blob turns a 10ms vector lookup into a table scan.&#10;&#10;Third, remember deletes in HNSW are often soft tombstones—schedule periodic compaction or segment optimization if you churn more than 20 percent of chunks.&#10;&#10;Fourth, benchmark Recall@10 against an exact flat scan on 100 real queries before launching.">
           <div class="slide-copy">
             <div class="eyebrow">Operations</div>
             <h2>4 vector DB checks before <span class="accent">production</span></h2>
@@ -1199,7 +1200,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Tuner: HNSW Speed vs. Recall (ef_search)" data-notes="See how tuning ef_search trades milliseconds for search accuracy right on screen: ef_search=10 finishes in 2ms but misses 22% of top answers. Raising it to 80 hits 97% recall in just 5ms!">
+        <section class="slide visual-slide" data-title="Live Tuner: HNSW Speed vs. Recall (ef_search)" data-notes="See how tuning ef_search trades milliseconds for search accuracy step by step: ef_search=10 finishes in 2ms but misses 22% of top answers. Raising it to 80 hits 97% recall in just 5ms!">
           <div class="slide-copy">
             <div class="eyebrow">HNSW Tuner</div>
             <h2>Tune <span class="accent">speed vs. recall</span> with <code>ef_search</code></h2>
@@ -1220,7 +1221,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Vector DBs & HNSW" data-notes="Here are three classic senior vector-database interview questions. First: explain HNSW parameters M, ef_construction, and ef_search. M caps bidirectional edges per node—2M on Layer 0—controlling memory and graph connectivity; ef_construction sets the build-time beam width for cleaner edges with zero query-time RAM overhead; and ef_search sets the query-time candidate queue size to dial recall versus latency per request. Second: why does post-filtering fail and how do single-stage or iterative scans fix it? Post-filtering grabs the global Top-K first and then applies WHERE tenant_id = X, leaving a 0.5 percent minority tenant with zero results; single-stage inline filtering checks the tenant bitmap inside each graph hop, and pgvector 0.8.0 hnsw.iterative_scan continues walking the graph lazily until K valid filtered matches are found. Third: how do you fit 50M vectors in budget? Combine MRL or SQ8/Binary quantization in RAM with exact FP32 oversample-and-rescore from SSD.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Vector DBs & HNSW" data-notes="Here are three classic senior vector-database interview questions.&#10;&#10;First: explain HNSW parameters M, ef_construction, and ef_search. M caps bidirectional edges per node—2M on Layer 0—controlling memory and graph connectivity; ef_construction sets the build-time beam width for cleaner edges with zero query-time RAM overhead; and ef_search sets the query-time candidate queue size to dial recall versus latency per request.&#10;&#10;Second: why does post-filtering fail and how do single-stage or iterative scans fix it? Post-filtering grabs the global Top-K first and then applies WHERE tenant_id = X, leaving a 0.5 percent minority tenant with zero results; single-stage inline filtering checks the tenant bitmap inside each graph hop, and pgvector 0.8.0 hnsw.iterative_scan continues walking the graph lazily until K valid filtered matches are found.&#10;&#10;Third: how do you fit 50M vectors in budget? Combine MRL or SQ8/Binary quantization in RAM with exact FP32 oversample-and-rescore from SSD.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions <span class="accent">interviewers</span> ask</h2>

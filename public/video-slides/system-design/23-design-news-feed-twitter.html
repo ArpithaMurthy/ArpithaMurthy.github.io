@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1224,7 +1225,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Defending Celebrity Read Hot-Keys &amp; Cache Rebuilds" data-notes="Even after switching celebrities to fan-out-on-read, a subtle bottleneck remains: if 100,000 people refresh their feeds in the same second and all follow Taylor Swift, 100,000 Feed Service pods hit the single Redis shard holding Taylor Swift's celebrity timeline! Fix that with L1 in-memory caching inside Feed Service pods for 5 seconds, or replicating celebrity timelines across N sharded copies (celeb:id:0 through celeb:id:7) so reads scatter cleanly. Finally, when an inactive user returns after 60 days and their Redis SortedSet expired, fall back transparently to a parallel fan-in query of their top 100 followees and warm their Redis cache asynchronously.">
+        <section class="slide visual-slide" data-title="Defending Celebrity Read Hot-Keys &amp; Cache Rebuilds" data-notes="Even after switching celebrities to fan-out-on-read, a subtle bottleneck remains: if 100,000 people refresh their feeds in the same second and all follow Taylor Swift, 100,000 Feed Service pods hit the single Redis shard holding Taylor Swift's celebrity timeline! Fix that with L1 in-memory caching inside Feed Service pods for 5 seconds, or replicating celebrity timelines across N sharded copies (celeb:id:0 through celeb:id:7) so reads scatter cleanly.&#10;&#10;Finally, when an inactive user returns after 60 days and their Redis SortedSet expired, fall back transparently to a parallel fan-in query of their top 100 followees and warm their Redis cache asynchronously.">
           <div class="slide-copy">
             <div class="eyebrow">Step 4 · Bottleneck Defense</div>
             <h2>Replicating <span class="accent">Celebrity Caches</span> &amp; Cold-User Warmup</h2>
@@ -1273,7 +1274,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="End-to-End Request Lifecycle &amp; Fallback Ladder" data-notes="Let us trace a complete feed request from mobile tap to rendered screen under strict tail-latency guardrails. The mobile client hits the edge gateway with an auth JWT and cursor. Feed Service checks the user's pre-pushed Redis feed plus followed celebrity timelines in parallel with a hard 15ms timeout, keeping the retrieval phase bounded even if one Redis shard hiccups. Next, Candidate Pool passes up to 800 IDs—including a small blend of out-of-network recommended posts—to the ML Ranker with an 80ms circuit-breaker timeout. If the ranker slows down during a traffic spike, Feed Service gracefully degrades to chronological order instead of returning an error! Finally, Hydration batch-fetches the top 30 post cards, live counts, and CDN media links.">
+        <section class="slide" data-title="End-to-End Request Lifecycle &amp; Fallback Ladder" data-notes="Let us trace a complete feed request from mobile tap to rendered screen under strict tail-latency guardrails. The mobile client hits the edge gateway with an auth JWT and cursor. Feed Service checks the user's pre-pushed Redis feed plus followed celebrity timelines in parallel with a hard 15ms timeout, keeping the retrieval phase bounded even if one Redis shard hiccups.&#10;&#10;Next, Candidate Pool passes up to 800 IDs—including a small blend of out-of-network recommended posts—to the ML Ranker with an 80ms circuit-breaker timeout. If the ranker slows down during a traffic spike, Feed Service gracefully degrades to chronological order instead of returning an error!&#10;&#10;Finally, Hydration batch-fetches the top 30 post cards, live counts, and CDN media links.">
           <div class="eyebrow">Resilient Execution</div>
           <h2>End-to-End Feed Read Path &amp; <span class="cool">Graceful Degradation</span></h2>
           <div class="flow-vertical">
@@ -1285,18 +1286,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Hybrid Fan-Out Merger in Redis" data-notes="Here is a focused 10-minute engineering lab to internalize hybrid fan-out. Using local Redis SortedSets—or an in-memory Python dictionary keyed by user ID—simulate 100 regular users and 2 celebrities with a follower threshold of 20. Publish 50 mixed posts with Snowflake-ordered timestamps, pushing regular posts into followers' feeds while keeping celebrity posts solely on celeb timelines. Then implement GET /feed(user_id, cursor) using a max-heap k-way merge and verify two invariants: celebrity posts appear in zero follower Redis lists, yet show up in exact chronological order with zero cursor duplicates.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Build a Hybrid Fan-Out Merger</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Hybrid Fan-Out Merger in Redis" data-notes="Here is a focused 10-minute engineering lab to internalize hybrid fan-out. Using local Redis SortedSets—or an in-memory Python dictionary keyed by user ID—simulate 100 regular users and 2 celebrities with a follower threshold of 20. Publish 50 mixed posts with Snowflake-ordered timestamps, pushing regular posts into followers' feeds while keeping celebrity posts solely on celeb timelines. Then implement GET /feed(user_id, cursor) using a max-heap k-way merge and verify two invariants: celebrity posts appear in zero follower Redis lists, yet show up in exact chronological order with zero cursor duplicates.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Build a Hybrid Fan-Out Merger</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Timeline Engine Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Simulate:</strong> 100 users, 2 celebrities (threshold ≥20 followers), and Redis <code>ZSET</code> timelines storing <code>(post_id, timestamp)</code>.</p>
             <p><strong>Verify 3 invariants:</strong> (1) Celebrity posts write to <code>1</code> list instead of 100, (2) <code>getFeed(user, cursor)</code> merges user + followed celebrity <code>ZSET</code>s via k-way merge, and (3) Inserting 5 new posts mid-scroll causes <strong>zero duplicates</strong> on page 2.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: News Feed Tradeoffs" data-notes="Three sharp Staff-level follow-up questions on feed systems. First: what happens when a user unfollows or blocks someone—do you scan and delete old posts from Redis? Answer: never rewrite millions of lists on unfollow; keep a small per-user blocked/muted set in Redis and filter during Stage 3 Hydration, while unfollowed authors naturally stop receiving new pushes. Second: how do you handle a regular account that suddenly goes viral and crosses 50,000 followers overnight? Answer: monitor follower count crossings via CDC events, flip is_celebrity to true, and switch future posts to pull-on-read automatically. Third: why store post IDs in Redis Lists or SortedSets instead of caching rendered JSON? Answer: storing IDs cuts RAM by 60x, lets hydration reflect live edits, deletes, and updated like counts immediately, and avoids stale copies.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: News Feed Tradeoffs" data-notes="Three sharp Staff-level follow-up questions on feed systems.&#10;&#10;First: what happens when a user unfollows or blocks someone—do you scan and delete old posts from Redis? Answer: never rewrite millions of lists on unfollow; keep a small per-user blocked/muted set in Redis and filter during Stage 3 Hydration, while unfollowed authors naturally stop receiving new pushes.&#10;&#10;Second: how do you handle a regular account that suddenly goes viral and crosses 50,000 followers overnight? Answer: monitor follower count crossings via CDC events, flip is_celebrity to true, and switch future posts to pull-on-read automatically.&#10;&#10;Third: why store post IDs in Redis Lists or SortedSets instead of caching rendered JSON? Answer: storing IDs cuts RAM by 60x, lets hydration reflect live edits, deletes, and updated like counts immediately, and avoids stale copies.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

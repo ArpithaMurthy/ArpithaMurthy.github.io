@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -936,7 +937,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="How Bi-Encoder Embedding Models Work" data-notes="How does a piece of text turn into a list of 1,536 floating-point numbers? Under the hood, an embedding model is a Transformer encoder—often called a bi-encoder because queries and documents are encoded independently into vectors rather than read together. First, your text is tokenized into subwords and passed through Transformer self-attention layers so every token absorbs context from its neighbors. Next, a pooling layer—usually mean pooling across non-padding tokens or taking the special CLS vector—collapses variable-length token states into one fixed-size vector, typically 384 to 3,072 dimensions. Finally, the vector is L2-normalized to length 1.0 so it lives on the unit hypersphere.">
+        <section class="slide visual-slide" data-title="How Bi-Encoder Embedding Models Work" data-notes="How does a piece of text turn into a list of 1,536 floating-point numbers? Under the hood, an embedding model is a Transformer encoder—often called a bi-encoder because queries and documents are encoded independently into vectors rather than read together.&#10;&#10;First, your text is tokenized into subwords and passed through Transformer self-attention layers so every token absorbs context from its neighbors.&#10;&#10;Next, a pooling layer—usually mean pooling across non-padding tokens or taking the special CLS vector—collapses variable-length token states into one fixed-size vector, typically 384 to 3,072 dimensions.&#10;&#10;Finally, the vector is L2-normalized to length 1.0 so it lives on the unit hypersphere.">
           <div class="slide-copy">
             <div class="eyebrow">Under the Hood</div>
             <h2>Bi-encoders: text to <span class="accent">unit vectors</span></h2>
@@ -981,7 +982,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="How Embeddings Learn (InfoNCE) & Late Interaction (ColBERT)" data-notes="How does a Transformer learn to place 'card declined' next to 'failed payment'? During contrastive training with InfoNCE loss, the model receives a positive query-passage pair alongside dozens of in-batch and mined hard negatives. Contrastive loss pulls the positive pair's angle together and pushes every negative away using temperature-scaled cosine similarity. Notice why cosine ignores vector magnitude—because it divides by vector lengths—while dot product requires L2 normalization so long texts don't cheat via larger norms. Finally, when single-vector compression loses fine detail on long technical docs, Late Interaction models like ColBERT keep one vector per token and sum maximum per-token similarities (MaxSim), trading extra index storage for cross-encoder-grade precision at near bi-encoder speed.">
+        <section class="slide visual-slide" data-title="How Embeddings Learn (InfoNCE) & Late Interaction (ColBERT)" data-notes="How does a Transformer learn to place 'card declined' next to 'failed payment'? During contrastive training with InfoNCE loss, the model receives a positive query-passage pair alongside dozens of in-batch and mined hard negatives. Contrastive loss pulls the positive pair's angle together and pushes every negative away using temperature-scaled cosine similarity. Notice why cosine ignores vector magnitude—because it divides by vector lengths—while dot product requires L2 normalization so long texts don't cheat via larger norms.&#10;&#10;Finally, when single-vector compression loses fine detail on long technical docs, Late Interaction models like ColBERT keep one vector per token and sum maximum per-token similarities (MaxSim), trading extra index storage for cross-encoder-grade precision at near bi-encoder speed.">
           <div class="slide-copy">
             <div class="eyebrow">Training &amp; Multi-Vector</div>
             <h2>Contrastive <span class="accent">InfoNCE</span> &amp; ColBERT</h2>
@@ -1170,7 +1171,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="4 Non-RAG Superpowers of Embeddings" data-notes="Embeddings are far more than a building block for RAG—they let you delete entire LLM calls in production. First, Semantic Caching: embed incoming user questions and if cosine similarity against a cached answer exceeds 0.96, return the cached reply in 15 milliseconds for zero LLM tokens. Second, 5ms Intent Routing: compare a query against pre-embedded route centroids like 'travel_cap,' 'duplicate_invoice,' or 'jailbreak' without waiting for a classifier LLM. Third, Unsupervised Clustering with HDBSCAN or k-means to surface top recurring policy exceptions across 50,000 expense claims. Fourth, Near-Duplicate & Anomaly Detection to prevent indexing copied docs or flag out-of-distribution inputs.">
+        <section class="slide visual-slide" data-title="4 Non-RAG Superpowers of Embeddings" data-notes="Embeddings are far more than a building block for RAG—they let you delete entire LLM calls in production.&#10;&#10;First, Semantic Caching: embed incoming user questions and if cosine similarity against a cached answer exceeds 0.96, return the cached reply in 15 milliseconds for zero LLM tokens.&#10;&#10;Second, 5ms Intent Routing: compare a query against pre-embedded route centroids like 'travel_cap,' 'duplicate_invoice,' or 'jailbreak' without waiting for a classifier LLM.&#10;&#10;Third, Unsupervised Clustering with HDBSCAN or k-means to surface top recurring policy exceptions across 50,000 expense claims.&#10;&#10;Fourth, Near-Duplicate & Anomaly Detection to prevent indexing copied docs or flag out-of-distribution inputs.">
           <div class="slide-copy">
             <div class="eyebrow">Beyond Search</div>
             <h2>4 non-RAG <span class="accent">superpowers</span></h2>
@@ -1200,7 +1201,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Batch Embedding, MRL & Cosine Scoring" data-notes="Matryoshka Representation Learning (MRL) packs the most important meaning into the first few hundred numbers of a vector—like Russian nesting dolls! Watch on screen how slicing from 3,072 dimensions down to 512 cuts RAM by 6x while keeping ~99% of search quality.">
+        <section class="slide visual-slide" data-title="Worked Code: Batch Embedding, MRL & Cosine Scoring" data-notes="Matryoshka Representation Learning (MRL) packs the most important meaning into the first few hundred numbers of a vector—like Russian nesting dolls! Watch here how slicing from 3,072 dimensions down to 512 cuts RAM by 6x while keeping ~99% of search quality.">
           <div class="slide-copy">
             <div class="eyebrow">MRL Compression</div>
             <h2>Shrink vectors <span class="accent">6× with MRL</span> &amp; keep quality</h2>
@@ -1221,7 +1222,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Production Embedding Pitfalls to Avoid" data-notes="Before plugging embeddings into a search index, watch out for four production pitfalls that catch teams off guard. First, silent token truncation: many open-weight models silently chop inputs past 512 tokens, throwing away the second half of your chunk without raising an error. Second, semantic caching without tenant or parameter checks: two users asking 'what is my balance' must NEVER share a semantic cache hit! Third, embedding raw boilerplate—navigation bars and cookie banners pollute vector angles. Fourth, ignoring float32 vs quantized storage—when memory gets tight, scalar int8 or binary quantization often shrinks storage 4x to 32x with minimal accuracy loss when paired with rescoring.">
+        <section class="slide visual-slide" data-title="Production Embedding Pitfalls to Avoid" data-notes="Before plugging embeddings into a search index, watch out for four production pitfalls that catch teams off guard.&#10;&#10;First, silent token truncation: many open-weight models silently chop inputs past 512 tokens, throwing away the second half of your chunk without raising an error.&#10;&#10;Second, semantic caching without tenant or parameter checks: two users asking 'what is my balance' must NEVER share a semantic cache hit!&#10;&#10;Third, embedding raw boilerplate—navigation bars and cookie banners pollute vector angles.&#10;&#10;Fourth, ignoring float32 vs quantized storage—when memory gets tight, scalar int8 or binary quantization often shrinks storage 4x to 32x with minimal accuracy loss when paired with rescoring.">
           <div class="slide-copy">
             <div class="eyebrow">Production Checklist</div>
             <h2>4 embedding pitfalls that <span class="accent">break quietly</span></h2>
@@ -1256,7 +1257,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Embeddings & Vector Math" data-notes="Let's test three questions senior AI engineering interviewers love to ask about embeddings. First: why do query and document embeddings sometimes mismatch? Because questions and passages are asymmetric in length and intent—omitting task prefixes like 'query:' versus 'passage:', shifting into specialized jargon, or accidentally mixing two model checkpoints collapses similarity. Second: how does Matryoshka Representation Learning work conceptually? Training optimizes the InfoNCE loss across nested prefix slices simultaneously, forcing the earliest coordinates to carry broad semantic meaning while tail coordinates add fine-grained detail—so slicing to 512 dims and re-normalizing preserves ~98% recall. Third: when can an embedding classifier replace an LLM? Whenever you have a fixed label taxonomy—like intent routing, spam, or ticket triage—nearest-centroid or a linear head on embeddings runs in 5 milliseconds at near-zero cost.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Embeddings & Vector Math" data-notes="Let's test three questions senior AI engineering interviewers love to ask about embeddings.&#10;&#10;First: why do query and document embeddings sometimes mismatch? Because questions and passages are asymmetric in length and intent—omitting task prefixes like 'query:' versus 'passage:', shifting into specialized jargon, or accidentally mixing two model checkpoints collapses similarity.&#10;&#10;Second: how does Matryoshka Representation Learning work conceptually? Training optimizes the InfoNCE loss across nested prefix slices simultaneously, forcing the earliest coordinates to carry broad semantic meaning while tail coordinates add fine-grained detail—so slicing to 512 dims and re-normalizing preserves ~98% recall.&#10;&#10;Third: when can an embedding classifier replace an LLM? Whenever you have a fixed label taxonomy—like intent routing, spam, or ticket triage—nearest-centroid or a linear head on embeddings runs in 5 milliseconds at near-zero cost.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions <span class="accent">interviewers</span> ask</h2>

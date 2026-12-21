@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -929,7 +930,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Circuit Breakers &amp; Ship Bulkheads" data-notes="Two physical engineering inventions explain distributed resilience effortlessly. First, consider the electrical breaker panel in your hallway. When a faulty toaster draws forty amps of current, the breaker does not politely wait for the wires behind your drywall to melt—it trips open in milliseconds, sacrificing one outlet so the house stays safe. Second, picture the watertight compartments inside a ship hull, called bulkheads. If a reef tears a hole in compartment three, steel doors seal compartment three off from compartments one, two, and four. The ship tilts slightly, yet keeps floating to port. In software, circuit breakers trip fast on failing dependencies, and bulkheads dedicate isolated thread pools so one broken feature cannot sink the whole API server.">
+        <section class="slide visual-slide" data-title="Analogy: Circuit Breakers &amp; Ship Bulkheads" data-notes="Two physical engineering inventions explain distributed resilience effortlessly.&#10;&#10;First, consider the electrical breaker panel in your hallway. When a faulty toaster draws forty amps of current, the breaker does not politely wait for the wires behind your drywall to melt—it trips open in milliseconds, sacrificing one outlet so the house stays safe.&#10;&#10;Second, picture the watertight compartments inside a ship hull, called bulkheads. If a reef tears a hole in compartment three, steel doors seal compartment three off from compartments one, two, and four. The ship tilts slightly, yet keeps floating to port. In software, circuit breakers trip fast on failing dependencies, and bulkheads dedicate isolated thread pools so one broken feature cannot sink the whole API server.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>House <span class="accent">Breakers</span> &amp; Ship <span class="cool">Bulkheads</span></h2>
@@ -1270,9 +1271,9 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Defend a 4-Tier Cascade" data-notes="Put these numbers into practice with a ten-minute resilience design drill. Imagine a checkout flow spanning Edge Gateway, Checkout API, Pricing Service, and Tax DB running at 1,500 requests per second. Currently every tier retries three times with zero jitter and shares one 100-thread pool. First, compute worst-case amplification when Tax DB stalls. Second, specify which tier owns retries and compute a 10% retry budget. Third, write out Full Jitter bounds for three attempts starting at 50 milliseconds capped at 800 milliseconds. Finally, partition the 100 threads into safe bulkheads and define a fallback when Tax DB trips open.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Defuse a 1,500 QPS Retry Cascade</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Defend a 4-Tier Cascade" data-notes="Put these numbers into practice with a ten-minute resilience design drill. Imagine a checkout flow spanning Edge Gateway, Checkout API, Pricing Service, and Tax DB running at 1,500 requests per second. Currently every tier retries three times with zero jitter and shares one 100-thread pool.&#10;&#10;First, compute worst-case amplification when Tax DB stalls.&#10;&#10;Second, specify which tier owns retries and compute a 10% retry budget.&#10;&#10;Third, write out Full Jitter bounds for three attempts starting at 50 milliseconds capped at 800 milliseconds.&#10;&#10;Finally, partition the 100 threads into safe bulkheads and define a fallback when Tax DB trips open.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Defuse a 1,500 QPS Retry Cascade</span></h2>
           <div class="lab-card">
             <h3>10-Minute Resilience Audit</h3>
             <p><strong>Current setup:</strong> <code>Gateway → Checkout → Pricing → Tax DB</code> at <code>1,500 QPS</code>. Every hop has <code>retries = 3</code> (no jitter), <code>30s</code> HTTP default timeout, and 1 shared <code>100-thread</code> worker pool.</p>
@@ -1281,7 +1282,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Resilience Tradeoffs" data-notes="Three sharp follow-ups interviewers use to verify whether you truly understand production resilience. First: why does Full Jitter beat Equal Jitter or fixed backoff? Answer: Full Jitter distributes wakeups uniformly from zero up to the exponential cap, eliminating synchronized collision waves while cutting total server work roughly in half. Second: why do circuit breakers fail subtly when built with standard system clocks? Answer: wall clocks jump backward or forward on NTP adjustments; only monotonic clocks guarantee accurate cooldown intervals. Third: when should you pick a Semaphore bulkhead over a Thread-Pool bulkhead? Answer: semaphores add near-zero memory or thread-switching overhead in async event loops, whereas thread pools are worth the cost when wrapping blocking third-party SDKs that lack async cancellation.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Resilience Tradeoffs" data-notes="Three sharp follow-ups interviewers use to verify whether you truly understand production resilience.&#10;&#10;First: why does Full Jitter beat Equal Jitter or fixed backoff? Answer: Full Jitter distributes wakeups uniformly from zero up to the exponential cap, eliminating synchronized collision waves while cutting total server work roughly in half.&#10;&#10;Second: why do circuit breakers fail subtly when built with standard system clocks? Answer: wall clocks jump backward or forward on NTP adjustments; only monotonic clocks guarantee accurate cooldown intervals.&#10;&#10;Third: when should you pick a Semaphore bulkhead over a Thread-Pool bulkhead? Answer: semaphores add near-zero memory or thread-switching overhead in async event loops, whereas thread pools are worth the cost when wrapping blocking third-party SDKs that lack async cancellation.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

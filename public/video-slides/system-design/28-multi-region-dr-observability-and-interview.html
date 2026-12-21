@@ -778,6 +778,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -910,7 +911,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Submarine Bulkheads &amp; Customs Passports" data-notes="Two mental images capture modern resilience and observability. First, submarines survive hull breaches using watertight bulkheads: if compartment two floods, sealing its door keeps compartments one, three, and four sailing safely—that is exactly how cell-based architectures contain blast radius across Stripe or AWS regions. Second, distributed tracing works like a passport stamped at every border checkpoint: a single W3C traceparent ID travels inside every HTTP header and Kafka message so you can reconstruct the exact end-to-end journey of any slow or failed request across thirty services.">
+        <section class="slide visual-slide" data-title="Analogy: Submarine Bulkheads &amp; Customs Passports" data-notes="Two mental images capture modern resilience and observability.&#10;&#10;First, submarines survive hull breaches using watertight bulkheads: if compartment two floods, sealing its door keeps compartments one, three, and four sailing safely—that is exactly how cell-based architectures contain blast radius across Stripe or AWS regions.&#10;&#10;Second, distributed tracing works like a passport stamped at every border checkpoint: a single W3C traceparent ID travels inside every HTTP header and Kafka message so you can reconstruct the exact end-to-end journey of any slow or failed request across thirty services.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogies</div>
             <h2>Seal <span class="accent">submarine bulkheads</span>; stamp every <span class="cool">passport.</span></h2>
@@ -994,7 +995,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Active-Active: GeoDNS, Conflicts &amp; GDPR Residency" data-notes="Watch how requests route cleanly in a Multi-Region Active-Active architecture without breaking European GDPR data residency or creating split-brain writes. At the network edge, BGP Anycast or latency-based GeoDNS steers North American users to us-west-2 and European users to eu-central-1. Crucially, user profile home regions pin data sovereignty: an EU user's personal records live strictly inside eu-central-1 shards and never replicate raw PII to US databases, while non-PII global catalogs replicate asynchronously across regions. Even if an EU user travels to New York, the edge router reads their home-region token and proxies writes cleanly back to Frankfurt. Meanwhile, global control planes health-check every region every ten seconds and drain unhealthy endpoints within thirty seconds.">
+        <section class="slide visual-slide" data-title="Active-Active: GeoDNS, Conflicts &amp; GDPR Residency" data-notes="Watch how requests route cleanly in a Multi-Region Active-Active architecture without breaking European GDPR data residency or creating split-brain writes. At the network edge, BGP Anycast or latency-based GeoDNS steers North American users to us-west-2 and European users to eu-central-1. Crucially, user profile home regions pin data sovereignty: an EU user's personal records live strictly inside eu-central-1 shards and never replicate raw PII to US databases, while non-PII global catalogs replicate asynchronously across regions. Even if an EU user travels to New York, the edge router reads their home-region token and proxies writes cleanly back to Frankfurt.&#10;&#10;Meanwhile, global control planes health-check every region every ten seconds and drain unhealthy endpoints within thirty seconds.">
           <div class="slide-copy">
             <div class="eyebrow">Global Traffic &amp; Compliance</div>
             <h2>GeoDNS Routing, <span class="cool">GDPR Pinning</span> &amp; Write Conflicts</h2>
@@ -1203,7 +1204,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Code &amp; Config: Cell Routing &amp; Tail-Sampling Policy" data-notes="Here is how clean both patterns look in production configuration. First, a stateless edge cell router hashes tenant_id consistently across virtual shards or looks up a tiny cached cell-mapping table so GDPR EU accounts always hit eu-central-1 Cell shards while US accounts route locally. Second, an OpenTelemetry Collector pipeline enforces trace_id load-balancing across collectors before applying a tail-sampling policy: retain 100% of spans with status ERROR, retain 100% of traces exceeding 500 milliseconds latency, and drop 99% of fast successful traffic.">
+        <section class="slide visual-slide" data-title="Code &amp; Config: Cell Routing &amp; Tail-Sampling Policy" data-notes="Here is how clean both patterns look in production configuration.&#10;&#10;First, a stateless edge cell router hashes tenant_id consistently across virtual shards or looks up a tiny cached cell-mapping table so GDPR EU accounts always hit eu-central-1 Cell shards while US accounts route locally.&#10;&#10;Second, an OpenTelemetry Collector pipeline enforces trace_id load-balancing across collectors before applying a tail-sampling policy: retain 100% of spans with status ERROR, retain 100% of traces exceeding 500 milliseconds latency, and drop 99% of fast successful traffic.">
           <div class="slide-copy">
             <div class="eyebrow">Production Config</div>
             <h2>Stateless <span class="accent">Cell Router</span> &amp; OTel <span class="cool">Tail Policy</span></h2>
@@ -1313,9 +1314,9 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: 45-Minute Capstone Design Drill" data-notes="Practice the full 45-minute Staff interview cadence on a timed sheet before your next loop. Design a multi-region global SaaS billing and webhook platform serving 50,000 peak API requests per second across North America and Europe under strict GDPR residency rules, an RPO under 5 seconds, an RTO under 60 seconds, and 100% capture of failed billing traces. Draft your capacity math in the first five minutes, sketch the cell-based regional topology and double-entry core in fifteen minutes, stress-test a full us-east-1 blackout in ten minutes, and finish with your OpenTelemetry tail-sampling collector rule.">
+        <section class="slide" data-title="Worked Walkthrough: 45-Minute Capstone Design Drill" data-notes="Practice the full 45-minute Staff interview cadence on a timed sheet before your next loop. Design a multi-region global SaaS billing and webhook platform serving 50,000 peak API requests per second across North America and Europe under strict GDPR residency rules, an RPO under 5 seconds, an RTO under 60 seconds, and 100% capture of failed billing traces. Draft your capacity math in the first five minutes, sketch the cell-based regional topology and double-entry core in fifteen minutes, stress-test a full us-east-1 blackout in ten minutes, and finish with your OpenTelemetry tail-sampling collector rule.">
           <div class="eyebrow">Capstone Practice</div>
-          <h2>Hands-On Lab: <span class="cool">45-Min Global Multi-Region Billing Drill</span></h2>
+          <h2>Worked Walkthrough: <span class="cool">45-Min Global Multi-Region Billing Drill</span></h2>
           <div class="lab-card">
             <h3>Full Whiteboard Simulation</h3>
             <p><strong>Given:</strong> <code>50,000 peak QPS</code> across US &amp; EU · strict <code>GDPR EU data residency</code> · <code>RPO &lt; 5s</code> · <code>RTO &lt; 60s</code> · <code>99.99% SLA</code>.</p>
@@ -1324,7 +1325,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Multi-Region &amp; Tracing" data-notes="Expect three probing Staff questions on multi-region reliability and observability. First: why do Stripe and AWS prefer cell-based architectures over one giant global active-active database? Answer: global multi-primary consensus pays 80 to 150 milliseconds of cross-ocean RTT on writes and a single bad migration can corrupt every customer worldwide; cells give fast local writes and cap blast radius to one slice. Second: how do you avoid losing committed transactions during a sudden region blackout if replication is asynchronous? Answer: accept async replication only for non-monetary metadata, or route critical ledger transactions through synchronous regional quorum plus idempotent client retries. Third: why does tail-based sampling require a consistent-hash load balancer in front of collectors? Answer: spans from one request arrive across dozens of microservices; without hashing by trace_id, child spans hit different collector pods and can never be evaluated together.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Multi-Region &amp; Tracing" data-notes="Expect three probing Staff questions on multi-region reliability and observability.&#10;&#10;First: why do Stripe and AWS prefer cell-based architectures over one giant global active-active database? Answer: global multi-primary consensus pays 80 to 150 milliseconds of cross-ocean RTT on writes and a single bad migration can corrupt every customer worldwide; cells give fast local writes and cap blast radius to one slice.&#10;&#10;Second: how do you avoid losing committed transactions during a sudden region blackout if replication is asynchronous? Answer: accept async replication only for non-monetary metadata, or route critical ledger transactions through synchronous regional quorum plus idempotent client retries.&#10;&#10;Third: why does tail-based sampling require a consistent-hash load balancer in front of collectors? Answer: spans from one request arrive across dozens of microservices; without hashing by trace_id, child spans hit different collector pods and can never be evaluated together.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

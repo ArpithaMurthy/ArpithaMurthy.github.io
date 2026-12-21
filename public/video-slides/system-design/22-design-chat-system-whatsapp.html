@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1157,7 +1158,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Avoiding Presence &amp; Last-Seen Heartbeat Floods" data-notes="Presence indicators—the tiny green Online dot or Last Seen timestamp—quietly consume more QPS than chat messages themselves if designed naively. If 200 million open apps send a heartbeat every five seconds and immediately broadcast status changes to 500 friends, you create billions of wasted fan-out events per minute! How do production chat systems stop the flood? First, lazy fan-out: never broadcast presence to all 500 contacts; only let Alice subscribe to presence for the one or two friends currently open on her screen. Second, lease-based heartbeats: send a lightweight ping every 30 seconds refreshing a 45-second Redis TTL. Third, throttle flaps: wait 15 seconds after a socket drops before marking a user offline so subway dead zones stay invisible.">
+        <section class="slide visual-slide" data-title="Avoiding Presence &amp; Last-Seen Heartbeat Floods" data-notes="Presence indicators—the tiny green Online dot or Last Seen timestamp—quietly consume more QPS than chat messages themselves if designed naively. If 200 million open apps send a heartbeat every five seconds and immediately broadcast status changes to 500 friends, you create billions of wasted fan-out events per minute! How do production chat systems stop the flood?&#10;&#10;First, lazy fan-out: never broadcast presence to all 500 contacts; only let Alice subscribe to presence for the one or two friends currently open on her screen.&#10;&#10;Second, lease-based heartbeats: send a lightweight ping every 30 seconds refreshing a 45-second Redis TTL.&#10;&#10;Third, throttle flaps: wait 15 seconds after a socket drops before marking a user offline so subway dead zones stay invisible.">
           <div class="slide-copy">
             <div class="eyebrow">Step 4 · Bottleneck Defense</div>
             <h2>Taming <span class="rose">Presence</span> &amp; Heartbeat Floods</h2>
@@ -1285,7 +1286,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Handling Gateway Crashes, Deploy Drains &amp; Hot Chats" data-notes="How does a stateful WebSocket tier deploy code every day without breaking 200 million active chats? Never kill a gateway abruptly! During a rolling deploy, remove the draining gateway from etcd discovery so zero new sockets land there, then send a gentle RECONNECT_SOON frame with a randomized 0-to-60-second jitter delay before closing old sockets. Clients open a fresh WebSocket to a healthy gateway seamlessly and resume from their last ACKed msg_seq. Meanwhile, if a 1,000-member group explodes with 500 messages per second, rate-limit bursts per conversation and coalesce typing indicators into 3-second intervals.">
+        <section class="slide" data-title="Handling Gateway Crashes, Deploy Drains &amp; Hot Chats" data-notes="How does a stateful WebSocket tier deploy code every day without breaking 200 million active chats? Never kill a gateway abruptly! During a rolling deploy, remove the draining gateway from etcd discovery so zero new sockets land there, then send a gentle RECONNECT_SOON frame with a randomized 0-to-60-second jitter delay before closing old sockets. Clients open a fresh WebSocket to a healthy gateway seamlessly and resume from their last ACKed msg_seq.&#10;&#10;Meanwhile, if a 1,000-member group explodes with 500 messages per second, rate-limit bursts per conversation and coalesce typing indicators into 3-second intervals.">
           <div class="eyebrow">Resilience &amp; Operations</div>
           <h2>Zero-Downtime <span class="cool">Gateway Drains</span> &amp; Backpressure</h2>
           <div class="flow-vertical">
@@ -1297,18 +1298,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Ordered Chat &amp; Idempotent Retry Sim" data-notes="Solidify this architecture with a quick 10-minute prototype. Spin up two local WebSocket gateway processes in Node or Python backed by Redis pub/sub and a SQLite or Postgres messages table. Implement three behaviors: first, attach a unique client_msg_id UUID and verify that sending the same frame twice produces only one database row and returns the same server msg_seq; second, intentionally kill Gateway 1 while Client A reconnects with jitter to Gateway 2 and drains missed messages using last_acked_seq; third, test a 45-second Redis presence lease.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">2-Gateway Chat Relay + Idempotent ACK</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Ordered Chat &amp; Idempotent Retry Sim" data-notes="Solidify this architecture with a quick 10-minute prototype. Spin up two local WebSocket gateway processes in Node or Python backed by Redis pub/sub and a SQLite or Postgres messages table. Implement three behaviors: first, attach a unique client_msg_id UUID and verify that sending the same frame twice produces only one database row and returns the same server msg_seq; second, intentionally kill Gateway 1 while Client A reconnects with jitter to Gateway 2 and drains missed messages using last_acked_seq; third, test a 45-second Redis presence lease.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">2-Gateway Chat Relay + Idempotent ACK</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Distributed Chat Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Build:</strong> Two local WS Gateway servers sharing a Redis session map (<code>user_id → port</code>) and a per-chat atomic <code>msg_seq</code> counter.</p>
             <p><strong>Verify 3 behaviors:</strong> (1) Send the same <code>client_msg_id</code> twice and confirm only 1 row persists, (2) Kill Gateway 1, wait for jittered reconnect to Gateway 2, and drain missed messages with <code>seq &gt; last_acked_seq</code>, and (3) Verify 45s Redis presence TTL expires cleanly.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Real-Time Chat Traps" data-notes="Three classic Staff-level questions on chat systems. First: why not use HTTP long-polling or Server-Sent Events instead of WebSockets? Answer: long-polling creates continuous HTTP header overhead and reconnection churn; SSE is unidirectional, forcing separate HTTP POSTs per message and typing event—WebSockets give full-duplex binary framing over a single persistent socket. Second: how do you guarantee zero message loss without slowing down fast 1:1 chats? Answer: write synchronously to a fast LSM quorum or replicated log before returning the Sent ACK, and never delete from user_inbox until the recipient's client explicitly ACKs. Third: if everything is end-to-end encrypted, how do abuse reporting and full-text search work? Answer: search runs locally on-device over the client's encrypted SQLite index, and abuse reports let the user explicitly forward the decrypted message plus cryptographic proof to moderation.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Real-Time Chat Traps" data-notes="Three classic Staff-level questions on chat systems.&#10;&#10;First: why not use HTTP long-polling or Server-Sent Events instead of WebSockets? Answer: long-polling creates continuous HTTP header overhead and reconnection churn; SSE is unidirectional, forcing separate HTTP POSTs per message and typing event—WebSockets give full-duplex binary framing over a single persistent socket.&#10;&#10;Second: how do you guarantee zero message loss without slowing down fast 1:1 chats? Answer: write synchronously to a fast LSM quorum or replicated log before returning the Sent ACK, and never delete from user_inbox until the recipient's client explicitly ACKs.&#10;&#10;Third: if everything is end-to-end encrypted, how do abuse reporting and full-text search work? Answer: search runs locally on-device over the client's encrypted SQLite index, and abuse reports let the user explicitly forward the decrypted message plus cryptographic proof to moderation.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

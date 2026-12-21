@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1039,7 +1040,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Temporal Contradictions & MemGPT Memory Hierarchy" data-notes="What happens when a user says 'I moved from NYC to SF' six months after telling you they live in NYC? In an append-only vector store, cosine similarity has no sense of time—both chunks score equally high and your agent hallucinates conflicting cities! Solve temporal contradictions by storing bi-temporal entity edges (like Zep or Graphiti) with valid_from, valid_to, and superseded_by timestamps: writing the SF edge automatically closes the NYC edge's valid_to timestamp so default queries filter valid_to IS NULL while preserving audit history. Second, borrow MemGPT's operating-system memory hierarchy: treat the prompt context window like fast RAM (pinned core persona plus recent turns) and Postgres or vector DBs like archival Disk, giving the agent explicit paging tools like core_memory_replace and archival_memory_search.">
+        <section class="slide visual-slide" data-title="Temporal Contradictions & MemGPT Memory Hierarchy" data-notes="What happens when a user says 'I moved from NYC to SF' six months after telling you they live in NYC? In an append-only vector store, cosine similarity has no sense of time—both chunks score equally high and your agent hallucinates conflicting cities! Solve temporal contradictions by storing bi-temporal entity edges (like Zep or Graphiti) with valid_from, valid_to, and superseded_by timestamps: writing the SF edge automatically closes the NYC edge's valid_to timestamp so default queries filter valid_to IS NULL while preserving audit history.&#10;&#10;Second, borrow MemGPT's operating-system memory hierarchy: treat the prompt context window like fast RAM (pinned core persona plus recent turns) and Postgres or vector DBs like archival Disk, giving the agent explicit paging tools like core_memory_replace and archival_memory_search.">
           <div class="slide-copy">
             <div class="eyebrow">Time &amp; Hierarchy</div>
             <h2>Temporal graphs &amp; <span class="accent">MemGPT memory paging</span></h2>
@@ -1121,7 +1122,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Honest Framework Guide: TypeScript & Managed Agent SDKs" data-notes="What about TypeScript teams and official agent SDKs? Vercel AI SDK is the clear standout for TypeScript and React frontends: its streaming hooks, generative UI support, and provider-agnostic tool loop integrate seamlessly with Next.js. The official OpenAI and Claude Agent SDKs are deliberately lightweight, giving you first-party handoffs, tracing, or sandboxed coding and file tools with minimal lock-in. Mastra offers an all-in-one TypeScript backend experience with built-in workflows, memory, and evals. Meanwhile, CrewAI makes role-playing multi-agent demos quick to spin up, but its high-level abstractions can fight you when you need deterministic error recovery or custom HITL gates.">
+        <section class="slide visual-slide" data-title="Honest Framework Guide: TypeScript & Managed Agent SDKs" data-notes="What about TypeScript teams and official agent SDKs? Vercel AI SDK is the clear standout for TypeScript and React frontends: its streaming hooks, generative UI support, and provider-agnostic tool loop integrate seamlessly with Next.js. The official OpenAI and Claude Agent SDKs are deliberately lightweight, giving you first-party handoffs, tracing, or sandboxed coding and file tools with minimal lock-in. Mastra offers an all-in-one TypeScript backend experience with built-in workflows, memory, and evals.&#10;&#10;Meanwhile, CrewAI makes role-playing multi-agent demos quick to spin up, but its high-level abstractions can fight you when you need deterministic error recovery or custom HITL gates.">
           <div class="slide-copy">
             <div class="eyebrow">Framework Guide · Part 2</div>
             <h2>TS stacks &amp; <span class="accent">agent SDK</span> tradeoffs</h2>
@@ -1151,7 +1152,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="How to Pick Without Framework Regret" data-notes="Regardless of which framework wins next year's hype cycle, you can future-proof your codebase in four simple habits. First, always build your first prototype with the raw SDK so you understand every API field. Second, introduce LangGraph or Temporal only when you genuinely need durable multi-hour pause and resume. Third, if you're shipping a React UI, lean on Vercel AI SDK for streaming transport. Most importantly, keep your actual tool functions, Pydantic schemas, and memory queries in pure Python or TypeScript modules—so swapping orchestration layers later takes an afternoon instead of a rewrite.">
+        <section class="slide visual-slide" data-title="How to Pick Without Framework Regret" data-notes="Regardless of which framework wins next year's hype cycle, you can future-proof your codebase in four simple habits.&#10;&#10;First, always build your first prototype with the raw SDK so you understand every API field.&#10;&#10;Second, introduce LangGraph or Temporal only when you genuinely need durable multi-hour pause and resume.&#10;&#10;Third, if you're shipping a React UI, lean on Vercel AI SDK for streaming transport. Most importantly, keep your actual tool functions, Pydantic schemas, and memory queries in pure Python or TypeScript modules—so swapping orchestration layers later takes an afternoon instead of a rewrite.">
           <div class="slide-copy">
             <div class="eyebrow">Future-Proofing</div>
             <h2>Keep business logic <span class="accent">framework-agnostic</span></h2>
@@ -1165,7 +1166,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Simulator: Compaction & Memory Safety" data-notes="Compare a 6-turn agent run with and without working-memory compaction right on screen: masking old tool blobs plus summarizing at 70% budget cuts tokens by over 60% while keeping verified user preferences safe.">
+        <section class="slide visual-slide" data-title="Live Simulator: Compaction & Memory Safety" data-notes="Compare a 6-turn agent run with and without working-memory compaction step by step: masking old tool blobs plus summarizing at 70% budget cuts tokens by over 60% while keeping verified user preferences safe.">
           <div class="slide-copy">
             <div class="eyebrow">Compaction Upgrade</div>
             <h2>Shrink 6-turn bloat by <span class="accent">60%+</span> safely</h2>
@@ -1185,7 +1186,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's examine three senior interview questions on agent memory and orchestration. First: why do multi-agent systems often perform WORSE than one well-tooled agent? Every agent-to-agent handoff acts like a lossy game of telephone—dropping subtle user constraints, duplicating tool calls, multiplying latency and token cost two to four times, and splitting observability traces. Stay single-agent unless you specifically need context isolation or separate credential permissions. Second: compare Observation Masking versus Rolling Summarization. Masking replaces old bulky tool payloads with one-line placeholders at zero extra LLM cost while preserving recent raw outputs; rolling summarization calls an LLM around seventy percent budget to compress older turns, yielding higher compression at the cost of latency and potential loss of exact IDs. Third: when do you actually need LangGraph versus a 40-line Python loop? Use plain Python for fast synchronous loops; reach for LangGraph or Temporal when you need durable checkpoints for multi-hour approvals, crash recovery, or cyclic state replay.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's examine three senior interview questions on agent memory and orchestration.&#10;&#10;First: why do multi-agent systems often perform WORSE than one well-tooled agent? Every agent-to-agent handoff acts like a lossy game of telephone—dropping subtle user constraints, duplicating tool calls, multiplying latency and token cost two to four times, and splitting observability traces. Stay single-agent unless you specifically need context isolation or separate credential permissions.&#10;&#10;Second: compare Observation Masking versus Rolling Summarization. Masking replaces old bulky tool payloads with one-line placeholders at zero extra LLM cost while preserving recent raw outputs; rolling summarization calls an LLM around seventy percent budget to compress older turns, yielding higher compression at the cost of latency and potential loss of exact IDs.&#10;&#10;Third: when do you actually need LangGraph versus a 40-line Python loop? Use plain Python for fast synchronous loops; reach for LangGraph or Temporal when you need durable checkpoints for multi-hour approvals, crash recovery, or cyclic state replay.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions on <span class="accent">memory &amp; frameworks</span></h2>

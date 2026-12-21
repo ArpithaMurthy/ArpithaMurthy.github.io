@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -916,7 +917,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Dated Polaroids vs. Locking the Museum" data-notes="How does a modern database allow ten thousand analytics readers to scan a table while hundreds of writers update rows—without blocking anyone? Think of an art gallery. With old-fashioned read locks, every visitor standing in front of a painting forces painters to freeze in the hallway until the gallery empties. With Multi-Version Concurrency Control, every visitor entering at 2:00 PM receives an immutable Polaroid snapshot taken at 2:00 PM. Meanwhile, painters tape a new numbered layer labeled 2:01 PM directly beside the old canvas. Readers at 2:00 PM see a consistent picture without waiting on painters, and painters never wait on slow tourists!">
+        <section class="slide visual-slide" data-title="Analogy: Dated Polaroids vs. Locking the Museum" data-notes="How does a modern database allow ten thousand analytics readers to scan a table while hundreds of writers update rows—without blocking anyone? Think of an art gallery. With old-fashioned read locks, every visitor standing in front of a painting forces painters to freeze in the hallway until the gallery empties. With Multi-Version Concurrency Control, every visitor entering at 2:00 PM receives an immutable Polaroid snapshot taken at 2:00 PM.&#10;&#10;Meanwhile, painters tape a new numbered layer labeled 2:01 PM directly beside the old canvas. Readers at 2:00 PM see a consistent picture without waiting on painters, and painters never wait on slow tourists!">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Dated <span class="cool">Polaroids</span> vs. Locking the Art Gallery</h2>
@@ -962,7 +963,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="True ACID Definitions: Isolation vs. Atomicity &amp; Durability" data-notes="ACID is one of the most misunderstood acronyms in software engineering. Atomicity has nothing to do with thread safety—it strictly means all-or-nothing crash recovery: if a transaction updates three rows and crashes or rolls back, undo or rollback mechanics ensure zero partial changes survive. Consistency in ACID means your application's business invariants—like foreign keys and non-negative balances—hold true before and after a transaction, which is distinct from CAP theorem consistency. Isolation governs how concurrent transactions hide intermediate state from one another—and databases offer tunable levels from Read Committed up to Serializable. Finally, Durability means once COMMIT returns OK, the sequential WAL has been fsynced to non-volatile disk so a power loss never erases committed work.">
+        <section class="slide" data-title="True ACID Definitions: Isolation vs. Atomicity &amp; Durability" data-notes="ACID is one of the most misunderstood acronyms in software engineering. Atomicity has nothing to do with thread safety—it strictly means all-or-nothing crash recovery: if a transaction updates three rows and crashes or rolls back, undo or rollback mechanics ensure zero partial changes survive. Consistency in ACID means your application's business invariants—like foreign keys and non-negative balances—hold true before and after a transaction, which is distinct from CAP theorem consistency. Isolation governs how concurrent transactions hide intermediate state from one another—and databases offer tunable levels from Read Committed up to Serializable.&#10;&#10;Finally, Durability means once COMMIT returns OK, the sequential WAL has been fsynced to non-volatile disk so a power loss never erases committed work.">
           <div class="eyebrow">First Principles</div>
           <h2>What <span class="accent">ACID</span> Really Guarantees Under the Hood</h2>
           <div class="compare-grid">
@@ -990,7 +991,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide" data-title="The 4 Concurrency Read Phenomena" data-notes="To pick an isolation level knowingly, you must recognize four classic concurrency anomalies. First, a Dirty Read happens when Transaction A reads uncommitted changes from Transaction B, and B later rolls back—almost no modern database allows this. Second, a Non-Repeatable Read occurs when you read a row twice inside one transaction and see different values because another committed transaction modified it in between. Third, a Phantom Read occurs when running the exact same WHERE range query twice returns new rows inserted by another committed transaction. Fourth, Write Skew is the trickiest anomaly: two transactions read overlapping rows, verify a shared rule, and update completely disjoint rows—breaking an invariant without ever touching the same row.">
+        <section class="slide" data-title="The 4 Concurrency Read Phenomena" data-notes="To pick an isolation level knowingly, you must recognize four classic concurrency anomalies.&#10;&#10;First, a Dirty Read happens when Transaction A reads uncommitted changes from Transaction B, and B later rolls back—almost no modern database allows this.&#10;&#10;Second, a Non-Repeatable Read occurs when you read a row twice inside one transaction and see different values because another committed transaction modified it in between.&#10;&#10;Third, a Phantom Read occurs when running the exact same WHERE range query twice returns new rows inserted by another committed transaction.&#10;&#10;Fourth, Write Skew is the trickiest anomaly: two transactions read overlapping rows, verify a shared rule, and update completely disjoint rows—breaking an invariant without ever touching the same row.">
           <div class="eyebrow">Concurrency Anomalies</div>
           <h2>4 Read &amp; Write <span class="rose">Phenomena</span> to Defeat</h2>
           <div class="compare-grid">
@@ -1218,18 +1219,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Fix a Hotel Double-Booking Race" data-notes="Put these isolation mechanics into practice in a ten-minute SQL lab. Consider a hotel reservation table storing room ID, check-in date, and check-out date. Your legacy endpoint checks SELECT COUNT(*) FROM bookings WHERE room_id = 101 AND daterange overlaps, then inserts a new row if count equals zero. Under Load testing, two guests book overlapping dates for Room 101 simultaneously under both Read Committed and Repeatable Read. Explain why Snapshot Isolation fails to stop this Phantom-style Write Skew, then design and write two distinct production fixes: one using Postgres SERIALIZABLE with a safe client retry helper, and a second lock-free schema fix using an EXCLUDE USING gist constraint.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Fix a Room Double-Booking Race</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Fix a Hotel Double-Booking Race" data-notes="Put these isolation mechanics into practice in a ten-minute SQL lab. Consider a hotel reservation table storing room ID, check-in date, and check-out date. Your legacy endpoint checks SELECT COUNT(*) FROM bookings WHERE room_id = 101 AND daterange overlaps, then inserts a new row if count equals zero. Under Load testing, two guests book overlapping dates for Room 101 simultaneously under both Read Committed and Repeatable Read. Explain why Snapshot Isolation fails to stop this Phantom-style Write Skew, then design and write two distinct production fixes: one using Postgres SERIALIZABLE with a safe client retry helper, and a second lock-free schema fix using an EXCLUDE USING gist constraint.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Fix a Room Double-Booking Race</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Concurrency &amp; SQL Lab</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Buggy Handler:</strong> <code>BEGIN; SELECT count(*) FROM bookings WHERE room_id = 101 AND stay &amp;&amp; $range;</code> → if <code>0</code>, <code>INSERT INTO bookings ...; COMMIT;</code></p>
             <p><strong>Tasks:</strong> (1) Explain why <code>REPEATABLE READ</code> (Snapshot Isolation) still allows two guests to double-book overlapping dates on Room 101. (2) Fix it with <code>SERIALIZABLE</code> + idempotent <code>40001</code> retry loop. (3) Write a zero-application-lock schema guarantee using Postgres <code>EXCLUDE USING gist (room_id WITH =, stay WITH &amp;&amp;)</code>.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: MVCC &amp; Isolation Traps" data-notes="These three questions test whether an engineer truly understands transaction internals beyond textbook acronyms. First: how does Postgres MVCC differ mechanically from MySQL InnoDB MVCC? Answer: Postgres appends new versions directly into the main Heap table and relies on Autovacuum cleanup, whereas InnoDB updates rows in place inside the clustered primary B+Tree and writes previous versions into a separate Undo Log rollback segment—so InnoDB needs no table Vacuum, yet suffers huge rollbacks on long uncommitted writes. Second: why do you need retry logic whenever you enable Serializable in Postgres? Answer: SSI detects conflict cycles optimistically and throws SQLSTATE 40001 rather than blocking—your app must wrap transactions in a bounded retry helper. Third: why does Read Committed sometimes return zero rows during a scan while another transaction updates a primary key? Answer: it re-evaluates the updated tuple version cleanly using EvalPlanQual, whereas Repeatable Read throws a serialization error immediately on concurrent row updates.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: MVCC &amp; Isolation Traps" data-notes="These three questions test whether an engineer truly understands transaction internals beyond textbook acronyms.&#10;&#10;First: how does Postgres MVCC differ mechanically from MySQL InnoDB MVCC? Answer: Postgres appends new versions directly into the main Heap table and relies on Autovacuum cleanup, whereas InnoDB updates rows in place inside the clustered primary B+Tree and writes previous versions into a separate Undo Log rollback segment—so InnoDB needs no table Vacuum, yet suffers huge rollbacks on long uncommitted writes.&#10;&#10;Second: why do you need retry logic whenever you enable Serializable in Postgres? Answer: SSI detects conflict cycles optimistically and throws SQLSTATE 40001 rather than blocking—your app must wrap transactions in a bounded retry helper.&#10;&#10;Third: why does Read Committed sometimes return zero rows during a scan while another transaction updates a primary key? Answer: it re-evaluates the updated tuple version cleanly using EvalPlanQual, whereas Repeatable Read throws a serialization error immediately on concurrent row updates.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1252,7 +1253,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Designing Safe Concurrent Transactions" data-notes="Carry these four concurrency habits into every database schema and service you design. First, remember that default Read Committed never protects read-then-write flows—either push logic into an atomic conditional UPDATE or lock rows explicitly with FOR UPDATE. Second, respect MVCC lifecycle physics by keeping transactions short and bounding idle sessions so Vacuum never falls behind on dead tuples. Third, watch out for disjoint Write Skew under Snapshot Isolation whenever an invariant spans multiple rows. Fourth, enforce critical business invariants directly inside database constraints alongside retryable Serializable or row locks so no race condition can corrupt truth.">
+        <section class="slide visual-slide" data-title="Summary: Designing Safe Concurrent Transactions" data-notes="Carry these four concurrency habits into every database schema and service you design.&#10;&#10;First, remember that default Read Committed never protects read-then-write flows—either push logic into an atomic conditional UPDATE or lock rows explicitly with FOR UPDATE.&#10;&#10;Second, respect MVCC lifecycle physics by keeping transactions short and bounding idle sessions so Vacuum never falls behind on dead tuples.&#10;&#10;Third, watch out for disjoint Write Skew under Snapshot Isolation whenever an invariant spans multiple rows.&#10;&#10;Fourth, enforce critical business invariants directly inside database constraints alongside retryable Serializable or row locks so no race condition can corrupt truth.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Never confuse <span class="accent">BEGIN/COMMIT</span> with concurrency safety.</h2>

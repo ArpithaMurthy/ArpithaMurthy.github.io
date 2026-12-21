@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -940,7 +941,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Query Decomposition, Auto-Filters & HyDE" data-notes="Beyond pronoun rewriting, three more query transforms solve tough retrieval patterns. Query Decomposition breaks a compound question like 'Compare Acme's Q4 SOC2 audit status with Beta Corp's SLA' into two parallel sub-queries so neither half crowds out the other. Auto-Metadata Filtering uses structured output to pull explicit constraints—like year >= 2025 or region = 'EU'—into database WHERE clauses instead of relying on vector similarity for dates. Finally, HyDE (Hypothetical Document Embeddings) asks a tiny LLM to draft a 3-sentence hypothetical answer and embeds THAT answer instead of the short question—bridging vocabulary gaps when queries use casual phrasing while docs use formal terminology.">
+        <section class="slide visual-slide" data-title="Query Decomposition, Auto-Filters & HyDE" data-notes="Beyond pronoun rewriting, three more query transforms solve tough retrieval patterns. Query Decomposition breaks a compound question like 'Compare Acme's Q4 SOC2 audit status with Beta Corp's SLA' into two parallel sub-queries so neither half crowds out the other. Auto-Metadata Filtering uses structured output to pull explicit constraints—like year >= 2025 or region = 'EU'—into database WHERE clauses instead of relying on vector similarity for dates.&#10;&#10;Finally, HyDE (Hypothetical Document Embeddings) asks a tiny LLM to draft a 3-sentence hypothetical answer and embeds THAT answer instead of the short question—bridging vocabulary gaps when queries use casual phrasing while docs use formal terminology.">
           <div class="slide-copy">
             <div class="eyebrow">Query Toolkit</div>
             <h2>Decomposition, <span class="accent">Auto-Filters</span> &amp; HyDE</h2>
@@ -965,7 +966,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Why Pure Vectors Miss Exact SKUs & Error Codes -> Hybrid Search" data-notes="Even with a great query rewriter, pure dense vector search has an Achilles heel: exact identifiers. Think of Hybrid Search as pairing a semantic librarian with a literal barcode scanner. Suppose a developer searches for ERR_504_GATEWAY, part number XJ-904-B, or function name verify_webhook_sig. The semantic librarian (dense HNSW) understands broad ideas and synonyms, yet blurs exact codes—landing ERR_504 right next to ERR_502! Meanwhile, the literal barcode scanner (sparse BM25 or Postgres tsvector) locks onto rare exact tokens via inverse document frequency, even though it misses synonyms. Hybrid Search runs both in parallel and merges their ranked lists.">
+        <section class="slide visual-slide" data-title="Why Pure Vectors Miss Exact SKUs & Error Codes -> Hybrid Search" data-notes="Even with a great query rewriter, pure dense vector search has an Achilles heel: exact identifiers. Think of Hybrid Search as pairing a semantic librarian with a literal barcode scanner. Suppose a developer searches for ERR_504_GATEWAY, part number XJ-904-B, or function name verify_webhook_sig. The semantic librarian (dense HNSW) understands broad ideas and synonyms, yet blurs exact codes—landing ERR_504 right next to ERR_502!&#10;&#10;Meanwhile, the literal barcode scanner (sparse BM25 or Postgres tsvector) locks onto rare exact tokens via inverse document frequency, even though it misses synonyms. Hybrid Search runs both in parallel and merges their ranked lists.">
           <div class="slide-copy">
             <div class="eyebrow">Hybrid Retrieval</div>
             <h2>Why vectors miss <span class="accent">ERR_504</span> &amp; SKUs</h2>
@@ -1009,7 +1010,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="BM25 vs SPLADE, RRF Intuition & Reranker Tradeoffs" data-notes="Let's unpack what actually happens inside sparse retrieval, score fusion, and reranking. Classic BM25 scores lexical overlap using three pieces: inverse document frequency so rare terms like ERR_504 dominate, term-frequency saturation tuned by k1 (around 1.2 to 2.0) so repeating a word 50 times doesn't give 50x the score, and document length normalization tuned by b (around 0.75) so verbose pages don't bully short answers. Learned sparse models like SPLADE go a step further by predicting sparse vocabulary expansion weights—learning that 'car' also activates 'vehicle' inside an inverted index. Next, why does RRF use 1 over k plus rank with k=60? Because BM25 scores are unbounded while cosine lives in [-1, 1]; rank-based fusion ignores raw score scales and lets dual-list consensus win cleanly. Finally, Cross-Encoders cost ~100ms on 50 pairs and cover 95% of needs, whereas LLM listwise reranking pays off only when complex multi-constraint reasoning justifies ~500ms+ latency.">
+        <section class="slide visual-slide" data-title="BM25 vs SPLADE, RRF Intuition & Reranker Tradeoffs" data-notes="Let's unpack what actually happens inside sparse retrieval, score fusion, and reranking. Classic BM25 scores lexical overlap using three pieces: inverse document frequency so rare terms like ERR_504 dominate, term-frequency saturation tuned by k1 (around 1.2 to 2.0) so repeating a word 50 times doesn't give 50x the score, and document length normalization tuned by b (around 0.75) so verbose pages don't bully short answers. Learned sparse models like SPLADE go a step further by predicting sparse vocabulary expansion weights—learning that 'car' also activates 'vehicle' inside an inverted index.&#10;&#10;Next, why does RRF use 1 over k plus rank with k=60? Because BM25 scores are unbounded while cosine lives in [-1, 1]; rank-based fusion ignores raw score scales and lets dual-list consensus win cleanly.&#10;&#10;Finally, Cross-Encoders cost ~100ms on 50 pairs and cover 95% of needs, whereas LLM listwise reranking pays off only when complex multi-constraint reasoning justifies ~500ms+ latency.">
           <div class="slide-copy">
             <div class="eyebrow">Retrieval Mechanics</div>
             <h2>BM25 vs. <span class="accent">SPLADE</span> &amp; RRF intuition</h2>
@@ -1139,7 +1140,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="End-to-End Online Retrieval Pipeline" data-notes="Put all five steps together and you have a battle-tested online retrieval pipeline that stays under 300 to 450 milliseconds before streaming begins. Step 1: rewrite multi-turn follow-ups and extract metadata filters. Step 2: run Dense HNSW search and Sparse BM25 search concurrently inside the same tenant/ACL boundary. Step 3: merge both Top-50 lists using Reciprocal Rank Fusion. Step 4: pass the Top-50 fused texts through your Cross-Encoder reranker and keep Top-5 above your confidence floor. Step 5: expand any matched child chunks to their deduplicated Parent sections for the LLM.">
+        <section class="slide visual-slide" data-title="End-to-End Online Retrieval Pipeline" data-notes="Put all five steps together and you have a battle-tested online retrieval pipeline that stays under 300 to 450 milliseconds before streaming begins.&#10;&#10;Step 1: rewrite multi-turn follow-ups and extract metadata filters.&#10;&#10;Step 2: run Dense HNSW search and Sparse BM25 search concurrently inside the same tenant/ACL boundary.&#10;&#10;Step 3: merge both Top-50 lists using Reciprocal Rank Fusion.&#10;&#10;Step 4: pass the Top-50 fused texts through your Cross-Encoder reranker and keep Top-5 above your confidence floor.&#10;&#10;Step 5: expand any matched child chunks to their deduplicated Parent sections for the LLM.">
           <div class="slide-copy">
             <div class="eyebrow">Full Online Flow</div>
             <h2>The 5-step <span class="accent">retrieval pipeline</span></h2>
@@ -1154,7 +1155,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="4 Retrieval Tuning Traps to Avoid" data-notes="Watch out for four subtle retrieval traps when tuning hybrid search. First, Over-Rewriting Codes: never let your query rewriter paraphrase exact identifiers like ERR_504 into generic phrases like 'timeout error', or you break the exact BM25 match you needed. Second, Bare Rerank Inputs: never feed orphan child snippets to the cross-encoder without their [Doc > Section] contextual prefix, because stripped headers degrade reranker scores. Third, Duplicate Parents: if three matched child chunks come from the same section, they eat three of your five LLM slots—always deduplicate by parent_id before assembling the prompt. Fourth, Missing Confidence Floor: never force Top-5 chunks into the prompt when the highest rerank score is near zero like 0.04, or you invite confident hallucination.">
+        <section class="slide visual-slide" data-title="4 Retrieval Tuning Traps to Avoid" data-notes="Watch out for four subtle retrieval traps when tuning hybrid search.&#10;&#10;First, Over-Rewriting Codes: never let your query rewriter paraphrase exact identifiers like ERR_504 into generic phrases like 'timeout error', or you break the exact BM25 match you needed.&#10;&#10;Second, Bare Rerank Inputs: never feed orphan child snippets to the cross-encoder without their [Doc > Section] contextual prefix, because stripped headers degrade reranker scores.&#10;&#10;Third, Duplicate Parents: if three matched child chunks come from the same section, they eat three of your five LLM slots—always deduplicate by parent_id before assembling the prompt.&#10;&#10;Fourth, Missing Confidence Floor: never force Top-5 chunks into the prompt when the highest rerank score is near zero like 0.04, or you invite confident hallucination.">
           <div class="slide-copy">
             <div class="eyebrow">Tuning Traps</div>
             <h2>4 hybrid search <span class="accent">failure modes</span></h2>
@@ -1184,7 +1185,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Benchmark: Hybrid RRF + Reranker Recall Jump" data-notes="See the Top-5 recall jump across 20 real queries right on screen: Dense-only gets 68%, adding BM25 via RRF jumps to 84%, and adding a Cross-Encoder reranker hits 94% while shrinking prompt tokens!">
+        <section class="slide visual-slide" data-title="Live Benchmark: Hybrid RRF + Reranker Recall Jump" data-notes="See the Top-5 recall jump across 20 real queries step by step: Dense-only gets 68%, adding BM25 via RRF jumps to 84%, and adding a Cross-Encoder reranker hits 94% while shrinking prompt tokens!">
           <div class="slide-copy">
             <div class="eyebrow">Recall Jump</div>
             <h2>Measure the <span class="accent">Top-5 recall jump</span></h2>
@@ -1205,7 +1206,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Hybrid Search & Reranking" data-notes="Let's walk through three high-signal senior interview questions on hybrid retrieval and reranking. First: why does dense vector search miss exact error codes? Subword tokenizers break rare codes like ERR_504_GATEWAY into generic subwords, and contrastive training clusters error-handling passages together—making ERR_504 look almost identical to ERR_502 or 500 in cosine space, whereas BM25 locks onto the exact rare token via IDF. Second: explain Bi-Encoder versus Cross-Encoder mathematically and operationally. A Bi-Encoder computes E(q) and E(d_i) independently and compares them via dot product or cosine—giving O(1) query encoding and ~15ms ANN search over 10 million vectors, with zero token-level interaction. A Cross-Encoder concatenates [CLS] q [SEP] d_i [SEP] through full Transformer self-attention, computing f([q; d_i]) in O(N) per query (~90ms on 50 pairs) for dramatically higher precision. Third: why does RRF beat linear score summation? Unbounded BM25 scores and bounded cosine scores lack a shared scale, whereas rank consensus via 1/(k+r) works reliably without tuning weights per query type.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Hybrid Search & Reranking" data-notes="Let's walk through three high-signal senior interview questions on hybrid retrieval and reranking.&#10;&#10;First: why does dense vector search miss exact error codes? Subword tokenizers break rare codes like ERR_504_GATEWAY into generic subwords, and contrastive training clusters error-handling passages together—making ERR_504 look almost identical to ERR_502 or 500 in cosine space, whereas BM25 locks onto the exact rare token via IDF.&#10;&#10;Second: explain Bi-Encoder versus Cross-Encoder mathematically and operationally. A Bi-Encoder computes E(q) and E(d_i) independently and compares them via dot product or cosine—giving O(1) query encoding and ~15ms ANN search over 10 million vectors, with zero token-level interaction. A Cross-Encoder concatenates [CLS] q [SEP] d_i [SEP] through full Transformer self-attention, computing f([q; d_i]) in O(N) per query (~90ms on 50 pairs) for dramatically higher precision.&#10;&#10;Third: why does RRF beat linear score summation? Unbounded BM25 scores and bounded cosine scores lack a shared scale, whereas rank consensus via 1/(k+r) works reliably without tuning weights per query type.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions <span class="accent">interviewers</span> ask</h2>
@@ -1231,7 +1232,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Real user conversations rely on pronouns and follow-ups, so translate vague 'What about it?' prompts with a fast Query Rewriter before searching. Pair a semantic librarian (Dense HNSW) with a literal barcode scanner (Sparse BM25) via Reciprocal Rank Fusion so synonyms and exact error codes both surface in Top-50. Then let your Cross-Encoder specialist read those 50 candidates side by side to promote the true Top-5—simultaneously boosting accuracy and cutting LLM prompt tokens by 90 percent. Ready to lock down trust? Next, explore RAG Citations, Permissions &amp; Debugging.">
+        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Real user conversations rely on pronouns and follow-ups, so translate vague 'What about it?' prompts with a fast Query Rewriter before searching. Pair a semantic librarian (Dense HNSW) with a literal barcode scanner (Sparse BM25) via Reciprocal Rank Fusion so synonyms and exact error codes both surface in Top-50. Then let your Cross-Encoder specialist read those 50 candidates side by side to promote the true Top-5—simultaneously boosting accuracy and cutting LLM prompt tokens by 90 percent. Ready to lock down trust?&#10;&#10;Next, explore RAG Citations, Permissions &amp; Debugging.">
           <div class="slide-copy">
             <div class="eyebrow">Summary &amp; Key Takeaways</div>
             <h2>Retrieval sharp. <span class="accent">Ready for Trust &amp; Debugging.</span></h2>

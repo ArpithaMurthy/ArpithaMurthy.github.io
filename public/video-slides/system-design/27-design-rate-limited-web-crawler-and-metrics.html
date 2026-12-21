@@ -778,6 +778,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -870,7 +871,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Stories: Accidental DDoS &amp; Label Bomb" data-notes="Consider two famous real-world meltdowns. In the crawler outage, an engineer pushes a naive distributed FIFO queue where five hundred worker threads grab URLs indiscriminately; four hundred threads simultaneously pull links from one local newspaper, hammering it into HTTP 503 collapse before hitting an infinite next-month calendar trap. Meanwhile, in the metrics outage, a developer innocently attaches user_id as a Prometheus metric label on HTTP latency. One metric multiplied by ten million unique users creates ten million separate time series inside the inverted label index—exhausting monitoring RAM and blinding on-call engineers right during a production incident.">
+        <section class="slide cinematic-slide" data-title="Outage Stories: Accidental DDoS &amp; Label Bomb" data-notes="Consider two famous real-world meltdowns. In the crawler outage, an engineer pushes a naive distributed FIFO queue where five hundred worker threads grab URLs indiscriminately; four hundred threads simultaneously pull links from one local newspaper, hammering it into HTTP 503 collapse before hitting an infinite next-month calendar trap.&#10;&#10;Meanwhile, in the metrics outage, a developer innocently attaches user_id as a Prometheus metric label on HTTP latency. One metric multiplied by ten million unique users creates ten million separate time series inside the inverted label index—exhausting monitoring RAM and blinding on-call engineers right during a production incident.">
           <div class="cinematic-heading">
             <div class="eyebrow">Dual Production Outages</div>
             <h1>Naive FIFO crawls <span class="rose">DDoS hosts</span>; unbounded labels <span class="rose">OOM TSDBs.</span></h1>
@@ -921,7 +922,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogies: Polite Archivist &amp; Black-Box Tape" data-notes="Think of the two designs through two crisp everyday pictures. First, a distributed web crawler is like a library archivist team calling publishers by phone: even with five hundred archivists on staff, you assign exactly one archivist per publisher desk with a kitchen timer forcing a one-second pause between calls—that is the Mercator frontier. Second, a time-series database is like a cockpit flight recorder logging altitude every ten seconds: instead of writing the full number 35,000 feet over and over, you record only that zero feet changed since the last ping—shrinking each data point down to one or two bits!">
+        <section class="slide visual-slide" data-title="Analogies: Polite Archivist &amp; Black-Box Tape" data-notes="Think of the two designs through two crisp everyday pictures.&#10;&#10;First, a distributed web crawler is like a library archivist team calling publishers by phone: even with five hundred archivists on staff, you assign exactly one archivist per publisher desk with a kitchen timer forcing a one-second pause between calls—that is the Mercator frontier.&#10;&#10;Second, a time-series database is like a cockpit flight recorder logging altitude every ten seconds: instead of writing the full number 35,000 feet over and over, you record only that zero feet changed since the last ping—shrinking each data point down to one or two bits!">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogies</div>
             <h2>One desk per <span class="accent">publisher</span>; record only <span class="cool">deltas.</span></h2>
@@ -1034,7 +1035,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Design A: Async DNS Bottlenecks &amp; Crawler Traps" data-notes="Two hidden bottlenecks stall every rookie web crawler: synchronous DNS lookups and infinite crawler traps. Standard OS getaddrinfo calls are synchronous and block an entire thread for 20 to 100 milliseconds—so a crawler fleet using blocking DNS spends most of its CPU sitting idle waiting on UDP packets! Replace blocking calls with a local caching asynchronous DNS resolver cluster using epoll/kqueue over UDP. Second, defend against crawler traps like auto-generated endless calendars, sorted filter permutations, or random session IDs in query strings by capping URL path depth, normalizing query parameters, and enforcing per-domain page quotas.">
+        <section class="slide visual-slide" data-title="Design A: Async DNS Bottlenecks &amp; Crawler Traps" data-notes="Two hidden bottlenecks stall every rookie web crawler: synchronous DNS lookups and infinite crawler traps. Standard OS getaddrinfo calls are synchronous and block an entire thread for 20 to 100 milliseconds—so a crawler fleet using blocking DNS spends most of its CPU sitting idle waiting on UDP packets! Replace blocking calls with a local caching asynchronous DNS resolver cluster using epoll/kqueue over UDP.&#10;&#10;Second, defend against crawler traps like auto-generated endless calendars, sorted filter permutations, or random session IDs in query strings by capping URL path depth, normalizing query parameters, and enforcing per-domain page quotas.">
           <div class="slide-copy">
             <div class="eyebrow">Design A · Fetcher Pipeline</div>
             <h2>Async <span class="cool">DNS Resolution</span> &amp; Trap Defenses</h2>
@@ -1081,7 +1082,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Design A: Bloom URL Dedup &amp; SimHash Near-Duplicates" data-notes="Roughly 30% of the public web consists of duplicate or near-duplicate content—mirror domains, mobile copies, or identical articles wrapped in different navigation bars. First, we check whether we have seen a normalized URL before using a memory-resident sharded Bloom filter backed by RocksDB for zero-false-negative persistence, cutting RAM to just 10 bits per URL. Second, after fetching HTML, we strip boilerplate tags, extract weighted shingles, and compute a 64-bit SimHash fingerprint. Two documents whose 64-bit SimHashes differ by at most 3 bit flips—Hamming distance 3—are near-duplicates, letting us skip indexing redundant copies in milliseconds.">
+        <section class="slide visual-slide" data-title="Design A: Bloom URL Dedup &amp; SimHash Near-Duplicates" data-notes="Roughly 30% of the public web consists of duplicate or near-duplicate content—mirror domains, mobile copies, or identical articles wrapped in different navigation bars.&#10;&#10;First, we check whether we have seen a normalized URL before using a memory-resident sharded Bloom filter backed by RocksDB for zero-false-negative persistence, cutting RAM to just 10 bits per URL.&#10;&#10;Second, after fetching HTML, we strip boilerplate tags, extract weighted shingles, and compute a 64-bit SimHash fingerprint. Two documents whose 64-bit SimHashes differ by at most 3 bit flips—Hamming distance 3—are near-duplicates, letting us skip indexing redundant copies in milliseconds.">
           <div class="slide-copy">
             <div class="eyebrow">Design A · Deduplication</div>
             <h2>Bloom <span class="accent">URL Dedup</span> + 64-bit <span class="cool">SimHash</span> Content Dedup</h2>
@@ -1124,7 +1125,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide" data-title="Design B: Pull vs. Push &amp; Cardinality Explosion" data-notes="Now pivot to Design B: our high-scale Time-Series Monitoring System. First decision: Pull versus Push ingestion. Prometheus-style Pull scrapes /metrics endpoints on discovered targets—automatically detecting dead targets and preventing clients from DDoSing the TSDB—while Push gateways handle ephemeral serverless jobs that vanish before a scrape interval finishes. Second, watch out for the deadliest TSDB trap: Inverted Label Index cardinality explosion. Every unique combination of metric name plus key-value labels creates a distinct time series ID in RAM. Put bounded values like region or status_code in labels; never put unbounded IDs like user_id, request_id, or full URLs into labels.">
+        <section class="slide" data-title="Design B: Pull vs. Push &amp; Cardinality Explosion" data-notes="Now pivot to Design B: our high-scale Time-Series Monitoring System. First decision: Pull versus Push ingestion. Prometheus-style Pull scrapes /metrics endpoints on discovered targets—automatically detecting dead targets and preventing clients from DDoSing the TSDB—while Push gateways handle ephemeral serverless jobs that vanish before a scrape interval finishes.&#10;&#10;Second, watch out for the deadliest TSDB trap: Inverted Label Index cardinality explosion. Every unique combination of metric name plus key-value labels creates a distinct time series ID in RAM. Put bounded values like region or status_code in labels; never put unbounded IDs like user_id, request_id, or full URLs into labels.">
           <div class="eyebrow">Design B · Telemetry Ingestion</div>
           <h2>Pull vs. Push &amp; the <span class="rose">Label Cardinality Bomb</span></h2>
           <div class="compare-grid">
@@ -1147,7 +1148,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Design B: Gorilla Delta-of-Delta &amp; XOR Compression" data-notes="How do production TSDBs like Facebook Gorilla, Prometheus, and VictoriaMetrics fit millions of samples per second in RAM? They exploit two simple observations about monitoring data. First, scrape timestamps arrive at steady intervals like 10 seconds—so the difference of differences, called delta-of-delta, is almost always zero, encoded as a single 0 bit instead of 64 bits! Second, metric values like CPU percent or memory usage change very little between consecutive points, so taking the bitwise XOR between the current 64-bit float and the previous float produces dozens of leading and trailing zero bits. Encoding only the meaningful center bits cuts 16 bytes per sample down to roughly 1.37 bytes—over 10× lossless compression.">
+        <section class="slide visual-slide" data-title="Design B: Gorilla Delta-of-Delta &amp; XOR Compression" data-notes="How do production TSDBs like Facebook Gorilla, Prometheus, and VictoriaMetrics fit millions of samples per second in RAM? They exploit two simple observations about monitoring data.&#10;&#10;First, scrape timestamps arrive at steady intervals like 10 seconds—so the difference of differences, called delta-of-delta, is almost always zero, encoded as a single 0 bit instead of 64 bits!&#10;&#10;Second, metric values like CPU percent or memory usage change very little between consecutive points, so taking the bitwise XOR between the current 64-bit float and the previous float produces dozens of leading and trailing zero bits. Encoding only the meaningful center bits cuts 16 bytes per sample down to roughly 1.37 bytes—over 10× lossless compression.">
           <div class="slide-copy">
             <div class="eyebrow">Design B · 10× Compression</div>
             <h2>Gorilla <span class="accent">Delta-of-Delta</span> &amp; <span class="cool">XOR Float</span> Packing</h2>
@@ -1199,7 +1200,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Design B: TSDB WAL, 2-Hour Blocks &amp; Rollup Downsampling" data-notes="Now trace how a modern time-series engine stores samples durably without random disk writes. Incoming samples append sequentially to an in-memory Gorilla Head Chunk while mirroring immediately to a disk Write-Ahead Log so a power loss replays cleanly in seconds. Every two hours, the engine seals that head chunk into an immutable time-partitioned directory block containing compressed chunks plus a compact inverted label index. Deleting expired retention data becomes an instant directory drop instead of an expensive SQL DELETE. Finally, background rollup jobs downsample raw 10-second points into 5-minute and 1-hour min/max/avg summaries stored cheaply in S3.">
+        <section class="slide visual-slide" data-title="Design B: TSDB WAL, 2-Hour Blocks &amp; Rollup Downsampling" data-notes="Now trace how a modern time-series engine stores samples durably without random disk writes. Incoming samples append sequentially to an in-memory Gorilla Head Chunk while mirroring immediately to a disk Write-Ahead Log so a power loss replays cleanly in seconds. Every two hours, the engine seals that head chunk into an immutable time-partitioned directory block containing compressed chunks plus a compact inverted label index. Deleting expired retention data becomes an instant directory drop instead of an expensive SQL DELETE.&#10;&#10;Finally, background rollup jobs downsample raw 10-second points into 5-minute and 1-hour min/max/avg summaries stored cheaply in S3.">
           <div class="slide-copy">
             <div class="eyebrow">Design B · Storage Engine</div>
             <h2>WAL + <span class="cool">2-Hour TSDB Blocks</span> + Rollup Downsampling</h2>
@@ -1280,7 +1281,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Outage Playbook: Crawler &amp; TSDB Failure Traps" data-notes="Watch out for four failure patterns across crawling and telemetry systems. First, ignoring robots.txt or sharing one global queue gets your crawler IP range banned across major CDNs within minutes. Second, calendar and faceted-search URL traps generate billions of worthless links unless path-segment repetition and per-host quotas trip early. Third, unbounded metric label cardinality like request_id or client_ip blows up TSDB RAM—enforce ingestion relabeling rules that drop high-cardinality tags at the collector edge. Fourth, synchronized scrape ticks across ten thousand targets create CPU spikes every 60 seconds; add deterministic per-target hash jitter to spread scrapes evenly.">
+        <section class="slide" data-title="Outage Playbook: Crawler &amp; TSDB Failure Traps" data-notes="Watch out for four failure patterns across crawling and telemetry systems.&#10;&#10;First, ignoring robots.txt or sharing one global queue gets your crawler IP range banned across major CDNs within minutes.&#10;&#10;Second, calendar and faceted-search URL traps generate billions of worthless links unless path-segment repetition and per-host quotas trip early.&#10;&#10;Third, unbounded metric label cardinality like request_id or client_ip blows up TSDB RAM—enforce ingestion relabeling rules that drop high-cardinality tags at the collector edge.&#10;&#10;Fourth, synchronized scrape ticks across ten thousand targets create CPU spikes every 60 seconds; add deterministic per-target hash jitter to spread scrapes evenly.">
           <div class="eyebrow">Failure Playbook</div>
           <h2>4 Classic Traps Across <span class="rose">Crawlers &amp; TSDBs</span></h2>
           <div class="compare-grid">
@@ -1296,7 +1297,7 @@
             </div>
             <div class="compare-card">
               <span class="compare-tag">TSDB Trap 1</span>
-              <h3>High-Cardinality Labels</h3>
+              <h3>Step-by-Step Walkthrough</h3>
               <p>Putting <code>user_id</code> or <code>uuid</code> into labels OOMs the inverted index. Reject series &gt; cap at the gateway and log raw IDs in traces.</p>
             </div>
             <div class="compare-card cool-card">
@@ -1308,11 +1309,11 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Size a Bloom Filter &amp; Gorilla Window" data-notes="Spend ten minutes locking both math models in place. First, size a sharded Bloom filter for 10 billion normalized URLs targeting a 0.1% false-positive rate (roughly 14.4 bits per element)—how many gigabytes of RAM do you need across your frontier shards, and why must you still pair it with a RocksDB disk check? Second, calculate the hot memory needed for a Prometheus/Gorilla head block holding 5 million active time series scraped every 15 seconds over a 2-hour window, comparing raw 16-byte samples versus 1.4-byte Gorilla compression.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Size 10B URL Dedup &amp; 5M Active Series</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Size a Bloom Filter &amp; Gorilla Window" data-notes="Spend ten minutes locking both math models in place.&#10;&#10;First, size a sharded Bloom filter for 10 billion normalized URLs targeting a 0.1% false-positive rate (roughly 14.4 bits per element)—how many gigabytes of RAM do you need across your frontier shards, and why must you still pair it with a RocksDB disk check?&#10;&#10;Second, calculate the hot memory needed for a Prometheus/Gorilla head block holding 5 million active time series scraped every 15 seconds over a 2-hour window, comparing raw 16-byte samples versus 1.4-byte Gorilla compression.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Size 10B URL Dedup &amp; 5M Active Series</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Dual Capacity Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Design A Given:</strong> <code>10B URLs</code> · Bloom filter at <code>0.1% FP (~14.4 bits/item)</code> · <code>64-bit SimHash</code> per parsed page.</p>
             <p><strong>Design B Given:</strong> <code>5M active series</code> · <code>15s scrape interval</code> · <code>2-hour RAM head window</code> · Gorilla <code>1.4 bytes/sample</code> vs raw <code>16 bytes</code>.</p>
             <p><strong>Compute:</strong> (1) Total Bloom RAM + SimHash index RAM, (2) Total samples in 2h across 5M series, (3) Gorilla RAM vs Raw RAM, and (4) Label relabeling rule to block a runaway <code>session_id</code> tag.</p>
@@ -1320,7 +1321,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Crawler &amp; TSDB Tradeoffs" data-notes="Here are three incisive interview questions spanning both systems. First: why can't a simple priority queue handle both importance and politeness in a web crawler? Answer: popping strictly by priority lets 500 workers slam cnn.com simultaneously; Mercator decouples priority selection in Front queues from per-domain rate pacing in Back queues. Second: why do most production stacks prefer Pull for cluster metrics yet still run a Push gateway? Answer: Pull provides automatic down-detection and backpressure for long-lived services, while ephemeral batch jobs or Lambdas exit before a scrape tick arrives and must push to an intermediate buffer. Third: how does Gorilla achieve 10× compression while remaining queryable in real time? Answer: head chunks stay compressed in RAM per series ID, and queries scan only the compact sequential bit stream for matching time ranges.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Crawler &amp; TSDB Tradeoffs" data-notes="Here are three incisive interview questions spanning both systems.&#10;&#10;First: why can't a simple priority queue handle both importance and politeness in a web crawler? Answer: popping strictly by priority lets 500 workers slam cnn.com simultaneously; Mercator decouples priority selection in Front queues from per-domain rate pacing in Back queues.&#10;&#10;Second: why do most production stacks prefer Pull for cluster metrics yet still run a Push gateway? Answer: Pull provides automatic down-detection and backpressure for long-lived services, while ephemeral batch jobs or Lambdas exit before a scrape tick arrives and must push to an intermediate buffer.&#10;&#10;Third: how does Gorilla achieve 10× compression while remaining queryable in real time? Answer: head chunks stay compressed in RAM per series ID, and queries scan only the compact sequential bit stream for matching time ranges.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

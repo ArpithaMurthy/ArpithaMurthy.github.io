@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -871,7 +872,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Silent Overwrites &amp; Backward Leap Seconds" data-notes="Physical clocks fail in two sneaky ways. First, quartz oscillators drift with temperature by tens of milliseconds per day, and NTP sync periodically steps or smears clocks backward. In 2017, a positive leap-second adjustment (23:59:60) caused Go's time.Now() to yield negative durations, crashing edge DNS routers. Second, even tiny skew destroys Last-Write-Wins databases: Server A—running 200ms fast—writes status = PENDING at 12:00:00.200, then Server B—whose clock lags true time by 200ms (400ms behind Server A)—processes a subsequent update reading 11:59:59.950 150ms later with status = PAID. Because 11:59:59.950 looks older than 12:00:00.200, the database silently discards the newer PAID update without throwing a single error!">
+        <section class="slide cinematic-slide" data-title="Outage Story: Silent Overwrites &amp; Backward Leap Seconds" data-notes="Physical clocks fail in two sneaky ways.&#10;&#10;First, quartz oscillators drift with temperature by tens of milliseconds per day, and NTP sync periodically steps or smears clocks backward. In 2017, a positive leap-second adjustment (23:59:60) caused Go's time.Now() to yield negative durations, crashing edge DNS routers.&#10;&#10;Second, even tiny skew destroys Last-Write-Wins databases: Server A—running 200ms fast—writes status = PENDING at 12:00:00.200, then Server B—whose clock lags true time by 200ms (400ms behind Server A)—processes a subsequent update reading 11:59:59.950 150ms later with status = PAID. Because 11:59:59.950 looks older than 12:00:00.200, the database silently discards the newer PAID update without throwing a single error!">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Story</div>
             <h1>Clock skew turns <span class="rose">Last-Write-Wins</span> into silent data loss.</h1>
@@ -976,7 +977,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Lamport Logical Clocks: Capturing Happened-Before" data-notes="Leslie Lamport formalized logical clocks in 1978 with two tiny rules. Each node keeps an integer counter C starting at zero. Rule one: before executing any local event or sending a message, increment C by one. Rule two: attach C to every outgoing message, and when a receiver gets a message carrying timestamp T, update its own counter to max(C_local, T) plus one. If event A causally precedes event B, then L(A) is strictly less than L(B). However, notice the famous limitation: if L(A) is less than L(B), you still cannot tell whether A caused B or whether A and B happened completely concurrently on disconnected machines!">
+        <section class="slide visual-slide" data-title="Lamport Logical Clocks: Capturing Happened-Before" data-notes="Leslie Lamport formalized logical clocks in 1978 with two tiny rules. Each node keeps an integer counter C starting at zero.&#10;&#10;Rule one: before executing any local event or sending a message, increment C by one.&#10;&#10;Rule two: attach C to every outgoing message, and when a receiver gets a message carrying timestamp T, update its own counter to max(C_local, T) plus one. If event A causally precedes event B, then L(A) is strictly less than L(B). However, notice the famous limitation: if L(A) is less than L(B), you still cannot tell whether A caused B or whether A and B happened completely concurrently on disconnected machines!">
           <div class="slide-copy">
             <div class="eyebrow">Logical Time</div>
             <h2>Lamport Clocks: <span class="cool">c = max(local, msg) + 1</span></h2>
@@ -1268,18 +1269,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Double-Charge-Proof Payment API" data-notes="Put all four concepts together in this ten-minute design lab. You are building a global payments API handling twenty thousand checkouts per second across three regions. First, size a 64-bit Snowflake ID scheme for your transaction IDs: pick bit allocations for timestamp, region-plus-worker, and sequence, and define what your generator does if NTP jumps backward by five milliseconds. Second, trace what happens when a client submits two simultaneous POST /charges requests with the same Idempotency-Key—and a third request with the same key but a modified dollar amount.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Design a Zero-Duplicate Payment API</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Double-Charge-Proof Payment API" data-notes="Put all four concepts together in this ten-minute design lab. You are building a global payments API handling twenty thousand checkouts per second across three regions.&#10;&#10;First, size a 64-bit Snowflake ID scheme for your transaction IDs: pick bit allocations for timestamp, region-plus-worker, and sequence, and define what your generator does if NTP jumps backward by five milliseconds.&#10;&#10;Second, trace what happens when a client submits two simultaneous POST /charges requests with the same Idempotency-Key—and a third request with the same key but a modified dollar amount.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Design a Zero-Duplicate Payment API</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Ordering &amp; Safety Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Given:</strong> <code>20,000 checkouts/sec</code> (60k peak) across <code>3 regions</code> (32 pods/region) · mobile clients retry aggressively on 5s timeouts.</p>
             <p><strong>Design &amp; verify:</strong> (1) Allocate bits for a 64-bit Snowflake <code>txn_id</code> and compute peak IDs/ms per pod; (2) Specify exact behavior when <code>wall_ms &lt; last_ms</code> (3ms NTP skew vs 5s rollback); (3) Trace the DB row state for 2 parallel identical retries + 1 mutated retry with the same <code>Idempotency-Key</code>; and (4) Explain why HLC or ledger sequence numbers beat <code>Date.now()</code> for balance audit order.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Clocks &amp; Idempotency" data-notes="Expect these three follow-up questions in senior interviews. First: why does random UUIDv4 hurt Postgres and MySQL write performance at scale? Because random keys insert across every page of the B-tree index rather than appending sequentially, pushing the working set out of the buffer pool and triggering random disk I/O—switching to UUIDv7 or Snowflake keeps inserts hot on the rightmost pages. Second: why can't Lamport clocks detect conflicting shopping cart edits? Because Lamport clocks collapse history into one number—two independent concurrent writes still get different numbers like 4 and 7, whereas Vector Clocks expose non-comparable vectors. Third: what should happen if a buggy client sends the same Idempotency-Key with a different dollar amount? Always hash the canonical request body and return HTTP 422 rather than silently replaying the old charge!">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Clocks &amp; Idempotency" data-notes="Expect these three follow-up questions in senior interviews.&#10;&#10;First: why does random UUIDv4 hurt Postgres and MySQL write performance at scale? Because random keys insert across every page of the B-tree index rather than appending sequentially, pushing the working set out of the buffer pool and triggering random disk I/O—switching to UUIDv7 or Snowflake keeps inserts hot on the rightmost pages.&#10;&#10;Second: why can't Lamport clocks detect conflicting shopping cart edits? Because Lamport clocks collapse history into one number—two independent concurrent writes still get different numbers like 4 and 7, whereas Vector Clocks expose non-comparable vectors.&#10;&#10;Third: what should happen if a buggy client sends the same Idempotency-Key with a different dollar amount? Always hash the canonical request body and return HTTP 422 rather than silently replaying the old charge!">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

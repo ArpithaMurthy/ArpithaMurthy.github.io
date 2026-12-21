@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -997,7 +998,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="B+Tree Page Split &amp; WAL Crash Recovery" data-notes="Watch what happens during a single B+Tree insert that triggers a split. First, the engine writes the intent record sequentially to the Write-Ahead Log and fsyncs on commit. In the RAM buffer pool, it locates the target 16-kilobyte leaf page, sees zero free bytes left in the slotted array, allocates a fresh page, moves half the keys to the right sibling, updates sibling leaf pointers so range scans keep gliding sequentially, and inserts the split key into the parent branch page. If the power cord yanks out halfway through flushing those two pages to disk, recovery replays the sequential WAL on restart and brings the tree back to an exact, uncorrupted state.">
+        <section class="slide visual-slide" data-title="B+Tree Page Split &amp; WAL Crash Recovery" data-notes="Notice what happens during a single B+Tree insert that triggers a split.&#10;&#10;First, the engine writes the intent record sequentially to the Write-Ahead Log and fsyncs on commit. In the RAM buffer pool, it locates the target 16-kilobyte leaf page, sees zero free bytes left in the slotted array, allocates a fresh page, moves half the keys to the right sibling, updates sibling leaf pointers so range scans keep gliding sequentially, and inserts the split key into the parent branch page. If the power cord yanks out halfway through flushing those two pages to disk, recovery replays the sequential WAL on restart and brings the tree back to an exact, uncorrupted state.">
           <div class="slide-copy">
             <div class="eyebrow">B+Tree Write Path</div>
             <h2>Why <span class="accent">WAL + Page Splits</span> Guarantee Crash Safety</h2>
@@ -1125,7 +1126,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="How Per-SSTable Bloom Filters &amp; Fence Pointers Save Reads" data-notes="An understandable objection to LSM trees is read speed: if a key might live in the MemTable, any of four L0 SSTables, or L1 through L4, doesn't a single GET read eight files from disk? No—thanks to two tiny in-memory metadata structures attached to every SSTable. First, a per-SSTable Bloom filter using just ten bits per key—about 1.2 bytes—answers 'is this key definitely absent?' with a ninety-nine percent rejection rate in RAM. You touch NVMe only on the one file holding the key plus rare one-percent false positives. Second, sparse fence pointers map key ranges to exact 4-kilobyte blocks inside an SSTable, so the single file lookup needs just one NVMe page read!">
+        <section class="slide visual-slide" data-title="How Per-SSTable Bloom Filters &amp; Fence Pointers Save Reads" data-notes="An understandable objection to LSM trees is read speed: if a key might live in the MemTable, any of four L0 SSTables, or L1 through L4, doesn't a single GET read eight files from disk? No—thanks to two tiny in-memory metadata structures attached to every SSTable.&#10;&#10;First, a per-SSTable Bloom filter using just ten bits per key—about 1.2 bytes—answers 'is this key definitely absent?' with a ninety-nine percent rejection rate in RAM. You touch NVMe only on the one file holding the key plus rare one-percent false positives.&#10;&#10;Second, sparse fence pointers map key ranges to exact 4-kilobyte blocks inside an SSTable, so the single file lookup needs just one NVMe page read!">
           <div class="slide-copy">
             <div class="eyebrow">Fast LSM Reads</div>
             <h2>Why LSM Reads Don't Scan Every File: <span class="accent">Bloom + Fence</span></h2>
@@ -1174,7 +1175,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide" data-title="Postgres Heap + TOAST vs. InnoDB vs. RocksDB / Pebble" data-notes="Real production engines blend these ideas in distinct ways. PostgreSQL does not store rows inside its B+Tree at all! Postgres puts every tuple version into an unordered 8-kilobyte Heap file, stores values larger than two kilobytes out-of-line compressed in TOAST tables, and points every B+Tree index to physical Heap tuple locations. That gives Postgres blazing sequential inserts, yet updating a single indexed column requires updating every secondary index unless Heap-Only Tuple optimization kicks in. By contrast, MySQL InnoDB uses a clustered primary-key B+Tree storing row data directly in the leaf pages. Meanwhile, RocksDB in C++, Pebble in Go for CockroachDB, and Cassandra's SSTable engine give up in-place updates entirely for peak NVMe longevity and sustained ingest.">
+        <section class="slide" data-title="Postgres Heap + TOAST vs. InnoDB vs. RocksDB / Pebble" data-notes="Real production engines blend these ideas in distinct ways. PostgreSQL does not store rows inside its B+Tree at all! Postgres puts every tuple version into an unordered 8-kilobyte Heap file, stores values larger than two kilobytes out-of-line compressed in TOAST tables, and points every B+Tree index to physical Heap tuple locations. That gives Postgres blazing sequential inserts, yet updating a single indexed column requires updating every secondary index unless Heap-Only Tuple optimization kicks in. By contrast, MySQL InnoDB uses a clustered primary-key B+Tree storing row data directly in the leaf pages.&#10;&#10;Meanwhile, RocksDB in C++, Pebble in Go for CockroachDB, and Cassandra's SSTable engine give up in-place updates entirely for peak NVMe longevity and sustained ingest.">
           <div class="eyebrow">Real-World Engines</div>
           <h2>Postgres <span class="accent">Heap + TOAST</span> vs. InnoDB vs. <span class="cool">RocksDB / Pebble</span></h2>
           <div class="compare-grid">
@@ -1232,11 +1233,11 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Choose &amp; Size Two Storage Engines" data-notes="Apply the RUM framework in a ten-minute engineering drill across two real workloads. Workload A is a fleet telemetry collector ingesting 80,000 events per second at 200 bytes per event, retaining ninety days with rare point lookups by device ID and timestamp. Workload B is a global banking ledger running 5,000 ACID transactions per second with frequent multi-column secondary index lookups and heavy range queries over account statements. Decide which workload gets an LSM tree versus a B+Tree, compute the ninety-day raw dataset size for Workload A, calculate the Bloom filter RAM needed for two billion telemetry keys at ten bits per key, and explain how Time-Window Compaction eliminates delete amplification at day ninety-one.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Pick &amp; Size Storage Engines</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Choose &amp; Size Two Storage Engines" data-notes="Apply the RUM framework in a ten-minute engineering drill across two real workloads. Workload A is a fleet telemetry collector ingesting 80,000 events per second at 200 bytes per event, retaining ninety days with rare point lookups by device ID and timestamp. Workload B is a global banking ledger running 5,000 ACID transactions per second with frequent multi-column secondary index lookups and heavy range queries over account statements. Decide which workload gets an LSM tree versus a B+Tree, compute the ninety-day raw dataset size for Workload A, calculate the Bloom filter RAM needed for two billion telemetry keys at ten bits per key, and explain how Time-Window Compaction eliminates delete amplification at day ninety-one.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Pick &amp; Size Storage Engines</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Storage Sizing Exercise</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Workload A (Fleet Telemetry):</strong> <code>80,000 writes/s</code> · <code>200 B/event</code> · 90-day TTL · key = <code>(device_id, ts)</code> · 2B active keys.</p>
             <p><strong>Workload B (Banking Ledger):</strong> <code>5,000 TPS</code> · ACID balances · 4 secondary indexes · heavy <code>ORDER BY posted_at</code> range scans.</p>
             <p><strong>Solve:</strong> (1) Assign B+Tree vs. LSM + compaction mode to A and B, (2) Compute Workload A's 90-day raw size vs. Leveled vs. STCS SSD footprint, and (3) Compute Bloom filter RAM for 2B keys at 10 bits/key.</p>
@@ -1244,7 +1245,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Storage Internals" data-notes="Prepare crisp sixty-second answers for these three storage-engine questions. First: why do B+Trees often beat LSM trees on unpredictable range scans? Answer: in a B+Tree, a range lives contiguously along linked leaf pages with zero duplicate versions, whereas an LSM range scan must merge-sort iterators across the MemTable, every L0 file, and multiple levels—though prefix blooms and range tombstones narrow the gap. Second: why can deleting millions of rows in Cassandra or RocksDB actually increase disk usage temporarily? Answer: LSM deletes append tombstone markers rather than erasing old SSTables; space reclaims only after compaction merges down to the bottom level, and too many uncompacted tombstones wreck range scan speed! Third: why did teams deploy MyRocks—MySQL backed by RocksDB—for huge SSD fleets? Answer: cutting space amplification by roughly two-times and eliminating random 16 KB page rewrites halved both SSD drive count and flash wear.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Storage Internals" data-notes="Prepare crisp sixty-second answers for these three storage-engine questions.&#10;&#10;First: why do B+Trees often beat LSM trees on unpredictable range scans? Answer: in a B+Tree, a range lives contiguously along linked leaf pages with zero duplicate versions, whereas an LSM range scan must merge-sort iterators across the MemTable, every L0 file, and multiple levels—though prefix blooms and range tombstones narrow the gap.&#10;&#10;Second: why can deleting millions of rows in Cassandra or RocksDB actually increase disk usage temporarily? Answer: LSM deletes append tombstone markers rather than erasing old SSTables; space reclaims only after compaction merges down to the bottom level, and too many uncompacted tombstones wreck range scan speed!&#10;&#10;Third: why did teams deploy MyRocks—MySQL backed by RocksDB—for huge SSD fleets? Answer: cutting space amplification by roughly two-times and eliminating random 16 KB page rewrites halved both SSD drive count and flash wear.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1267,7 +1268,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Match Engine Physics to Workload" data-notes="Everything inside storage-engine design boils down to four clear rules. First, respect the hardware block boundary: B+Trees read and rewrite 4-to-16-kilobyte pages in place, making them unbeatable for cached point reads and clean range scans, yet vulnerable to random key fragmentation. Second, LSM trees turn random mutations into sequential MemTable flushes and background SSTable merges, crushing write-heavy ingestion and saving SSD endurance. Third, use Bloom filters, sparse fences, and Leveled or Time-Window compaction to tame read and space amplification. Fourth, if you use a B+Tree at scale, prefer time-ordered keys like UUIDv7 to keep your writes hitting the rightmost hot leaf page.">
+        <section class="slide visual-slide" data-title="Summary: Match Engine Physics to Workload" data-notes="Everything inside storage-engine design boils down to four clear rules.&#10;&#10;First, respect the hardware block boundary: B+Trees read and rewrite 4-to-16-kilobyte pages in place, making them unbeatable for cached point reads and clean range scans, yet vulnerable to random key fragmentation.&#10;&#10;Second, LSM trees turn random mutations into sequential MemTable flushes and background SSTable merges, crushing write-heavy ingestion and saving SSD endurance.&#10;&#10;Third, use Bloom filters, sparse fences, and Leveled or Time-Window compaction to tame read and space amplification.&#10;&#10;Fourth, if you use a B+Tree at scale, prefer time-ordered keys like UUIDv7 to keep your writes hitting the rightmost hot leaf page.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Match <span class="accent">engine physics</span> to your read:write ratio.</h2>

@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -957,7 +958,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="Text Analysis Pipeline &amp; Inverted Index Construction" data-notes="Before any document enters the inverted index, an Analysis Pipeline normalizes messy human text identically at both index time and query time. First, character filters strip HTML tags or convert emojis. Second, a tokenizer splits sentences into raw words along whitespace and punctuation. Third, token filters lowercase text so 'Cloud' matches 'cloud', remove low-signal stop words like 'the' or 'of' when appropriate, and apply stemming or lemmatization so 'running', 'runs', and 'ran' collapse to the shared root 'run'. Each surviving normalized token is appended to a Term Dictionary backed by an FST (Finite State Transducer) in RAM pointing to sorted DocID posting lists.">
+        <section class="slide visual-slide" data-title="Text Analysis Pipeline &amp; Inverted Index Construction" data-notes="Before any document enters the inverted index, an Analysis Pipeline normalizes messy human text identically at both index time and query time.&#10;&#10;First, character filters strip HTML tags or convert emojis.&#10;&#10;Second, a tokenizer splits sentences into raw words along whitespace and punctuation.&#10;&#10;Third, token filters lowercase text so 'Cloud' matches 'cloud', remove low-signal stop words like 'the' or 'of' when appropriate, and apply stemming or lemmatization so 'running', 'runs', and 'ran' collapse to the shared root 'run'. Each surviving normalized token is appended to a Term Dictionary backed by an FST (Finite State Transducer) in RAM pointing to sorted DocID posting lists.">
           <div class="slide-copy">
             <div class="eyebrow">Indexing Pipeline</div>
             <h2>Tokenization, <span class="cool">Stemming</span> &amp; Term Dictionary</h2>
@@ -1003,7 +1004,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Posting List Intersection: Skip Pointers &amp; Roaring Bitmaps" data-notes="Suppose someone searches for 'kubernetes'—which appears in four million documents—combined with 'ebpf'—which appears in only three hundred documents. Merging two sorted posting lists one element at a time would step through millions of Kubernetes IDs uselessly. Instead, Lucene accelerates sorted intersections in two ways. First, Skip Pointers embedded every few blocks let the smaller list gallop forward over huge chunks of the four-million-entry list in O(sqrt(N)) or logarithmic jumps. Second, Roaring Bitmaps partition the 32-bit DocID space into 65,536-ID chunks: sparse chunks store a compact 16-bit sorted array, while dense chunks use an 8 KB bitset—enabling lightning-fast SIMD bitwise AND intersections.">
+        <section class="slide visual-slide" data-title="Posting List Intersection: Skip Pointers &amp; Roaring Bitmaps" data-notes="Suppose someone searches for 'kubernetes'—which appears in four million documents—combined with 'ebpf'—which appears in only three hundred documents. Merging two sorted posting lists one element at a time would step through millions of Kubernetes IDs uselessly. Instead, Lucene accelerates sorted intersections in two ways.&#10;&#10;First, Skip Pointers embedded every few blocks let the smaller list gallop forward over huge chunks of the four-million-entry list in O(sqrt(N)) or logarithmic jumps.&#10;&#10;Second, Roaring Bitmaps partition the 32-bit DocID space into 65,536-ID chunks: sparse chunks store a compact 16-bit sorted array, while dense chunks use an 8 KB bitset—enabling lightning-fast SIMD bitwise AND intersections.">
           <div class="slide-copy">
             <div class="eyebrow">Sub-Millisecond Intersections</div>
             <h2><span class="accent">Skip Pointers</span> &amp; <span class="cool">Roaring Bitmaps</span></h2>
@@ -1048,7 +1049,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Relevance Ranking: TF-IDF vs. BM25 Math" data-notes="Finding matching documents is only half of search—ranking the best ten first is what makes results feel smart. Classic TF-IDF scores terms higher when they appear often in a document (Term Frequency) and rarely across the whole corpus (Inverse Document Frequency). Yet raw TF-IDF has two big flaws: keyword spam repeating 'laptop' fifty times scales linearly toward infinity, and verbose five-thousand-word articles naturally overpower crisp product titles. BM25 fixes both using two tuned constants. First, k1 (typically 1.2) applies diminishing-returns saturation so repeating a word five versus fifty times barely changes score. Second, b (typically 0.75) penalizes documents longer than the corpus average length.">
+        <section class="slide visual-slide" data-title="Relevance Ranking: TF-IDF vs. BM25 Math" data-notes="Finding matching documents is only half of search—ranking the best ten first is what makes results feel smart. Classic TF-IDF scores terms higher when they appear often in a document (Term Frequency) and rarely across the whole corpus (Inverse Document Frequency). Yet raw TF-IDF has two big flaws: keyword spam repeating 'laptop' fifty times scales linearly toward infinity, and verbose five-thousand-word articles naturally overpower crisp product titles. BM25 fixes both using two tuned constants.&#10;&#10;First, k1 (typically 1.2) applies diminishing-returns saturation so repeating a word five versus fifty times barely changes score.&#10;&#10;Second, b (typically 0.75) penalizes documents longer than the corpus average length.">
           <div class="slide-copy">
             <div class="eyebrow">Relevance Scoring</div>
             <h2>Why <span class="accent">BM25</span> Beats Naive TF-IDF</h2>
@@ -1115,7 +1116,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide" data-title="Distributed Search: Scatter-Gather Query Execution" data-notes="When an index grows past one node's RAM and NVMe budget, partition it across N primary shards by document ID hash. A user query lands on any stateless Coordinator node, which executes a three-step Scatter-Gather flow. First, the Query Step fans out the search to one replica of every shard in parallel; each shard computes local BM25 scores and returns only its top K compact pairs of DocID and score—say ten IDs rather than full JSON blobs. Second, the Merge Step merges those N lists into the global top ten with a priority queue. Third, the Fetch Step asks only the winning shards for the actual stored document payloads.">
+        <section class="slide" data-title="Distributed Search: Scatter-Gather Query Execution" data-notes="When an index grows past one node's RAM and NVMe budget, partition it across N primary shards by document ID hash. A user query lands on any stateless Coordinator node, which executes a three-step Scatter-Gather flow.&#10;&#10;First, the Query Step fans out the search to one replica of every shard in parallel; each shard computes local BM25 scores and returns only its top K compact pairs of DocID and score—say ten IDs rather than full JSON blobs.&#10;&#10;Second, the Merge Step merges those N lists into the global top ten with a priority queue.&#10;&#10;Third, the Fetch Step asks only the winning shards for the actual stored document payloads.">
           <div class="eyebrow">Cluster Scaling</div>
           <h2>Three-Step <span class="accent">Scatter-Gather</span> Across Shards</h2>
           <div class="compare-grid">
@@ -1253,7 +1254,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Search Quality: Typos, Synonyms &amp; Edge N-Grams" data-notes="Real users misspell words constantly—typing 'iphne' or 'kubernets'—and use regional synonyms like 'sneakers' instead of 'trainers'. Production search engines handle four quality enhancements without breaking sub-50ms SLAs. First, fuzzy matching uses Levenshtein automata of edit distance one or two directly against the FST term dictionary—fast because FSTs prune mismatched prefixes immediately. Second, synonym dictionaries expand domain terms at query time so you do not have to reindex millions of documents when adding new synonyms. Third, edge N-grams index partial prefixes inside Lucene when users need multi-word substring matches. Fourth, personal or trending signals re-rank the top one hundred BM25 candidates.">
+        <section class="slide" data-title="Search Quality: Typos, Synonyms &amp; Edge N-Grams" data-notes="Real users misspell words constantly—typing 'iphne' or 'kubernets'—and use regional synonyms like 'sneakers' instead of 'trainers'. Production search engines handle four quality enhancements without breaking sub-50ms SLAs.&#10;&#10;First, fuzzy matching uses Levenshtein automata of edit distance one or two directly against the FST term dictionary—fast because FSTs prune mismatched prefixes immediately.&#10;&#10;Second, synonym dictionaries expand domain terms at query time so you do not have to reindex millions of documents when adding new synonyms.&#10;&#10;Third, edge N-grams index partial prefixes inside Lucene when users need multi-word substring matches.&#10;&#10;Fourth, personal or trending signals re-rank the top one hundred BM25 candidates.">
           <div class="eyebrow">Production Search Craft</div>
           <h2>Typos, Synonyms &amp; <span class="accent">Two-Stage Ranking</span></h2>
           <div class="flow-vertical">
@@ -1265,18 +1266,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Size Search &amp; Typeahead" data-notes="Bring all the math together in a ten-minute architecture drill. Suppose you are building search and typeahead for a catalog of 50 million documents averaging 200 unique terms per document, plus 500 million daily typeahead sessions averaging 6 keystrokes each. First, estimate raw posting-list entries and compressed disk footprint assuming roughly four bytes per delta-encoded posting entry. Second, calculate peak typeahead QPS before and after applying a 150-millisecond debounce plus CDN caching of 1–2 letter prefixes. Third, estimate the RAM footprint of a Top-10 Trie covering 15 million unique queries.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Size 50M-Doc Search &amp; Typeahead</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Size Search &amp; Typeahead" data-notes="Bring all the math together in a ten-minute architecture drill. Suppose you are building search and typeahead for a catalog of 50 million documents averaging 200 unique terms per document, plus 500 million daily typeahead sessions averaging 6 keystrokes each.&#10;&#10;First, estimate raw posting-list entries and compressed disk footprint assuming roughly four bytes per delta-encoded posting entry.&#10;&#10;Second, calculate peak typeahead QPS before and after applying a 150-millisecond debounce plus CDN caching of 1–2 letter prefixes.&#10;&#10;Third, estimate the RAM footprint of a Top-10 Trie covering 15 million unique queries.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Size 50M-Doc Search &amp; Typeahead</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Search Capacity Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Given:</strong> <code>50M docs</code> × <code>200 unique terms/doc</code> (4 B compressed posting entry) · <code>500M searches/day</code> × <code>6 keystrokes</code> · <code>15M unique autocomplete phrases</code> (avg 20 chars, Top-10 list per node).</p>
             <p><strong>Compute &amp; design:</strong> (1) Compressed posting list size in GB and shard count (target ≤30 GB/shard), (2) Peak typeahead QPS (4× peak) before vs. after <code>150ms</code> debounce + 1–2 char CDN cache, and (3) Approximate Trie RAM footprint + atomic refresh cadence.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Search &amp; Typeahead" data-notes="Three penetrating questions interviewers love to ask on search and typeahead architectures. First: why does Lucene write immutable segments instead of updating a B-tree in place? Answer: inverted indexes update hundreds of scattered posting lists per document; immutable segments turn random disk writes into sequential appends, eliminate read locks, and let the OS page cache serve segments straight from RAM. Second: what happens to BM25 IDF scores across distributed shards? Answer: if a small shard happens to hold rare terms more often, local shard IDF diverges slightly; for balanced random sharding it converges naturally, or you can request global term frequencies in an extra pre-pass when exact scoring matters. Third: how do you ban an offensive trending query from autocomplete instantaneously? Answer: pair the hourly Trie rebuild with a tiny hot-reloaded Redis/in-memory denylist filter applied on read in microseconds.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Search &amp; Typeahead" data-notes="Three penetrating questions interviewers love to ask on search and typeahead architectures.&#10;&#10;First: why does Lucene write immutable segments instead of updating a B-tree in place? Answer: inverted indexes update hundreds of scattered posting lists per document; immutable segments turn random disk writes into sequential appends, eliminate read locks, and let the OS page cache serve segments straight from RAM.&#10;&#10;Second: what happens to BM25 IDF scores across distributed shards? Answer: if a small shard happens to hold rare terms more often, local shard IDF diverges slightly; for balanced random sharding it converges naturally, or you can request global term frequencies in an extra pre-pass when exact scoring matters.&#10;&#10;Third: how do you ban an offensive trending query from autocomplete instantaneously? Answer: pair the hourly Trie rebuild with a tiny hot-reloaded Redis/in-memory denylist filter applied on read in microseconds.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

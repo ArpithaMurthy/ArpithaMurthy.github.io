@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1021,7 +1022,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Inside Debezium &amp; Postgres WAL Logical Replication" data-notes="Watch what happens inside Postgres when Debezium reads the Write-Ahead Log. Every time a transaction commits, Postgres appends the physical changes to its sequential WAL segment files. A logical decoding plugin—pgoutput—translates those low-level binary pages into clean row-change records and streams them over a replication slot to Debezium. Debezium extracts the outbox payload, routes it to the target Kafka topic using aggregate_id as the partition key, and advances its Log Sequence Number, or LSN, checkpoint. Watch one operational hazard: if Debezium crashes for days while holding an inactive replication slot, Postgres refuses to recycle old WAL files and your primary disk can fill up!">
+        <section class="slide visual-slide" data-title="Inside Debezium &amp; Postgres WAL Logical Replication" data-notes="Notice what happens inside Postgres when Debezium reads the Write-Ahead Log. Every time a transaction commits, Postgres appends the physical changes to its sequential WAL segment files. A logical decoding plugin—pgoutput—translates those low-level binary pages into clean row-change records and streams them over a replication slot to Debezium. Debezium extracts the outbox payload, routes it to the target Kafka topic using aggregate_id as the partition key, and advances its Log Sequence Number, or LSN, checkpoint. Watch one operational hazard: if Debezium crashes for days while holding an inactive replication slot, Postgres refuses to recycle old WAL files and your primary disk can fill up!">
           <div class="slide-copy">
             <div class="eyebrow">Under the Hood</div>
             <h2>How <span class="cool">Debezium</span> Streams the Postgres WAL</h2>
@@ -1096,7 +1097,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Event Ordering, CDC Snapshots &amp; Tombstones" data-notes="Teams often hit two subtle ordering traps with CDC. Trap one: bootstrapping a brand-new topic from an existing ten-million-row Postgres table. Debezium performs an initial consistent snapshot using a repeatable-read transaction, records the exact WAL position, emits snapshot rows, and seamlessly switches to live WAL streaming without missing or duplicating rows. Trap two: event ordering across tables. Never publish orders and line_items to different topics if a consumer expects both together—use one aggregate outbox payload keyed by order_id so every transition for an order lands sequentially in the exact same Kafka partition.">
+        <section class="slide visual-slide" data-title="Event Ordering, CDC Snapshots &amp; Tombstones" data-notes="Teams often hit two subtle ordering traps with CDC.&#10;&#10;Trap one: bootstrapping a brand-new topic from an existing ten-million-row Postgres table. Debezium performs an initial consistent snapshot using a repeatable-read transaction, records the exact WAL position, emits snapshot rows, and seamlessly switches to live WAL streaming without missing or duplicating rows.&#10;&#10;Trap two: event ordering across tables. Never publish orders and line_items to different topics if a consumer expects both together—use one aggregate outbox payload keyed by order_id so every transition for an order lands sequentially in the exact same Kafka partition.">
           <div class="slide-copy">
             <div class="eyebrow">Ordering &amp; Bootstrap</div>
             <h2>Consistent <span class="cool">Snapshots</span> &amp; Aggregate Keys</h2>
@@ -1257,11 +1258,11 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Outbox Relay &amp; Replay Proof" data-notes="Verify this architecture yourself in fifteen minutes with Postgres and Python or Docker. Create an orders table and an outbox table in Postgres. Run a script that inserts fifty orders with matching outbox rows inside single transactions, and intentionally kill your Kafka broker midway through publishing. Watch the orders stay safe in Postgres, restart Kafka, let your relay or Debezium catch up, and deliberately replay the same batch twice against a consumer armed with an inbox_events primary key. Confirm that Inventory stock reflects exactly fifty deductions—zero missing orders and zero double-counts.">
-          <div class="eyebrow">Practice Lab</div>
-          <h2>Hands-On Lab: <span class="cool">Prove Zero Lost or Double Events</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Outbox Relay &amp; Replay Proof" data-notes="Verify this architecture yourself in fifteen minutes with Postgres and Python or Docker. Create an orders table and an outbox table in Postgres. Run a script that inserts fifty orders with matching outbox rows inside single transactions, and intentionally kill your Kafka broker midway through publishing. Watch the orders stay safe in Postgres, restart Kafka, let your relay or Debezium catch up, and deliberately replay the same batch twice against a consumer armed with an inbox_events primary key. Confirm that Inventory stock reflects exactly fifty deductions—zero missing orders and zero double-counts.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Prove Zero Lost or Double Events</span></h2>
           <div class="lab-card">
-            <h3>15-Minute Outbox + Inbox Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Setup:</strong> Spin up Postgres + Kafka (or Redpanda). Create tables <code>orders</code>, <code>outbox(id, aggregate_id, payload, sent_at)</code>, and <code>inbox_events(event_id PRIMARY KEY)</code>.</p>
             <p><strong>Chaos Test 1 (Broker Outage):</strong> Stop Kafka, submit 50 checkouts via API, verify all 50 rows sit in both <code>orders</code> and <code>outbox</code>. Restart Kafka and verify the relay/Debezium delivers all 50.</p>
             <p><strong>Chaos Test 2 (Duplicate Replay):</strong> Re-send the same 50 Kafka messages twice. Confirm <code>inbox_events</code> blocks every duplicate and <code>stock</code> decreases by exactly 50.</p>

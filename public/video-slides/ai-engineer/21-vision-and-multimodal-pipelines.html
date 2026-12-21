@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1252,7 +1253,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Moderation, Caching and C2PA Provenance" data-notes="Shipping generated media safely requires four operational controls around the GPU worker. First, run lightweight text moderation before enqueueing so blocked prompts never burn GPU dollars. Second, attach idempotency keys and per-tenant concurrency limits so double-clicks cannot spawn ten expensive renders. Third, inspect the generated image itself with a vision safety classifier before publishing. Fourth, embed cryptographic C2PA Content Credentials—essentially a tamper-evident digital birth certificate—in the file metadata and serve from object storage plus a CDN, never storing megabyte blobs in Postgres or returning raw base64 over JSON.">
+        <section class="slide visual-slide" data-title="Moderation, Caching and C2PA Provenance" data-notes="Shipping generated media safely requires four operational controls around the GPU worker.&#10;&#10;First, run lightweight text moderation before enqueueing so blocked prompts never burn GPU dollars.&#10;&#10;Second, attach idempotency keys and per-tenant concurrency limits so double-clicks cannot spawn ten expensive renders.&#10;&#10;Third, inspect the generated image itself with a vision safety classifier before publishing.&#10;&#10;Fourth, embed cryptographic C2PA Content Credentials—essentially a tamper-evident digital birth certificate—in the file metadata and serve from object storage plus a CDN, never storing megabyte blobs in Postgres or returning raw base64 over JSON.">
           <div class="slide-copy">
             <div class="eyebrow">Safety &amp; Provenance</div>
             <h2>4 rules for <span class="accent">production media delivery</span></h2>
@@ -1266,7 +1267,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Common Multimodal Anti-Patterns" data-notes="Here are the four fastest ways teams burn budget and ship flaky multimodal features. First, uploading raw 4K PNGs directly to high-detail vision models when a compressed 1600-pixel JPEG extracts the exact same text at one-third the latency. Second, trusting extracted receipt totals without a Python sum check, letting silent OCR digit flips corrupt accounting records. Third, running image generation synchronously inside a web request handler until timeouts cascade. Fourth, trusting vision models to count dense tiny items without cropping or a dedicated detector.">
+        <section class="slide visual-slide" data-title="Common Multimodal Anti-Patterns" data-notes="Here are the four fastest ways teams burn budget and ship flaky multimodal features.&#10;&#10;First, uploading raw 4K PNGs directly to high-detail vision models when a compressed 1600-pixel JPEG extracts the exact same text at one-third the latency.&#10;&#10;Second, trusting extracted receipt totals without a Python sum check, letting silent OCR digit flips corrupt accounting records.&#10;&#10;Third, running image generation synchronously inside a web request handler until timeouts cascade.&#10;&#10;Fourth, trusting vision models to count dense tiny items without cropping or a dedicated detector.">
           <div class="slide-copy">
             <div class="eyebrow">Anti-Patterns</div>
             <h2>4 mistakes that break <span class="accent">vision &amp; media apps</span></h2>
@@ -1296,7 +1297,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Multimodal Systems" data-notes="Let's tackle two favorite senior AI engineering interview questions. First: when does a Vision LLM beat Tesseract or traditional OCR, and when does it fail? Vision LLMs crush traditional OCR on messy smartphone photos, multi-column layouts, merged table cells, handwritten tips, and charts—because joint attention reads spatial structure directly into JSON. However, Vision LLMs fail on tiny 6-point dense print blurred by 14-by-14 patches, exact pixel bounding-box localization, dense object counting, and high-volume uniform forms where Tesseract or PaddleOCR is 100× cheaper and deterministic. Second: how do you architect a scalable image-generation endpoint without timing out web servers? Never run 15-second diffusion synchronously inside an HTTP handler. Run a fast prompt moderation and quota gate, push a deduped job with an idempotency key to Redis or SQS, and return HTTP 202 Accepted with a job ID immediately. Autoscaling GPU workers run the model, scan output pixels for safety, sign C2PA credentials, write to S3 behind a CDN, and notify clients via webhook or SSE.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Multimodal Systems" data-notes="Let's tackle two favorite senior AI engineering interview questions.&#10;&#10;First: when does a Vision LLM beat Tesseract or traditional OCR, and when does it fail? Vision LLMs crush traditional OCR on messy smartphone photos, multi-column layouts, merged table cells, handwritten tips, and charts—because joint attention reads spatial structure directly into JSON. However, Vision LLMs fail on tiny 6-point dense print blurred by 14-by-14 patches, exact pixel bounding-box localization, dense object counting, and high-volume uniform forms where Tesseract or PaddleOCR is 100× cheaper and deterministic.&#10;&#10;Second: how do you architect a scalable image-generation endpoint without timing out web servers? Never run 15-second diffusion synchronously inside an HTTP handler. Run a fast prompt moderation and quota gate, push a deduped job with an idempotency key to Redis or SQS, and return HTTP 202 Accepted with a job ID immediately. Autoscaling GPU workers run the model, scan output pixels for safety, sign C2PA credentials, write to S3 behind a CDN, and notify clients via webhook or SSE.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>Production tradeoffs <span class="accent">interviewers probe</span></h2>
@@ -1320,7 +1321,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Comparison: Low vs. High Detail & Table Cropping" data-notes="Compare image resolution modes right on screen: low detail costs just 85 tokens for quick classification, high detail uses 1,105 tokens to read small print, and cropping just the table cuts tokens in half while boosting accuracy!">
+        <section class="slide visual-slide" data-title="Live Comparison: Low vs. High Detail & Table Cropping" data-notes="Compare image resolution modes step by step: low detail costs just 85 tokens for quick classification, high detail uses 1,105 tokens to read small print, and cropping just the table cuts tokens in half while boosting accuracy!">
           <div class="slide-copy">
             <div class="eyebrow">Resolution Benchmark</div>
             <h2>Compare <span class="accent">Low vs. High vs. Cropped</span></h2>

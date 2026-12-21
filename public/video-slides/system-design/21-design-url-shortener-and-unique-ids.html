@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -871,7 +872,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="The Leap-Second &amp; Hot-Link Outage Story" data-notes="Two real failure modes haunt URL shorteners and ID generators in production. First, when Cloudflare suffered a DNS and proxy outage during the 2016-to-2017 New Year's leap second, a Go service computed negative elapsed time because wall clocks stepped backward by one second. Any naive ID generator tied directly to system clock time either panics on negative deltas or issues duplicate IDs! Second, picture a viral Super Bowl link tweeted to fifty million viewers at once: if your redirect service skips an in-memory cache or leaks 404 brute-force scans straight to Postgres, connection pools saturate and legitimate redirects fail across the entire platform.">
+        <section class="slide cinematic-slide" data-title="The Leap-Second &amp; Hot-Link Outage Story" data-notes="Two real failure modes haunt URL shorteners and ID generators in production.&#10;&#10;First, when Cloudflare suffered a DNS and proxy outage during the 2016-to-2017 New Year's leap second, a Go service computed negative elapsed time because wall clocks stepped backward by one second. Any naive ID generator tied directly to system clock time either panics on negative deltas or issues duplicate IDs!&#10;&#10;Second, picture a viral Super Bowl link tweeted to fifty million viewers at once: if your redirect service skips an in-memory cache or leaks 404 brute-force scans straight to Postgres, connection pools saturate and legitimate redirects fail across the entire platform.">
           <div class="cinematic-heading">
             <div class="eyebrow">Why Naive Designs Break</div>
             <h1>A 1-second <span class="rose">clock jump</span> or viral link floods uncached cores.</h1>
@@ -1079,7 +1080,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide" data-title="4 Short-Code &amp; ID Generation Strategies Compared" data-notes="How should we mint the short code or unique ID? Let us compare all four production contenders. First, hash and truncate—computing MD5 or SHA-256 of the long URL and taking the first 42 bits in Base62—suffers birthday-paradox collisions, forcing a check-and-retry loop with a random salt on every insert. Second, a distributed Base62 counter assigns non-overlapping numeric ranges from ZooKeeper or etcd to each server, which is fast and collision-free, though raw sequential codes expose your creation rate unless scrambled with a secret Feistel permutation. Third, a Key Generation Service pre-populates unused random 7-char codes. Fourth, 64-bit Snowflake builds time-ordered IDs locally with zero network coordination.">
+        <section class="slide" data-title="4 Short-Code &amp; ID Generation Strategies Compared" data-notes="How should we mint the short code or unique ID? Let us compare all four production contenders.&#10;&#10;First, hash and truncate—computing MD5 or SHA-256 of the long URL and taking the first 42 bits in Base62—suffers birthday-paradox collisions, forcing a check-and-retry loop with a random salt on every insert.&#10;&#10;Second, a distributed Base62 counter assigns non-overlapping numeric ranges from ZooKeeper or etcd to each server, which is fast and collision-free, though raw sequential codes expose your creation rate unless scrambled with a secret Feistel permutation.&#10;&#10;Third, a Key Generation Service pre-populates unused random 7-char codes.&#10;&#10;Fourth, 64-bit Snowflake builds time-ordered IDs locally with zero network coordination.">
           <div class="eyebrow">Deep Dive · ID Generation</div>
           <h2>4 Key &amp; ID Strategies: <span class="accent">Collisions vs. Coordination</span></h2>
           <div class="compare-grid">
@@ -1262,7 +1263,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide visual-slide" data-title="Safe Browsing, Hot-Key Defense &amp; Rate Limits" data-notes="Now stress-test the system against abuse and viral hot keys. First, malware defense: check every submitted long_url synchronously against a local Google Safe Browsing prefix table and re-scan active links asynchronously—if a clean site turns into phishing overnight, flip safety_state to blocked and purge its Redis cache entry via pub/sub. Second, viral hot keys: if one link draws 25,000 QPS, even a single Redis shard NIC can saturate; add a tiny 3-second L1 in-process LRU cache inside every API pod plus singleflight request coalescing on cache misses so a stampede sends only one DB query.">
+        <section class="slide visual-slide" data-title="Safe Browsing, Hot-Key Defense &amp; Rate Limits" data-notes="Now stress-test the system against abuse and viral hot keys.&#10;&#10;First, malware defense: check every submitted long_url synchronously against a local Google Safe Browsing prefix table and re-scan active links asynchronously—if a clean site turns into phishing overnight, flip safety_state to blocked and purge its Redis cache entry via pub/sub.&#10;&#10;Second, viral hot keys: if one link draws 25,000 QPS, even a single Redis shard NIC can saturate; add a tiny 3-second L1 in-process LRU cache inside every API pod plus singleflight request coalescing on cache misses so a stampede sends only one DB query.">
           <div class="slide-copy">
             <div class="eyebrow">Step 4 · Bottlenecks &amp; Security</div>
             <h2>Defending <span class="rose">Malware</span>, 404 Floods &amp; <span class="accent">Hot Shards</span></h2>
@@ -1312,9 +1313,9 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Snowflake &amp; Base62 Stress Test" data-notes="Put this design into practice in ten minutes. Write a small Node or Python generator that implements the 64-bit Snowflake bit-packer using a custom epoch, worker ID, and 12-bit sequence counter, then Base62-encodes the result. First, benchmark how many IDs one thread generates inside a single millisecond—verify it cleanly spins into the next millisecond when sequence overflows 4,095. Second, inject a simulated 3-millisecond NTP backward clock jump and verify your guard pauses instead of emitting a duplicate ID. Third, check how many Base62 characters a 64-bit ID uses compared to a 42-bit KGS code.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Benchmark Snowflake + Base62</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Snowflake &amp; Base62 Stress Test" data-notes="Put this design into practice in ten minutes. Write a small Node or Python generator that implements the 64-bit Snowflake bit-packer using a custom epoch, worker ID, and 12-bit sequence counter, then Base62-encodes the result.&#10;&#10;First, benchmark how many IDs one thread generates inside a single millisecond—verify it cleanly spins into the next millisecond when sequence overflows 4,095.&#10;&#10;Second, inject a simulated 3-millisecond NTP backward clock jump and verify your guard pauses instead of emitting a duplicate ID.&#10;&#10;Third, check how many Base62 characters a 64-bit ID uses compared to a 42-bit KGS code.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Benchmark Snowflake + Base62</span></h2>
           <div class="lab-card">
             <h3>10-Minute Implementation Challenge</h3>
             <p><strong>Build:</strong> A 40-line Snowflake generator (<code>1 + 41 + 10 + 12</code> bits) paired with a <code>base62Encode(id)</code> helper.</p>
@@ -1323,7 +1324,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: URL Shortener Traps" data-notes="Three rapid-fire questions senior interviewers love to ask on this design. First: why not just auto-increment a primary key and Base62-encode it? Answer: sequential IDs leak your exact daily growth rate to competitors, create write contention on a single sequence generator, and let attackers enumerate every private link by incrementing by one. Second: what happens when two users shorten the exact same long URL? Answer: either issue distinct short codes so each user owns independent click analytics and TTLs, or deduplicate only for anonymous public links—never share one short code across different owners who can edit or delete it. Third: how do you survive a regional Redis cluster failure? Answer: fail open to read replicas behind rate-limited singleflight, pre-warm top 100k hot links from S3 snapshots on new Redis nodes, and route DNS via multi-region active-active.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: URL Shortener Traps" data-notes="Three rapid-fire questions senior interviewers love to ask on this design.&#10;&#10;First: why not just auto-increment a primary key and Base62-encode it? Answer: sequential IDs leak your exact daily growth rate to competitors, create write contention on a single sequence generator, and let attackers enumerate every private link by incrementing by one.&#10;&#10;Second: what happens when two users shorten the exact same long URL? Answer: either issue distinct short codes so each user owns independent click analytics and TTLs, or deduplicate only for anonymous public links—never share one short code across different owners who can edit or delete it.&#10;&#10;Third: how do you survive a regional Redis cluster failure? Answer: fail open to read replicas behind rate-limited singleflight, pre-warm top 100k hot links from S3 snapshots on new Redis nodes, and route DNS via multi-region active-active.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

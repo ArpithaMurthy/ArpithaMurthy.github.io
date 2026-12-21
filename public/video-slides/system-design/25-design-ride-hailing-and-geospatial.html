@@ -778,6 +778,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1169,7 +1170,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Driver &amp; Trip State Machine + Atomic SQL/Lua" data-notes="Let us inspect the exact state machine and atomic lock code that keeps driver status and durable trip records consistent. A driver cycles cleanly across four states: AVAILABLE, OFFERED with a 15-second lease, EN_ROUTE to pickup, and ON_TRIP. Meanwhile, the durable trip row in Postgres transitions through REQUESTED, MATCHED, IN_PROGRESS, and COMPLETED using optimistic concurrency control on a version column plus an idempotency key from the rider app. Using a tiny Redis Lua script for the match lease guarantees that checking availability, setting the 15-second hold, and incrementing the fencing token execute as one indivisible step inside Redis.">
+        <section class="slide visual-slide" data-title="Driver &amp; Trip State Machine + Atomic SQL/Lua" data-notes="Let us inspect the exact state machine and atomic lock code that keeps driver status and durable trip records consistent. A driver cycles cleanly across four states: AVAILABLE, OFFERED with a 15-second lease, EN_ROUTE to pickup, and ON_TRIP.&#10;&#10;Meanwhile, the durable trip row in Postgres transitions through REQUESTED, MATCHED, IN_PROGRESS, and COMPLETED using optimistic concurrency control on a version column plus an idempotency key from the rider app. Using a tiny Redis Lua script for the match lease guarantees that checking availability, setting the 15-second hold, and incrementing the fencing token execute as one indivisible step inside Redis.">
           <div class="slide-copy">
             <div class="eyebrow">Schema &amp; Lock Code</div>
             <h2>State Machine &amp; <span class="accent">Lua Offer Lease</span></h2>
@@ -1283,7 +1284,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Geospatial Outage Playbook &amp; Edge Cases" data-notes="Four subtle production traps break geospatial platforms during peak storms. First, stale ghost drivers: if drivers drop network inside tunnels without aggressive 12-second TTL eviction, dispatchers waste precious offers on offline phones. Second, cross-river false proximity: matching solely on H3 distance picks a driver across a river who needs eighteen minutes to cross a bridge, so always re-rank top candidates with real road-graph ETA. Third, hot-spot shard overload at airports or stadiums: thousands of drivers pile into one single H3 cell; mitigate with read replicas and sub-cell sampling. Fourth, thundering-herd retry storms when a driver app loses WebSocket: require exponential backoff with jitter on reconnect.">
+        <section class="slide" data-title="Geospatial Outage Playbook &amp; Edge Cases" data-notes="Four subtle production traps break geospatial platforms during peak storms.&#10;&#10;First, stale ghost drivers: if drivers drop network inside tunnels without aggressive 12-second TTL eviction, dispatchers waste precious offers on offline phones.&#10;&#10;Second, cross-river false proximity: matching solely on H3 distance picks a driver across a river who needs eighteen minutes to cross a bridge, so always re-rank top candidates with real road-graph ETA.&#10;&#10;Third, hot-spot shard overload at airports or stadiums: thousands of drivers pile into one single H3 cell; mitigate with read replicas and sub-cell sampling.&#10;&#10;Fourth, thundering-herd retry storms when a driver app loses WebSocket: require exponential backoff with jitter on reconnect.">
           <div class="eyebrow">Failure Playbook</div>
           <h2>4 Geospatial Traps That Break <span class="rose">Real-Time Dispatch</span></h2>
           <div class="compare-grid">
@@ -1311,18 +1312,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Size &amp; Lock a City Dispatch Shard" data-notes="Take ten minutes to work through this concrete architecture drill on paper. Assume a major metropolis has 400,000 peak active drivers pinging every three seconds, and your H3 Resolution-8 grid splits the city into 12,000 hexagons. Compute peak write QPS, total RAM required for driver state plus H3 indices, and design the exact Redis key structure so both nearby-driver queries and atomic 15-second driver offer leases execute cleanly without cross-shard transactions. Then trace what happens if the primary shard holding downtown crashes mid-offer—how does the backup replica avoid double-booking the driver?">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Size &amp; Lock a Metro Dispatch Shard</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Size &amp; Lock a City Dispatch Shard" data-notes="Let's walk through how to work through this concrete architecture drill on paper. Assume a major metropolis has 400,000 peak active drivers pinging every three seconds, and your H3 Resolution-8 grid splits the city into 12,000 hexagons. Compute peak write QPS, total RAM required for driver state plus H3 indices, and design the exact Redis key structure so both nearby-driver queries and atomic 15-second driver offer leases execute cleanly without cross-shard transactions. Then trace what happens if the primary shard holding downtown crashes mid-offer—how does the backup replica avoid double-booking the driver?">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Size &amp; Lock a Metro Dispatch Shard</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Geospatial Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Given:</strong> <code>400,000 active drivers</code> · <code>3s GPS ping</code> · <code>12,000 H3 res-8 hexes</code> · <code>15s offer timeout</code> · <code>99.99% dispatch SLA</code>.</p>
             <p><strong>Design &amp; Calculate:</strong> (1) Peak ping write QPS and hot RAM footprint, (2) Redis key schema mapping <code>h3_res8</code> to active driver sets with 12s TTL, (3) Atomic offer lease with fencing token, and (4) Failover plan if a RAM shard restarts while 50 offers are in flight.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Geospatial Tradeoffs" data-notes="Expect three probing Staff-level questions in a ride-hailing interview. First: why choose Uber H3 hexagons over Geohash or PostGIS? Answer: PostGIS R-trees stall under 250,000 mutable updates per second, and Geohash rectangles suffer boundary cliffs and corner distance distortion, whereas H3 gives equidistant 6-neighbor k-rings and clean sharding by integer cell ID. Second: how do you guarantee one driver is never offered two rides simultaneously? Answer: route match decisions through a single-writer partitioned actor or an atomic Redis Lua lease with a monotonic fencing token before persisting the state change in Postgres. Third: how do you handle 3,000 drivers sitting at an airport lot? Answer: bypass spatial proximity matching entirely with a dedicated FIFO virtual lot queue.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Geospatial Tradeoffs" data-notes="Expect three probing Staff-level questions in a ride-hailing interview.&#10;&#10;First: why choose Uber H3 hexagons over Geohash or PostGIS? Answer: PostGIS R-trees stall under 250,000 mutable updates per second, and Geohash rectangles suffer boundary cliffs and corner distance distortion, whereas H3 gives equidistant 6-neighbor k-rings and clean sharding by integer cell ID.&#10;&#10;Second: how do you guarantee one driver is never offered two rides simultaneously? Answer: route match decisions through a single-writer partitioned actor or an atomic Redis Lua lease with a monotonic fencing token before persisting the state change in Postgres.&#10;&#10;Third: how do you handle 3,000 drivers sitting at an airport lot? Answer: bypass spatial proximity matching entirely with a dedicated FIFO virtual lot queue.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

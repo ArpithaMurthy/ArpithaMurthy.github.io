@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -918,7 +919,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Splitting a City Library" data-notes="Think about how a crowded city library solves long lines at one checkout desk. It has two completely different axes of splitting. First, vertical partitioning moves bulky media—movies, sheet music, and rare archives—into separate specialized buildings so the main desk stays small and fast. Second, horizontal partitioning—what engineers call sharding—keeps the exact same book schema in multiple neighborhood branches, splitting patrons alphabetically: A through M go to East Branch, N through Z go to West Branch. Now twice as many checkouts happen in parallel, and each branch fits its entire catalog index comfortably inside a small desk.">
+        <section class="slide visual-slide" data-title="Analogy: Splitting a City Library" data-notes="Think about how a crowded city library solves long lines at one checkout desk. It has two completely different axes of splitting.&#10;&#10;First, vertical partitioning moves bulky media—movies, sheet music, and rare archives—into separate specialized buildings so the main desk stays small and fast.&#10;&#10;Second, horizontal partitioning—what engineers call sharding—keeps the exact same book schema in multiple neighborhood branches, splitting patrons alphabetically: A through M go to East Branch, N through Z go to West Branch. Now twice as many checkouts happen in parallel, and each branch fits its entire catalog index comfortably inside a small desk.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Split by <span class="accent">department</span> or split by <span class="cool">alphabet.</span></h2>
@@ -1141,7 +1142,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Virtual Nodes (Vnodes): Balancing the Ring" data-notes="Raw consistent hashing with only one token per physical server still suffers from two flaws. First, with three or four nodes, random hash positions often land unevenly, giving one server fifty percent of the ring and another just ten percent. Second, when one server dies, its entire arc dumps onto a single clockwise neighbor, risking a cascading overload. Virtual nodes fix both issues cleanly. Instead of placing Node A once on the ring, we hash labels A-0, A-1, up to A-199—giving every physical machine two hundred tiny slices interleaved evenly around the circle. Bigger machines simply get more vnodes, and a dead server's load scatters fairly across the entire fleet.">
+        <section class="slide visual-slide" data-title="Virtual Nodes (Vnodes): Balancing the Ring" data-notes="Raw consistent hashing with only one token per physical server still suffers from two flaws.&#10;&#10;First, with three or four nodes, random hash positions often land unevenly, giving one server fifty percent of the ring and another just ten percent.&#10;&#10;Second, when one server dies, its entire arc dumps onto a single clockwise neighbor, risking a cascading overload. Virtual nodes fix both issues cleanly. Instead of placing Node A once on the ring, we hash labels A-0, A-1, up to A-199—giving every physical machine two hundred tiny slices interleaved evenly around the circle. Bigger machines simply get more vnodes, and a dead server's load scatters fairly across the entire fleet.">
           <div class="slide-copy">
             <div class="eyebrow">Production Refinement</div>
             <h2>Virtual Nodes Fix <span class="accent">Skew &amp; Cascade</span></h2>
@@ -1174,7 +1175,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="Zero-Downtime Shard Splitting: Dual-Write &amp; Backfill" data-notes="Eventually an existing shard fills its disk or CPU budget and must split into two shards without taking the site offline. Never lock the table and copy gigabytes synchronously. Instead, production teams run a five-step online split. First, provision the empty destination shards. Second, enable dual-writing in your router or change-data-capture stream so new mutations land on both the old shard and the target shards. Third, stream a consistent snapshot of historical rows to backfill the new shards using idempotent upserts. Fourth, turn on shadow reads to verify zero row checksum mismatches. Fifth, atomically flip the routing metadata to the new shards and drain the old one.">
+        <section class="slide" data-title="Zero-Downtime Shard Splitting: Dual-Write &amp; Backfill" data-notes="Eventually an existing shard fills its disk or CPU budget and must split into two shards without taking the site offline. Never lock the table and copy gigabytes synchronously. Instead, production teams run a five-step online split.&#10;&#10;First, provision the empty destination shards.&#10;&#10;Second, enable dual-writing in your router or change-data-capture stream so new mutations land on both the old shard and the target shards.&#10;&#10;Third, stream a consistent snapshot of historical rows to backfill the new shards using idempotent upserts.&#10;&#10;Fourth, turn on shadow reads to verify zero row checksum mismatches.&#10;&#10;Fifth, atomically flip the routing metadata to the new shards and drain the old one.">
           <div class="eyebrow">Live Operations</div>
           <h2>Zero-Downtime Shard Splitting <span class="cool">(Dual-Write + Backfill)</span></h2>
           <p class="lede">Treat a live shard split like swapping an airplane engine mid-flight: mirror live writes first, copy history second, verify parity, then cut over.</p>
@@ -1261,18 +1262,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Design Sharding for a 500M-User Feed" data-notes="Let's lock these concepts into practice with a ten-minute architecture exercise. Suppose you are designing a global social media platform for five hundred million users generating twenty terabytes of posts per month, plus a small set of mega-celebrity accounts drawing fifty thousand concurrent likes per second. Choose your shard key, decide between range and hash partitioning, calculate how many shards you need if each NVMe node safely holds two terabytes and five thousand write QPS, and design a selective salting rule for viral post likes.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Shard a 500M-User Social Platform</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Design Sharding for a 500M-User Feed" data-notes="Let's lock these concepts into practice with a ten-minute architecture exercise. Suppose you are designing a global social media platform for five hundred million users generating twenty terabytes of posts per month, plus a small set of mega-celebrity accounts drawing fifty thousand concurrent likes per second. Choose your shard key, decide between range and hash partitioning, calculate how many shards you need if each NVMe node safely holds two terabytes and five thousand write QPS, and design a selective salting rule for viral post likes.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Shard a 500M-User Social Platform</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Partitioning Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Given:</strong> <code>500M users</code> · <code>20 TB/month</code> new posts · <code>120k avg write QPS</code> (400k peak) · each shard box handles <code>2 TB max</code> and <code>5,000 write QPS</code> · top 100 celebrity posts hit <code>50k likes/sec</code> each.</p>
             <p><strong>Design &amp; calculate:</strong> (1) Minimum initial shard count constrained by write QPS vs. 12-month storage, (2) Shard key choice (<code>post_id</code> vs. <code>author_id</code>) and why, (3) Vnode count per host for smooth rebalancing, and (4) Salting factor <code>M</code> so celebrity like-counters never exceed <code>5,000 write QPS</code> per shard.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Sharding Traps" data-notes="Expect these three follow-up questions in senior system design interviews. First: why not shard on day one for future-proofing? Because sharding breaks multi-row joins, complicates schema migrations across dozens of primaries, and forces distributed transaction semantics; exhaust vertical scaling, indexes, and read replicas first. Second: how do you pick between author ID and post ID as a shard key? Always pick the key present in your highest-QPS queries—sharding by author ID co-locates all of one creator's posts on a single shard for instant profile feeds, whereas sharding by post ID forces scatter-gather for profile views. Third: when do you choose range over hash? Choose range for time-series analytics with bulk range scans; choose hash when write uniformity matters most.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Sharding Traps" data-notes="Expect these three follow-up questions in senior system design interviews.&#10;&#10;First: why not shard on day one for future-proofing? Because sharding breaks multi-row joins, complicates schema migrations across dozens of primaries, and forces distributed transaction semantics; exhaust vertical scaling, indexes, and read replicas first.&#10;&#10;Second: how do you pick between author ID and post ID as a shard key? Always pick the key present in your highest-QPS queries—sharding by author ID co-locates all of one creator's posts on a single shard for instant profile feeds, whereas sharding by post ID forces scatter-gather for profile views.&#10;&#10;Third: when do you choose range over hash? Choose range for time-series analytics with bulk range scans; choose hash when write uniformity matters most.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

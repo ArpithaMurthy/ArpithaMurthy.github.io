@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1045,7 +1046,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="L7 Termination, Headers &amp; Upstream Pooling Config" data-notes="When you move up to an L7 reverse proxy like Nginx or Envoy, three configuration lines determine whether your service flies or collapses under spike load. First, terminate TLS at the proxy and preserve client identity with X-Forwarded-For and X-Request-Id headers for distributed tracing. Second, enable HTTP/1.1 keepalive connection pools toward your upstreams with explicit idle timeouts shorter than the backend server timeout—stopping TCP handshake overhead and preventing 502 resets. Third, configure proxy_next_upstream carefully: retry only idempotent GET or HEAD calls on connection failures, never blindly retrying slow POST mutations that double-charge users.">
+        <section class="slide visual-slide" data-title="L7 Termination, Headers &amp; Upstream Pooling Config" data-notes="When you move up to an L7 reverse proxy like Nginx or Envoy, three configuration lines determine whether your service flies or collapses under spike load.&#10;&#10;First, terminate TLS at the proxy and preserve client identity with X-Forwarded-For and X-Request-Id headers for distributed tracing.&#10;&#10;Second, enable HTTP/1.1 keepalive connection pools toward your upstreams with explicit idle timeouts shorter than the backend server timeout—stopping TCP handshake overhead and preventing 502 resets.&#10;&#10;Third, configure proxy_next_upstream carefully: retry only idempotent GET or HEAD calls on connection failures, never blindly retrying slow POST mutations that double-charge users.">
           <div class="slide-copy">
             <div class="eyebrow">Production Config</div>
             <h2>L7 Reverse Proxy <span class="accent">Survival Settings</span></h2>
@@ -1071,7 +1072,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Worked Bandwidth &amp; Ephemeral Port Math" data-notes="Let us run two fast capacity calculations that show why load balancer architecture breaks at high scale. First, egress bandwidth: 100,000 concurrent viewers streaming 5 megabits per second equals 500 gigabits per second of return traffic. Through a standard L7 or NAT proxy, you would need fifty 10-gigabit NICs on the proxy tier alone just to relay video bytes; with L4 Direct Server Return, incoming requests take under 200 megabits per second while backend storage servers handle the 500 Gbps directly. Second, watch the 65,535 ephemeral port cap: a single proxy IP opening connections to one upstream IP:port tuple maxes out at roughly 64,000 sockets unless you bind multiple source IPs or enable pooling.">
+        <section class="slide visual-slide" data-title="Worked Bandwidth &amp; Ephemeral Port Math" data-notes="Let us run two fast capacity calculations that show why load balancer architecture breaks at high scale.&#10;&#10;First, egress bandwidth: 100,000 concurrent viewers streaming 5 megabits per second equals 500 gigabits per second of return traffic. Through a standard L7 or NAT proxy, you would need fifty 10-gigabit NICs on the proxy tier alone just to relay video bytes; with L4 Direct Server Return, incoming requests take under 200 megabits per second while backend storage servers handle the 500 Gbps directly.&#10;&#10;Second, watch the 65,535 ephemeral port cap: a single proxy IP opening connections to one upstream IP:port tuple maxes out at roughly 64,000 sockets unless you bind multiple source IPs or enable pooling.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Capacity Math</div>
             <h2>Egress Bandwidth &amp; <span class="accent">65k Port Limits</span></h2>
@@ -1145,7 +1146,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="Routing Algorithms: From Round Robin to Peak EWMA" data-notes="Choosing a load balancing algorithm looks trivial until real workloads arrive with wildly uneven costs. Round Robin treats a 1-millisecond health ping identically to a 4-second PDF report generation—gradually piling heavy requests onto whichever pod happens to get unlucky. Least Connections fixes queue pileups by picking the server with the fewest active requests, though a slow degraded box still grabs traffic if it fails fast. Peak EWMA, used in Linkerd and Envoy-based meshes, tracks an exponentially weighted moving average of latency multiplied by outstanding requests—steering away from degraded pods in milliseconds. Finally, Consistent Hashing maps a user or tenant key to the same shard so local L1 caches stay warm.">
+        <section class="slide" data-title="Routing Algorithms: From Round Robin to Peak EWMA" data-notes="Choosing a load balancing algorithm looks trivial until real workloads arrive with wildly uneven costs. Round Robin treats a 1-millisecond health ping identically to a 4-second PDF report generation—gradually piling heavy requests onto whichever pod happens to get unlucky. Least Connections fixes queue pileups by picking the server with the fewest active requests, though a slow degraded box still grabs traffic if it fails fast. Peak EWMA, used in Linkerd and Envoy-based meshes, tracks an exponentially weighted moving average of latency multiplied by outstanding requests—steering away from degraded pods in milliseconds.&#10;&#10;Finally, Consistent Hashing maps a user or tenant key to the same shard so local L1 caches stay warm.">
           <div class="eyebrow">Traffic Distribution</div>
           <h2>Routing Algorithms: <span class="accent">Round Robin</span> to Peak EWMA</h2>
           <div class="compare-grid">
@@ -1219,7 +1220,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide" data-title="4 Load Balancer &amp; Connection Pool Traps" data-notes="Before moving on, lock down the four reliability bugs that take down proxy tiers in real incidents. First, Keep-Alive timeout races—when backend idle timers are shorter than proxy pool timers, causing silent 502 resets. Second, connection pool starvation—when one slow downstream dependency holds all 500 upstream worker threads hostage so unrelated fast endpoints starve. Third, sticky session hotspots—pinning logged-in users by IP address behind a corporate NAT collapses fifty thousand employees onto a single pod. Fourth, retry storms—blindly retrying timed-out requests across three tiers multiplies 1× load into 27× flood.">
+        <section class="slide" data-title="4 Load Balancer &amp; Connection Pool Traps" data-notes="Before moving on, lock down the four reliability bugs that take down proxy tiers in real incidents.&#10;&#10;First, Keep-Alive timeout races—when backend idle timers are shorter than proxy pool timers, causing silent 502 resets.&#10;&#10;Second, connection pool starvation—when one slow downstream dependency holds all 500 upstream worker threads hostage so unrelated fast endpoints starve.&#10;&#10;Third, sticky session hotspots—pinning logged-in users by IP address behind a corporate NAT collapses fifty thousand employees onto a single pod.&#10;&#10;Fourth, retry storms—blindly retrying timed-out requests across three tiers multiplies 1× load into 27× flood.">
           <div class="eyebrow">Outage Playbook</div>
           <h2>4 Proxy &amp; Connection Pool <span class="rose">Production Traps</span></h2>
           <div class="compare-grid">
@@ -1247,7 +1248,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Anatomy of Connection Pool Exhaustion" data-notes="Trace step by step how connection pool exhaustion cascades from a mild database slowdown into a site-wide outage. Step one: a slow query adds 400 milliseconds to checkout calls. Step two: proxy and API worker pools are capped at 200 connections—400 requests per second max throughput at half a second each; with requests arriving at 600 per second, Little's Law demands 300 active connections—a 100-connection slot deficit. Step three: the overflowing 200 requests per second wait in queue for a free socket until the 2-second acquire timeout fires, throwing HTTP 503s. Step four: without jittered backoff and retry budgets, callers retry immediately and pin pools at 100 percent even after the database recovers.">
+        <section class="slide" data-title="Anatomy of Connection Pool Exhaustion" data-notes="Trace step by step how connection pool exhaustion cascades from a mild database slowdown into a site-wide outage.&#10;&#10;Step one: a slow query adds 400 milliseconds to checkout calls.&#10;&#10;Step two: proxy and API worker pools are capped at 200 connections—400 requests per second max throughput at half a second each; with requests arriving at 600 per second, Little's Law demands 300 active connections—a 100-connection slot deficit.&#10;&#10;Step three: the overflowing 200 requests per second wait in queue for a free socket until the 2-second acquire timeout fires, throwing HTTP 503s.&#10;&#10;Step four: without jittered backoff and retry budgets, callers retry immediately and pin pools at 100 percent even after the database recovers.">
           <div class="eyebrow">Queueing Collapse</div>
           <h2>How <span class="accent">Connection Pool Exhaustion</span> Cascades (Little's Law)</h2>
           <div class="flow-vertical">
@@ -1259,18 +1260,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Verify Keep-Alive &amp; Drain Behavior" data-notes="You can reproduce both Keep-Alive reuse and graceful draining locally in ten minutes using Docker or Nginx. Spin up two simple Python or Go HTTP servers on ports 8081 and 8082 behind a local Nginx or Caddy reverse proxy. Send a burst of requests with curl or hey and inspect socket states with ss or netstat to watch persistent upstream sockets stay in ESTABLISHED rather than churning thousands of TIME_WAIT ports. Next, simulate a slow 3-second request while sending SIGTERM to port 8082 with a graceful drain hook—confirming the active request completes with HTTP 200 while new requests immediately route to port 8081.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Test Keep-Alive Pools &amp; Draining</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Verify Keep-Alive &amp; Drain Behavior" data-notes="Here is how both Keep-Alive reuse and graceful draining works step by step in production. Spin up two simple Python or Go HTTP servers on ports 8081 and 8082 behind a local Nginx or Caddy reverse proxy. Send a burst of requests with curl or hey and inspect socket states with ss or netstat to watch persistent upstream sockets stay in ESTABLISHED rather than churning thousands of TIME_WAIT ports.&#10;&#10;Next, simulate a slow 3-second request while sending SIGTERM to port 8082 with a graceful drain hook—confirming the active request completes with HTTP 200 while new requests immediately route to port 8081.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Test Keep-Alive Pools &amp; Draining</span></h2>
           <div class="lab-card">
-            <h3>10-Minute Local Proxy Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Step 1 (Socket Churn):</strong> Point Nginx upstream at two local app servers with <code>keepalive 0</code> vs. <code>keepalive 64</code>. Run <code>hey -n 5000 -c 50 http://localhost:8080/</code> and check <code>ss -tan | grep TIME_WAIT | wc -l</code> to see ephemeral port churn vanish.</p>
             <p><strong>Step 2 (Graceful Drain):</strong> Add a <code>/slow?ms=3000</code> endpoint, trigger a rolling stop with <code>SIGTERM</code> + 10s drain window while running continuous requests, and verify <code>0%</code> dropped HTTP 502 responses.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Load Balancing Edge Cases" data-notes="Three rapid-fire questions interviewers love asking on load balancer design. First: if your site scales to 500 gigabits per second of video egress, how can a single L4 load balancer keep up? Answer: Direct Server Return—the L4 balancer handles only tiny inbound SYN and request packets, while backends bind the Virtual IP on loopback and ship responses straight to the router. Second: why do active slash-healthz checks fail to catch partial outages? Answer: a pod whose downstream dependency or thread pool is wedged can still respond 200 OK to a shallow endpoint; combine deep readiness checks with passive outlier ejection. Third: how do you prevent 502 errors during rolling Kubernetes deploys? Answer: preStop sleep hooks to wait for endpoint propagation, plus graceful connection draining.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Load Balancing Edge Cases" data-notes="Three rapid-fire questions interviewers love asking on load balancer design.&#10;&#10;First: if your site scales to 500 gigabits per second of video egress, how can a single L4 load balancer keep up? Answer: Direct Server Return—the L4 balancer handles only tiny inbound SYN and request packets, while backends bind the Virtual IP on loopback and ship responses straight to the router.&#10;&#10;Second: why do active slash-healthz checks fail to catch partial outages? Answer: a pod whose downstream dependency or thread pool is wedged can still respond 200 OK to a shallow endpoint; combine deep readiness checks with passive outlier ejection.&#10;&#10;Third: how do you prevent 502 errors during rolling Kubernetes deploys? Answer: preStop sleep hooks to wait for endpoint propagation, plus graceful connection draining.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

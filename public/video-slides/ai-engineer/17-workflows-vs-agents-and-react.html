@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -887,7 +888,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="The Autonomy Spectrum" data-notes="Think of the AI autonomy spectrum like three ways to travel. On the left is pure deterministic code—like printed paper directions: if-else branches, SQL queries, and tax math cost zero model tokens, run in under ten milliseconds, and take the exact same turn every time. In the middle are fixed LLM workflows—like a train on fixed tracks: your Python or TypeScript code owns the rails and switches, calling the model only at designated stations. On the far right are autonomous agents—like a live GPS recalculating at every turn: the model itself decides which tools to call, in what order, and when to stop. As you slide rightward, adaptability rises—but predictability, latency, and cost become harder to guarantee, so stay as far left as the problem allows.">
+        <section class="slide cinematic-slide" data-title="The Autonomy Spectrum" data-notes="Think of the AI autonomy spectrum like three ways to travel. at the simple end is pure deterministic code—like printed paper directions: if-else branches, SQL queries, and tax math cost zero model tokens, run in under ten milliseconds, and take the exact same turn every time. In the middle are fixed LLM workflows—like a train on fixed tracks: your Python or TypeScript code owns the rails and switches, calling the model only at designated stations. On the far right are autonomous agents—like a live GPS recalculating at every turn: the model itself decides which tools to call, in what order, and when to stop. As you slide rightward, adaptability rises—but predictability, latency, and cost become harder to guarantee, so stay as far left as the problem allows.">
           <div class="cinematic-heading">
             <div class="eyebrow">Core Mental Model</div>
             <h1>Slide right on the <span class="accent">autonomy spectrum</span> only when forced.</h1>
@@ -978,7 +979,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="When NOT to Use an Autonomous Agent" data-notes="Why shouldn't we default to an autonomous ReAct agent everywhere? Four concrete engineering realities argue against it. First, if the workflow steps are fixed and predictable—like extract, validate, and summarize—paying an LLM to rediscover the same path on every request wastes tokens and adds failure modes. Second, tight latency SLAs under one second are incompatible with multi-turn agent loops, because each reasoning turn adds one to three seconds of network and generation time. Third, unit economics explode: because conversation history is re-sent every turn, a six-step agent often consumes ten to twenty times the input tokens of a single workflow call. Fourth, high-stakes compliance rules like tax calculation or access control must live in unit-tested code, never inside a probabilistic loop.">
+        <section class="slide visual-slide" data-title="When NOT to Use an Autonomous Agent" data-notes="Why shouldn't we default to an autonomous ReAct agent everywhere? Four concrete engineering realities argue against it.&#10;&#10;First, if the workflow steps are fixed and predictable—like extract, validate, and summarize—paying an LLM to rediscover the same path on every request wastes tokens and adds failure modes.&#10;&#10;Second, tight latency SLAs under one second are incompatible with multi-turn agent loops, because each reasoning turn adds one to three seconds of network and generation time.&#10;&#10;Third, unit economics explode: because conversation history is re-sent every turn, a six-step agent often consumes ten to twenty times the input tokens of a single workflow call.&#10;&#10;Fourth, high-stakes compliance rules like tax calculation or access control must live in unit-tested code, never inside a probabilistic loop.">
           <div class="slide-copy">
             <div class="eyebrow">Engineering Judgment</div>
             <h2>When <span class="accent">NOT</span> to use an autonomous agent</h2>
@@ -1060,7 +1061,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Guarding Runaway Loops" data-notes="Why do we need all four circuit breakers instead of just max_steps? Each guard stops a different failure mode. First, max_steps—typically capped between five and twelve—bounds worst-case reasoning depth. Second, a token and cost budget catches a single verbose turn where two giant search dumps blow past twenty thousand tokens on step two. Third, a wall-clock timeout using time.monotonic across the whole loop prevents slow downstream tools from stalling a web request for two minutes even if each individual HTTP call stayed under its socket timeout. Fourth, a duplicate-call loop detector hashes each tool name with canonical sorted JSON arguments; if a confused model keeps calling get_invoice with the exact same missing ID, the breaker catches the spin immediately instead of burning six turns.">
+        <section class="slide visual-slide" data-title="Guarding Runaway Loops" data-notes="Why do we need all four circuit breakers instead of just max_steps? Each guard stops a different failure mode.&#10;&#10;First, max_steps—typically capped between five and twelve—bounds worst-case reasoning depth.&#10;&#10;Second, a token and cost budget catches a single verbose turn where two giant search dumps blow past twenty thousand tokens on step two.&#10;&#10;Third, a wall-clock timeout using time.monotonic across the whole loop prevents slow downstream tools from stalling a web request for two minutes even if each individual HTTP call stayed under its socket timeout.&#10;&#10;Fourth, a duplicate-call loop detector hashes each tool name with canonical sorted JSON arguments; if a confused model keeps calling get_invoice with the exact same missing ID, the breaker catches the spin immediately instead of burning six turns.">
           <div class="slide-copy">
             <div class="eyebrow">Circuit Breakers</div>
             <h2>4 guards that stop <span class="accent">runaway agent loops</span></h2>
@@ -1133,7 +1134,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Beating the Compounding Math" data-notes="Once you see zero-point-nine-five to the n, your architectural goal becomes crystal clear: attack both n and p. First, shrink n by replacing chatty micro-tools with coarse-grained composite tools—for example, give the agent one get_claim_context tool that joins employee profile, recent receipts, and travel policy caps in SQL rather than making the LLM burn three turns fetching them piecemeal. Second, pre-fetch deterministic context like user identity and current date before step one. Third, raise per-step reliability p using strict schemas and self-healing error messages. Fourth, design graceful fallbacks when a breaker trips: surface what the agent already gathered plus a human handoff option rather than crashing with a generic 500 error.">
+        <section class="slide visual-slide" data-title="Beating the Compounding Math" data-notes="Once you see zero-point-nine-five to the n, your architectural goal becomes crystal clear: attack both n and p.&#10;&#10;First, shrink n by replacing chatty micro-tools with coarse-grained composite tools—for example, give the agent one get_claim_context tool that joins employee profile, recent receipts, and travel policy caps in SQL rather than making the LLM burn three turns fetching them piecemeal.&#10;&#10;Second, pre-fetch deterministic context like user identity and current date before step one.&#10;&#10;Third, raise per-step reliability p using strict schemas and self-healing error messages.&#10;&#10;Fourth, design graceful fallbacks when a breaker trips: surface what the agent already gathered plus a human handoff option rather than crashing with a generic 500 error.">
           <div class="slide-copy">
             <div class="eyebrow">Architectural Leverage</div>
             <h2>Attack both variables: <span class="accent">shrink n</span>, raise p</h2>
@@ -1197,7 +1198,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Stress Test: Loop Breaker vs. Runaway Agent" data-notes="Watch what happens when lookup_invoice returns 'Not found': without a duplicate-call breaker, the agent spins all 5 steps calling the exact same tool! With a loop breaker, it halts cleanly on step 2.">
+        <section class="slide visual-slide" data-title="Live Stress Test: Loop Breaker vs. Runaway Agent" data-notes="Notice what happens when lookup_invoice returns 'Not found': without a duplicate-call breaker, the agent spins all 5 steps calling the exact same tool! With a loop breaker, it halts cleanly on step 2.">
           <div class="slide-copy">
             <div class="eyebrow">Stress Test</div>
             <h2>Stop <span class="accent">runaway loops</span> at step 2</h2>
@@ -1217,7 +1218,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's pressure-test these ideas with three classic senior AI engineering interview questions. First: how do you design an agent that never loops infinitely or drains your API budget? Put four deterministic breakers in host code—a max_steps cap of five to twelve, a cumulative token or dollar budget, a monotonic wall-clock deadline, and canonicalized duplicate-call hashing—plus try/except JSONDecodeError and structured stop_reason exits. Second: when should you replace an autonomous agent with a deterministic workflow? Whenever the graph is known upfront, latency SLAs are under a second, cost matters (a six-turn agent often burns ten to twenty times the tokens of a chain), or rules like auth and tax math must be 100 percent repeatable. Third: why does 95 percent per-step reliability fail at 20 steps? Because independent probabilities multiply: 0.95 to the 20th collapses to 36 percent, so collapse micro-tools to shrink n and enforce strict schemas to raise p.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's pressure-test these ideas with three classic senior AI engineering interview questions.&#10;&#10;First: how do you design an agent that never loops infinitely or drains your API budget? Put four deterministic breakers in host code—a max_steps cap of five to twelve, a cumulative token or dollar budget, a monotonic wall-clock deadline, and canonicalized duplicate-call hashing—plus try/except JSONDecodeError and structured stop_reason exits.&#10;&#10;Second: when should you replace an autonomous agent with a deterministic workflow? Whenever the graph is known upfront, latency SLAs are under a second, cost matters (a six-turn agent often burns ten to twenty times the tokens of a chain), or rules like auth and tax math must be 100 percent repeatable.&#10;&#10;Third: why does 95 percent per-step reliability fail at 20 steps? Because independent probabilities multiply: 0.95 to the 20th collapses to 36 percent, so collapse micro-tools to shrink n and enforce strict schemas to raise p.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions that <span class="accent">test agent judgment</span></h2>
@@ -1242,7 +1243,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Key Takeaways & Related Topics" data-notes="Let's recap the key takeaways. Start on the left of the autonomy spectrum with deterministic code (printed directions) and the five canonical workflows (trains on fixed tracks)—Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, and Evaluator-Optimizer—and reach for live-GPS ReAct agents only when steps are genuinely open-ended. When you do build a ReAct agent, wrap it in a bounded state machine tracking step_count, token budget, wall-clock deadline, duplicate calls, and an explicit stop_reason. Remember the green-light math—zero-point-nine-five to the twentieth power is just thirty-six percent—so aggressively shrink autonomous step count. If you want to explore how to design rock-solid tool schemas, self-healing error payloads, and human approval gates around this loop, check out Tool Calling Schemas, Error Recovery, and Approval Gates next.">
+        <section class="slide visual-slide" data-title="Key Takeaways & Related Topics" data-notes="Let's recap the key takeaways. Start at the simple end of the autonomy spectrum with deterministic code (printed directions) and the five canonical workflows (trains on fixed tracks)—Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, and Evaluator-Optimizer—and reach for live-GPS ReAct agents only when steps are genuinely open-ended. When you do build a ReAct agent, wrap it in a bounded state machine tracking step_count, token budget, wall-clock deadline, duplicate calls, and an explicit stop_reason. Remember the green-light math—zero-point-nine-five to the twentieth power is just thirty-six percent—so aggressively shrink autonomous step count. If you want to explore how to design rock-solid tool schemas, self-healing error payloads, and human approval gates around this loop, check out Tool Calling Schemas, Error Recovery, and Approval Gates next.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Bounded loops first. <span class="accent">Shrink n, guard state.</span></h2>

@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -871,7 +872,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Deep OFFSET &amp; N+1 Stampede" data-notes="Consider a real-world API meltdown that hits fast-growing platforms right after a mobile redesign. The mobile team ships a shiny activity feed backed by a newly added GraphQL endpoint and standard SQL OFFSET pagination. Within an hour, two hidden bugs collide. First, scrolling deep into the feed triggers OFFSET 50,000 in Postgres—forcing the database to scan and discard fifty thousand index rows on every scroll. Worse, an unthrottled nested query lets a scraper request user, posts, comments, and author recursively, firing hundreds of N+1 SQL queries per request. The gateway threads saturate, database IOPS hits 100%, and even login requests time out.">
+        <section class="slide cinematic-slide" data-title="Outage Story: Deep OFFSET &amp; N+1 Stampede" data-notes="Consider a real-world API meltdown that hits fast-growing platforms right after a mobile redesign. The mobile team ships a shiny activity feed backed by a newly added GraphQL endpoint and standard SQL OFFSET pagination. Within an hour, two hidden bugs collide.&#10;&#10;First, scrolling deep into the feed triggers OFFSET 50,000 in Postgres—forcing the database to scan and discard fifty thousand index rows on every scroll. Worse, an unthrottled nested query lets a scraper request user, posts, comments, and author recursively, firing hundreds of N+1 SQL queries per request. The gateway threads saturate, database IOPS hits 100%, and even login requests time out.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Anatomy</div>
             <h1>Deep <span class="rose">OFFSET</span> + N+1 queries melt the database behind one endpoint.</h1>
@@ -919,7 +920,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Hotel Concierge &amp; Diplomatic Couriers" data-notes="Think of a busy luxury hotel to separate external edge protocols from internal service communication. At the front door stands the concierge—your API Gateway. Guests speak all kinds of messy languages and arrive at unpredictable hours; the concierge checks their room key, turns away crashers, packs their requested brochure cleanly, and hides the messy kitchen and laundry corridors behind staff doors. Behind those doors, hotel staff do not recite polite JSON paragraphs to each other—they pass tight shorthand codes over walkie-talkies, just like gRPC and Protobuf inside a datacenter. Meanwhile, if a guest asks to be notified whenever their package arrives rather than asking at the desk every five minutes, the concierge pushes a signed webhook alert.">
+        <section class="slide visual-slide" data-title="Analogy: Hotel Concierge &amp; Diplomatic Couriers" data-notes="Think of a busy luxury hotel to separate external edge protocols from internal service communication. At the front door stands the concierge—your API Gateway. Guests speak all kinds of messy languages and arrive at unpredictable hours; the concierge checks their room key, turns away crashers, packs their requested brochure cleanly, and hides the messy kitchen and laundry corridors behind staff doors. Behind those doors, hotel staff do not recite polite JSON paragraphs to each other—they pass tight shorthand codes over walkie-talkies, just like gRPC and Protobuf inside a datacenter.&#10;&#10;Meanwhile, if a guest asks to be notified whenever their package arrives rather than asking at the desk every five minutes, the concierge pushes a signed webhook alert.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>The <span class="accent">Hotel Concierge</span> &amp; Backstage Shorthand</h2>
@@ -1037,7 +1038,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Inside gRPC: Protobuf Binary &amp; HTTP/2 Streams" data-notes="Why is gRPC dramatically faster than REST JSON for internal microservices? First, look at serialization. JSON repeats every field name as UTF-8 text on every single message, and formats numbers as ASCII strings. Protobuf strips field names completely, replacing each with a one-byte field tag plus wire type, and packs integers using compact Varint bytes. On our charge request payload, wire size drops from fifty-three UTF-8 bytes down to just eleven bytes—4.8 times smaller—and serialization CPU drops dramatically. Second, gRPC runs over HTTP/2, multiplexing hundreds of concurrent RPC calls and bidirectional streams across one persistent TCP connection without head-of-line blocking at the HTTP layer.">
+        <section class="slide visual-slide" data-title="Inside gRPC: Protobuf Binary &amp; HTTP/2 Streams" data-notes="Why is gRPC dramatically faster than REST JSON for internal microservices?&#10;&#10;First, look at serialization. JSON repeats every field name as UTF-8 text on every single message, and formats numbers as ASCII strings. Protobuf strips field names completely, replacing each with a one-byte field tag plus wire type, and packs integers using compact Varint bytes. On our charge request payload, wire size drops from fifty-three UTF-8 bytes down to just eleven bytes—4.8 times smaller—and serialization CPU drops dramatically.&#10;&#10;Second, gRPC runs over HTTP/2, multiplexing hundreds of concurrent RPC calls and bidirectional streams across one persistent TCP connection without head-of-line blocking at the HTTP layer.">
           <div class="slide-copy">
             <div class="eyebrow">Wire Efficiency</div>
             <h2>Why <span class="cool">Protobuf + HTTP/2</span> Dominates Internal RPC</h2>
@@ -1061,7 +1062,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="GraphQL Defense: DataLoader &amp; Cost Guards" data-notes="If you adopt GraphQL, two production defenses are mandatory before shipping to real users. First, cure the N+1 resolver trap using DataLoader. When a feed returns fifty posts, naive resolvers fire fifty separate SQL queries for each post author. DataLoader wraps those lookups inside a single event-loop tick, deduplicates author IDs, and executes one batched WHERE id IN query. Second, defend against malicious or buggy nested queries—such as asking for friends of friends five levels deep, which explodes into millions of rows. Enforce strict max query depth, assign cost weights to list fields, and reject expensive ASTs before any resolver runs.">
+        <section class="slide visual-slide" data-title="GraphQL Defense: DataLoader &amp; Cost Guards" data-notes="If you adopt GraphQL, two production defenses are mandatory before shipping to real users.&#10;&#10;First, cure the N+1 resolver trap using DataLoader. When a feed returns fifty posts, naive resolvers fire fifty separate SQL queries for each post author. DataLoader wraps those lookups inside a single event-loop tick, deduplicates author IDs, and executes one batched WHERE id IN query.&#10;&#10;Second, defend against malicious or buggy nested queries—such as asking for friends of friends five levels deep, which explodes into millions of rows. Enforce strict max query depth, assign cost weights to list fields, and reject expensive ASTs before any resolver runs.">
           <div class="slide-copy">
             <div class="eyebrow">GraphQL Production Hardening</div>
             <h2>Defeat N+1 with <span class="accent">DataLoader</span> &amp; <span class="rose">Cost Caps</span></h2>
@@ -1270,7 +1271,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="API Evolution, Versioning &amp; Rate-Limit Contracts" data-notes="Great APIs stay boring and predictable across years of product changes. Follow four durable contract rules. First, evolve schemas additively: add optional fields without renaming or removing existing keys, and in Protobuf never reuse retired field numbers. Second, version breaking changes explicitly via URL prefix or version headers with long deprecation windows. Third, expose rate-limit status transparently via standard headers like X-RateLimit-Remaining and Retry-After on HTTP 429 responses so well-behaved SDKs back off automatically. Fourth, require Idempotency-Key headers on every public create or payment endpoint.">
+        <section class="slide" data-title="API Evolution, Versioning &amp; Rate-Limit Contracts" data-notes="Great APIs stay boring and predictable across years of product changes. Follow four durable contract rules.&#10;&#10;First, evolve schemas additively: add optional fields without renaming or removing existing keys, and in Protobuf never reuse retired field numbers.&#10;&#10;Second, version breaking changes explicitly via URL prefix or version headers with long deprecation windows.&#10;&#10;Third, expose rate-limit status transparently via standard headers like X-RateLimit-Remaining and Retry-After on HTTP 429 responses so well-behaved SDKs back off automatically.&#10;&#10;Fourth, require Idempotency-Key headers on every public create or payment endpoint.">
           <div class="eyebrow">Contract Longevity</div>
           <h2>4 Rules for <span class="cool">Zero-Breakage</span> Public APIs</h2>
           <div class="flow-vertical">
@@ -1282,18 +1283,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Edge Gateway &amp; Webhook Design" data-notes="Now put these concepts into an engineering design drill. Imagine an international SaaS billing platform handling 20,000 internal microservice calls per second and delivering 5 million webhooks per day. First, estimate daily internal network bandwidth saved by switching a 240-byte JSON invoice call to a 55-byte Protobuf message. Second, write the exact SQL query and composite index for cursor-paginating a tenant's ledger history sorted newest first. Third, design a webhook dispatcher that isolates a customer whose endpoint responds in 15 seconds so the other 50,000 healthy customers experience zero delay.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Optimize Edge Traffic &amp; Webhook Scale</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Edge Gateway &amp; Webhook Design" data-notes="Now put these concepts into an engineering design drill. Imagine an international SaaS billing platform handling 20,000 internal microservice calls per second and delivering 5 million webhooks per day.&#10;&#10;First, estimate daily internal network bandwidth saved by switching a 240-byte JSON invoice call to a 55-byte Protobuf message.&#10;&#10;Second, write the exact SQL query and composite index for cursor-paginating a tenant's ledger history sorted newest first.&#10;&#10;Third, design a webhook dispatcher that isolates a customer whose endpoint responds in 15 seconds so the other 50,000 healthy customers experience zero delay.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Optimize Edge Traffic &amp; Webhook Scale</span></h2>
           <div class="lab-card">
-            <h3>10-Minute API Architecture Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Given:</strong> <code>20,000 RPS</code> internal invoice RPCs (currently <code>240 B</code> JSON), a <code>500M-row</code> ledger table queried at page 5,000+, and <code>5M webhooks/day</code> across 50k tenants.</p>
             <p><strong>Design &amp; calculate:</strong> (1) Daily internal egress TB/day saved switching 240 B JSON → 55 B Protobuf, (2) Exact keyset SQL + composite index replacing <code>OFFSET 100000</code>, and (3) Per-tenant concurrency caps + 72h exponential retry schedule isolating dead webhook endpoints.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: API Architecture" data-notes="Here are three classic senior-level questions interviewers ask around gateways and APIs. First: if gRPC is faster and smaller, why don't we expose raw gRPC to every public browser client? Answer: browsers lack full control over HTTP/2 trailers required by native gRPC, forcing a gRPC-Web translation layer, and public REST+JSON remains far easier to inspect, debug, and cache at standard CDNs. Second: how do you stop one malicious GraphQL query from crashing your server? Answer: disable introspection in production if public, enforce static AST depth and complexity cost limits, use persisted query IDs, and back resolvers with DataLoader. Third: why must webhook receivers return 200 OK before processing the event? Answer: any work exceeding a three-to-five second timeout triggers sender retries, flooding your receiver with duplicate deliveries.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: API Architecture" data-notes="Here are three classic senior-level questions interviewers ask around gateways and APIs.&#10;&#10;First: if gRPC is faster and smaller, why don't we expose raw gRPC to every public browser client? Answer: browsers lack full control over HTTP/2 trailers required by native gRPC, forcing a gRPC-Web translation layer, and public REST+JSON remains far easier to inspect, debug, and cache at standard CDNs.&#10;&#10;Second: how do you stop one malicious GraphQL query from crashing your server? Answer: disable introspection in production if public, enforce static AST depth and complexity cost limits, use persisted query IDs, and back resolvers with DataLoader.&#10;&#10;Third: why must webhook receivers return 200 OK before processing the event? Answer: any work exceeding a three-to-five second timeout triggers sender retries, flooding your receiver with duplicate deliveries.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

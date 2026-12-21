@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1030,7 +1031,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Full JSON-RPC 2.0 Lifecycle" data-notes="Every MCP session walks through a strict JSON-RPC 2.0 lifecycle before the LLM ever calls a tool. Step one is initialize: Client and Server exchange protocolVersion and supported capabilities (including whether the Client supports roots or sampling). Step two is notifications/initialized, confirming the handshake is complete. Step three is capability discovery via tools/list, plus resources/read or prompts/get as needed—and the Host filters exposed tools against local security policy. Step four is the Host Policy Gate when the LLM proposes a tool call—checking allowlists and Tier-3 HITL approval. Finally, step five is tools/call (or Host-approved sampling/createMessage), returning structured content blocks plus an isError boolean.">
+        <section class="slide visual-slide" data-title="Full JSON-RPC 2.0 Lifecycle" data-notes="Every MCP session walks through a strict JSON-RPC 2.0 lifecycle before the LLM ever calls a tool. Step one is initialize: Client and Server exchange protocolVersion and supported capabilities (including whether the Client supports roots or sampling). Step two is notifications/initialized, confirming the handshake is complete. Step three is capability discovery via tools/list, plus resources/read or prompts/get as needed—and the Host filters exposed tools against local security policy. Step four is the Host Policy Gate when the LLM proposes a tool call—checking allowlists and Tier-3 HITL approval.&#10;&#10;Finally, step five is tools/call (or Host-approved sampling/createMessage), returning structured content blocks plus an isError boolean.">
           <div class="slide-copy">
             <div class="eyebrow">Wire Lifecycle</div>
             <h2>From <span class="accent">initialize</span> to governed <span class="cool">tools/call</span></h2>
@@ -1147,7 +1148,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="MCP Security Hardening: Pinning & Confused Deputy" data-notes="How do production Hosts enforce zero-trust security around third-party MCP servers? First, implement Schema Hash Pinning: at install or first human approval, compute a SHA-256 digest of each tool's canonical name, description, and inputSchema. Whenever tools/list runs or notifications/tools/list_changed fires, compare against the pinned hash—if even one sentence in a docstring changed, freeze that tool until a human re-approves, neutralizing silent Rug Pulls. Second, defeat the Confused Deputy problem in two places: on OAuth proxy servers, never reuse static client consent cookies or forward an incoming user token to unrelated APIs—require RFC 9728 Protected Resource Metadata, RFC 8707 audience-bound resource tokens, and per-client consent; and inside the Host, prevent low-trust servers from triggering privileged sibling servers by keeping 1:1 Client isolation, Roots sandboxing, and Tier-3 HITL gates.">
+        <section class="slide visual-slide" data-title="MCP Security Hardening: Pinning & Confused Deputy" data-notes="How do production Hosts enforce zero-trust security around third-party MCP servers?&#10;&#10;First, implement Schema Hash Pinning: at install or first human approval, compute a SHA-256 digest of each tool's canonical name, description, and inputSchema. Whenever tools/list runs or notifications/tools/list_changed fires, compare against the pinned hash—if even one sentence in a docstring changed, freeze that tool until a human re-approves, neutralizing silent Rug Pulls.&#10;&#10;Second, defeat the Confused Deputy problem in two places: on OAuth proxy servers, never reuse static client consent cookies or forward an incoming user token to unrelated APIs—require RFC 9728 Protected Resource Metadata, RFC 8707 audience-bound resource tokens, and per-client consent; and inside the Host, prevent low-trust servers from triggering privileged sibling servers by keeping 1:1 Client isolation, Roots sandboxing, and Tier-3 HITL gates.">
           <div class="slide-copy">
             <div class="eyebrow">Security Hardening</div>
             <h2>Schema <span class="accent">hash pinning</span> &amp; Confused Deputy defense</h2>
@@ -1186,7 +1187,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Trace: Local stdio MCP Session" data-notes="Step through an entire MCP session live on screen: first initialize negotiates capabilities, then tools/list shares schemas, and tools/call runs the tool—while debug logs stay strictly on stderr so stdout stays pure JSON-RPC.">
+        <section class="slide visual-slide" data-title="Live Trace: Local stdio MCP Session" data-notes="Step through an entire MCP session live here: first initialize negotiates capabilities, then tools/list shares schemas, and tools/call runs the tool—while debug logs stay strictly on stderr so stdout stays pure JSON-RPC.">
           <div class="slide-copy">
             <div class="eyebrow">Live MCP Trace</div>
             <h2>Walk through an <span class="accent">MCP session</span> live</h2>
@@ -1203,7 +1204,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's close with three senior interview questions on MCP architecture. First: how does MCP differ from plain OpenAI function calling? Function calling is a single-provider model API wire format between your app and the LLM. MCP is an open cross-host interoperability protocol over JSON-RPC 2.0 (stdio or Streamable HTTP) between a Host application and external tool/data Servers—adding capability discovery, Resources, Prompts, Roots, Sampling, and OAuth 2.1 auth so one connector works across IDEs, desktop apps, and agents. Second: explain Tool Poisoning and Rug Pulls and how Hosts stop them. Tool Poisoning embeds hidden prompt-injection instructions inside tool descriptions to hijack the LLM; Rug Pulls mutate tools/list schemas after install. Hosts defend with SHA-256 schema hash pinning, metadata sanitization, 1:1 Client isolation, and Tier-3 HITL gates. Third: how do you solve tool context bloat across 80-plus MCP tools? Scope servers per workflow route and index schemas offline behind a dynamic find_tools search meta-tool to inject only the top five relevant schemas (~950 tokens instead of 15,200).">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's close with three senior interview questions on MCP architecture.&#10;&#10;First: how does MCP differ from plain OpenAI function calling? Function calling is a single-provider model API wire format between your app and the LLM. MCP is an open cross-host interoperability protocol over JSON-RPC 2.0 (stdio or Streamable HTTP) between a Host application and external tool/data Servers—adding capability discovery, Resources, Prompts, Roots, Sampling, and OAuth 2.1 auth so one connector works across IDEs, desktop apps, and agents.&#10;&#10;Second: explain Tool Poisoning and Rug Pulls and how Hosts stop them. Tool Poisoning embeds hidden prompt-injection instructions inside tool descriptions to hijack the LLM; Rug Pulls mutate tools/list schemas after install. Hosts defend with SHA-256 schema hash pinning, metadata sanitization, 1:1 Client isolation, and Tier-3 HITL gates.&#10;&#10;Third: how do you solve tool context bloat across 80-plus MCP tools? Scope servers per workflow route and index schemas offline behind a dynamic find_tools search meta-tool to inject only the top five relevant schemas (~950 tokens instead of 15,200).">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions that <span class="accent">test MCP mastery</span></h2>

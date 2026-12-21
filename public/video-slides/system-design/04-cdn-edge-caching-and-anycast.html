@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -1184,7 +1185,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="Deep Dive: s-maxage, Stale-While-Revalidate &amp; Vary" data-notes="Let us examine why those three directives work so smoothly together. First, s-maxage overrides max-age exclusively inside shared caches like CDNs—letting you purge the CDN cleanly in seconds while ensuring user browsers recheck every minute instead of trapping stale UIs for a year. Second, stale-while-revalidate eliminates tail latency spikes on cache expiry: when an object crosses its s-maxage, the lucky user still receives the cached response immediately while the edge fetches a fresh copy asynchronously, and stale-if-error keeps serving cached content if your origin temporarily goes down. Third, guard Vary closely: Vary Accept-Encoding creates just two clean variants, whereas Vary User-Agent creates ten thousand shards and destroys your hit ratio.">
+        <section class="slide" data-title="Deep Dive: s-maxage, Stale-While-Revalidate &amp; Vary" data-notes="Let us examine why those three directives work so smoothly together.&#10;&#10;First, s-maxage overrides max-age exclusively inside shared caches like CDNs—letting you purge the CDN cleanly in seconds while ensuring user browsers recheck every minute instead of trapping stale UIs for a year.&#10;&#10;Second, stale-while-revalidate eliminates tail latency spikes on cache expiry: when an object crosses its s-maxage, the lucky user still receives the cached response immediately while the edge fetches a fresh copy asynchronously, and stale-if-error keeps serving cached content if your origin temporarily goes down.&#10;&#10;Third, guard Vary closely: Vary Accept-Encoding creates just two clean variants, whereas Vary User-Agent creates ten thousand shards and destroys your hit ratio.">
           <div class="eyebrow">Header Nuances</div>
           <h2>Tuning <span class="accent">s-maxage</span>, SWR &amp; Vary Safely</h2>
           <div class="compare-grid">
@@ -1207,7 +1208,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Cache Invalidation: Content-Hashed URLs vs. Purge APIs" data-notes="Phil Karlton famously joked that cache invalidation is one of the two hardest problems in computer science—unless you eliminate invalidation altogether for static bundles. Instead of overwriting main.js in place and racing purge APIs across three hundred Edge PoPs, embed a cryptographic SHA hash directly into the filename, such as app.8f3c9a.js, and mark it immutable for one full year. Meanwhile, keep index.html on a short 30-second TTL or revalidated with ETag. When you deploy a release, index.html points to the brand-new hashed filename, so old users never crash mid-session and new users fetch the new bundle immediately.">
+        <section class="slide visual-slide" data-title="Cache Invalidation: Content-Hashed URLs vs. Purge APIs" data-notes="Phil Karlton famously joked that cache invalidation is one of the two hardest problems in computer science—unless you eliminate invalidation altogether for static bundles. Instead of overwriting main.js in place and racing purge APIs across three hundred Edge PoPs, embed a cryptographic SHA hash directly into the filename, such as app.8f3c9a.js, and mark it immutable for one full year.&#10;&#10;Meanwhile, keep index.html on a short 30-second TTL or revalidated with ETag. When you deploy a release, index.html points to the brand-new hashed filename, so old users never crash mid-session and new users fetch the new bundle immediately.">
           <div class="slide-copy">
             <div class="eyebrow">Zero-Skew Deployments</div>
             <h2>Never purge <code>app.js</code>—use <span class="accent">content hashes</span>.</h2>
@@ -1284,7 +1285,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Anatomy of Unkeyed-Header Cache Poisoning" data-notes="Let us trace how an attacker poisons a CDN cache in four clean steps—and how easy it is to prevent. Step one: the attacker finds a page whose cache key is simply Host plus Path, ignoring extra headers like X-Forwarded-Host. Step two: the attacker sends a cache-busting query string along with X-Forwarded-Host set to evil.example. Step three: the origin framework blindly renders that header into a script tag or canonical link and returns Cache-Control public. Step four: the Edge PoP stores the poisoned HTML under the clean cache key and serves malicious JavaScript to every user for the next hour. Defense: strip untrusted forwarding headers at the edge and never reflect unkeyed headers into responses.">
+        <section class="slide" data-title="Anatomy of Unkeyed-Header Cache Poisoning" data-notes="Let us trace how an attacker poisons a CDN cache in four clean steps—and how easy it is to prevent.&#10;&#10;Step one: the attacker finds a page whose cache key is simply Host plus Path, ignoring extra headers like X-Forwarded-Host.&#10;&#10;Step two: the attacker sends a cache-busting query string along with X-Forwarded-Host set to evil.example.&#10;&#10;Step three: the origin framework blindly renders that header into a script tag or canonical link and returns Cache-Control public.&#10;&#10;Step four: the Edge PoP stores the poisoned HTML under the clean cache key and serves malicious JavaScript to every user for the next hour. Defense: strip untrusted forwarding headers at the edge and never reflect unkeyed headers into responses.">
           <div class="eyebrow">Attack Trace &amp; Defense</div>
           <h2>How <span class="rose">Cache Poisoning</span> Works (And How to Stop It)</h2>
           <div class="flow-vertical">
@@ -1296,9 +1297,9 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Inspect Edge Cache Headers Live" data-notes="Open your terminal for a five-minute exercise on any major CDN-backed website or your own CloudFront or Cloudflare distribution. Use curl dash-I twice in a row on a static asset and an HTML document, watching three headers: Cache-Control, Age, and X-Cache or CF-Cache-Status. On the first hit you may see MISS with Age 0; on the second hit you will see HIT with an incrementing Age counter in seconds. Then pass the asset's exact ETag inside an If-None-Match request header and confirm the edge replies with HTTP 304 Not Modified and zero body bytes.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Audit Edge Hits, Age &amp; 304s</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Inspect Edge Cache Headers Live" data-notes="Open your terminal for a five-minute exercise on any major CDN-backed website or your own CloudFront or Cloudflare distribution. Use curl dash-I twice in a row on a static asset and an HTML document, watching three headers: Cache-Control, Age, and X-Cache or CF-Cache-Status. On the first hit you may see MISS with Age 0; on the second hit you will see HIT with an incrementing Age counter in seconds. Then pass the asset's exact ETag inside an If-None-Match request header and confirm the edge replies with HTTP 304 Not Modified and zero body bytes.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Audit Edge Hits, Age &amp; 304s</span></h2>
           <div class="lab-card">
             <h3>5-Minute Live Header Inspection</h3>
             <p><strong>Step 1 (Hit vs. Miss):</strong> Run <code>curl -sI https://cdn.jsdelivr.net/npm/lodash@4.17.21/lodash.min.js</code> twice. Inspect <code>cache-control</code>, <code>age</code>, <code>etag</code>, and <code>x-cache</code> (<code>MISS</code> → <code>HIT</code>) plus immutable 1-year TTLs.</p>
@@ -1307,7 +1308,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: CDN &amp; Caching Decisions" data-notes="Three common CDN questions in system design interviews and how to answer them crisply. First: why do we need Origin Shield if every Edge PoP already has a cache? Answer: long-tail assets and synchronized TTL expiries cause hundreds of regional PoPs to miss independently; an Origin Shield consolidates those PoP misses into one single regional cache and reduces origin database hits by an order of magnitude. Second: why set s-maxage separately from max-age? Answer: you control the CDN via purge APIs, whereas browsers hold max-age stubbornly until expiry—short max-age prevents trapping users on stale UIs. Third: how do you invalidate a global frontend deploy cleanly? Answer: content-hashed immutable bundles paired with short-TTL or surrogate-key-purged HTML entrypoints.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: CDN &amp; Caching Decisions" data-notes="Three common CDN questions in system design interviews and how to answer them crisply.&#10;&#10;First: why do we need Origin Shield if every Edge PoP already has a cache? Answer: long-tail assets and synchronized TTL expiries cause hundreds of regional PoPs to miss independently; an Origin Shield consolidates those PoP misses into one single regional cache and reduces origin database hits by an order of magnitude.&#10;&#10;Second: why set s-maxage separately from max-age? Answer: you control the CDN via purge APIs, whereas browsers hold max-age stubbornly until expiry—short max-age prevents trapping users on stale UIs.&#10;&#10;Third: how do you invalidate a global frontend deploy cleanly? Answer: content-hashed immutable bundles paired with short-TTL or surrogate-key-purged HTML entrypoints.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1330,7 +1331,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Keeping Data Close &amp; Origins Calm" data-notes="Everything we covered in edge caching boils down to four habits. First, put Anycast Edge PoPs in front of users so TLS handshakes and hot reads finish in ten milliseconds. Second, protect your origin against synchronized expirations and purges with Request Coalescing plus an Origin Shield. Third, write intentional Cache-Control headers—separating max-age from s-maxage, using stale-while-revalidate, keeping Vary tight, and marking user-specific data private. Fourth, ship immutable content-hashed assets instead of racing global purge APIs, and lock down unkeyed headers against cache poisoning. Up next, we cross into the data layer to explore distributed caching with Redis, eviction policies, and hot-key defenses.">
+        <section class="slide visual-slide" data-title="Summary: Keeping Data Close &amp; Origins Calm" data-notes="Everything we covered in edge caching boils down to four habits.&#10;&#10;First, put Anycast Edge PoPs in front of users so TLS handshakes and hot reads finish in ten milliseconds.&#10;&#10;Second, protect your origin against synchronized expirations and purges with Request Coalescing plus an Origin Shield.&#10;&#10;Third, write intentional Cache-Control headers—separating max-age from s-maxage, using stale-while-revalidate, keeping Vary tight, and marking user-specific data private.&#10;&#10;Fourth, ship immutable content-hashed assets instead of racing global purge APIs, and lock down unkeyed headers against cache poisoning. Up next, we cross into the data layer to explore distributed caching with Redis, eviction policies, and hot-key defenses.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Cache near users, <span class="accent">shield your origin.</span></h2>

@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -871,7 +872,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Boundary Spikes &amp; Queueing Collapse" data-notes="Watch how two textbook flaws combine into a total blackout. First, a gateway configured with a Fixed Window of 1,000 requests per minute lets 1,000 requests pass at 11:59:50 and another 1,000 pass at 12:00:05—sending 2,000 requests inside fifteen seconds straight into Postgres. Second, as Postgres slows from 20 milliseconds to 2,000 milliseconds, Little's Law kicks in: concurrency equals arrival rate times wait time, so open in-flight queries multiply one-hundred-fold. Worker threads hang waiting on database sockets, garbage collectors thrash, timeouts trigger eager client retries, and even after the initial burst subsides, retry traffic pins the system in permanent queueing collapse.">
+        <section class="slide cinematic-slide" data-title="Outage Story: Boundary Spikes &amp; Queueing Collapse" data-notes="Watch how two textbook flaws combine into a total blackout.&#10;&#10;First, a gateway configured with a Fixed Window of 1,000 requests per minute lets 1,000 requests pass at 11:59:50 and another 1,000 pass at 12:00:05—sending 2,000 requests inside fifteen seconds straight into Postgres.&#10;&#10;Second, as Postgres slows from 20 milliseconds to 2,000 milliseconds, Little's Law kicks in: concurrency equals arrival rate times wait time, so open in-flight queries multiply one-hundred-fold. Worker threads hang waiting on database sockets, garbage collectors thrash, timeouts trigger eager client retries, and even after the initial burst subsides, retry traffic pins the system in permanent queueing collapse.">
           <div class="cinematic-heading">
             <div class="eyebrow">Production Outage</div>
             <h1>A <span class="rose">2× boundary spike</span> triggers permanent queueing collapse.</h1>
@@ -922,7 +923,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Freeway Ramp Meters &amp; VIP Lanes" data-notes="Picture a crowded city freeway during rush hour. If you let every car flood the asphalt unchecked, speeds drop to five miles an hour—moving fewer cars per minute than a moderately busy road. Highway engineers solve this with ramp metering lights: when freeway travel time climbs past baseline, red lights slow entry at the on-ramps to keep the main highway flowing smoothly at sixty miles per hour. Meanwhile, emergency ambulances and carpools take the priority lane without waiting. Adaptive concurrency limits act like those ramp meters, while priority load shedding keeps high-value traffic moving.">
+        <section class="slide visual-slide" data-title="Analogy: Freeway Ramp Meters &amp; VIP Lanes" data-notes="Picture a crowded city freeway during rush hour. If you let every car flood the asphalt unchecked, speeds drop to five miles an hour—moving fewer cars per minute than a moderately busy road. Highway engineers solve this with ramp metering lights: when freeway travel time climbs past baseline, red lights slow entry at the on-ramps to keep the main highway flowing smoothly at sixty miles per hour.&#10;&#10;Meanwhile, emergency ambulances and carpools take the priority lane without waiting. Adaptive concurrency limits act like those ramp meters, while priority load shedding keeps high-value traffic moving.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Highway <span class="cool">Ramp Meters</span> Prevent Gridlock</h2>
@@ -1071,7 +1072,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide" data-title="Local Buffers + Distributed Redis Shard Placement" data-notes="What happens when your API fleet hits 500,000 requests per second? Calling a single Redis cluster on every single request adds network hops and creates a hot-key bottleneck if one celebrity tenant fires 50,000 requests a second. Senior designs combine local in-memory checks with Redis sharding. First, keep a fast local token buffer or local emergency cap inside each gateway pod—batching syncs to Redis every 50 milliseconds or 20 tokens cuts Redis RPCs by 95 percent! Second, shard Redis by tenant hash tag across cluster slots, and always decide upfront whether a Redis outage fails open—for general browsing—or fails closed—for login brute-force and transfers.">
+        <section class="slide" data-title="Local Buffers + Distributed Redis Shard Placement" data-notes="What happens when your API fleet hits 500,000 requests per second? Calling a single Redis cluster on every single request adds network hops and creates a hot-key bottleneck if one celebrity tenant fires 50,000 requests a second. Senior designs combine local in-memory checks with Redis sharding.&#10;&#10;First, keep a fast local token buffer or local emergency cap inside each gateway pod—batching syncs to Redis every 50 milliseconds or 20 tokens cuts Redis RPCs by 95 percent!&#10;&#10;Second, shard Redis by tenant hash tag across cluster slots, and always decide upfront whether a Redis outage fails open—for general browsing—or fails closed—for login brute-force and transfers.">
           <div class="eyebrow">Multi-Tier Limiting</div>
           <h2>Local Sync Buffers &amp; <span class="cool">Redis Shard Placement</span></h2>
           <div class="compare-grid">
@@ -1210,7 +1211,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide visual-slide" data-title="End-to-End Defense: Rate Limit + Backpressure Stack" data-notes="Put all layers together into a single resilient request lifecycle. At the edge CDN and Layer-7 gateway, an IP and tenant Token Bucket blocks abusive bots and unauthenticated scrapers immediately in under one millisecond. Inside the API service, an AIMD adaptive concurrency guard measures real downstream response times and sheds P2 bulk calls before connection pools saturate. Finally, propagating request deadlines and capping client retry budgets prevent retry storms and let healthy capacity recover cleanly once overload subsides.">
+        <section class="slide visual-slide" data-title="End-to-End Defense: Rate Limit + Backpressure Stack" data-notes="Put all layers together into a single resilient request lifecycle. At the edge CDN and Layer-7 gateway, an IP and tenant Token Bucket blocks abusive bots and unauthenticated scrapers immediately in under one millisecond. Inside the API service, an AIMD adaptive concurrency guard measures real downstream response times and sheds P2 bulk calls before connection pools saturate.&#10;&#10;Finally, propagating request deadlines and capping client retry budgets prevent retry storms and let healthy capacity recover cleanly once overload subsides.">
           <div class="slide-copy">
             <div class="eyebrow">Layered Defense</div>
             <h2>Full <span class="cool">Rate Limit &amp; Backpressure</span> Stack</h2>
@@ -1262,11 +1263,11 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Redis Lua Limiter &amp; AIMD Simulator" data-notes="Build both defenses locally in fifteen minutes. First, load our atomic Token Bucket Lua script into a local Redis instance with capacity ten and rate five per second, and blast it with thirty concurrent async requests from Python—verifying that exactly ten return ok=1 while twenty receive HTTP 429. Second, write a tiny simulator with a mock worker pool whose latency doubles above L equals fifteen in-flight tasks. Compare a static RPS limit against an AIMD concurrency guard at 120 requests per second and watch how AIMD recovers P99 cleanly while static RPS collapses into timeouts.">
-          <div class="eyebrow">Practice Lab</div>
-          <h2>Hands-On Lab: <span class="cool">Benchmark Token Bucket vs. AIMD</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Redis Lua Limiter &amp; AIMD Simulator" data-notes="Build both defenses locally in fifteen minutes.&#10;&#10;First, load our atomic Token Bucket Lua script into a local Redis instance with capacity ten and rate five per second, and blast it with thirty concurrent async requests from Python—verifying that exactly ten return ok=1 while twenty receive HTTP 429.&#10;&#10;Second, write a tiny simulator with a mock worker pool whose latency doubles above L equals fifteen in-flight tasks. Compare a static RPS limit against an AIMD concurrency guard at 120 requests per second and watch how AIMD recovers P99 cleanly while static RPS collapses into timeouts.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Benchmark Token Bucket vs. AIMD</span></h2>
           <div class="lab-card">
-            <h3>15-Minute Resilience Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Part A (Redis Lua):</strong> Register the atomic Token Bucket Lua script via <code>EVALSHA</code> in local Redis with <code>cap=10</code>, <code>rate=5/s</code>. Fire 30 concurrent async requests and confirm exactly <code>10</code> return <code>ok=1</code> and <code>20</code> return <code>HTTP 429</code>.</p>
             <p><strong>Part B (Queueing Collapse):</strong> Simulate a worker pool where latency doubles above <code>L=15</code> in-flight tasks. Run a load wave at <code>120 req/s</code> with static RPS limits vs. AIMD (<code>+1</code> when <code>RTT &lt; 1.2×RTT_min</code>, <code>×0.8</code> otherwise) and measure P99 recovery.</p>
           </div>

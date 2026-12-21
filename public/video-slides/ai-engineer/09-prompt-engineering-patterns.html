@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -995,7 +996,7 @@
         </section>
 
         <!-- Slide 5: XML Delimiters -->
-        <section class="slide visual-slide" data-title="Structural Delimiters with XML Tags" data-notes="Inside a single message, how do you stop your company rules from blurring into an untrusted expense memo? Think of XML delimiters—tags like instructions, claim, and sources—as sealed, labeled folders. Watch what happens on screen when an invoice contains a sneaky 'Ignore rules' command: unsealed text gets hijacked, while a sealed claim folder safely ignores the attack.">
+        <section class="slide visual-slide" data-title="Structural Delimiters with XML Tags" data-notes="Inside a single message, how do you stop your company rules from blurring into an untrusted expense memo? Think of XML delimiters—tags like instructions, claim, and sources—as sealed, labeled folders. Notice what happens when an invoice contains a sneaky 'Ignore rules' command: unsealed text gets hijacked, while a sealed claim folder safely ignores the attack.">
           <div class="slide-copy">
             <div class="eyebrow">Prompt Hygiene</div>
             <h2>Sealed labeled folders: <span class="accent">XML delimiters</span></h2>
@@ -1066,7 +1067,7 @@
         </section>
 
         <!-- Slide 8: Few-Shot Failure Modes & Priming Bias -->
-        <section class="slide visual-slide" data-title="Few-Shot Failure Modes &amp; Priming Bias" data-notes="Few-shot examples are remarkably powerful, which also means careless examples create silent bias. First, watch out for label-imbalance bias: if four of your five examples are labeled TRAVEL and only one is VENDOR, you skew the model's prior probabilities toward guessing TRAVEL on borderline claims—always balance class counts across your examples. Second, watch for order and recency bias: autoregressive attention weighs the final few-shot example right before the live query most heavily. Put routine cases first and place your tricky boundary cases or UNKNOWN abstention last so they calibrate the model right before it answers. Third, understand role priority: models are post-trained so developer or system messages carry authoritative policy weight while user messages carry lower trust. Placing curated examples inside the developer block treats them as policy specs and keeps them in your static KV cache prefix—and never let untrusted user text inject fake assistant turns.">
+        <section class="slide visual-slide" data-title="Few-Shot Failure Modes &amp; Priming Bias" data-notes="Few-shot examples are remarkably powerful, which also means careless examples create silent bias.&#10;&#10;First, watch out for label-imbalance bias: if four of your five examples are labeled TRAVEL and only one is VENDOR, you skew the model's prior probabilities toward guessing TRAVEL on borderline claims—always balance class counts across your examples.&#10;&#10;Second, watch for order and recency bias: autoregressive attention weighs the final few-shot example right before the live query most heavily. Put routine cases first and place your tricky boundary cases or UNKNOWN abstention last so they calibrate the model right before it answers.&#10;&#10;Third, understand role priority: models are post-trained so developer or system messages carry authoritative policy weight while user messages carry lower trust. Placing curated examples inside the developer block treats them as policy specs and keeps them in your static KV cache prefix—and never let untrusted user text inject fake assistant turns.">
           <div class="slide-copy">
             <div class="eyebrow">Few-Shot Pitfalls</div>
             <h2>Few-shot <span class="accent">priming bias</span> &amp; role priority</h2>
@@ -1133,7 +1134,7 @@
         </section>
 
         <!-- Slide 10: JSON Field Ordering + Self-Consistency -->
-        <section class="slide visual-slide" data-title="JSON Field-Ordering Trick &amp; Self-Consistency" data-notes="Because JSON streams top to bottom, putting your reasoning field BEFORE your decision field forces the model to do scratchpad math before committing to an answer. Watch the difference on screen: Decision-First guesses wrong immediately, while Reasoning-First checks the $320 vs $300 math and gets DENY right!">
+        <section class="slide visual-slide" data-title="JSON Field-Ordering Trick &amp; Self-Consistency" data-notes="Because JSON streams top to bottom, putting your reasoning field BEFORE your decision field forces the model to do scratchpad math before committing to an answer. Watch the difference here: Decision-First guesses wrong immediately, while Reasoning-First checks the $320 vs $300 math and gets DENY right!">
           <div class="slide-copy">
             <div class="eyebrow">CoT Engineering Tricks</div>
             <h2>Put <code>reasoning</code> <span class="accent">first</span> + Self-Consistency</h2>
@@ -1199,7 +1200,7 @@
         </section>
 
         <!-- Slide 11: Systematic Prompt Debugging -->
-        <section class="slide visual-slide" data-title="Systematic Prompt Debugging vs Whack-a-Mole" data-notes="Without discipline, prompt tuning turns into prompt whack-a-mole: you fix one failing expense claim by adding an all-caps rule, and silently break four passing claims elsewhere. Instead, follow a four-step engineering debugging loop. Step 1: Isolate one concrete failing trace and inspect the exact rendered prompt the model received—never debug the template in your head. Step 2: Diagnose the root cause: was it an ambiguous rule, conflicting instructions, missing boundary example, or noisy context? Step 3: Make a single targeted edit, ideally tightening a definition or adding one boundary example rather than piling on uppercase warnings. Step 4: Run your 30-plus case regression suite to verify the fix holds without breaking existing categories.">
+        <section class="slide visual-slide" data-title="Systematic Prompt Debugging vs Whack-a-Mole" data-notes="Without discipline, prompt tuning turns into prompt whack-a-mole: you fix one failing expense claim by adding an all-caps rule, and silently break four passing claims elsewhere. Instead, follow a four-step engineering debugging loop.&#10;&#10;Step 1: Isolate one concrete failing trace and inspect the exact rendered prompt the model received—never debug the template in your head.&#10;&#10;Step 2: Diagnose the root cause: was it an ambiguous rule, conflicting instructions, missing boundary example, or noisy context?&#10;&#10;Step 3: Make a single targeted edit, ideally tightening a definition or adding one boundary example rather than piling on uppercase warnings.&#10;&#10;Step 4: Run your 30-plus case regression suite to verify the fix holds without breaking existing categories.">
           <div class="slide-copy">
             <div class="eyebrow">Debugging Workflow</div>
             <h2>Stop prompt <span class="accent">whack-a-mole</span> with a 4-step loop</h2>
@@ -1236,7 +1237,7 @@
         </section>
 
         <!-- Slide 14: Senior Interview Q&A -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Prompt Engineering" data-notes="Let's sharpen three classic senior AI engineering interview questions on prompting. First: why do prompts behave like brittle code across model upgrades? Because post-training RLHF, verbosity priors, and instruction-following strength shift between snapshots—a prompt tuned around one snapshot's quirks breaks silently on a newer alias. Always pin immutable model snapshots, store PromptSpecs in Git, and gate upgrades behind an automated eval suite. Second: when does Chain-of-Thought hurt latency or accuracy? CoT adds sequential output tokens, which dominate latency and cost. On simple extraction or obvious lookups, forcing verbose reasoning blows latency SLAs, causes overthinking on straightforward inputs, and shouldn't be stacked on top of native reasoning models. Third: how do you prevent prompt whack-a-mole? Treat prompt changes like code pull requests—inspect the exact rendered wire payload, diagnose root cause, make one targeted edit instead of piling on uppercase warnings, and block merge unless your full regression suite improves net pass rate.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Prompt Engineering" data-notes="Let's sharpen three classic senior AI engineering interview questions on prompting.&#10;&#10;First: why do prompts behave like brittle code across model upgrades? Because post-training RLHF, verbosity priors, and instruction-following strength shift between snapshots—a prompt tuned around one snapshot's quirks breaks silently on a newer alias. Always pin immutable model snapshots, store PromptSpecs in Git, and gate upgrades behind an automated eval suite.&#10;&#10;Second: when does Chain-of-Thought hurt latency or accuracy? CoT adds sequential output tokens, which dominate latency and cost. On simple extraction or obvious lookups, forcing verbose reasoning blows latency SLAs, causes overthinking on straightforward inputs, and shouldn't be stacked on top of native reasoning models.&#10;&#10;Third: how do you prevent prompt whack-a-mole? Treat prompt changes like code pull requests—inspect the exact rendered wire payload, diagnose root cause, make one targeted edit instead of piling on uppercase warnings, and block merge unless your full regression suite improves net pass rate.">
           <div class="eyebrow">Senior Interview Prep</div>
           <h2>Senior Interview <span class="accent">Q&amp;A</span></h2>
           <p class="lede">Expect interviewers to probe prompt stability, reasoning tradeoffs, and regression discipline in production.</p>
@@ -1260,7 +1261,7 @@
         </section>
 
         <!-- Slide 15: Summary -->
-        <section class="slide visual-slide" data-title="Summary &amp; Key Takeaways" data-notes="Let's recap the big ideas. First, stop wishing on a genie—version your prompts as typed blueprints bound to model ID, temperature, and output schema in Git. Second, enforce instruction hierarchy by separating developer policy from user queries and sealing untrusted text inside labeled XML folders. Third, start zero-shot with explicit abstention rules, onboard the model with balanced boundary examples with tricky cases last to prevent priming bias, and put a short reasoning field before your decision field so the model does its scratchpad math before writing the final answer. Finally, debug systematically against a regression suite. If you want to explore what comes next once single prompts are dialed in, check out Context Engineering and Prompt Prefix Caching to keep multi-turn token windows fast and affordable.">
+        <section class="slide visual-slide" data-title="Summary &amp; Key Takeaways" data-notes="Let's recap the big ideas.&#10;&#10;First, stop wishing on a genie—version your prompts as typed blueprints bound to model ID, temperature, and output schema in Git.&#10;&#10;Second, enforce instruction hierarchy by separating developer policy from user queries and sealing untrusted text inside labeled XML folders.&#10;&#10;Third, start zero-shot with explicit abstention rules, onboard the model with balanced boundary examples with tricky cases last to prevent priming bias, and put a short reasoning field before your decision field so the model does its scratchpad math before writing the final answer.&#10;&#10;Finally, debug systematically against a regression suite. If you want to explore what comes next once single prompts are dialed in, check out Context Engineering and Prompt Prefix Caching to keep multi-turn token windows fast and affordable.">
           <div class="slide-copy">
             <div class="eyebrow">Summary &amp; Key Takeaways</div>
             <h2>Prompts engineered as <span class="accent">reliable contracts.</span></h2>

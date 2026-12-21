@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -772,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -899,32 +925,23 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Designing Reliable LLM-as-a-Judge Prompts" data-notes="Most DIY LLM judges fail because engineers ask them to &apos;rate 1 to 10 on vibes&apos;—what is the real difference between a 6 and a 7? Instead, train your judge like a sports referee with a crisp binary checklist: PASS or FAIL, or at most a 3-point rubric where every level has concrete rules. Equally important: put unsupported_claims and reasoning BEFORE the verdict field in your Pydantic output schema (a typed JSON contract) so the referee writes down the foul before blowing the whistle. Finally, distinguish reference-free judges—checking an answer directly against retrieved context—from reference-based judges that compare against a human-written gold answer.">
+        <section class="slide visual-slide" data-title="Designing Reliable LLM-as-a-Judge Prompts" data-notes="Most DIY judges fail because engineers ask for a 1-to-10 score on vibes. Train your judge like a sports referee with a binary PASS/FAIL checklist—and extract unsupported claims BEFORE the verdict!">
           <div class="slide-copy">
             <div class="eyebrow">Judge Design</div>
-            <h2>Binary rubrics &amp; <span class="accent">reasoning-first</span> schemas</h2>
-            <p class="lede">Train your judge like a referee with a crisp binary checklist instead of &quot;rate 1–10 on vibes,&quot; and force written evidence before the verdict.</p>
-            <ul class="takeaway-list">
-              <li>Use binary <code>PASS/FAIL</code> or 3-point anchored rubrics</li>
-              <li>Put <code>reasoning</code> before <code>verdict</code> in Pydantic schema</li>
-              <li>Choose Reference-Free (context) vs. Reference-Based (gold)</li>
-            </ul>
+            <h2>Binary rubrics &amp; <span class="accent">evidence-first</span> verdicts</h2>
+            <p class="lede">Use a crisp PASS/FAIL checklist instead of &quot;rate 1–10 on vibes&quot;, and list fouls before blowing the whistle.</p>
           </div>
-          <pre class="code-card"><span class="k">from</span> typing <span class="k">import</span> Literal
-<span class="k">from</span> pydantic <span class="k">import</span> BaseModel
-
-<span class="k">class</span> <span class="v">FaithfulnessVerdict</span>(BaseModel):
-    unsupported_claims: list[str]  <span class="c"># extracted BEFORE verdict</span>
-    reasoning: str
-    verdict: Literal[<span class="v">"PASS"</span>, <span class="v">"FAIL"</span>]
-
-JUDGE_PROMPT = <span class="v">"""You are a strict faithfulness auditor.
-PASS: Every factual claim in ANSWER is directly supported by CONTEXT.
-FAIL: Any number, date, or policy in ANSWER is missing or contradicted.
-Never reward style or length. Extract unsupported claims first."""</span></pre>
+          <div class="sandbox-box" id="ep27-jdg-box">
+            <div class="demo-bar" id="ep27-jdg-bar">
+              <span class="demo-label">Rubric Style:</span>
+              <button type="button" class="demo-pill" data-j="vibe">1–10 Vibes ❌</button>
+              <button type="button" class="demo-pill is-on" data-j="bin">Evidence-First PASS/FAIL ✅</button>
+            </div>
+            <div class="sandbox-readout" id="ep27-j-note">91% Human Agreement ✅ — Judge lists unsupported claims first, then outputs FAIL cleanly!</div>
+          </div>
         </section>
 
-        <section class="slide visual-slide" data-title="3 Judge Failure Modes & Fixes" data-notes="LLM judges have three well-documented cognitive biases that will corrupt your metrics if left unchecked. First, Position Bias: in A/B comparisons, judges systematically favor whichever candidate appears first. Fix it by running every pair twice with A and B swapped and only counting wins when both orders agree. Second, Verbosity Bias: judges mistake long, bulleted fluff for high quality. Fix it by instructing the rubric to penalize unsupported padding and testing length-controlled pairs. Third, Self-Preference Bias: a model favors outputs written in its own style. Fix it by using an independent or stronger cross-family judge model.">
+        <section class="slide visual-slide" data-title="3 Judge Failure Modes & Fixes" data-notes="LLM judges have three well-documented cognitive biases that will corrupt your metrics if left unchecked.&#10;&#10;First, Position Bias: in A/B comparisons, judges systematically favor whichever candidate appears first. Fix it by running every pair twice with A and B swapped and only counting wins when both orders agree.&#10;&#10;Second, Verbosity Bias: judges mistake long, bulleted fluff for high quality. Fix it by instructing the rubric to penalize unsupported padding and testing length-controlled pairs.&#10;&#10;Third, Self-Preference Bias: a model favors outputs written in its own style. Fix it by using an independent or stronger cross-family judge model.">
           <div class="slide-copy">
             <div class="eyebrow">Bias Mitigation</div>
             <h2>Fix the 3 classic <span class="accent">LLM judge biases</span></h2>
@@ -1067,63 +1084,36 @@ Never reward style or length. Extract unsupported claims first."""</span></pre>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="What to Log & What to Redact" data-notes="Instrumentation is only safe when you log the right metadata and redact the wrong payload fields. Always log prompt_version, immutable model_snapshot, cached token counts (reading resp.usage.prompt_tokens_details.cached_tokens in OpenAI Chat Completions, input_tokens_details.cached_tokens in the Responses API, or cache_read_input_tokens in Anthropic), ttft_ms (Time-to-First-Token), total latency, calculated cost_usd, retrieved chunk IDs, and user feedback scores. Never log raw user emails, SSNs, auth headers, or unmasked customer messages into your tracing platform—run a deterministic regex/NER PII scrubber (scrub_pii()) right inside the span decorator to mask identifiers before any event leaves your server.">
+        <section class="slide visual-slide" data-title="What to Log & What to Redact" data-notes="Log prompt_version, model_snapshot, cached_tokens, latency, and cost on every trace—while running a PII scrubber so raw emails and SSNs never leave your server.">
           <div class="slide-copy">
             <div class="eyebrow">Telemetry Hygiene</div>
             <h2>What to log—and <span class="accent">what to redact</span></h2>
-            <p class="lede">Capture every cost, cache, and version attribute while stripping raw PII before spans leave your server.</p>
-            <ul class="takeaway-list">
-              <li>Log <code>prompt_version</code>, <code>model_snapshot</code> &amp; provider cache fields</li>
-              <li>Chat Completions: <code>prompt_tokens_details.cached_tokens</code>; Responses: <code>input_tokens_details.cached_tokens</code>; Anthropic: <code>cache_read_input_tokens</code></li>
-              <li>Always run <code>scrub_pii()</code> before emitting trace payloads</li>
-            </ul>
+            <p class="lede">Capture version, cache, and cost metrics while stripping personal data before traces emit.</p>
           </div>
-          <pre class="code-card"><span class="k">def</span> <span class="v">emit_llm_span</span>(trace_id: str, raw_prompt: str, resp, ttft_ms: float):
-    safe_prompt, _ = scrub_pii(raw_prompt)  <span class="c"># Mask PII before telemetry!</span>
-    safe_output, _ = scrub_pii(resp.text)
-    <span class="c"># Chat Completions: prompt_tokens_details.cached_tokens</span>
-    <span class="c"># Responses API: input_tokens_details.cached_tokens | Anthropic: cache_read_input_tokens</span>
-    details = getattr(resp.usage, <span class="v">"prompt_tokens_details"</span>, <span class="k">None</span>)
-    cached = getattr(details, <span class="v">"cached_tokens"</span>, <span class="v">0</span>)
-
-    tracer.span(
-        trace_id=trace_id, name=<span class="v">"llm_generate"</span>,
-        input=safe_prompt, output=safe_output,
-        metadata={
-            <span class="v">"prompt_version"</span>: <span class="v">"audit-v2.8"</span>,
-            <span class="v">"model_snapshot"</span>: <span class="v">"gpt-4.1-mini-2025-04-14"</span>,
-            <span class="v">"cached_tokens"</span>: cached,
-            <span class="v">"ttft_ms"</span>: <span class="v">round</span>(ttft_ms, <span class="v">1</span>), <span class="v">"cost_usd"</span>: compute_cost(resp.usage),
-        },
-    )</pre>
+          <div class="sandbox-box" id="ep27-log-box">
+            <div class="demo-bar" id="ep27-log-bar">
+              <span class="demo-label">Trace Span View:</span>
+              <button type="button" class="demo-pill" data-l="raw">Unscrubbed Span ❌</button>
+              <button type="button" class="demo-pill is-on" data-l="safe">PII-Scrubbed + OTel ✅</button>
+            </div>
+            <div class="sandbox-readout" id="ep27-l-note">SAFE ✅ — Logged prompt_version, cached_tokens, ttft_ms, cost_usd with &lt;EMAIL_1&gt; masked!</div>
+          </div>
         </section>
 
-        <section class="slide visual-slide" data-title="OTel GenAI Conventions & Pairwise Judge Code" data-notes="Two code patterns keep your observability and judging portable across vendors. First, emit OpenTelemetry GenAI semantic conventions—like gen_ai.system, gen_ai.request.model, gen_ai.usage.input_tokens, and gen_ai.usage.output_tokens—so any OTel-compatible backend such as Langfuse, Datadog, or Grafana parses latency and token dashboards out of the box. Second, whenever running pairwise A/B evaluations between two prompt candidates, implement swap-order judging in code: call the judge on (A, B) and again on (B, A), and mark any inconsistent flip as a TIE so position bias never distorts your winner selection.">
+        <section class="slide visual-slide" data-title="OTel GenAI Conventions & Pairwise Judge Code" data-notes="When comparing two prompt candidates A and B, always run the judge twice—(A, B) and swapped (B, A). If the judge flips its pick based on order alone, mark it as a TIE so position bias never rigs your winner.">
           <div class="slide-copy">
-            <div class="eyebrow">Standards &amp; Judge Code</div>
-            <h2><span class="accent">OTel GenAI</span> spans &amp; swap-order judging</h2>
-            <p class="lede">Standardize trace attributes with OpenTelemetry GenAI semantic conventions and cancel A/B position bias in 8 lines of Python.</p>
-            <ul class="takeaway-list">
-              <li>Standard attrs: <code>gen_ai.system</code>, <code>gen_ai.request.model</code></li>
-              <li>Token attrs: <code>gen_ai.usage.input_tokens</code> &amp; <code>output_tokens</code></li>
-              <li>Swap <code>(A, B)</code> and <code>(B, A)</code>; treat order flips as <code>TIE</code></li>
-            </ul>
+            <div class="eyebrow">Debiased Judging</div>
+            <h2>Cancel A/B <span class="accent">position bias</span> with swap-order</h2>
+            <p class="lede">Run pairwise judges in both orders <code>(A,B)</code> and <code>(B,A)</code>—any order flip becomes a <code>TIE</code>.</p>
           </div>
-          <pre class="code-card"><span class="c"># 1. OpenTelemetry GenAI Semantic Conventions on LLM span</span>
-span.set_attributes({
-    <span class="v">"gen_ai.system"</span>: <span class="v">"openai"</span>,
-    <span class="v">"gen_ai.request.model"</span>: <span class="v">"gpt-4.1-mini-2025-04-14"</span>,
-    <span class="v">"gen_ai.usage.input_tokens"</span>: usage.prompt_tokens,
-    <span class="v">"gen_ai.usage.output_tokens"</span>: usage.completion_tokens,
-})
-
-<span class="c"># 2. Position-debiased Pairwise A/B Judge</span>
-<span class="k">def</span> <span class="v">pairwise_judge</span>(q: str, cand_a: str, cand_b: str) -&gt; str:
-    v1 = judge_ab(q, cand_a, cand_b).winner  <span class="c"># "A" | "B" | "TIE"</span>
-    v2 = judge_ab(q, cand_b, cand_a).winner  <span class="c"># swapped order</span>
-    <span class="k">if</span> v1 == <span class="v">"A"</span> <span class="k">and</span> v2 == <span class="v">"B"</span>: <span class="k">return</span> <span class="v">"A"</span>
-    <span class="k">if</span> v1 == <span class="v">"B"</span> <span class="k">and</span> v2 == <span class="v">"A"</span>: <span class="k">return</span> <span class="v">"B"</span>
-    <span class="k">return</span> <span class="v">"TIE"</span>  <span class="c"># Order disagreement -&gt; position bias</span></pre>
+          <div class="sandbox-box" id="ep27-swp-box">
+            <div class="demo-bar" id="ep27-swp-bar">
+              <span class="demo-label">Judge Votes:</span>
+              <button type="button" class="demo-pill is-on" data-s="win">A wins both orders ✅</button>
+              <button type="button" class="demo-pill" data-s="bias">Always picks 1st slot ❌</button>
+            </div>
+            <div class="sandbox-readout" id="ep27-s-note">TRUE WINNER: A ✅ — Consistent regardless of presentation order!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Closing the Trace to Eval Flywheel" data-notes="Observability and evaluations are not separate silos—together they form a continuous improvement flywheel. Every week, filter production traces by thumbs-down ratings, high human edit distance, tool errors, or async judge failures. Curate the real bugs into anonymized cases and append them straight into your golden.jsonl eval suite. Fix the root cause—whether chunking, reranking, or prompt phrasing—verify all existing and new cases pass in CI, and ship. Over six months, this flywheel turns your golden eval set into an unbeatable moat.">
@@ -1203,22 +1193,24 @@ span.set_attributes({
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Trace Spans + Calibrated Judge" data-notes="In this hands-on exercise, you will wire observability and calibrated semantic judging into your assistant. First, instrument a multi-step RAG pipeline with hierarchical trace spans (trace_id, rewrite, retrieve, generate, validate) logging prompt_version, model_snapshot, ttft_ms, and cost_usd while confirming PII is scrubbed before spans emit. Second, build a binary PASS/FAIL Faithfulness Judge with unsupported_claims and reasoning generated prior to verdict. Third, evaluate your judge against 20 human-labeled examples and compute Precision, Recall, and Cohen&apos;s Kappa.">
+        <section class="slide visual-slide" data-title="Live Flywheel: Trace Spans to Golden Evals" data-notes="See how observability and judging form a continuous quality flywheel: spot a failing trace span, calibrate your binary judge against 20 human labels, and promote bad traces into permanent CI regression tests.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Instrument spans &amp; <span class="accent">calibrate a judge</span></h2>
-            <p class="lede">Combine end-to-end trace visibility with a binary Faithfulness Judge validated against human labels.</p>
+            <div class="eyebrow">Quality Flywheel</div>
+            <h2>Turn production traces into <span class="accent">golden evals</span></h2>
+            <p class="lede">Every production failure becomes a permanent automated test so the same bug never ships twice.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice Exercise · Tracing &amp; Judge (30 mins)</h3>
-            <p><strong>1. Trace Spans:</strong> Instrument your RAG pipeline (Langfuse SDK or JSON span logger) with <code>trace_id</code>, <code>prompt_version</code>, <code>ttft_ms</code>, <code>cost_usd</code>, and scrubbed text.</p>
-            <p><strong>2. Binary Judge:</strong> Write <code>FaithfulnessJudge</code> using Pydantic with <code>unsupported_claims</code>, <code>reasoning</code>, and <code>PASS/FAIL</code>.</p>
-            <p><strong>3. Calibrate:</strong> Label 20 sample answers yourself, run the judge on all 20, and compute Precision, Recall, and Cohen&apos;s Kappa.</p>
-            <p><strong>4. Flywheel:</strong> Convert 2 failing traces into permanent entries inside <code>evals/golden.jsonl</code>.</p>
+          <div class="sandbox-box" id="ep27-fly-box">
+            <div class="demo-bar" id="ep27-fly-bar">
+              <span class="demo-label">Flywheel Step:</span>
+              <button type="button" class="demo-pill is-on" data-f="1">1. Trace Span</button>
+              <button type="button" class="demo-pill" data-f="2">2. Calibrate Judge</button>
+              <button type="button" class="demo-pill" data-f="3">3. Add to Golden Set</button>
+            </div>
+            <div class="sandbox-readout" id="ep27-f-note">Pinned exact trace_id + prompt_version + ttft_ms showing where retrieval missed!</div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: LLM Judges & Tracing" data-notes="In senior AI engineering interviews, evaluation and observability questions probe rigor and incident debugging discipline. Question 1: How do you validate that your LLM judge isn&apos;t grading on vibes? Replace open-ended 1-to-10 scores with binary PASS/FAIL or 3-point anchored rubrics, force the judge to emit unsupported_claims and reasoning BEFORE the verdict in Pydantic, calibrate against 50+ human-labeled examples using a 2x2 confusion matrix targeting Cohen&apos;s Kappa >= 0.80, swap A/B candidate order to cancel position bias, and use a strong cross-family model to avoid self-preference. Question 2: Walk through diagnosing a production hallucination spike using trace spans. First group failing traces by prompt_version and model_snapshot to rule out a bad rollout or drift. Then inspect the hybrid_retrieve and cross_rerank spans before touching prompts—verify whether the ground-truth doc was missed or truncated by top_k. If retrieval succeeded, inspect the assembled context and llm_generate span, fix the offending stage, and add the scrubbed trace to your golden CI dataset.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: LLM Judges & Tracing" data-notes="In senior AI engineering interviews, evaluation and observability questions probe rigor and incident debugging discipline.&#10;&#10;Question 1: How do you validate that your LLM judge isn&apos;t grading on vibes? Replace open-ended 1-to-10 scores with binary PASS/FAIL or 3-point anchored rubrics, force the judge to emit unsupported_claims and reasoning BEFORE the verdict in Pydantic, calibrate against 50+ human-labeled examples using a 2x2 confusion matrix targeting Cohen&apos;s Kappa >= 0.80, swap A/B candidate order to cancel position bias, and use a strong cross-family model to avoid self-preference.&#10;&#10;Question 2: Walk through diagnosing a production hallucination spike using trace spans. First group failing traces by prompt_version and model_snapshot to rule out a bad rollout or drift. Then inspect the hybrid_retrieve and cross_rerank spans before touching prompts—verify whether the ground-truth doc was missed or truncated by top_k. If retrieval succeeded, inspect the assembled context and llm_generate span, fix the offending stage, and add the scrubbed trace to your golden CI dataset.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>Calibrating <span class="accent">judges</span> &amp; debugging <span class="cool">traces</span></h2>
@@ -1529,7 +1521,7 @@ span.set_attributes({
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1872,6 +1864,7 @@ span.set_attributes({
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2154,6 +2147,69 @@ span.set_attributes({
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp27Sandboxes() {
+        const jBar = document.getElementById("ep27-jdg-bar");
+        if (jBar) {
+          jBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-j]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.j === "bin";
+            jBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const r = document.getElementById("ep27-j-note");
+            r.textContent = ok
+              ? "91% Human Agreement ✅ — Judge lists unsupported claims first, then outputs FAIL cleanly!"
+              : "58% Agreement ❌ — Judge rewards long polite fluff and fluctuates between 6/10 and 8/10!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+        const lBar = document.getElementById("ep27-log-bar");
+        if (lBar) {
+          lBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-l]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.l === "safe";
+            lBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const r = document.getElementById("ep27-l-note");
+            r.textContent = ok
+              ? "SAFE ✅ — Logged prompt_version, cached_tokens, ttft_ms, cost_usd with <EMAIL_1> masked!"
+              : "COMPLIANCE RISK ❌ — Unmasked customer emails and SSNs stored in tracing dashboard!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+        const sBar = document.getElementById("ep27-swp-bar");
+        if (sBar) {
+          sBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-s]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.s === "win";
+            sBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const r = document.getElementById("ep27-s-note");
+            r.textContent = ok
+              ? "TRUE WINNER: A ✅ — Consistent regardless of presentation order!"
+              : "POSITION BIAS CAUGHT → TIE ⚠️ — Flipped pick when swapped, so false winner blocked!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+        const fData = {
+          "1": "Pinned exact trace_id + prompt_version + ttft_ms showing where retrieval missed!",
+          "2": "Checked FaithfulnessJudge against 20 human labels (Kappa = 0.84 ✅)!",
+          "3": "Added failing trace to golden.jsonl—now blocked in CI forever!"
+        };
+        const fBar = document.getElementById("ep27-fly-bar");
+        if (fBar) {
+          fBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-f]");
+            if (!btn) return;
+            e.stopPropagation();
+            fBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep27-f-note").textContent = fData[btn.dataset.f];
+          });
+        }
+      })();
     </script>
   </body>
 </html>

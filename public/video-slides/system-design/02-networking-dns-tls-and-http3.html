@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -917,7 +918,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Postal Directory, Vault &amp; Multi-Lane Ferry" data-notes="You can picture the entire network stack as sending sensitive cargo across a city. First, DNS is directory assistance: you ask a concierge for the street address of a storefront rather than memorizing coordinates, and you jot the address on a sticky note for one hour—that is your TTL. Second, TCP plus TLS 1.3 is a numbered armored truck: you verify the recipient is home, agree on a secret padlock key, and number every crate so none arrive scrambled. Finally, HTTP/2 over TCP puts every crate on a single-lane bridge—if crate two falls off, crates three and four wait behind the tow truck. HTTP/3 over QUIC splits cargo across independent ferry lanes so one delayed crate never stalls the others.">
+        <section class="slide visual-slide" data-title="Analogy: Postal Directory, Vault &amp; Multi-Lane Ferry" data-notes="You can picture the entire network stack as sending sensitive cargo across a city.&#10;&#10;First, DNS is directory assistance: you ask a concierge for the street address of a storefront rather than memorizing coordinates, and you jot the address on a sticky note for one hour—that is your TTL.&#10;&#10;Second, TCP plus TLS 1.3 is a numbered armored truck: you verify the recipient is home, agree on a secret padlock key, and number every crate so none arrive scrambled.&#10;&#10;Finally, HTTP/2 over TCP puts every crate on a single-lane bridge—if crate two falls off, crates three and four wait behind the tow truck. HTTP/3 over QUIC splits cargo across independent ferry lanes so one delayed crate never stalls the others.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Address lookup, <span class="accent">armored convoy</span>, and ferry lanes.</h2>
@@ -956,7 +957,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="How Recursive DNS Resolution Actually Works" data-notes="Watch what happens the moment you type an uncached hostname. Your OS checks local browser and stub caches first; on a miss, it calls a shared recursive resolver like your ISP or 1.1.1.1. If that regional cache is also cold, the resolver walks the DNS tree: Root servers point to dot-com Top-Level Domain servers, which point straight to the domain's Authoritative Nameserver for the final IP record and TTL. After that first lookup, cached answers let repeat visitors skip the long walk completely.">
+        <section class="slide visual-slide" data-title="How Recursive DNS Resolution Actually Works" data-notes="Notice what happens the moment you type an uncached hostname. Your OS checks local browser and stub caches first; on a miss, it calls a shared recursive resolver like your ISP or 1.1.1.1. If that regional cache is also cold, the resolver walks the DNS tree: Root servers point to dot-com Top-Level Domain servers, which point straight to the domain's Authoritative Nameserver for the final IP record and TTL. After that first lookup, cached answers let repeat visitors skip the long walk completely.">
           <div class="slide-copy">
             <div class="eyebrow">Name Resolution</div>
             <h2>The 4-Hop <span class="accent">DNS Resolution</span> Chain</h2>
@@ -1144,7 +1145,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="TLS 1.3 Security: Forward Secrecy &amp; 0-RTT Replay Risk" data-notes="Two cryptographic checks interviewers probe immediately on TLS 1.3. First: full 1-RTT ephemeral Diffie-Hellman key exchange guarantees forward secrecy—meaning even stolen server private keys tomorrow can't decrypt today's recorded traffic, though session resumption modes behave differently. Second: zero-RTT lets returning visitors piggyback encrypted HTTP data on packet one using a pre-shared ticket—but an attacker can replay that first packet! Checking 'is it GET' isn't enough if a GET mutates state: allow 0-RTT only on strictly replay-safe endpoints backed by server anti-replay windows, and never on checkout or payments.">
+        <section class="slide" data-title="TLS 1.3 Security: Forward Secrecy &amp; 0-RTT Replay Risk" data-notes="Two cryptographic checks interviewers probe immediately on TLS 1.3.&#10;&#10;First: full 1-RTT ephemeral Diffie-Hellman key exchange guarantees forward secrecy—meaning even stolen server private keys tomorrow can't decrypt today's recorded traffic, though session resumption modes behave differently.&#10;&#10;Second: zero-RTT lets returning visitors piggyback encrypted HTTP data on packet one using a pre-shared ticket—but an attacker can replay that first packet! Checking 'is it GET' isn't enough if a GET mutates state: allow 0-RTT only on strictly replay-safe endpoints backed by server anti-replay windows, and never on checkout or payments.">
           <div class="eyebrow">Cryptographic Tradeoffs</div>
           <h2>TLS 1.3: <span class="accent">1-RTT Security</span> vs. 0-RTT Replay Risk</h2>
           <p class="lede">TLS 1.3 supports forward-secret key exchange; 0-RTT requires careful replay-safe application design.</p>
@@ -1249,18 +1250,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Measure DNS, TCP, TLS &amp; QUIC Timing" data-notes="Open a terminal for five minutes and watch your actual network path phase by phase. Run dig with plus-trace on api.github.com to walk Root, TLD, and Authoritative referrals live, then repeat it once to see resolver caching slash lookup time. Next, run curl with timing format flags across HTTP/2 and HTTP/3 to separate DNS lookup, TCP connect, TLS handshake, and Time-to-First-Byte cleanly—always keeping cache warmup and connection reuse consistent before judging one protocol faster than another.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Inspect Wire Timings in 5 Minutes</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Measure DNS, TCP, TLS &amp; QUIC Timing" data-notes="Notice what happens across your actual network path phase by phase. Run dig with plus-trace on api.github.com to walk Root, TLD, and Authoritative referrals live, then repeat it once to see resolver caching slash lookup time.&#10;&#10;Next, run curl with timing format flags across HTTP/2 and HTTP/3 to separate DNS lookup, TCP connect, TLS handshake, and Time-to-First-Byte cleanly—always keeping cache warmup and connection reuse consistent before judging one protocol faster than another.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Inspect Wire Timings in 5 Minutes</span></h2>
           <div class="lab-card">
-            <h3>Terminal Diagnostic Drill</h3>
+            <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Step 1 (DNS Walk):</strong> Run <code>dig +trace api.github.com</code> to inspect Root, TLD, and Authoritative referrals, then compare repeated resolver queries and their observed timings.</p>
             <p><strong>Step 2 (Handshake Timing):</strong> Compare <code>curl -w "dns:%{time_namelookup} tcp:%{time_connect} tls:%{time_appconnect} ttfb:%{time_starttransfer}\n" -o /dev/null -s https://cloudflare.com</code> across supported HTTP versions. Record cache and connection reuse conditions; timings are observations, not protocol guarantees.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Networking Realities" data-notes="Three rapid-fire senior networking questions and tight 60-second answers. First: why not set every DNS TTL to one second? Short TTLs multiply authoritative query traffic, increase cold miss latency, and get overridden anyway by resolvers enforcing minimum cache floors. Second: when does HTTP/2 suffer on lossy links? Because all multiplexed streams share one ordered TCP byte stream, so a single dropped segment holds up unrelated streams until retransmission—which QUIC avoids across streams, though loss still affects the connection. Third: why block 0-RTT on POST slash pay? Because early data can be replayed across the wire; never rely on HTTP verb names alone—restrict 0-RTT to strictly replay-safe endpoints with server anti-replay protection.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Networking Realities" data-notes="Three rapid-fire senior networking questions and tight 60-second answers.&#10;&#10;First: why not set every DNS TTL to one second? Short TTLs multiply authoritative query traffic, increase cold miss latency, and get overridden anyway by resolvers enforcing minimum cache floors.&#10;&#10;Second: when does HTTP/2 suffer on lossy links? Because all multiplexed streams share one ordered TCP byte stream, so a single dropped segment holds up unrelated streams until retransmission—which QUIC avoids across streams, though loss still affects the connection.&#10;&#10;Third: why block 0-RTT on POST slash pay? Because early data can be replayed across the wire; never rely on HTTP verb names alone—restrict 0-RTT to strictly replay-safe endpoints with server anti-replay protection.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">

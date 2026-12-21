@@ -875,6 +875,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -908,7 +909,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Decoding, Sampling Math & Why Models Hallucinate" data-notes="You dialed temperature all the way down to zero—and your AI still invented the exact same fake court citation, word for word. Why didn't temperature zero stop the hallucination? Because sampling controls only decide how we draw raffle tickets from the model's bowl of next-word guesses; they cannot verify truth. Today we unpack how raw vocabulary scores (logits) turn into weighted probabilities via Softmax, how turning the Temperature surprise knob and Top-P bucket filter shapes variance, why GPU batching breaks bitwise seed determinism, and how code-level checks actually stop hallucinations.">
+        <section class="slide active title-slide visual-slide" data-title="Decoding, Sampling Math & Why Models Hallucinate" data-notes="You dialed temperature all the way down to zero—and your AI still invented the exact same fake court citation, word for word. Why didn't temperature zero stop the hallucination? Because sampling controls only decide how we draw bigger slices on the wheel from the model's bowl of next-word guesses; they cannot verify truth. Today we unpack how raw vocabulary scores (logits) turn into weighted probabilities via Softmax, how turning the Temperature surprise knob and Top-P bucket filter shapes variance, why GPU batching breaks bitwise seed determinism, and how code-level checks actually stop hallucinations.">
           <div class="slide-copy">
             <div class="eyebrow">EP 03 · AI ENGINEERING</div>
           <h1>Decoding, Sampling Math &amp; <span class="accent">Why Models Hallucinate</span></h1>
@@ -965,11 +966,11 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="The Decoding Pipeline: Logits to Chosen Token" data-notes="A language model does not pull finished answers from a database or write a whole paragraph in one shot. Instead, it predicts one token—a word or word-piece—at a time. At each step, the model's final layer prints a vector of raw, unnormalized scores called logits across every token in its vocabulary (often 100,000 to 200,000 options). Think of decoding as turning those scores into weighted raffle tickets in a bowl: first divide logits by Temperature, convert them into percentages summing to 100% with Softmax, prune weird long-tail tickets with Top-K or Top-P, and draw one winning token to append before repeating the loop.">
+        <section class="slide cinematic-slide" data-title="The Decoding Pipeline: Logits to Chosen Token" data-notes="A language model does not pull finished answers from a database or write a whole paragraph in one shot. Instead, it predicts one token—a word or word-piece—at a time. At each step, the model's final layer prints a vector of raw, unnormalized scores called logits across every token in its vocabulary (often 100,000 to 200,000 options). Think of decoding as turning those scores into weighted bigger slices on the wheel in a bowl: first divide logits by Temperature, convert them into percentages summing to 100% with Softmax, prune weird long-tail slices with Top-K or Top-P, and draw one winning token to append before repeating the loop.">
           <div class="cinematic-heading">
             <div class="eyebrow">From Weights to Words</div>
             <h1>128,000 logits in. <span class="accent">One sampled token out.</span></h1>
-            <p class="lede">Every generated word-piece goes through temperature scaling, Softmax raffle weights, tail filtering, and a weighted draw.</p>
+            <p class="lede">Every generated word-piece goes through temperature scaling, Softmax wheel slices, tail filtering, and a weighted draw.</p>
           </div>
           <figure class="cinematic-scene" aria-label="Pipeline from raw vocabulary logits through temperature division, softmax, top-P filter, and sampled token loop">
             <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
@@ -1016,11 +1017,11 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Logits to Softmax: Worked Numeric Example" data-notes="Think of Logits and Softmax as printing weighted raffle tickets. Suppose the prompt is 'The capital of France is' and the model outputs raw logits z = [4.0, 2.5, 1.0] for 'Paris', 'Lyon', and 'Nice'. Raw logits can be negative or arbitrarily huge, so they aren't percentages yet. Softmax passes each score through e^z—making small leads grow exponentially and forcing every value positive: e^4.0 is 54.60, e^2.5 is 12.18, and e^1.0 is 2.72, summing to 69.50. Dividing by that total prints 1,000 raffle tickets in the bowl: 786 tickets for 'Paris' (78.6%), 175 for 'Lyon' (17.5%), and 39 for 'Nice' (3.9%). Even a distant third place still holds 39 tickets in the bowl!">
+        <section class="slide visual-slide" data-title="Logits to Softmax: Worked Numeric Example" data-notes="Think of Logits and Softmax as slicing up a spinning prize wheel. Suppose the prompt is 'The capital of France is' and the model outputs raw logits z = [4.0, 2.5, 1.0] for 'Paris', 'Lyon', and 'Nice'. Raw logits can be negative or arbitrarily huge, so they aren't percentages yet. Softmax passes each score through e^z—making small leads grow exponentially and forcing every value positive: e^4.0 is 54.60, e^2.5 is 12.18, and e^1.0 is 2.72, summing to 69.50. Dividing by that total prints 1,000 bigger slices on the wheel in the wheel: 786 slices for 'Paris' (78.6%), 175 for 'Lyon' (17.5%), and 39 for 'Nice' (3.9%). Even a distant third place still holds 39 slices in the wheel!">
           <div class="slide-copy">
             <div class="eyebrow">Softmax Math</div>
-            <h2>Logits → raffle tickets: <span class="accent">worked example</span></h2>
-            <p class="lede"><code>P(i) = exp(zᵢ) / Σ exp(zⱼ)</code> turns raw scores into weighted raffle tickets summing to 100% in the bowl.</p>
+            <h2>Logits → wheel slices: <span class="accent">worked example</span></h2>
+            <p class="lede"><code>P(i) = exp(zᵢ) / Σ exp(zⱼ)</code> turns raw scores into wheel slices summing to 100%.</p>
             <ul class="takeaway-list">
               <li><code>z = [4.0, 2.5, 1.0]</code> → <code>e^z = [54.60, 12.18, 2.72]</code></li>
               <li>Denominator sum = <code>69.50</code></li>
@@ -1062,7 +1063,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Temperature Scaling Math: T=0 to T=1.5" data-notes="Temperature (T) is simply the surprise knob on our raffle bowl. Watch what happens on screen as we move from zero to 1.5: at T=0, the top choice ('Paris') gets 100% of picks every single time. At T=1.0, 'Lyon' and 'Nice' get real raffle tickets. Crank it up to T=1.5 and draw a token—now 'Nice' has a 9% chance to win, which is great for brainstorming and risky for facts.">
+        <section class="slide visual-slide" data-title="Temperature Scaling Math: T=0 to T=1.5" data-notes="Temperature (T) is simply the surprise knob on our spinning wheel. Notice what happens as we move from zero to 1.5: at T=0, the top choice ('Paris') gets 100% of picks every single time. At T=1.0, 'Lyon' and 'Nice' get real bigger slices on the wheel. Crank it up to T=1.5 and draw a token—now 'Nice' has a 9% chance to win, which is great for brainstorming and risky for facts.">
           <div class="slide-copy">
             <div class="eyebrow">Live Temperature Sandbox</div>
             <h2>Turn the <span class="accent">surprise knob (T)</span> live</h2>
@@ -1101,11 +1102,11 @@
               <div class="prob-track"><div class="prob-fill" id="bar-nice" style="width:3.9%;background:#ff8e8e;"></div></div>
               <span id="pct-nice" style="text-align:right;color:#ff9e9e;">3.9%</span>
             </div>
-            <div class="sandbox-readout" id="temp-draw-readout">Click &quot;Draw 1 Token 🎲&quot; to sample from this live raffle bowl!</div>
+            <div class="sandbox-readout" id="temp-draw-readout">Click &quot;Draw 1 Token 🎲&quot; to sample from this live spinning wheel!</div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Top-K vs Top-P (Nucleus) Sampling" data-notes="Even at moderate temperatures, a 128k vocabulary holds tens of thousands of 0.001% confetti tickets whose combined tail can still produce nonsense. Top-K keeps a rigid count of the top K tickets—say K=3. Its flaw is inflexibility: when the model is 96% sure of one word, Top-K still forces two bad runners-up into the bowl; when 10 valid synonyms tie at 9% each, Top-K chops 7 good words off. Top-P (Nucleus Sampling) acts like a smart bucket cutoff: keep only the top few likely words that fill ~85% to 90% of the probability bucket, and sweep the long tail into the trash. On [0.55, 0.25, 0.12, 0.05, 0.03], top_p=0.85 keeps the first 3 words summing to 0.92—and in production, tune temperature OR top_p, never both at once.">
+        <section class="slide visual-slide" data-title="Top-K vs Top-P (Nucleus) Sampling" data-notes="Even at moderate temperatures, a 128k vocabulary holds tens of thousands of 0.001% tiny slivers whose combined tail can still produce nonsense. Top-K keeps a rigid count of the top K slices—say K=3. Its flaw is inflexibility: when the model is 96% sure of one word, Top-K still forces two bad runners-up into the wheel; when 10 valid synonyms tie at 9% each, Top-K chops 7 good words off. Top-P (Nucleus Sampling) acts like a smart bucket cutoff: keep only the top few likely words that fill ~85% to 90% of the probability bucket, and sweep the long tail into the trash. On [0.55, 0.25, 0.12, 0.05, 0.03], top_p=0.85 keeps the first 3 words summing to 0.92—and in production, tune temperature OR top_p, never both at once.">
           <div class="slide-copy">
             <div class="eyebrow">Tail Truncation</div>
             <h2><span class="accent">Top-K</span> (count) vs. <span class="accent">Top-P</span> (probability bucket)</h2>
@@ -1152,7 +1153,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Penalties, Stop Sequences & GPU Seed Caveat" data-notes="Beyond temperature and top_p, APIs expose three other controls that often surprise developers. Frequency penalty docks a token's score each time it already appeared, while presence penalty docks it once if it appeared at all—never crank these up on JSON or code, because repeated keys and closing braces get suppressed! Stop sequences halt generation the instant the model outputs a delimiter like </tool>, saving latency and keeping agent steps clean. Finally, teams often assume seed plus temperature=0 guarantees bitwise-identical replies forever. Because GPU floating-point addition isn't associative across changing concurrent batch sizes or Mixture-of-Experts (MoE) routing, near-tie logits can still occasionally flip.">
+        <section class="slide visual-slide" data-title="Penalties, Stop Sequences & GPU Seed Caveat" data-notes="Beyond temperature and top_p, APIs expose three other controls that often surprise developers. Frequency penalty docks a token's score each time it already appeared, while presence penalty docks it once if it appeared at all—never crank these up on JSON or code, because repeated keys and closing braces get suppressed! Stop sequences halt generation the instant the model outputs a delimiter like </tool>, saving latency and keeping agent steps clean.&#10;&#10;Finally, teams often assume seed plus temperature=0 guarantees bitwise-identical replies forever. Because GPU floating-point addition isn't associative across changing concurrent batch sizes or Mixture-of-Experts (MoE) routing, near-tie logits can still occasionally flip.">
           <div class="slide-copy">
             <div class="eyebrow">Decode Controls</div>
             <h2>Penalties, stop sequences &amp; <span class="accent">the seed caveat</span></h2>
@@ -1182,7 +1183,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Why T=0 Isn't 100% Deterministic & Beam Search vs Sampling" data-notes="Teams are often shocked when temperature=0 still returns two slightly different outputs on back-to-back API calls. Think of splitting a dinner bill where rounding a penny depends on what order you add the items: in GPU FP16/BF16 math, (a + b) + c does not strictly equal a + (b + c). On shared servers using continuous batching, your request gets grouped with a changing crowd every millisecond, shifting CUDA addition order and occasionally flipping razor-thin ties. Second, Mixture-of-Experts (MoE) routing can shift tie-breaks under load—which is why providers expose seed alongside system_fingerprint. And why don't chat LLMs use Beam Search? Beam Search is like playing chess only picking the safest textbook move—great for short translation, but stiff and repetitive in open conversation.">
+        <section class="slide visual-slide" data-title="Why T=0 Isn't 100% Deterministic & Beam Search vs Sampling" data-notes="Teams are often shocked when temperature=0 still returns two slightly different outputs on back-to-back API calls. Think of splitting a dinner bill where rounding a penny depends on what order you add the items: in GPU FP16/BF16 math, (a + b) + c does not strictly equal a + (b + c). On shared servers using continuous batching, your request gets grouped with a changing crowd every millisecond, shifting CUDA addition order and occasionally flipping razor-thin ties.&#10;&#10;Second, Mixture-of-Experts (MoE) routing can shift tie-breaks under load—which is why providers expose seed alongside system_fingerprint. And why don't chat LLMs use Beam Search? Beam Search is like playing chess only picking the safest textbook move—great for short translation, but stiff and repetitive in open conversation.">
           <div class="slide-copy">
             <div class="eyebrow">Determinism &amp; Search</div>
             <h2>Why <span class="accent">T = 0 still drifts</span> &amp; why chat skips Beam Search</h2>
@@ -1212,11 +1213,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Autoregressive Decode Loop & Streaming Illusion" data-notes="Why does reading a 1,000-token prompt happen almost instantly while writing a 1,000-token reply takes several seconds? Reading the prompt—called prefill—is like scanning a whole page with your eyes in parallel. Writing the reply—decoding—is strictly one word at a time: token t+1 cannot start until token t is drawn from the raffle bowl. Turning on stream=True (Server-Sent Events) is like a tapas chef serving one dish as soon as it's plated instead of making you wait for the whole banquet—total cooking time is identical, but wait-to-first-bite feels instant.">
+        <section class="slide visual-slide" data-title="Autoregressive Decode Loop & Streaming Illusion" data-notes="Why does reading a 1,000-token prompt happen almost instantly while writing a 1,000-token reply takes several seconds? Reading the prompt—called prefill—is like scanning a whole page with your eyes in parallel. Writing the reply—decoding—is strictly one word at a time: token t+1 cannot start until token t is drawn from the spinning wheel. Turning on stream=True (Server-Sent Events) is like a restaurant chef serving one dish as soon as it's plated instead of making you wait for the whole banquet—total cooking time is identical, but wait-to-first-bite feels instant.">
           <div class="slide-copy">
             <div class="eyebrow">Sequential Cost</div>
             <h2>1 forward pass = 1 token. <span class="accent">Streaming hides latency.</span></h2>
-            <p class="lede">Prefill scans the page in parallel; decoding types one token at a time—like serving tapas as each dish finishes.</p>
+            <p class="lede">Prefill scans the page in parallel; decoding types one token at a time—like serving live-plated as each dish finishes.</p>
             <ul class="takeaway-list">
               <li>500 output tokens = <strong>500 sequential forward passes</strong></li>
               <li><code>stream=True</code> (SSE) improves perceived UX via fast TTFT</li>
@@ -1265,7 +1266,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Root Causes of Hallucinations" data-notes="Think of a hallucinating LLM as a confident improv actor finishing your sentence on stage without an encyclopedia. An improv actor's only goal is to keep the scene flowing smoothly and never break character—so style and confidence are completely disconnected from factuality. When you ask about private company policies, post-cutoff events, or obscure facts that faded out of model weights, the improv actor refuses to pause and say 'I don't know.' Worse, leading questions or messy retrieved context nudge the actor to invent crisp, believable justifications that aren't true.">
+        <section class="slide visual-slide" data-title="Root Causes of Hallucinations" data-notes="Think of a hallucinating LLM as a confident improv actor on stage without an encyclopedia—its goal is keeping the scene flowing smoothly, not checking facts. Here are the 4 root causes behind hallucinations:&#10;&#10;1. Fluency Over Truth: models are trained to predict the most likely next token, so confident prose does not mean factual accuracy.&#10;&#10;2. Cutoffs &amp; Long Tail: private company policies, recent events after the training cutoff, and rare facts simply aren't in the weights.&#10;&#10;3. Missing Abstention: base models are rarely rewarded for saying 'I don't know,' so they guess instead of pausing.&#10;&#10;4. Sycophancy &amp; Noise: leading user questions or messy search snippets nudge the model to invent believable-sounding justifications.">
           <div class="slide-copy">
             <div class="eyebrow">Why Models Confabulate</div>
             <h2>4 root causes of <span class="accent">LLM hallucinations</span></h2>
@@ -1295,7 +1296,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do you put it into production safely? Never ask the improv actor to fact-check their own lines. Put a simple rule-based fact-checker offstage. Watch our 2-step verifier on screen check whether the document ID exists and whether the exact quote appears inside the source text. Any made-up citation is blocked instantly before the user ever sees it.">
+        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do you put it into production safely? Never ask the improv actor to fact-check their own lines. Put a simple rule-based fact-checker offstage. Our 2-step verifier checks whether the document ID exists and whether the exact quote appears inside the source text. Any made-up citation is blocked instantly before the user ever sees it.">
           <div class="slide-copy">
             <div class="eyebrow">Live Verifier Sandbox</div>
             <h2>Never let AI <span class="accent">fact-check itself</span></h2>
@@ -1335,7 +1336,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="What Fails vs What Works Against Hallucinations" data-notes="Let's clear up the two biggest myths from our opening story. Myth one: yelling 'DO NOT HALLUCINATE!' in all caps stops the improv actor from inventing lines. Negative warnings add tokens without supplying missing facts. Myth two: setting temperature=0 eliminates hallucinations. As we saw, T=0 only locks your hand onto the single tallest raffle stack—if the improv actor's top guess is wrong, T=0 makes that wrong guess 100% repeatable! Real protection gives the actor an open policy binder via Retrieval-Augmented Generation (RAG), an explicit 'not_found' escape hatch, deterministic code verifiers, and automated eval tests.">
+        <section class="slide visual-slide" data-title="What Fails vs What Works Against Hallucinations" data-notes="Let's clear up the two biggest myths from our opening story.&#10;&#10;Myth one: yelling 'DO NOT HALLUCINATE!' in all caps stops the improv actor from inventing lines. Negative warnings add tokens without supplying missing facts.&#10;&#10;Myth two: setting temperature=0 eliminates hallucinations. As we saw, T=0 only locks the pointer onto the single biggest slice on the spinning wheel—if the improv actor's top guess is wrong, T=0 makes that wrong guess 100% repeatable! Real protection gives the actor an open policy binder via Retrieval-Augmented Generation (RAG), an explicit 'not_found' escape hatch, deterministic code verifiers, and automated eval tests.">
           <div class="slide-copy">
             <div class="eyebrow">Evidence-Based Fixes</div>
             <h2>Prompt yelling fails. <span class="accent">Grounding &amp; checks win.</span></h2>
@@ -1365,14 +1366,14 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Sandbox: Sampling Variance Simulator" data-notes="Watch sampling variance happen live on screen. Suppose a messy support email doesn't mention an order total, and we run it 10 times. At T=0.0, all 10 runs safely return null. Crank Temperature to 1.2 and watch the model randomly invent fake dollar amounts on multiple runs!">
+        <section class="slide visual-slide" data-title="Live Sandbox: Sampling Variance Simulator" data-notes="Watch sampling variance happen live here. Suppose a messy support email doesn't mention an order total, and we run it 10 times. At T=0.0, all 10 runs safely return null. Crank Temperature to 1.2 and watch the model randomly invent fake dollar amounts on multiple runs!">
           <div class="slide-copy">
             <div class="eyebrow">Live Variance Sandbox</div>
             <h2>Test <span class="accent">10 runs live</span> on a tricky email</h2>
             <p class="lede">Email is missing an order total. Click each setting to see how often the AI invents a fake number.</p>
             <ul class="takeaway-list">
               <li><strong>T = 0.0:</strong> Consistent <code>null</code> across all 10 runs.</li>
-              <li><strong>T = 1.2:</strong> Random raffle draws cause silent fake amounts.</li>
+              <li><strong>T = 1.2:</strong> Random wheel spins cause silent fake amounts.</li>
               <li><strong>Takeaway:</strong> Never use high Temperature for data extraction!</li>
             </ul>
           </div>
@@ -1388,7 +1389,7 @@
           </div>
         </section>
 
-        <section class="slide" data-title="Senior Interview Q&A: Decoding & Hallucinations" data-notes="Here are three senior-level interview questions on decoding math and hallucination control, with crisp 60-second answers. Question 1: Explain Temperature vs. Top-K vs. Top-P mathematically. Temperature scales every raw logit before Softmax via exp(z_i / T): T less than 1 widens gaps to sharpen the distribution toward argmax, while T greater than 1 flattens gaps to boost tail entropy. Top-K truncates to a fixed K highest-probability tokens regardless of confidence. Top-P (nucleus sampling) sorts probabilities descending and keeps the smallest prefix whose cumulative sum reaches P, dynamically shrinking to 1 token when confident or widening when multiple valid options tie. Question 2: Why does prompting 'do not hallucinate' fail? An LLM predicts likely next tokens rather than querying a truth table; negative instructions add tokens without supplying missing facts or calibrating uncertain logits. Question 3: How do you architecturally mitigate and catch hallucinations in high-stakes workflows? Grounded checks slash unverified claims rather than guaranteeing 100% elimination. Never rely on prompt wording alone: ground inputs with ACL-filtered hybrid RAG, force structured JSON schemas with an explicit 'unverified' abstention path, require verbatim quote plus doc_id substring checks in code, delegate math or SQL to deterministic tools, and gate irreversible writes behind human approval.">
+        <section class="slide" data-title="Senior Interview Q&A: Decoding & Hallucinations" data-notes="Here are three senior-level interview questions on decoding math and hallucination control, with crisp 60-second answers.&#10;&#10;Question 1: Explain Temperature vs. Top-K vs. Top-P mathematically. Temperature scales every raw logit before Softmax via exp(z_i / T): T less than 1 widens gaps to sharpen the distribution toward argmax, while T greater than 1 flattens gaps to boost tail entropy. Top-K truncates to a fixed K highest-probability tokens regardless of confidence. Top-P (nucleus sampling) sorts probabilities descending and keeps the smallest prefix whose cumulative sum reaches P, dynamically shrinking to 1 token when confident or widening when multiple valid options tie.&#10;&#10;Question 2: Why does prompting 'do not hallucinate' fail? An LLM predicts likely next tokens rather than querying a truth table; negative instructions add tokens without supplying missing facts or calibrating uncertain logits.&#10;&#10;Question 3: How do you architecturally mitigate and catch hallucinations in high-stakes workflows? Grounded checks slash unverified claims rather than guaranteeing 100% elimination. Never rely on prompt wording alone: ground inputs with ACL-filtered hybrid RAG, force structured JSON schemas with an explicit 'unverified' abstention path, require verbatim quote plus doc_id substring checks in code, delegate math or SQL to deterministic tools, and gate irreversible writes behind human approval.">
           <div class="eyebrow">Senior Interview Q&amp;A</div>
           <h2>3 real interview questions &amp; <span class="accent">60-second answers</span></h2>
           <p class="lede">Articulate sampling math cleanly and show why hallucination prevention is an architecture problem, not a prompt tweak.</p>
@@ -1411,7 +1412,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's wrap up. Every generated token comes from turning raw logits into weighted raffle tickets via Softmax, dialing the Temperature surprise knob, pruning the tail with a Top-P bucket, and running one sequential pass per output token. Tune temperature or top_p—never both—and remember that hallucinations come from a fluent improv actor guessing without an encyclopedia. Ground responses in real data and verify every critical claim in deterministic code. Up next, if you want to see how GPU memory, context budgets, and per-token billing work at scale, watch our video on Context Windows, KV Cache &amp; LLM Unit Economics.">
+        <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's wrap up. Every generated token comes from turning raw logits into spinning-wheel slices via Softmax, dialing the Temperature surprise knob, pruning the tail with a Top-P bucket, and running one sequential pass per output token. Tune temperature or top_p—never both—and remember that hallucinations come from a fluent improv actor guessing without an encyclopedia. Ground responses in real data and verify every critical claim in deterministic code. Up next, if you want to see how GPU memory, context budgets, and per-token billing work at scale, watch our video on Context Windows, KV Cache &amp; LLM Unit Economics.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Sampling &amp; checks clear. <span class="accent">Stop guesses with rules.</span></h2>
@@ -2324,7 +2325,7 @@
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
 
-      // In-slide Interactive Sandboxes (Temperature Raffle, Citation Verifier, 10x Variance Simulator)
+      // In-slide Interactive Sandboxes (Temperature Wheel, Citation Verifier, 10x Variance Simulator)
       (function initEp3Sandboxes() {
         const logits = { paris: 4.0, lyon: 2.5, nice: 1.0 };
         const slider = document.getElementById("temp-slider");

@@ -797,6 +797,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -948,7 +949,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="RAG vs Cached Long Context vs Fine-Tuning" data-notes="Before building a RAG pipeline, make sure RAG is actually the right architecture. You have three options for giving a model domain knowledge. First, Cached Long Context: if your entire knowledge base fits comfortably under 100,000 tokens—like a single codebase or a 40-page employee handbook—and rarely changes per request, prompt caching lets you pin those tokens at up to 90 percent lower input cost with zero chunking complexity! Second, RAG: when your corpus spans thousands of documents, updates hourly, or requires strict per-user ACL permissions, you must retrieve dynamically. Third, Fine-Tuning: LoRA teaches style, output format, or compact tool behavior—never use fine-tuning to memorize mutable facts or enforce user permissions.">
+        <section class="slide visual-slide" data-title="RAG vs Cached Long Context vs Fine-Tuning" data-notes="Before building a RAG pipeline, make sure RAG is actually the right architecture. You have three options for giving a model domain knowledge.&#10;&#10;First, Cached Long Context: if your entire knowledge base fits comfortably under 100,000 tokens—like a single codebase or a 40-page employee handbook—and rarely changes per request, prompt caching lets you pin those tokens at up to 90 percent lower input cost with zero chunking complexity!&#10;&#10;Second, RAG: when your corpus spans thousands of documents, updates hourly, or requires strict per-user ACL permissions, you must retrieve dynamically.&#10;&#10;Third, Fine-Tuning: LoRA teaches style, output format, or compact tool behavior—never use fine-tuning to memorize mutable facts or enforce user permissions.">
           <div class="slide-copy">
             <div class="eyebrow">Architecture Decision</div>
             <h2>RAG vs. <span class="accent">Cached Long Context</span> vs. Fine-Tuning</h2>
@@ -1243,7 +1244,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Parsing & Chunking" data-notes="Here are three senior interview questions on RAG ingestion and chunking. First: how do you pick chunk size and overlap systematically instead of guessing? Separate the retrieval unit from the generation unit—test 256-token, 512-token, and Parent-Child (200-token child to 1,000-token parent) with 10 to 15 percent overlap on a 50-to-100 query golden evaluation set, picking the config that maximizes Recall@K and MRR within your token budget. Second: walk through an ingestion pipeline that handles edits, deletions, and permissions without downtime. Use sha256 content hashing to skip unchanged docs, write new versioned chunks deterministically inside a transaction or swap alias, delete stale chunks by doc_id where version != new_version, and update ACL columns in place on a fast metadata path without re-embedding text. Third: when does Contextual Retrieval pay off most? On pronoun-heavy policies and multi-page specs where standalone chunks lose entity and date references.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Parsing & Chunking" data-notes="Here are three senior interview questions on RAG ingestion and chunking.&#10;&#10;First: how do you pick chunk size and overlap systematically instead of guessing? Separate the retrieval unit from the generation unit—test 256-token, 512-token, and Parent-Child (200-token child to 1,000-token parent) with 10 to 15 percent overlap on a 50-to-100 query golden evaluation set, picking the config that maximizes Recall@K and MRR within your token budget.&#10;&#10;Second: walk through an ingestion pipeline that handles edits, deletions, and permissions without downtime. Use sha256 content hashing to skip unchanged docs, write new versioned chunks deterministically inside a transaction or swap alias, delete stale chunks by doc_id where version != new_version, and update ACL columns in place on a fast metadata path without re-embedding text.&#10;&#10;Third: when does Contextual Retrieval pay off most? On pronoun-heavy policies and multi-page specs where standalone chunks lose entity and date references.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions <span class="accent">interviewers</span> ask</h2>
@@ -1269,7 +1270,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Production RAG splits into offline ingestion and online query pipelines—and if your static corpus fits under 100k tokens, check Cached Long Context before building RAG at all. When you do need RAG, never toss PDFs through a naive shredder; use layout-aware parsers like Docling, Marker, Unstructured, or Vision OCR to preserve tables and reading order. Split structurally at 300 to 600 tokens, adopt Parent-Child index-card-to-chapter chunking with Contextual Retrieval headers at the top of every torn-out page, and purge old chunks by doc_id and SHA-256 hash on every edit or delete. Ready for the query side? Next, explore Query Rewriting, Hybrid Search (BM25 + RRF) &amp; Reranking.">
+        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Production RAG splits into offline ingestion and online query pipelines—and if your static corpus fits under 100k tokens, check Cached Long Context before building RAG at all. When you do need RAG, never toss PDFs through a naive shredder; use layout-aware parsers like Docling, Marker, Unstructured, or Vision OCR to preserve tables and reading order. Split structurally at 300 to 600 tokens, adopt Parent-Child index-card-to-chapter chunking with Contextual Retrieval headers at the top of every torn-out page, and purge old chunks by doc_id and SHA-256 hash on every edit or delete. Ready for the query side?&#10;&#10;Next, explore Query Rewriting, Hybrid Search (BM25 + RRF) &amp; Reranking.">
           <div class="slide-copy">
             <div class="eyebrow">Summary &amp; Key Takeaways</div>
             <h2>Clean chunks ready. <span class="accent">Ready for Hybrid Retrieval.</span></h2>

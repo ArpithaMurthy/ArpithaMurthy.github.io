@@ -779,6 +779,7 @@
         background: rgb(255 194 122 / 14%);
         color: var(--accent);
       }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
     </style>
   </head>
   <body>
@@ -920,7 +921,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Two Generals &amp; FLP Impossibility Intuition" data-notes="Before looking at Raft, why is distributed consensus fundamentally hard? Two classic proofs explain the boundaries. First, the Two Generals Problem: two armies on opposite hills must attack at the exact same minute, communicating only by messengers crossing an enemy valley where any messenger might be captured. General A sends Attack at Dawn, waits for an ACK—but how does General B know his ACK arrived? You end up needing an infinite chain of ACKs. Second, FLP Impossibility proves that in an asynchronous network where messages can be delayed arbitrarily, no deterministic protocol can guarantee both safety and termination if even one node might crash. Raft beats FLP cleanly: it guarantees safety deterministically, and uses randomized timeouts to achieve liveness with probability one.">
+        <section class="slide visual-slide" data-title="Two Generals &amp; FLP Impossibility Intuition" data-notes="Before looking at Raft, why is distributed consensus fundamentally hard? Two classic proofs explain the boundaries.&#10;&#10;First, the Two Generals Problem: two armies on opposite hills must attack at the exact same minute, communicating only by messengers crossing an enemy valley where any messenger might be captured. General A sends Attack at Dawn, waits for an ACK—but how does General B know his ACK arrived? You end up needing an infinite chain of ACKs.&#10;&#10;Second, FLP Impossibility proves that in an asynchronous network where messages can be delayed arbitrarily, no deterministic protocol can guarantee both safety and termination if even one node might crash. Raft beats FLP cleanly: it guarantees safety deterministically, and uses randomized timeouts to achieve liveness with probability one.">
           <div class="slide-copy">
             <div class="eyebrow">Theoretical Limits</div>
             <h2>Two Generals &amp; <span class="accent">FLP Impossibility</span></h2>
@@ -1067,7 +1068,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Log Replication &amp; Two-Phase Majority Commit" data-notes="Once elected, how does the Leader replicate state safely? Every write works like a streamlined two-phase commit over a majority. First, the client sends SET x = 7 to the Leader, which appends the entry to its local write-ahead log as uncommitted. Second, the Leader dispatches AppendEntries RPCs carrying the entry plus the previous entry's index and term to all Followers in parallel. Third, as soon as a majority of nodes—say two out of three—fsync the entry to disk and ACK, the Leader marks the entry committed, applies x = 7 to its state machine, replies OK to the client, and notifies Followers of the new commitIndex on the next heartbeat.">
+        <section class="slide visual-slide" data-title="Log Replication &amp; Two-Phase Majority Commit" data-notes="Once elected, how does the Leader replicate state safely? Every write works like a streamlined two-phase commit over a majority.&#10;&#10;First, the client sends SET x = 7 to the Leader, which appends the entry to its local write-ahead log as uncommitted.&#10;&#10;Second, the Leader dispatches AppendEntries RPCs carrying the entry plus the previous entry's index and term to all Followers in parallel.&#10;&#10;Third, as soon as a majority of nodes—say two out of three—fsync the entry to disk and ACK, the Leader marks the entry committed, applies x = 7 to its state machine, replies OK to the client, and notifies Followers of the new commitIndex on the next heartbeat.">
           <div class="slide-copy">
             <div class="eyebrow">Write Path</div>
             <h2>Log Replication: <span class="accent">Append, Majority ACK, Commit</span></h2>
@@ -1253,9 +1254,9 @@ Index :   1      2      3      4      5
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Hands-On Lab: Trace a 5-Node Raft Partition" data-notes="Work through this failure trace step by step to cement Raft's mechanics. Start with a healthy five-node cluster in Term 7 where Node 1 is Leader and index 12 is committed on Nodes 1, 2, and 3. Suddenly a partition isolates Nodes 1 and 2 from Nodes 3, 4, and 5. A client sends write X to Node 1, while simultaneously Nodes 3, 4, and 5 trigger an election in Term 8. Determine what happens to write X, who can legally win Term 8, and what happens to Node 1's log when the partition heals.">
-          <div class="eyebrow">Practice Exercise</div>
-          <h2>Hands-On Lab: <span class="cool">Trace a 5-Node Raft Split</span></h2>
+        <section class="slide" data-title="Worked Walkthrough: Trace a 5-Node Raft Partition" data-notes="Work through this failure trace step by step to cement Raft's mechanics. Start with a healthy five-node cluster in Term 7 where Node 1 is Leader and index 12 is committed on Nodes 1, 2, and 3. Suddenly a partition isolates Nodes 1 and 2 from Nodes 3, 4, and 5. A client sends write X to Node 1, while simultaneously Nodes 3, 4, and 5 trigger an election in Term 8. Determine what happens to write X, who can legally win Term 8, and what happens to Node 1's log when the partition heals.">
+          <div class="eyebrow">Worked Walkthrough</div>
+          <h2>Worked Walkthrough: <span class="cool">Trace a 5-Node Raft Split</span></h2>
           <div class="lab-card">
             <h3>10-Minute Consensus Trace</h3>
             <p><strong>Initial State:</strong> 5 nodes <code>{N1, N2, N3, N4, N5}</code> in <code>Term 7</code>. <code>N1</code> is Leader. Log index <code>12</code> is committed on <code>{N1, N2, N3}</code>; <code>N4</code> and <code>N5</code> are at index <code>11</code>.</p>
@@ -1265,7 +1266,7 @@ Index :   1      2      3      4      5
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Consensus &amp; Raft" data-notes="Be ready for these three classic consensus questions. First: why do production Raft and ZooKeeper clusters almost always run three or five nodes instead of four? Because a four-node cluster needs a majority of three to reach consensus—meaning it tolerates only one dead node, the exact same fault tolerance as a cheaper three-node cluster! Five nodes tolerate two failures. Second: why can't a Follower with a shorter log win an election just by raising its Term number? Because RequestVote enforces the Election Restriction check: voters reject any candidate whose last log entry is less up-to-date than their own. Third: how do you prevent a deposed lock holder from corrupting storage after a GC pause? Pass the monotonic Raft Term or ZooKeeper zxid as a fencing token to the storage layer so stale writes are rejected.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Consensus &amp; Raft" data-notes="Be ready for these three classic consensus questions.&#10;&#10;First: why do production Raft and ZooKeeper clusters almost always run three or five nodes instead of four? Because a four-node cluster needs a majority of three to reach consensus—meaning it tolerates only one dead node, the exact same fault tolerance as a cheaper three-node cluster! Five nodes tolerate two failures.&#10;&#10;Second: why can't a Follower with a shorter log win an election just by raising its Term number? Because RequestVote enforces the Election Restriction check: voters reject any candidate whose last log entry is less up-to-date than their own.&#10;&#10;Third: how do you prevent a deposed lock holder from corrupting storage after a GC pause? Pass the monotonic Raft Term or ZooKeeper zxid as a fencing token to the storage layer so stale writes are rejected.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
