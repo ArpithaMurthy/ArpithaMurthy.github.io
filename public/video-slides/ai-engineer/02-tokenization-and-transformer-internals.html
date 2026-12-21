@@ -596,6 +596,76 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      @keyframes eq-level {
+        0%, 100% { transform: scaleY(0.45); }
+        50% { transform: scaleY(0.95); }
+      }
+      @keyframes eq-calm {
+        0%, 100% { transform: scaleY(0.72); }
+        50% { transform: scaleY(0.8); }
+      }
+      @keyframes dimmer-glow {
+        0%, 100% { opacity: 0.45; transform: translateX(0); }
+        50% { opacity: 1; transform: translateX(18px); }
+      }
+      .mini-anim-svg {
+        width: 100%;
+        height: 64px;
+        border-radius: 10px;
+        background: rgb(8 14 26 / 75%);
+        border: 1px solid rgb(255 255 255 / 7%);
+        margin: 0.2rem 0 0.35rem;
+        display: block;
+      }
+      .eq-bar { transform-box: fill-box; transform-origin: bottom center; animation: eq-level 1.5s ease-in-out infinite; }
+      .eq-bar.b2 { animation-delay: 0.25s; }
+      .eq-bar.b3 { animation: eq-calm 1.5s ease-in-out infinite; }
+      .eq-bar.b4 { animation: eq-calm 1.5s ease-in-out infinite 0.2s; }
+      .dimmer-knob { animation: dimmer-glow 2.4s ease-in-out infinite; }
+      .demo-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+        margin-bottom: 0.65rem;
+      }
+      .demo-label {
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--cool);
+        margin-right: 0.2rem;
+      }
+      .demo-pill {
+        appearance: none;
+        border: 1px solid #354760;
+        background: #132033;
+        color: #d7e3f3;
+        border-radius: 999px;
+        padding: 0.3rem 0.72rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on {
+        background: var(--accent);
+        color: #0f172a;
+        border-color: var(--accent);
+        box-shadow: 0 0 14px rgb(255 194 122 / 35%);
+      }
+      .demo-readout {
+        margin-top: 0.45rem;
+        padding: 0.48rem 0.75rem;
+        border-radius: 10px;
+        background: rgb(114 214 207 / 10%);
+        border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6;
+        font-size: 0.84rem;
+        font-weight: 600;
+      }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -805,13 +875,13 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Tokenization, Embeddings & Transformer Internals" data-notes="Your AI can debug a distributed lock in Rust—yet fails to count the R's in 'strawberry'. Why? Because models never see letters, and two paragraphs of English can cost a completely different number of tokens than Hindi or Japanese. Today we'll trace your prompt inside the model from raw characters into subword integers, embedding lookups, RoPE positional rotations, and Q-K-V self-attention—then run tiktoken locally to measure real payloads pre-flight.">
+        <section class="slide active title-slide visual-slide" data-title="Tokenization, Embeddings & Transformer Internals" data-notes="Your AI can write Rust code—yet fails to count the R's in 'strawberry'. Why? Because AI never sees letters. Today you'll see right on screen how AI chops your words into number tokens, looks up their meaning, and connects clues across a sentence—with live interactive demos and zero code required.">
           <div class="slide-copy">
             <div class="eyebrow">EP 02 · AI ENGINEERING</div>
           <h1>Tokenization (BPE), Embeddings &amp; <span class="accent">Transformer Internals</span></h1>
-          <p class="lede">How strings turn into subword integers, dense meaning vectors, and contextual representations inside a Transformer.</p>
+          <p class="lede">How AI chops your words into numbers, maps their meaning, and connects clues across a sentence.</p>
           <div class="title-meta">
-            <span>Byte-Pair Encoding</span><span>·</span><span>tiktoken Costing</span><span>·</span><span>Embeddings &amp; RoPE</span><span>·</span><span>Q·K·V Attention</span>
+            <span>Subword Tokens</span><span>·</span><span>Live Cost Demo</span><span>·</span><span>Word Meaning</span><span>·</span><span>Q·K·V Attention</span>
           </div>
           </div>
           <figure class="illustration hero-illustration" aria-label="Animated episode roadmap highlighting 4 core modules">
@@ -998,33 +1068,41 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Example: Counting Tokens & Cost with tiktoken" data-notes="Look at how simple a local pre-flight check is when using tiktoken for supported OpenAI encodings. You load the target model's encoding, encode your prompt into IDs, inspect the exact subword bricks, and reject oversized inputs before burning network time. Keep two caveats in mind: this snippet prices raw prompt text at an illustrative $2.50 per million input rate, whereas real API requests also add chat framing, tool schemas, or images—and for Claude or Gemini you call their official token-counting endpoints, while always trusting provider-reported usage for billing.">
+        <section class="slide visual-slide" data-title="Pre-Flight Check: Seeing Tokens & Cost Live" data-notes="You don't need to write code to see why token counting matters before calling an LLM. Look right here on screen: the exact same message costs way more depending on how it's formatted. Clean English packs into 12 tokens. Wrap the same info in pretty-printed JSON with extra spaces and quotes, and it jumps to 28 tokens. Add random UUIDs, and it hits 34 tokens—nearly 3 times the bill for the exact same meaning! That's why production apps always run a quick token-budget check before sending a prompt.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code</div>
-            <h2>Count tokens &amp; <span class="accent">estimate cost</span> pre-flight</h2>
-            <p class="lede">Inspect supported text token counts locally; estimate request cost, then verify actual provider usage.</p>
+            <div class="eyebrow">Budget &amp; Latency</div>
+            <h2>Same meaning, <span class="accent">3× different token bill</span></h2>
+            <p class="lede">You can see token inflation right on screen—formatting and IDs quietly multiply your API cost.</p>
             <ul class="takeaway-list">
-              <li>Match encoding to model: <code>cl100k_base</code> vs. <code>o200k_base</code></li>
-              <li>Use provider <code>count_tokens</code> APIs for Claude &amp; Gemini</li>
-              <li>Full requests may include framing, tools, images, or other uncounted content</li>
+              <li><strong>Count before sending:</strong> Catch oversized prompts before they burn latency and money.</li>
+              <li><strong>Formatting isn&apos;t free:</strong> Extra spaces, brackets, and UUIDs add real tokens.</li>
+              <li><strong>Set a hard cap:</strong> Reject or trim prompts that cross your token budget.</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="k">import</span> tiktoken
+          <figure class="illustration" aria-label="Interactive on-screen token and cost comparison across Clean English, Pretty JSON, and UUIDs">
+            <div class="demo-bar" id="cost-demo-bar">
+              <span class="demo-label">Compare payload:</span>
+              <button type="button" class="demo-pill is-on" data-cost="english">Clean English</button>
+              <button type="button" class="demo-pill" data-cost="json">Pretty JSON</button>
+              <button type="button" class="demo-pill" data-cost="uuid">UUID + Code</button>
+            </div>
+            <svg viewBox="0 0 680 236" role="img" aria-hidden="true">
+              <rect class="svg-device" x="26" y="14" width="628" height="72" rx="12"/>
+              <text x="46" y="40" fill="#72d6cf" font-size="11.5" font-weight="800">PAYLOAD SENT TO LLM:</text>
+              <text id="cost-payload-text" x="46" y="66" fill="#e8f0fa" font-family="ui-monospace, monospace" font-size="13">&quot;Refund ticket 42: customer was billed twice.&quot;</text>
 
-enc = tiktoken.encoding_for_model(<span class="v">"gpt-4o"</span>)  <span class="c"># uses o200k_base</span>
+              <rect class="svg-cool-box" x="26" y="102" width="302" height="114" rx="12"/>
+              <text x="46" y="130" fill="#72d6cf" font-size="12" font-weight="800">TOKEN COUNT</text>
+              <text id="cost-token-num" x="46" y="172" fill="#fff1d7" font-size="34" font-weight="800">10 tokens</text>
+              <text id="cost-token-note" x="46" y="200" fill="#b7c6da" font-size="11.5">Compact common words</text>
 
-prompt = <span class="v">'{"ticket_id": "9f8c-4a12", "issue": "Billing double charge"}'</span>
-token_ids = enc.encode(prompt)
-pieces = [enc.decode([tid]) <span class="k">for</span> tid <span class="k">in</span> token_ids]
-
-input_tokens = len(token_ids)
-est_cost_usd = (input_tokens / <span class="v">1_000_000</span>) * <span class="v">2.50</span>  <span class="c"># example rate only</span>
-
-print(<span class="v">f"Tokens ({input_tokens}): {pieces}"</span>)
-print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
-
-<span class="k">if</span> input_tokens &gt; <span class="v">8000</span>:
-    <span class="k">raise</span> ValueError(<span class="v">"Payload exceeds pre-flight input budget"</span>)</pre>
+              <rect class="svg-chip" x="352" y="102" width="302" height="114" rx="12"/>
+              <text x="372" y="130" fill="#ffc27a" font-size="12" font-weight="800">COST PER 1M CALLS (illustrative)</text>
+              <text id="cost-bill-num" x="372" y="172" fill="#ffc27a" font-size="34" font-weight="800">$25</text>
+              <text id="cost-bill-note" x="372" y="200" fill="#d8e3f2" font-size="11.5">Baseline (1.0×)</text>
+            </svg>
+            <figcaption>Click each payload button above—no terminal needed to see how formatting inflates tokens.</figcaption>
+          </figure>
         </section>
 
         <section class="slide visual-slide" data-title="Why Spelling & Arithmetic Break on Subwords" data-notes="Now the famous 'strawberry' bug clicks into place instantly. While you see ten individual letters, the model only sees a handful of opaque subword token IDs depending on its tokenizer. Without a native character index, spelling puzzles and arbitrary seven-digit math force the model to guess from training patterns rather than inspect digits one by one. Whenever exact letter counts or real math matter in production, hand the job cleanly to deterministic Python or calculator code tools.">
@@ -1038,34 +1116,33 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
               <li>Fix in production: route math &amp; counting to deterministic code tools</li>
             </ul>
           </div>
-          <figure class="illustration" aria-label="Comparison of human character view versus subword token chunks for strawberry and numbers">
-            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
-              <text x="340" y="30" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">WHAT YOU SEE VS. WHAT THE MODEL RECEIVES</text>
+          <figure class="illustration" aria-label="Interactive comparison of human character view versus subword token chunks">
+            <div class="demo-bar" id="tok-demo-bar">
+              <span class="demo-label">Try clicking:</span>
+              <button type="button" class="demo-pill is-on" data-tok="strawberry">&quot;strawberry&quot;</button>
+              <button type="button" class="demo-pill" data-tok="math">&quot;9.11 vs 9.9&quot;</button>
+              <button type="button" class="demo-pill" data-tok="uuid">&quot;550e8400-e29b&quot;</button>
+            </div>
+            <svg viewBox="0 0 680 230" role="img" aria-hidden="true">
+              <rect class="svg-device" x="26" y="16" width="628" height="84" rx="12"/>
+              <text x="46" y="46" fill="#72d6cf" font-size="12" font-weight="800">WHAT YOU SEE:</text>
+              <text id="tok-human-view" x="172" y="46" fill="#e2ecf7" font-family="ui-monospace, monospace" font-size="14" letter-spacing="2">s t r a w b e r r y  →  3 r&apos;s</text>
+              <text x="46" y="80" fill="#ffc27a" font-size="12" font-weight="800">WHY IT BREAKS:</text>
+              <text id="tok-why-view" x="172" y="80" fill="#b7c6da" font-size="12.5">Letters are glued into chunks—the model has no letter index.</text>
 
-              <rect class="svg-device" x="34" y="50" width="612" height="106" rx="14"/>
-              <text x="54" y="78" fill="#72d6cf" font-size="12" font-weight="800">Human letters:</text>
-              <text x="172" y="78" fill="#d7e1ed" font-family="ui-monospace, monospace" font-size="13" letter-spacing="4">s t <tspan fill="#ffc27a" font-weight="800">r</tspan> a w b e <tspan fill="#ffc27a" font-weight="800">r r</tspan> y   →  3 r&apos;s</text>
-
-              <text x="54" y="124" fill="#ffc27a" font-size="12" font-weight="800">LLM tokens:</text>
-              <rect x="172" y="99" width="110" height="38" rx="8" fill="#1b2f3c" stroke="#72d6cf"/>
-              <text x="227" y="123" text-anchor="middle" fill="#f9fafb" font-family="ui-monospace, monospace" font-size="13">token ID A</text>
-              <rect x="292" y="99" width="102" height="38" rx="8" fill="#1b2f3c" stroke="#72d6cf"/>
-              <text x="343" y="123" text-anchor="middle" fill="#f9fafb" font-family="ui-monospace, monospace" font-size="13">token ID B</text>
-              <rect x="404" y="99" width="142" height="38" rx="8" fill="#2a384d" stroke="#ffc27a"><animate attributeName="stroke-width" values="2;4;2" dur="2.2s" repeatCount="indefinite"/></rect>
-              <text x="475" y="123" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="13">token ID C</text>
-
-              <rect class="svg-device" x="34" y="176" width="612" height="106" rx="14"/>
-              <text x="54" y="206" fill="#72d6cf" font-size="12" font-weight="800">Arithmetic:</text>
-              <text x="172" y="206" fill="#d7e1ed" font-family="ui-monospace, monospace" font-size="13">4829173 + 1940284  (misaligned chunks)</text>
-              <rect x="172" y="224" width="96" height="38" rx="8" fill="#141f30" stroke="#667892"/>
-              <text x="220" y="248" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="13">482</text>
-              <rect x="278" y="224" width="96" height="38" rx="8" fill="#141f30" stroke="#667892"/>
-              <text x="326" y="248" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="13">917</text>
-              <rect x="384" y="224" width="64" height="38" rx="8" fill="#141f30" stroke="#667892"/>
-              <text x="416" y="248" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="13">3</text>
-              <text x="545" y="248" text-anchor="middle" fill="#aab4c4" font-size="11.5">Use code tool instead</text>
+              <rect class="svg-device" x="26" y="116" width="628" height="98" rx="12"/>
+              <text x="46" y="144" fill="#ffc27a" font-size="12" font-weight="800">LLM CHUNKS:</text>
+              <g id="tok-chunks-group">
+                <rect x="172" y="126" width="110" height="40" rx="8" fill="#1b2f3c" stroke="#72d6cf" stroke-width="1.8"/>
+                <text x="227" y="151" text-anchor="middle" fill="#f9fafb" font-family="ui-monospace, monospace" font-size="14" font-weight="700">&quot;str&quot;</text>
+                <rect x="294" y="126" width="102" height="40" rx="8" fill="#1b2f3c" stroke="#72d6cf" stroke-width="1.8"/>
+                <text x="345" y="151" text-anchor="middle" fill="#f9fafb" font-family="ui-monospace, monospace" font-size="14" font-weight="700">&quot;aw&quot;</text>
+                <rect x="408" y="126" width="142" height="40" rx="8" fill="#2a384d" stroke="#ffc27a" stroke-width="2.2"/>
+                <text x="479" y="151" text-anchor="middle" fill="#ffc27a" font-family="ui-monospace, monospace" font-size="14" font-weight="700">&quot;berry&quot;</text>
+              </g>
+              <text id="tok-fix-view" x="46" y="196" fill="#72d6cf" font-size="12" font-weight="700">Fix: Route exact counting &amp; math to a Python / calculator tool.</text>
             </svg>
-            <figcaption>Subword IDs are opaque vectors—models cannot reliably index inside a single token.</figcaption>
+            <figcaption>Click each example above while explaining why LLMs fail simple letter &amp; decimal puzzles.</figcaption>
           </figure>
         </section>
 
@@ -1115,133 +1192,250 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Self-Attention: Q, K, V Concrete Intuition" data-notes="How does the word 'it' figure out what crashed in 'The server crashed because it ran out of RAM'? Picture self-attention like a fast library spotlight: 'it' broadcasts a Query—what thing crashed?—and compares it against every earlier token's Key. Softmax turns those dot-product scores into weights that sum to 1.0, and scaling by the square root of d_k prevents gigantic dot products from saturating gradients. In this sketch, 'server' scores a high 0.82 while 'The' gets 0.03, so 'it' absorbs 'server's' Value vector—keeping in mind real attention heads vary per layer and don't reduce neatly to one human explanation.">
+        <section class="slide visual-slide" data-title="Self-Attention: Q, K, V in Plain English" data-notes="How does the word 'it' figure out what crashed in 'The server crashed because it ran out of RAM'? Self-attention works like a fast classroom Q&A: every word holds up a Question (Query), wears a Nametag (Key), and carries a Notebook (Value). 'It' asks: 'Who crashed?' Every earlier word checks its nametag—'server' is a 0.82 match, while 'The' is 0.03. So 'it' copies 82% of 'server's' notebook onto its own page. That's all Q, K, and V are: Question, Nametag, and Info Copied.">
           <div class="slide-copy">
             <div class="eyebrow">Attention Mechanism</div>
-            <h2>Query, Key, Value: <span class="accent">reading spotlight &amp; catalog</span></h2>
-            <p class="lede"><code>softmax(Q·Kᵀ / √d_k) · V</code> shines a spotlight back through earlier tokens like a library card catalog.</p>
+            <h2>Q, K, V in plain English: <span class="accent">ask, match, copy</span></h2>
+            <p class="lede">Every token carries three roles so words like <code>it</code> can borrow meaning from earlier words.</p>
             <ul class="takeaway-list">
-              <li><strong>Query (Q):</strong> &quot;What context am I looking for?&quot;</li>
-              <li><strong>Key (K):</strong> &quot;What topic or role do I advertise?&quot;</li>
-              <li><strong>Value (V):</strong> &quot;What vector content do I pass if matched?&quot;</li>
+              <li><strong>Query (Q) — The Question:</strong> &quot;Who or what am I looking for?&quot;</li>
+              <li><strong>Key (K) — The Nametag:</strong> &quot;Here is what I represent.&quot;</li>
+              <li><strong>Value (V) — The Notebook:</strong> &quot;Copy this meaning if we match.&quot;</li>
             </ul>
           </div>
-          <figure class="illustration" aria-label="Illustrative attention weights showing a pronoun query drawing information from earlier tokens">
-            <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
-              <text x="340" y="28" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">&quot;THE SERVER CRASHED BECAUSE IT RAN OUT OF RAM&quot;</text>
+          <figure class="illustration" aria-label="Interactive attention diagram showing how clicking different words changes what they pay attention to">
+            <div class="demo-bar" id="attn-demo-bar">
+              <span class="demo-label">Click a word:</span>
+              <button type="button" class="demo-pill is-on" data-word="it">&quot;it&quot;</button>
+              <button type="button" class="demo-pill" data-word="crashed">&quot;crashed&quot;</button>
+              <button type="button" class="demo-pill" data-word="ram">&quot;RAM&quot;</button>
+            </div>
+            <svg viewBox="0 0 680 286" role="img" aria-hidden="true">
+              <text x="340" y="22" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">&quot;THE SERVER CRASHED BECAUSE IT RAN OUT OF RAM&quot;</text>
 
-              <rect class="svg-device" x="40" y="58" width="110" height="54" rx="10"/>
-              <text x="95" y="83" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">The</text>
-              <text x="95" y="101" text-anchor="middle" fill="#b6c3d4" font-size="11">w = 0.03</text>
+              <rect class="svg-device" x="40" y="46" width="110" height="54" rx="10"/>
+              <text x="95" y="71" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">The (K)</text>
+              <text id="attn-w-the" x="95" y="89" text-anchor="middle" fill="#8ea0b8" font-size="11">match 3%</text>
 
-              <rect class="svg-cool-box" x="180" y="52" width="140" height="64" rx="10"/>
-              <text x="250" y="80" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">server (K, V)</text>
-              <text x="250" y="102" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">example weight = 0.82</text>
+              <rect id="attn-box-server" class="svg-cool-box" x="180" y="42" width="140" height="62" rx="10"/>
+              <text x="250" y="69" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">server (K, V)</text>
+              <text id="attn-w-server" x="250" y="90" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">82% match!</text>
 
-              <rect class="svg-device" x="350" y="58" width="130" height="54" rx="10"/>
-              <text x="415" y="83" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">crashed</text>
-              <text x="415" y="101" text-anchor="middle" fill="#b6c3d4" font-size="11">w = 0.11</text>
+              <rect id="attn-box-crashed" class="svg-device" x="350" y="46" width="130" height="54" rx="10"/>
+              <text x="415" y="71" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">crashed (K)</text>
+              <text id="attn-w-crashed" x="415" y="89" text-anchor="middle" fill="#8ea0b8" font-size="11">match 11%</text>
 
-              <rect class="svg-device" x="510" y="58" width="130" height="54" rx="10"/>
-              <text x="575" y="83" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">because</text>
-              <text x="575" y="101" text-anchor="middle" fill="#b6c3d4" font-size="11">w = 0.04</text>
+              <rect id="attn-box-because" class="svg-device" x="510" y="46" width="130" height="54" rx="10"/>
+              <text x="575" y="71" text-anchor="middle" fill="#aab4c4" font-size="12" font-weight="700">because (K)</text>
+              <text id="attn-w-because" x="575" y="89" text-anchor="middle" fill="#8ea0b8" font-size="11">match 4%</text>
 
-              <path d="M340 206 C340 160, 95 160, 95 112" fill="none" stroke="#667892" stroke-width="1.5" stroke-opacity="0.45"/>
-              <path class="svg-wire svg-flow cool" d="M340 206 C340 155, 250 158, 250 116" stroke-width="5"/>
-              <path d="M340 206 C340 160, 415 160, 415 112" fill="none" stroke="#667892" stroke-width="2" stroke-opacity="0.6"/>
-              <path d="M340 206 C340 160, 575 160, 575 112" fill="none" stroke="#667892" stroke-width="1.5" stroke-opacity="0.45"/>
-              <circle class="svg-packet cool" r="6"><animateMotion dur="2.2s" repeatCount="indefinite" path="M250 116 C250 158, 340 155, 340 206"/></circle>
+              <path d="M340 186 C340 144, 95 144, 95 100" fill="none" stroke="#667892" stroke-width="1.5" stroke-opacity="0.35"/>
+              <path id="attn-wire-main" class="svg-wire svg-flow cool" d="M340 186 C340 140, 250 142, 250 104" stroke-width="5"/>
+              <path id="attn-wire-sec" d="M340 186 C340 144, 415 144, 415 100" fill="none" stroke="#667892" stroke-width="2" stroke-opacity="0.5"/>
+              <path d="M340 186 C340 144, 575 144, 575 100" fill="none" stroke="#667892" stroke-width="1.5" stroke-opacity="0.35"/>
 
-              <rect class="svg-chip" x="235" y="206" width="210" height="68" rx="12"/>
-              <text x="340" y="234" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">&quot;it&quot; (Query Q)</text>
-              <text x="340" y="256" text-anchor="middle" fill="#72d6cf" font-size="11.5">Updated vector = &quot;it ≈ server&quot;</text>
+              <circle class="svg-packet cool" r="6"><animateMotion dur="2s" repeatCount="indefinite" path="M250 104 C250 142, 340 140, 340 186"/></circle>
+
+              <rect class="svg-chip" x="210" y="186" width="260" height="70" rx="12"/>
+              <text id="attn-q-label" x="340" y="214" text-anchor="middle" fill="#fff1d7" font-size="14" font-weight="800">&quot;it&quot; asks: Who crashed?</text>
+              <text id="attn-v-label" x="340" y="238" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Copies &quot;server&quot; notebook → it ≈ server</text>
             </svg>
-            <figcaption>Dividing by √d_k prevents huge dot products from saturating softmax gradients.</figcaption>
+            <figcaption>Stronger match = brighter wire. Click &quot;it&quot;, &quot;crashed&quot;, or &quot;RAM&quot; to see how each word shops for context.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Causal Masking & Multi-Head Attention" data-notes="Decoder-only LLMs can't cheat by peeking ahead at tomorrow's answer—so a causal mask puts blinders on every token, setting all future scores to negative infinity so their weights drop to zero. Meanwhile, instead of one spotlight, think of multi-head attention like a film crew with 32 specialized cameras shooting the same sentence at once: one tracks grammar, one tracks pronouns, and one tracks JSON brackets—emerging naturally during training rather than having hard-wired job titles.">
+        <section class="slide visual-slide" data-title="Causal Masking & Multi-Head Attention" data-notes="Two quick rules make attention work for text generation. First, Causal Masking puts blinders on every word so it can only look backward—never peek ahead at the answer it's supposed to predict. Second, instead of one spotlight, Multi-Head Attention gives the model 32+ specialized readers at the same time: one tracks grammar, one connects pronouns like 'it' back to 'server', and another matches opening and closing code brackets.">
           <div class="slide-copy">
             <div class="eyebrow">Parallel Specialization</div>
-            <h2>Causal masking &amp; <span class="accent">multi-head attention</span></h2>
-            <p class="lede">Blinders block future tokens with <code>-∞</code>, while parallel camera heads track different clues at once.</p>
+            <h2>Blinders on the future, <span class="accent">32 readers at once</span></h2>
+            <p class="lede">Causal masking blocks future words, while multi-head attention checks grammar, pronouns, and structure in parallel.</p>
+            <ul class="takeaway-list">
+              <li><strong>Causal Mask:</strong> Future tokens are hidden (<code>-∞</code>) — no peeking ahead.</li>
+              <li><strong>Head 1 (Grammar):</strong> Links subjects to verbs across clauses.</li>
+              <li><strong>Head 2 (Pronouns):</strong> Connects <code>it</code> back to <code>server</code>.</li>
+              <li><strong>Head 3 (Structure):</strong> Matches opening <code>{</code> and closing <code>}</code> brackets.</li>
+            </ul>
           </div>
-          <div class="compare-grid">
-            <div class="compare-card highlight">
-              <span class="compare-tag">Causal Mask</span>
-              <h3>No Peeking Ahead</h3>
-              <p>Upper-triangle scores are set to <code>-∞</code> before softmax so token <code>t</code> only attends to <code>0…t</code>.</p>
-            </div>
-            <div class="compare-card cool-card">
-              <span class="compare-tag">Illustrative · Syntax</span>
-              <h3>Grammar &amp; Tense</h3>
-              <p>Links adjectives to nouns and ensures subject-verb agreement across clauses.</p>
-            </div>
-            <div class="compare-card">
-              <span class="compare-tag">Illustrative · Meaning</span>
-              <h3>Coreference</h3>
-              <p>Connects pronouns (<code>it</code>, <code>they</code>) or entity aliases back to their definition earlier in the prompt.</p>
-            </div>
-            <div class="compare-card">
-              <span class="compare-tag">Illustrative · Structure</span>
-              <h3>Code &amp; JSON Scope</h3>
-              <p>Matches opening <code>{</code> brackets, function signatures, and indentation blocks across long files.</p>
-            </div>
-          </div>
+          <figure class="illustration" aria-label="Animated causal blinders blocking future tokens while three attention heads read in parallel">
+            <svg viewBox="0 0 680 325" role="img" aria-hidden="true">
+              <text x="340" y="24" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">RULE 1: NO PEEKING AHEAD (CAUSAL BLINDERS)</text>
+
+              <rect class="svg-device" x="34" y="42" width="102" height="44" rx="9"/>
+              <text x="85" y="69" text-anchor="middle" fill="#d8e3f2" font-size="12.5" font-weight="700">The</text>
+
+              <rect class="svg-cool-box" x="154" y="42" width="112" height="44" rx="9"/>
+              <text x="210" y="69" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">server</text>
+
+              <rect class="svg-device" x="284" y="42" width="112" height="44" rx="9"/>
+              <text x="340" y="69" text-anchor="middle" fill="#d8e3f2" font-size="12.5" font-weight="700">crashed</text>
+
+              <rect class="svg-chip" x="414" y="42" width="96" height="44" rx="9"/>
+              <text x="462" y="69" text-anchor="middle" fill="#fff1d7" font-size="13" font-weight="800">it (now)</text>
+
+              <rect x="536" y="42" width="110" height="44" rx="9" fill="#2a1620" stroke="#ff7d7d" stroke-width="1.8" stroke-dasharray="5 4"/>
+              <text x="591" y="62" text-anchor="middle" fill="#ff9e9e" font-size="11.5" font-weight="800">NEXT WORD</text>
+              <text x="591" y="78" text-anchor="middle" fill="#ff7d7d" font-size="10.5" font-weight="700">BLOCKED (-∞)</text>
+
+              <path class="svg-wire svg-flow cool" d="M462 86 C462 124, 210 124, 210 88" stroke-width="3"/>
+              <path class="svg-wire svg-flow" d="M462 86 C462 114, 340 114, 340 88" stroke-width="2.2"/>
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.9s" repeatCount="indefinite" path="M210 88 C210 124, 462 124, 462 86"/></circle>
+              <line x1="510" y1="64" x2="534" y2="64" stroke="#ff7d7d" stroke-width="2.5" stroke-dasharray="3 3"/>
+              <circle class="svg-scan" cx="522" cy="64" r="9" fill="#2a1620" stroke="#ff7d7d" stroke-width="2"/>
+              <text x="522" y="68" text-anchor="middle" fill="#ff9e9e" font-size="11" font-weight="800">×</text>
+
+              <line x1="36" y1="146" x2="644" y2="146" stroke="#2c3a50" stroke-width="1.2"/>
+              <text x="340" y="170" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="800">RULE 2: 32+ PARALLEL READERS AT ONCE</text>
+
+              <rect class="svg-device" x="44" y="188" width="180" height="106" rx="12"/>
+              <text x="134" y="212" text-anchor="middle" fill="#ffc27a" font-size="12.5" font-weight="800">Head 1 · Grammar</text>
+              <text x="134" y="236" text-anchor="middle" fill="#d8e3f2" font-size="11.5">server ──▶ crashed</text>
+              <path class="svg-wire svg-flow" d="M74 264 L194 264" stroke-width="3"/>
+              <circle class="svg-packet" r="4.5"><animateMotion dur="1.6s" repeatCount="indefinite" path="M74 264 L194 264"/></circle>
+
+              <rect class="svg-cool-box" x="250" y="188" width="180" height="106" rx="12"/>
+              <text x="340" y="212" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">Head 2 · Pronouns</text>
+              <text x="340" y="236" text-anchor="middle" fill="#d8e3f2" font-size="11.5">server ──▶ &quot;it&quot;</text>
+              <path class="svg-wire svg-flow cool" d="M280 264 L400 264" stroke-width="3"/>
+              <circle class="svg-packet cool" r="4.5"><animateMotion dur="1.6s" begin="0.4s" repeatCount="indefinite" path="M280 264 L400 264"/></circle>
+
+              <rect class="svg-device" x="456" y="188" width="180" height="106" rx="12"/>
+              <text x="546" y="212" text-anchor="middle" fill="#b9a7ff" font-size="12.5" font-weight="800">Head 3 · Code { }</text>
+              <text x="546" y="236" text-anchor="middle" fill="#d8e3f2" font-size="11.5">&quot;{&quot; ──▶ &quot;}&quot;</text>
+              <path class="svg-wire svg-flow" d="M486 264 L606 264" stroke-width="3" stroke="#b9a7ff"/>
+              <circle class="svg-packet" r="4.5" fill="#b9a7ff"><animateMotion dur="1.6s" begin="0.8s" repeatCount="indefinite" path="M486 264 L606 264"/></circle>
+            </svg>
+            <figcaption>Past words flow freely into &quot;it&quot;; future words stay locked behind the causal blinder.</figcaption>
+          </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Inside a Transformer Block: Residual & MLP Memory" data-notes="Zoom inside a single Transformer block—modern models stack dozens of these end-to-end. A residual stream runs straight from bottom to top like an express highway, keeping each token's original identity intact and stabilizing deep gradients. Attention layers read and mix context across tokens, then an MLP feed-forward block transforms each position independently through learned weights—contributing heavily to parametric knowledge, though it acts as distributed linear-nonlinear feature computation rather than a static key-value lookup table. Finally, the last layer projects hidden vectors into logits across the vocabulary.">
+        <section class="slide visual-slide" data-title="Inside a Transformer Block: The 2-Step Loop" data-notes="Zoom inside a single Transformer block—modern LLMs just stack 32 to 80+ of these identical blocks on top of each other. Think of the Residual Stream as a conveyor belt carrying each token's notes from bottom to top. At each block, two simple things happen: Step 1, Talk to neighbors—Attention lets each token borrow context from earlier words and adds that note back onto the belt. Step 2, Think alone—the Feed-Forward MLP processes each token by itself using facts memorized during training, and adds that note back onto the belt. At the very end, the final note is scored against the vocabulary to pick the next word.">
           <div class="slide-copy">
             <div class="eyebrow">Layer Stack</div>
-            <h2>Inside one <span class="accent">Transformer block</span> (×32–80+)</h2>
-            <p class="lede">Attention mixes information across positions; the MLP transforms each position with shared learned weights.</p>
+            <h2>Inside one block: <span class="accent">talk, then think</span> (×32–80+)</h2>
+            <p class="lede">Each token rides a conveyor belt through repeated blocks: first gather clues from neighbors, then think alone.</p>
+            <ul class="takeaway-list">
+              <li><strong>Conveyor Belt:</strong> Carries each token&apos;s notes safely from Layer 1 to the top.</li>
+              <li><strong>Step 1 — Talk:</strong> Self-Attention borrows context from earlier words, then adds it (+).</li>
+              <li><strong>Step 2 — Think Alone:</strong> MLP checks memorized facts per token, then adds it (+).</li>
+              <li><strong>Repeat ×32–80+:</strong> Final notes score the vocabulary to pick the next word.</li>
+            </ul>
           </div>
-          <div class="flow-vertical">
-            <div class="flow-step"><strong>1. Residual Stream (x)</strong><span>Shared information highway flowing straight from layer 1 to layer N</span></div>
-            <div class="flow-step"><strong>2. RMSNorm + Self-Attention</strong><span>Normalizes scale, routes context across tokens via Q, K, V</span></div>
-            <div class="flow-step"><strong>3. Residual Add (x + Attn)</strong><span>Preserves original token identity and stabilizes deep gradient flow</span></div>
-            <div class="flow-step"><strong>4. Norm + Feed-Forward Network</strong><span>Learned per-position transformation; architecture varies</span></div>
-            <div class="flow-step"><strong>5. Output Projection</strong><span>Final block projects hidden vector to vocabulary logits</span></div>
-          </div>
+          <figure class="illustration" aria-label="Interactive conveyor belt diagram showing Talk and Think Alone adding notes inside one Transformer block">
+            <div class="demo-bar" id="block-demo-bar">
+              <span class="demo-label">Step through 1 block:</span>
+              <button type="button" class="demo-pill is-on" data-stage="talk">1. Talk (Attention)</button>
+              <button type="button" class="demo-pill" data-stage="think">2. Think Alone (MLP)</button>
+              <button type="button" class="demo-pill" data-stage="next">3. Predict Next Word</button>
+            </div>
+            <svg viewBox="0 0 680 285" role="img" aria-hidden="true">
+              <text x="150" y="22" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">CONVEYOR BELT (RESIDUAL)</text>
+
+              <rect class="svg-device" x="62" y="234" width="176" height="40" rx="10"/>
+              <text x="150" y="259" text-anchor="middle" fill="#d8e3f2" font-size="12" font-weight="800">Token &quot;it&quot; enters</text>
+
+              <path class="svg-wire svg-flow" d="M150 234 L150 42" stroke-width="5"/>
+
+              <circle cx="150" cy="178" r="13" fill="#102033" stroke="#72d6cf" stroke-width="2.5"/>
+              <text x="150" y="183" text-anchor="middle" fill="#72d6cf" font-size="15" font-weight="800">+</text>
+
+              <circle cx="150" cy="98" r="13" fill="#102033" stroke="#ffc27a" stroke-width="2.5"/>
+              <text x="150" y="103" text-anchor="middle" fill="#ffc27a" font-size="15" font-weight="800">+</text>
+
+              <rect id="block-box-talk" class="svg-cool-box" x="284" y="150" width="350" height="58" rx="12" stroke-width="3"/>
+              <text x="459" y="174" text-anchor="middle" fill="#72d6cf" font-size="13.5" font-weight="800">STEP 1: TALK TO NEIGHBORS</text>
+              <text x="459" y="195" text-anchor="middle" fill="#d8e3f2" font-size="11.5">RMSNorm + Self-Attention (borrow clues)</text>
+
+              <path class="svg-wire svg-flow cool" d="M150 212 L284 182" stroke-width="2.8"/>
+              <path class="svg-wire svg-flow cool" d="M284 178 L163 178" stroke-width="3"/>
+
+              <rect id="block-box-think" class="svg-device" x="284" y="68" width="350" height="58" rx="12"/>
+              <text x="459" y="92" text-anchor="middle" fill="#fff1d7" font-size="13.5" font-weight="800">STEP 2: THINK ALONE (MLP)</text>
+              <text x="459" y="113" text-anchor="middle" fill="#ffd9a8" font-size="11.5">Norm + Memorized Facts (per token)</text>
+
+              <path class="svg-wire svg-flow" d="M150 138 L284 102" stroke-width="2.8"/>
+              <path class="svg-wire svg-flow" d="M284 98 L163 98" stroke-width="3"/>
+
+              <rect id="block-box-next" class="svg-device" x="62" y="32" width="176" height="34" rx="10"/>
+              <text x="150" y="54" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">Next block (×32–80+) →</text>
+
+              <circle class="svg-packet cool" r="5.5">
+                <animateMotion dur="3.4s" repeatCount="indefinite" path="M150 234 L150 212 L284 182 L284 178 L150 178 L150 138 L284 102 L284 98 L150 98 L150 66"/>
+              </circle>
+            </svg>
+            <div class="demo-readout" id="block-readout">Token&apos;s notes: [&quot;it&quot;] + [borrowed &quot;server&quot; from neighbors]</div>
+          </figure>
         </section>
 
-        <section class="slide" data-title="Modern Transformer Upgrades: RoPE, RMSNorm, SwiGLU & GQA" data-notes="Open-weight families like Llama, Qwen, and Mistral share four popular upgrades over the original 2017 Transformer, though details vary per model. RoPE rotates Q and K vectors for relative position signals. RMSNorm simplifies normalization by dropping mean-centering for cleaner kernels. SwiGLU replaces plain ReLU with a gated SiLU activation projected back down through W-two. And Grouped-Query Attention lets multiple query heads share fewer Key and Value heads—directly cutting KV-cache memory in proportion to those KV heads when serving long contexts.">
+        <section class="slide" data-title="Modern Transformer Upgrades: RoPE, RMSNorm, SwiGLU & GQA" data-notes="Open-weight models like Llama, Qwen, and Mistral all keep the same Transformer core, plus four practical upgrades over the 2017 original. RoPE turns word positions into clock-hand angles so the model knows how far apart two words are. RMSNorm acts like an auto-volume leveler so numbers never blow up across 80 layers. SwiGLU is a smart dimmer switch inside the thinking step that lets useful signals through and mutes noise. And GQA—Grouped-Query Attention—lets multiple detectives share one evidence binder instead of copying it, slashing KV-cache memory on long prompts.">
           <div class="eyebrow">Modern Architecture · Llama · Qwen · Mistral</div>
           <h2>4 upgrades inside <span class="accent">modern Transformers</span></h2>
-          <p class="lede">A few common design choices in modern Transformers; architectures and trade-offs vary by model.</p>
+          <p class="lede">Same core loop, with four practical upgrades for speed, stability, and smaller memory.</p>
           <div class="compare-grid">
             <div class="compare-card highlight">
               <span class="compare-tag">Position · RoPE</span>
-              <h3>Rotary Embeddings</h3>
-              <p>Applies position-dependent rotations to <code>Q</code> and <code>K</code>; context extension needs additional model-specific methods and validation.</p>
+              <h3>Clock-Hand Word Order</h3>
+              <svg class="mini-anim-svg" viewBox="0 0 220 64" aria-hidden="true">
+                <circle cx="54" cy="32" r="22" fill="none" stroke="#3b4d68" stroke-width="2"/>
+                <line x1="54" y1="32" x2="54" y2="14" stroke="#ffc27a" stroke-width="3" stroke-linecap="round">
+                  <animateTransform attributeName="transform" type="rotate" from="0 54 32" to="360 54 32" dur="5s" repeatCount="indefinite"/>
+                </line>
+                <circle cx="54" cy="32" r="3.5" fill="#72d6cf"/>
+                <text x="96" y="29" fill="#ffc27a" font-size="11" font-weight="800">Angle = Position</text>
+                <text x="96" y="45" fill="#9fb0c8" font-size="10">Distance = Δ angle</text>
+              </svg>
+              <p>Rotates <code>Q</code> and <code>K</code> like clock hands so attention naturally feels how far apart two tokens are.</p>
             </div>
             <div class="compare-card cool-card">
               <span class="compare-tag">Norm · RMSNorm</span>
-              <h3>Root Mean Square Norm</h3>
-              <p>Normalizes by root-mean-square magnitude without mean-centering; speed and training behavior depend on implementation.</p>
+              <h3>Auto-Volume Leveler</h3>
+              <svg class="mini-anim-svg" viewBox="0 0 220 64" aria-hidden="true">
+                <rect class="eq-bar" x="26" y="16" width="10" height="34" rx="3" fill="#ff9e9e"/>
+                <rect class="eq-bar b2" x="42" y="12" width="10" height="38" rx="3" fill="#ffc27a"/>
+                <path d="M66 32 L92 32" stroke="#72d6cf" stroke-width="2.5" stroke-dasharray="4 3"/>
+                <rect class="eq-bar b3" x="104" y="22" width="10" height="28" rx="3" fill="#72d6cf"/>
+                <rect class="eq-bar b4" x="120" y="22" width="10" height="28" rx="3" fill="#72d6cf"/>
+                <text x="144" y="29" fill="#72d6cf" font-size="11" font-weight="800">Steady</text>
+                <text x="144" y="45" fill="#9fb0c8" font-size="10">No spikes</text>
+              </svg>
+              <p>Keeps numbers in a healthy range between layers without extra math, making GPU kernels faster.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">FFN · SwiGLU</span>
-              <h3>Gated SiLU MLP</h3>
-              <p>Uses a gated feed-forward transformation <code>(SiLU(xW) ⊙ xV)W₂</code>; compute and quality trade-offs are model-specific.</p>
+              <h3>Smart Dimmer Gate</h3>
+              <svg class="mini-anim-svg" viewBox="0 0 220 64" aria-hidden="true">
+                <rect x="24" y="27" width="84" height="10" rx="5" fill="#233247"/>
+                <rect x="24" y="27" width="54" height="10" rx="5" fill="#72d6cf"/>
+                <circle class="dimmer-knob" cx="62" cy="32" r="8" fill="#ffc27a"/>
+                <text x="124" y="29" fill="#ffc27a" font-size="11" font-weight="800">Signal × Gate</text>
+                <text x="124" y="45" fill="#9fb0c8" font-size="10">Mutes noise</text>
+              </svg>
+              <p>Uses one branch as a dimmer switch for the other inside the MLP, passing strong features and muting noise.</p>
             </div>
             <div class="compare-card highlight">
               <span class="compare-tag">Memory · GQA</span>
-              <h3>Grouped-Query Attention</h3>
-              <p>Multiple query heads share fewer key/value heads, reducing KV-cache size relative to an otherwise comparable full multi-head design.</p>
+              <h3>Shared Evidence Binder</h3>
+              <svg class="mini-anim-svg" viewBox="0 0 220 64" aria-hidden="true">
+                <circle cx="32" cy="16" r="7" fill="#ffc27a"/><circle cx="32" cy="32" r="7" fill="#ffc27a"/><circle cx="32" cy="48" r="7" fill="#ffc27a"/>
+                <path class="svg-wire svg-flow" d="M39 16 L104 32 M39 32 L104 32 M39 48 L104 32" stroke-width="2"/>
+                <rect x="104" y="18" width="44" height="28" rx="6" fill="#133344" stroke="#72d6cf" stroke-width="2"/>
+                <text x="126" y="36" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="800">1 KV</text>
+                <text x="160" y="29" fill="#72d6cf" font-size="10.5" font-weight="800">Shared</text>
+                <text x="160" y="44" fill="#9fb0c8" font-size="10">Less RAM</text>
+              </svg>
+              <p>Multiple Query heads share fewer Key/Value heads, shrinking the KV-cache memory bill on long prompts.</p>
             </div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Prefill Quadratic Scaling & Why Long Prompts Slow TTFT" data-notes="Why does stuffing huge RAG prompts slow down your Time-to-First-Token? Think of the handshake problem in a room: if 4 people shake hands with everyone who arrived before them, that's 10 handshakes; double the room to 8 people and handshakes jump nearly fourfold to 36! In prefill, doubling a dense attention prompt quadruples pairwise attention work, and 8x prompt length multiplies it 64x. And clear up one famous interview myth: FlashAttention keeps GPU memory linear like tiling a floor one small square at a time, but the total number of handshakes stays O-of-N-squared.">
+        <section class="slide visual-slide" data-title="Prefill Quadratic Scaling & Why Long Prompts Slow TTFT" data-notes="Why does pasting a huge document make AI take way longer to start replying? Think of the handshake problem in a room: if 4 people shake hands with everyone before them, that's 10 handshakes; double the room to 8 people and handshakes jump nearly 4 times to 36! In the same way, doubling your prompt length makes attention do 4x the work, and 8x longer prompts take 64x more work. Even smart GPU optimizations like FlashAttention save memory, but the model still has to do all those handshakes.">
           <div class="slide-copy">
-            <div class="eyebrow">Latency Physics</div>
-            <h2>Dense <span class="accent">O(N²) attention</span> in prefill</h2>
-            <p class="lede">Like the room-handshake problem: doubling prompt tokens quadruples pairwise attention handshakes.</p>
+            <div class="eyebrow">Why Long Prompts Feel Slow</div>
+            <h2>Double the prompt = <span class="accent">4× the wait (O(N²))</span></h2>
+            <p class="lede">Like the room-handshake problem: every new word has to check all earlier words before the first reply starts.</p>
             <ul class="takeaway-list">
-              <li><code>4k → 8k</code> prompt tokens = <strong>4×</strong> attention score computations</li>
-              <li><code>4k → 32k</code> prompt tokens = <strong>64×</strong> pairwise work for dense full attention</li>
-              <li>FlashAttention keeps HBM memory <code>O(N)</code>, but compute stays <code>O(N²)</code></li>
+              <li><code>4k → 8k</code> prompt tokens = <strong>4×</strong> more word-to-word checks</li>
+              <li><code>4k → 32k</code> prompt tokens = <strong>64×</strong> more work before the first word appears</li>
+              <li><strong>FlashAttention</strong> saves GPU memory, but still has to do every handshake</li>
             </ul>
           </div>
           <figure class="illustration" aria-label="Comparison of N=4 causal attention triangle (10 pairs) versus N=8 (36 pairs) illustrating quadratic scaling">
@@ -1286,19 +1480,42 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Token Audit with tiktoken" data-notes="Take 15 minutes right now to make subword tokens concrete on your own payloads. Install tiktoken, load both cl100k_base and o200k_base, and benchmark four real strings: plain English prose, pretty-printed versus minified JSON, a 40-line Python script, and a non-English vendor invoice note with a UUID. Print both token counts and characters per token so inflation jumps off the screen. Decode individual bricks inside strawberry, space-hello versus hello, and an eight-digit ID—then add an estimate_cost guard rejecting anything over 4,000 tokens before calling a paid API.">
+        <section class="slide visual-slide" data-title="Quick On-Screen Challenge: Spot the Token Trap" data-notes="Before we wrap up, let's test your intuition right here on screen—no coding needed. Click each trap to see how a tiny change cuts token waste and speeds up your AI app. Trap 1: minifying pretty JSON removes indent spaces and cuts tokens by ~35%. Trap 2: replacing random 36-character UUIDs with short IDs saves half the tokens per record. Trap 3: trimming a bloated 8,000-token RAG prompt down to 4,000 tokens doesn't cut attention work in half—it cuts it 4x because attention is quadratic!">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Audit token inflation across <span class="accent">4 real payloads</span></h2>
-            <p class="lede">Compare sample strings with the target tokenizer; confirm full-request usage with the provider.</p>
+            <div class="eyebrow">Quick Visual Check</div>
+            <h2>Spot the <span class="accent">token trap</span> on screen</h2>
+            <p class="lede">No terminal needed—click each scenario to see the before-and-after savings live.</p>
+            <ul class="takeaway-list">
+              <li><strong>Pretty JSON → Minified:</strong> Strip extra indent spaces before sending to an LLM.</li>
+              <li><strong>Long UUIDs → Short Keys:</strong> Map <code>1..N</code> inside the prompt, swap back after.</li>
+              <li><strong>Trim Long Prompts:</strong> Cutting prompt length 2× cuts attention work <strong>4×</strong>.</li>
+            </ul>
           </div>
-          <div class="lab-card">
-            <h3>Starter Exercise (15 mins)</h3>
-            <p><strong>1. Setup:</strong> Install <code>tiktoken</code> and load both <code>cl100k_base</code> and <code>o200k_base</code>.</p>
-            <p><strong>2. Benchmark 4 payloads:</strong> Measure token counts and <code>chars / tokens</code> ratio on (a) English prose, (b) pretty vs. minified JSON, (c) Python code, and (d) Hindi/Japanese text with a UUID.</p>
-            <p><strong>3. Inspect splits:</strong> Decode the tokenizer&apos;s actual IDs for <code>&quot;strawberry&quot;</code>, <code>&quot; hello&quot;</code> vs <code>&quot;hello&quot;</code>, and <code>&quot;48291735&quot;</code>.</p>
-            <p><strong>4. Add guard:</strong> Write <code>estimate_cost(text, rate_per_1m)</code> and reject inputs over a 4,000-token cap.</p>
-          </div>
+          <figure class="illustration" aria-label="Interactive before and after token savings challenge">
+            <div class="demo-bar" id="trap-demo-bar">
+              <span class="demo-label">Pick a trap:</span>
+              <button type="button" class="demo-pill is-on" data-trap="json">Trap 1: Pretty JSON</button>
+              <button type="button" class="demo-pill" data-trap="uuid">Trap 2: Long UUIDs</button>
+              <button type="button" class="demo-pill" data-trap="rag">Trap 3: 8k RAG Prompt</button>
+            </div>
+            <svg viewBox="0 0 680 236" role="img" aria-hidden="true">
+              <rect class="svg-device" x="26" y="18" width="298" height="146" rx="12"/>
+              <text x="46" y="46" fill="#ff9e9e" font-size="12" font-weight="800">BEFORE (WASTEFUL)</text>
+              <text id="trap-before-val" x="46" y="92" fill="#ffd4d4" font-size="24" font-weight="800">120 tokens / row</text>
+              <text id="trap-before-sub" x="46" y="124" fill="#b7c6da" font-size="12">Indents + newlines on every key</text>
+
+              <path class="svg-wire svg-flow cool" d="M324 91 L356 91" stroke-width="3.5"/>
+
+              <rect class="svg-cool-box" x="356" y="18" width="298" height="146" rx="12"/>
+              <text x="376" y="46" fill="#72d6cf" font-size="12" font-weight="800">AFTER (FIXED)</text>
+              <text id="trap-after-val" x="376" y="92" fill="#72d6cf" font-size="24" font-weight="800">78 tokens / row</text>
+              <text id="trap-after-sub" x="376" y="124" fill="#d8e3f2" font-size="12">Compact single-line JSON</text>
+
+              <rect class="svg-chip" x="26" y="180" width="628" height="42" rx="10"/>
+              <text id="trap-win-text" x="340" y="206" text-anchor="middle" fill="#ffc27a" font-size="13.5" font-weight="800">Instant Win: 35% smaller token bill with zero quality loss</text>
+            </svg>
+            <figcaption>Tap through all 3 traps on screen—instant intuition without opening an editor.</figcaption>
+          </figure>
         </section>
 
         <section class="slide" data-title="Senior Interview Q&A: Tokenization & Transformers" data-notes="Three questions that test whether you truly understand Transformer mechanics under the hood. First: why does letter counting trip up an LLM? Because the model receives tokenizer-specific subword IDs instead of character arrays—so exact string logic always belongs in code. Second: why is dense prefill quadratic while decode stays linear per generated step? Prefill computes all N-squared-over-two causal prompt pairs at once, whereas each decode step reuses the frozen KV cache so one new Query scans N cached Keys—O-of-N work per token, typically bounded by memory bandwidth. Third: how does byte-level BPE avoid unknown tokens on unusual strings? It falls back cleanly to raw byte sequences without dropping characters, though whitespace and exact splits depend on the tokenizer.">
@@ -2235,6 +2452,194 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      // Interactive live demos for Engagement (Token Breaker, Attention Word Picker, Block Stepper)
+      (function initInteractiveDemos() {
+        const tokData = {
+          strawberry: {
+            human: "s t r a w b e r r y  →  3 r's",
+            why: "Letters are glued into chunks—the model has no letter index.",
+            chunks: [
+              { x: 172, w: 110, label: '"str"', accent: false },
+              { x: 294, w: 102, label: '"aw"', accent: false },
+              { x: 408, w: 142, label: '"berry"', accent: true }
+            ]
+          },
+          math: {
+            human: "9.11  vs  9.9  →  9.9 is bigger",
+            why: "Split into [9], [.], [11] vs [9], [.], [9] — looks like 11 > 9!",
+            chunks: [
+              { x: 172, w: 72, label: '"9"', accent: false },
+              { x: 256, w: 62, label: '"."', accent: false },
+              { x: 330, w: 96, label: '"11"', accent: true },
+              { x: 446, w: 110, label: 'vs "9"', accent: false }
+            ]
+          },
+          uuid: {
+            human: "550e8400-e29b  (1 short ID)",
+            why: "Random hex has no common words—explodes into 6+ tokens!",
+            chunks: [
+              { x: 172, w: 86, label: '"550"', accent: false },
+              { x: 268, w: 60, label: '"e"', accent: false },
+              { x: 338, w: 96, label: '"8400"', accent: true },
+              { x: 444, w: 60, label: '"-"', accent: false },
+              { x: 514, w: 110, label: '"e"+"29"+"b"', accent: true }
+            ]
+          }
+        };
+        const tokBar = document.getElementById("tok-demo-bar");
+        if (tokBar) {
+          tokBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-tok]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = tokData[btn.dataset.tok];
+            if (!d) return;
+            tokBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("tok-human-view").textContent = d.human;
+            document.getElementById("tok-why-view").textContent = d.why;
+            const grp = document.getElementById("tok-chunks-group");
+            grp.innerHTML = d.chunks.map((c) => `
+              <rect x="${c.x}" y="126" width="${c.w}" height="40" rx="8" fill="${c.accent ? "#2a384d" : "#1b2f3c"}" stroke="${c.accent ? "#ffc27a" : "#72d6cf"}" stroke-width="${c.accent ? "2.2" : "1.8"}"/>
+              <text x="${c.x + c.w / 2}" y="151" text-anchor="middle" fill="${c.accent ? "#ffc27a" : "#f9fafb"}" font-family="ui-monospace, monospace" font-size="14" font-weight="700">${c.label}</text>
+            `).join("");
+          });
+        }
+
+        const attnData = {
+          it: {
+            the: "match 3%", server: "82% match!", crashed: "match 11%", because: "match 4%",
+            q: '"it" asks: Who crashed?', v: 'Copies "server" notebook → it ≈ server',
+            winner: "server", wireMain: "M340 186 C340 140, 250 142, 250 104"
+          },
+          crashed: {
+            the: "match 4%", server: "76% match!", crashed: "self 14%", because: "match 6%",
+            q: '"crashed" asks: What crashed?', v: 'Links action "crashed" → subject "server"',
+            winner: "server", wireMain: "M340 186 C340 140, 250 142, 250 104"
+          },
+          ram: {
+            the: "match 2%", server: "28% match", crashed: "64% match!", because: "match 6%",
+            q: '"RAM" asks: Why am I mentioned?', v: 'Connects "RAM" → "crashed" (out-of-memory cause)',
+            winner: "crashed", wireMain: "M340 186 C340 140, 415 142, 415 100"
+          }
+        };
+        const attnBar = document.getElementById("attn-demo-bar");
+        if (attnBar) {
+          attnBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-word]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = attnData[btn.dataset.word];
+            if (!d) return;
+            attnBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("attn-w-the").textContent = d.the;
+            document.getElementById("attn-w-server").textContent = d.server;
+            document.getElementById("attn-w-crashed").textContent = d.crashed;
+            document.getElementById("attn-w-because").textContent = d.because;
+            document.getElementById("attn-q-label").textContent = d.q;
+            document.getElementById("attn-v-label").textContent = d.v;
+            document.getElementById("attn-box-server").setAttribute("class", d.winner === "server" ? "svg-cool-box" : "svg-device");
+            document.getElementById("attn-box-crashed").setAttribute("class", d.winner === "crashed" ? "svg-cool-box" : "svg-device");
+            document.getElementById("attn-wire-main").setAttribute("d", d.wireMain);
+          });
+        }
+
+        const blockData = {
+          talk: { box: "block-box-talk", note: 'Token\'s notes: ["it"] + [borrowed "server" from neighbors]' },
+          think: { box: "block-box-think", note: 'Token\'s notes: ["it"] + ["server"] + [hardware failure pattern]' },
+          next: { box: "block-box-next", note: 'After 32+ blocks → Top prediction: "ran" (91% confidence)' }
+        };
+        const blockBar = document.getElementById("block-demo-bar");
+        if (blockBar) {
+          blockBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-stage]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = blockData[btn.dataset.stage];
+            if (!d) return;
+            blockBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            ["block-box-talk", "block-box-think", "block-box-next"].forEach((id) => {
+              const el = document.getElementById(id);
+              if (el) el.setAttribute("class", id === d.box ? (id === "block-box-think" ? "svg-chip" : "svg-cool-box") : "svg-device");
+            });
+            document.getElementById("block-readout").textContent = d.note;
+          });
+        }
+
+        const costData = {
+          english: {
+            payload: '"Refund ticket 42: customer was billed twice."',
+            tokens: "10 tokens",
+            tnote: "Compact common words",
+            bill: "$25",
+            bnote: "Baseline (1.0×)"
+          },
+          json: {
+            payload: '{  "ticket_id": 42,  "issue": "billed twice"  }',
+            tokens: "22 tokens",
+            tnote: "Spaces, braces & quotes add 2.2×",
+            bill: "$55",
+            bnote: "2.2× higher cost for same info"
+          },
+          uuid: {
+            payload: '{"id":"550e8400-e29b-41d4","msg":"billed twice"}',
+            tokens: "31 tokens",
+            tnote: "Random hex splits into tiny bricks",
+            bill: "$78",
+            bnote: "3.1× higher cost!"
+          }
+        };
+        const costBar = document.getElementById("cost-demo-bar");
+        if (costBar) {
+          costBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-cost]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = costData[btn.dataset.cost];
+            if (!d) return;
+            costBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("cost-payload-text").textContent = d.payload;
+            document.getElementById("cost-token-num").textContent = d.tokens;
+            document.getElementById("cost-token-note").textContent = d.tnote;
+            document.getElementById("cost-bill-num").textContent = d.bill;
+            document.getElementById("cost-bill-note").textContent = d.bnote;
+          });
+        }
+
+        const trapData = {
+          json: {
+            bVal: "120 tokens / row", bSub: "Indents + newlines on every key",
+            aVal: "78 tokens / row", aSub: "Compact single-line JSON",
+            win: "Instant Win: 35% smaller token bill with zero quality loss"
+          },
+          uuid: {
+            bVal: "18 tokens / ID", bSub: "Full 36-char UUID per item",
+            aVal: "2 tokens / ID", aSub: "Short ID (1..N) mapped in your app",
+            win: "Instant Win: ~85% fewer ID tokens on big lists"
+          },
+          rag: {
+            bVal: "8,000 tokens", bSub: "Dumping 20 noisy doc chunks",
+            aVal: "4,000 tokens", aSub: "Top 10 reranked chunks only",
+            win: "Instant Win: 2× shorter prompt = 4× less attention work!"
+          }
+        };
+        const trapBar = document.getElementById("trap-demo-bar");
+        if (trapBar) {
+          trapBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-trap]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = trapData[btn.dataset.trap];
+            if (!d) return;
+            trapBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("trap-before-val").textContent = d.bVal;
+            document.getElementById("trap-before-sub").textContent = d.bSub;
+            document.getElementById("trap-after-val").textContent = d.aVal;
+            document.getElementById("trap-after-sub").textContent = d.aSub;
+            document.getElementById("trap-win-text").textContent = d.win;
+          });
+        }
+      })();
     </script>
   </body>
 </html>
