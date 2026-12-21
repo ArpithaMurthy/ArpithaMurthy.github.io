@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -1013,52 +1038,26 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python: 40-Line Bounded ReAct Loop" data-notes="Here is the entire ReAct engine in roughly forty lines of plain Python—no heavy framework required. Look at the four state variables we initialize before entering the while loop: step_count, total_tokens, deadline via time.monotonic, and a seen_calls set. On each iteration, we check our wall-clock and token budgets first, call the model, and append msg.model_dump(exclude_none=True) so conversation history stays plain JSON-serializable dicts without null fields. If the model returns no tool_calls, we exit with stop_reason equals completed. Otherwise, we wrap json.loads in try/except json.JSONDecodeError so malformed tool arguments become a self-healing observation instead of crashing the worker. Then we check seen_calls for duplicate_loop, run the tool, and continue until max_steps.">
+        <section class="slide visual-slide" data-title="Worked Python: 40-Line Bounded ReAct Loop" data-notes="Every agent framework hides the exact same bounded while-loop underneath: check your step, time, and token budgets first, catch malformed JSON as a self-healing observation, and halt identical repeat tool calls immediately.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code · ~40 Lines</div>
-            <h2>From-scratch <span class="accent">bounded ReAct loop</span></h2>
-            <p class="lede">Every framework hides this exact <code>while</code> loop underneath. Writing it raw makes every failure mode visible.</p>
-            <ul class="takeaway-list">
-              <li>Serializes <code>msg.model_dump(exclude_none=True)</code> cleanly</li>
-              <li>Catches <code>JSONDecodeError</code> as a self-healing observation</li>
-              <li>Enforces <code>max_steps</code>, wall-clock <code>deadline</code> &amp; <code>token_budget</code></li>
-              <li>Detects identical repeat <code>tool_calls</code> via <code>seen_calls</code></li>
-            </ul>
+            <div class="eyebrow">ReAct Engine</div>
+            <h2>Inside a <span class="accent">bounded ReAct loop</span></h2>
+            <p class="lede">Four guardrails—max steps, timeout, token cap, and duplicate-call detection—keep agents safe in production.</p>
           </div>
-          <pre class="code-card" style="font-size:clamp(0.74rem,0.88vw,0.86rem);line-height:1.38;padding:0.8rem 0.95rem;max-height:58vh;overflow:auto;"><span class="k">def</span> <span class="v">run_react</span>(goal: str, max_steps: int = <span class="v">6</span>, token_budget: int = <span class="v">20000</span>):
-    msgs = [{<span class="k">"role"</span>: <span class="v">"system"</span>, <span class="k">"content"</span>: SYS}, {<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: goal}]
-    step_count, total_tokens, seen_calls = <span class="v">0</span>, <span class="v">0</span>, set()
-    deadline = time.monotonic() + <span class="v">25.0</span>
-
-    <span class="k">while</span> step_count &lt; max_steps:
-        <span class="k">if</span> time.monotonic() &gt; deadline:
-            <span class="k">return</span> {<span class="k">"answer"</span>: <span class="k">None</span>, <span class="k">"stop_reason"</span>: <span class="v">"timeout"</span>, <span class="k">"steps"</span>: step_count}
-        <span class="k">if</span> total_tokens &gt;= token_budget:
-            <span class="k">return</span> {<span class="k">"answer"</span>: <span class="k">None</span>, <span class="k">"stop_reason"</span>: <span class="v">"budget_exceeded"</span>, <span class="k">"steps"</span>: step_count}
-
-        resp = client.chat.completions.create(model=MODEL, messages=msgs, tools=SCHEMAS, timeout=<span class="v">12</span>)
-        total_tokens += resp.usage.total_tokens
-        msg = resp.choices[<span class="v">0</span>].message
-        msgs.append(msg.model_dump(exclude_none=<span class="k">True</span>))
-
-        <span class="k">if not</span> msg.tool_calls:
-            <span class="k">return</span> {<span class="k">"answer"</span>: msg.content, <span class="k">"stop_reason"</span>: <span class="v">"completed"</span>, <span class="k">"steps"</span>: step_count}
-
-        <span class="k">for</span> tc <span class="k">in</span> msg.tool_calls:
-            <span class="k">try</span>:
-                args = json.loads(tc.function.arguments)
-            <span class="k">except</span> json.JSONDecodeError <span class="k">as</span> exc:
-                msgs.append({<span class="k">"role"</span>: <span class="v">"tool"</span>, <span class="k">"tool_call_id"</span>: tc.id, <span class="k">"content"</span>: <span class="k">f</span><span class="v">"Invalid JSON: {exc}"</span>})
-                <span class="k">continue</span>
-            call_sig = (tc.function.name, json.dumps(args, sort_keys=<span class="k">True</span>))
-            <span class="k">if</span> call_sig <span class="k">in</span> seen_calls:
-                <span class="k">return</span> {<span class="k">"answer"</span>: <span class="k">None</span>, <span class="k">"stop_reason"</span>: <span class="v">"duplicate_loop"</span>, <span class="k">"steps"</span>: step_count}
-            seen_calls.add(call_sig)
-            out = dispatch_tool(tc.function.name, args)
-            msgs.append({<span class="k">"role"</span>: <span class="v">"tool"</span>, <span class="k">"tool_call_id"</span>: tc.id, <span class="k">"content"</span>: str(out)})
-        step_count += <span class="v">1</span>
-
-    <span class="k">return</span> {<span class="k">"answer"</span>: <span class="k">None</span>, <span class="k">"stop_reason"</span>: <span class="v">"max_steps"</span>, <span class="k">"steps"</span>: step_count}</pre>
+          <div class="sandbox-box" id="ep17-loop-box">
+            <div class="demo-bar" id="ep17-loop-bar">
+              <span class="demo-label">Simulate Loop Event:</span>
+              <button type="button" class="demo-pill is-on" data-ev="ok">Normal Finish ✅</button>
+              <button type="button" class="demo-pill" data-ev="json">Bad JSON Arg</button>
+              <button type="button" class="demo-pill" data-ev="dup">Repeat Call 🔁</button>
+              <button type="button" class="demo-pill" data-ev="cap">Budget Hit ⏱️</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Stop Reason</small><strong id="ep17-l-stop" style="color:#72d6cf;">completed (Step 2) ✅</strong></div>
+              <div class="kv-stat"><small>Action Taken</small><strong id="ep17-l-act" style="font-size:0.95rem;">Returned final answer</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep17-l-note">Clean exit—no extra steps or wasted tokens!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Guarding Runaway Loops" data-notes="Why do we need all four circuit breakers instead of just max_steps? Each guard stops a different failure mode. First, max_steps—typically capped between five and twelve—bounds worst-case reasoning depth. Second, a token and cost budget catches a single verbose turn where two giant search dumps blow past twenty thousand tokens on step two. Third, a wall-clock timeout using time.monotonic across the whole loop prevents slow downstream tools from stalling a web request for two minutes even if each individual HTTP call stayed under its socket timeout. Fourth, a duplicate-call loop detector hashes each tool name with canonical sorted JSON arguments; if a confused model keeps calling get_invoice with the exact same missing ID, the breaker catches the spin immediately instead of burning six turns.">
@@ -1198,18 +1197,23 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Bounded ReAct Loop" data-notes="For your hands-on practice, build your own framework-free bounded ReAct loop in Python or TypeScript in about twenty-five minutes. Start by defining two deterministic local read tools—lookup_invoice and get_expense_policy—along with a plain dictionary dispatcher. Next, write the five-step while loop tracking step_count, max_steps equals five, total_tokens, wall-clock deadline, and stop_reason. Third, add the canonicalized duplicate-call breaker using sorted JSON arguments so repeat identical calls exit with duplicate_loop. Finally, write a test where lookup_invoice returns 'Invoice not found' and watch your breaker halt the retry spin cleanly instead of exhausting all five steps.">
+        <section class="slide visual-slide" data-title="Live Stress Test: Loop Breaker vs. Runaway Agent" data-notes="Watch what happens when lookup_invoice returns 'Not found': without a duplicate-call breaker, the agent spins all 5 steps calling the exact same tool! With a loop breaker, it halts cleanly on step 2.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Build a <span class="accent">5-step bounded ReAct loop</span></h2>
-            <p class="lede">No agent frameworks allowed—write the state machine by hand so you control every exit transition.</p>
+            <div class="eyebrow">Stress Test</div>
+            <h2>Stop <span class="accent">runaway loops</span> at step 2</h2>
+            <p class="lede">See how a simple duplicate-call check saves 60%+ tokens when a tool returns &quot;Not found&quot;.</p>
           </div>
-          <div class="lab-card">
-            <h3>Hands-On Practice · Bounded ReAct State Machine (25 mins)</h3>
-            <p><strong>1. Tools:</strong> Implement 2 read tools (<code>lookup_invoice(invoice_id)</code>, <code>get_policy(topic)</code>) + JSON schemas and a Python dispatch dict.</p>
-            <p><strong>2. State Loop:</strong> Write the <code>while step_count &lt; 5</code> loop tracking <code>step_count</code>, <code>total_tokens</code>, <code>deadline</code>, and <code>stop_reason</code>.</p>
-            <p><strong>3. Loop Breaker:</strong> Hash <code>(tool_name, sorted_args)</code> in <code>seen_calls</code>; return <code>stop_reason="duplicate_loop"</code> on repeat identical calls.</p>
-            <p><strong>4. Stress Test:</strong> Make <code>lookup_invoice</code> return <code>"Not found"</code> and verify your breaker stops the spin cleanly instead of burning all 5 steps.</p>
+          <div class="sandbox-box" id="ep17-brk-box">
+            <div class="demo-bar" id="ep17-brk-bar">
+              <span class="demo-label">Agent Mode:</span>
+              <button type="button" class="demo-pill" data-brk="off">No Loop Breaker ❌</button>
+              <button type="button" class="demo-pill is-on" data-brk="on">With Loop Breaker ✅</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Steps Burned</small><strong id="ep17-b-stp" style="color:#72d6cf;">2 / 5 (Halted Early ✅)</strong></div>
+              <div class="kv-stat"><small>Exit Status</small><strong id="ep17-b-st">duplicate_loop</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep17-b-note">Caught identical lookup_invoice(&quot;INV-999&quot;) repeat—saved 3 wasted LLM calls!</div>
           </div>
         </section>
 
@@ -1524,7 +1528,7 @@
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1867,6 +1871,7 @@
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2149,6 +2154,49 @@
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp17Sandboxes() {
+        const evData = {
+          ok: { stop: "completed (Step 2) ✅", act: "Returned final answer", msg: "Clean exit—no extra steps or wasted tokens!", bad: false },
+          json: { stop: "Self-Healed (Step 2) ⚠️", act: "Sent JSON error to model", msg: "Caught bad JSON arg, fed error back as observation, and model fixed it!", bad: false },
+          dup: { stop: "duplicate_loop 🛑", act: "Halted identical retry", msg: "Blocked identical tool call repeat before burning remaining budget!", bad: true },
+          cap: { stop: "budget_exceeded ⏱️", act: "Returned safe fallback", msg: "Hit 20k token or 25s limit—stopped cleanly instead of hanging!", bad: true }
+        };
+        const lBar = document.getElementById("ep17-loop-bar");
+        if (lBar) {
+          lBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-ev]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = evData[btn.dataset.ev];
+            lBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep17-l-stop").textContent = d.stop;
+            document.getElementById("ep17-l-act").textContent = d.act;
+            const r = document.getElementById("ep17-l-note");
+            r.textContent = d.msg;
+            r.classList.toggle("is-bad", d.bad);
+          });
+        }
+        const bBar = document.getElementById("ep17-brk-bar");
+        if (bBar) {
+          bBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-brk]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.brk === "on";
+            bBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const stp = document.getElementById("ep17-b-stp");
+            stp.textContent = ok ? "2 / 5 (Halted Early ✅)" : "5 / 5 (Maxed Out 💥)";
+            stp.style.color = ok ? "#72d6cf" : "#ff8e8e";
+            document.getElementById("ep17-b-st").textContent = ok ? "duplicate_loop" : "max_steps (Wasted!)";
+            const r = document.getElementById("ep17-b-note");
+            r.textContent = ok
+              ? 'Caught identical lookup_invoice("INV-999") repeat—saved 3 wasted LLM calls!'
+              : "Spun all 5 steps calling the exact same missing invoice 5 times!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+      })();
     </script>
   </body>
 </html>

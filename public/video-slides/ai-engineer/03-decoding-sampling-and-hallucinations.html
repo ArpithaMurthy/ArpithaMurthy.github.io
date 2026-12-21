@@ -596,6 +596,109 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid;
+        gap: 0.7rem;
+        padding: 0.95rem 1.05rem;
+        border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+      }
+      .demo-label {
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--cool);
+        margin-right: 0.2rem;
+      }
+      .demo-pill {
+        appearance: none;
+        border: 1px solid #354760;
+        background: #132033;
+        color: #d7e3f3;
+        border-radius: 999px;
+        padding: 0.3rem 0.72rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on {
+        background: var(--accent);
+        color: #0f172a;
+        border-color: var(--accent);
+        box-shadow: 0 0 14px rgb(255 194 122 / 35%);
+      }
+      .temp-slider-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+      }
+      .temp-slider-row input[type="range"] {
+        flex: 1;
+        accent-color: var(--accent);
+        cursor: pointer;
+      }
+      .prob-row {
+        display: grid;
+        grid-template-columns: 78px 1fr 64px;
+        align-items: center;
+        gap: 0.6rem;
+        font-size: 0.86rem;
+        font-weight: 700;
+      }
+      .prob-track {
+        height: 18px;
+        border-radius: 999px;
+        background: #162235;
+        border: 1px solid #2c3d55;
+        overflow: hidden;
+      }
+      .prob-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.22s ease;
+      }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem;
+        border-radius: 10px;
+        background: rgb(114 214 207 / 10%);
+        border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6;
+        font-size: 0.84rem;
+        font-weight: 600;
+      }
+      .sandbox-readout.is-bad {
+        background: rgb(255 125 125 / 12%);
+        border-color: rgb(255 125 125 / 45%);
+        color: #ffd8d8;
+      }
+      .trial-grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0.42rem;
+      }
+      .trial-chip {
+        padding: 0.42rem 0.35rem;
+        border-radius: 8px;
+        text-align: center;
+        font-size: 0.75rem;
+        font-weight: 700;
+        border: 1px solid #304158;
+        background: #132033;
+        color: #d8e3f2;
+      }
+      .trial-chip.ok { border-color: #72d6cf; color: #72d6cf; background: rgb(114 214 207 / 10%); }
+      .trial-chip.drift { border-color: #ff8e8e; color: #ffd4d4; background: rgb(255 125 125 / 14%); }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -959,33 +1062,46 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Temperature Scaling Math: T=0 to T=1.5" data-notes="Temperature (T) is simply the surprise knob on our raffle bowl—before Softmax runs, every logit gets divided by T. Turning the knob all the way down to T=0 disables the raffle draw and performs greedy argmax, handing 100% of picks to the single tallest stack ('Paris'). At T=0.2, dividing [4.0, 2.5, 1.0] by 0.2 stretches scores to [20.0, 12.5, 5.0], piling 99.94% of tickets onto 'Paris'. At T=1.0, you get the raw model mix of 78.6%, 17.5%, and 3.9%. Crank the surprise knob up to T=1.5 and scores flatten to [2.67, 1.67, 0.67]—shrinking 'Paris' to 66.5% while handing 'Nice' 90 tickets out of 1,000, inviting creativity as well as factual drift.">
+        <section class="slide visual-slide" data-title="Temperature Scaling Math: T=0 to T=1.5" data-notes="Temperature (T) is simply the surprise knob on our raffle bowl. Watch what happens on screen as we move from zero to 1.5: at T=0, the top choice ('Paris') gets 100% of picks every single time. At T=1.0, 'Lyon' and 'Nice' get real raffle tickets. Crank it up to T=1.5 and draw a token—now 'Nice' has a 9% chance to win, which is great for brainstorming and risky for facts.">
           <div class="slide-copy">
-            <div class="eyebrow">Temperature (T)</div>
-            <h2>Turning the <span class="accent">surprise knob (z / T)</span></h2>
-            <p class="lede">Applying <code>T</code> to <code>[4.0, 2.5, 1.0]</code> shows how dialing surprise up hands extra raffle tickets to risky long shots.</p>
+            <div class="eyebrow">Live Temperature Sandbox</div>
+            <h2>Turn the <span class="accent">surprise knob (T)</span> live</h2>
+            <p class="lede">Drag the slider or click Draw Token to see how Temperature reshapes word probabilities in real time.</p>
+            <ul class="takeaway-list">
+              <li><strong>T = 0.0 (Strict):</strong> Always picks the #1 choice (<code>&quot;Paris&quot;</code> 100%).</li>
+              <li><strong>T = 0.2–0.3 (Focused):</strong> Best for JSON, extraction, and grounded answers.</li>
+              <li><strong>T = 1.0–1.5 (Creative):</strong> Flattens peaks—fun for ideas, risky for facts.</li>
+            </ul>
           </div>
-          <div class="compare-grid">
-            <div class="compare-card highlight">
-              <span class="compare-tag">T = 0.0 · Greedy</span>
-              <h3>100% / 0% / 0%</h3>
-              <p>Pure argmax always picks highest logit (<code>&quot;Paris&quot;</code>). Best baseline for JSON extraction &amp; classification.</p>
+          <div class="sandbox-box" id="temp-sandbox">
+            <div class="demo-bar">
+              <span class="demo-label">Presets:</span>
+              <button type="button" class="demo-pill" data-temp="0">T = 0.0</button>
+              <button type="button" class="demo-pill" data-temp="0.2">T = 0.2</button>
+              <button type="button" class="demo-pill is-on" data-temp="1.0">T = 1.0</button>
+              <button type="button" class="demo-pill" data-temp="1.5">T = 1.5</button>
+              <button type="button" class="demo-pill" id="temp-draw-btn" style="margin-left:auto;border-color:#72d6cf;color:#72d6cf;">Draw 1 Token 🎲</button>
             </div>
-            <div class="compare-card cool-card">
-              <span class="compare-tag">T = 0.2 · Sharp</span>
-              <h3>99.94% / 0.06% / ~0%</h3>
-              <p><code>z/0.2 = [20, 12.5, 5]</code>. Magnifies lead exponentially; near-deterministic with tiny tie-break flexibility.</p>
+            <div class="temp-slider-row">
+              <strong style="font-size:0.85rem;color:#ffc27a;min-width:68px;" id="temp-val-label">T = 1.0</strong>
+              <input type="range" id="temp-slider" min="0" max="1.5" step="0.1" value="1.0" aria-label="Temperature slider"/>
             </div>
-            <div class="compare-card">
-              <span class="compare-tag">T = 1.0 · Default</span>
-              <h3>78.6% / 17.5% / 3.9%</h3>
-              <p>Unmodified model calibration. Balanced for general chat, but risky for strict schema fields.</p>
+            <div class="prob-row">
+              <span>&quot;Paris&quot;</span>
+              <div class="prob-track"><div class="prob-fill" id="bar-paris" style="width:78.6%;background:#72d6cf;"></div></div>
+              <span id="pct-paris" style="text-align:right;color:#72d6cf;">78.6%</span>
             </div>
-            <div class="compare-card">
-              <span class="compare-tag">T = 1.5 · Flat</span>
-              <h3>66.5% / 24.5% / 9.0%</h3>
-              <p><code>z/1.5 = [2.67, 1.67, 0.67]</code>. Flattens peaks and inflates long tail—creative copy or fluent nonsense.</p>
+            <div class="prob-row">
+              <span>&quot;Lyon&quot;</span>
+              <div class="prob-track"><div class="prob-fill" id="bar-lyon" style="width:17.5%;background:#ffc27a;"></div></div>
+              <span id="pct-lyon" style="text-align:right;color:#ffc27a;">17.5%</span>
             </div>
+            <div class="prob-row">
+              <span>&quot;Nice&quot;</span>
+              <div class="prob-track"><div class="prob-fill" id="bar-nice" style="width:3.9%;background:#ff8e8e;"></div></div>
+              <span id="pct-nice" style="text-align:right;color:#ff9e9e;">3.9%</span>
+            </div>
+            <div class="sandbox-readout" id="temp-draw-readout">Click &quot;Draw 1 Token 🎲&quot; to sample from this live raffle bowl!</div>
           </div>
         </section>
 
@@ -1070,7 +1186,7 @@
           <div class="slide-copy">
             <div class="eyebrow">Determinism &amp; Search</div>
             <h2>Why <span class="accent">T = 0 still drifts</span> &amp; why chat skips Beam Search</h2>
-            <p class="lede">GPU floating-point non-associativity and MoE routing break strict repeatability—while Beam Search degenerates in chat.</p>
+            <p class="lede">Tiny GPU rounding differences and routing shifts cause slight drift—and why chat skips Beam Search.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -1179,33 +1295,30 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do you put it into production safely? Never ask the improv actor to fact-check their own lines. Put a deterministic Python or TypeScript fact-checker offstage. In this pattern, we ask the model at temperature=0 to fill a strict Pydantic schema (GroundedAnswer) with an answer, a source doc_id, and an exact verbatim_quote—or explicitly set sufficient_evidence=False. Plain deterministic code then checks that doc_id exists in our retrieved documents and that the normalized quote actually appears inside that source text. Any made-up citation fails instantly before reaching the user.">
+        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do you put it into production safely? Never ask the improv actor to fact-check their own lines. Put a simple rule-based fact-checker offstage. Watch our 2-step verifier on screen check whether the document ID exists and whether the exact quote appears inside the source text. Any made-up citation is blocked instantly before the user ever sees it.">
           <div class="slide-copy">
-            <div class="eyebrow">Architectural Defense</div>
-            <h2>Separate generation from <span class="accent">deterministic checks</span></h2>
-            <p class="lede">Let the LLM synthesize candidates, then enforce citations, schemas, and existence checks in plain code.</p>
+            <div class="eyebrow">Live Verifier Sandbox</div>
+            <h2>Never let AI <span class="accent">fact-check itself</span></h2>
+            <p class="lede">Let the LLM draft the answer, then run a strict offstage check on every citation before showing it.</p>
             <ul class="takeaway-list">
-              <li>Require verbatim <code>quote</code> + <code>doc_id</code> fields in the schema</li>
-              <li>Verify <code>quote.lower() in source_doc.lower()</code> deterministically</li>
-              <li>Provide an explicit <code>&quot;unverified&quot;</code> escape hatch</li>
+              <li><strong>Step 1:</strong> Require a source <code>doc_id</code> and exact <code>quote</code>.</li>
+              <li><strong>Step 2:</strong> Check in plain rules that the quote actually exists in that doc.</li>
+              <li><strong>Step 3:</strong> If missing, block it or say <em>&quot;Not enough evidence.&quot;</em></li>
             </ul>
           </div>
-          <pre class="code-card"><span class="k">from</span> pydantic <span class="k">import</span> BaseModel
-
-<span class="k">class</span> <span class="v">GroundedAnswer</span>(BaseModel):
-    answer: str | <span class="k">None</span>
-    doc_id: str | <span class="k">None</span>
-    verbatim_quote: str | <span class="k">None</span>
-    sufficient_evidence: bool
-
-<span class="k">def</span> <span class="v">verify_grounded</span>(out: GroundedAnswer, docs: dict[str, str]) -&gt; str:
-    <span class="k">if not</span> out.sufficient_evidence <span class="k">or not</span> out.doc_id <span class="k">or not</span> out.answer:
-        <span class="k">return</span> <span class="v">"I don't have verified evidence to answer that."</span>
-    src = docs.get(out.doc_id, <span class="v">""</span>)
-    quote = (out.verbatim_quote <span class="k">or</span> <span class="v">""</span>).strip()
-    <span class="k">if not</span> quote <span class="k">or</span> quote.lower() <span class="k">not in</span> src.lower():
-        <span class="k">raise</span> ValueError(<span class="v">"Hallucinated citation caught by verifier"</span>)
-    <span class="k">return</span> out.answer</pre>
+          <div class="sandbox-box" id="verify-sandbox">
+            <div class="demo-bar" id="verify-demo-bar">
+              <span class="demo-label">Test AI Output:</span>
+              <button type="button" class="demo-pill is-on" data-case="good">Verified Quote ✅</button>
+              <button type="button" class="demo-pill" data-case="fake">Fake Number ❌</button>
+              <button type="button" class="demo-pill" data-case="abstain">Safe Abstain 🏳️</button>
+            </div>
+            <div style="font-size:0.8rem;color:#9fb0c8;"><strong>Source Doc #104:</strong> &quot;Refunds are approved within 14 days of purchase with a receipt.&quot;</div>
+            <div style="padding:0.55rem 0.72rem;border-radius:9px;background:#101b2c;border:1px solid #2b3c54;font-size:0.83rem;color:#e8f0fa;" id="verify-ai-out">
+              <strong>AI Draft:</strong> &quot;You can get a refund within 14 days.&quot; · <strong>Quote:</strong> &quot;approved within 14 days&quot;
+            </div>
+            <div class="sandbox-readout" id="verify-result">PASS ✅ — Exact quote found in Doc #104. Safe to show user!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Safe Decoding Presets by Task" data-notes="Now let's translate decoding theory into practical defaults you can copy into production configs. For strict structured extraction, classification, and tool calls, lock temperature to 0.0, keep top_p at 1.0, and leave penalties at 0.0 so JSON syntax never gets penalized. For grounded RAG question answering, use temperature 0.1 to 0.2 alongside explicit abstention rules and citation verification. For code generation, keep temperature between 0.0 and 0.2 and pipe outputs straight into a compiler or unit-test runner. Reserve higher temperatures like 0.7 to 0.9—or top_p 0.95—strictly for brainstorming and creative copywriting where diversity adds value.">
@@ -1252,18 +1365,26 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Sampling Variance Experiment" data-notes="Try this 15-minute experiment in Python to watch sampling variance and hallucinations happen firsthand. Take an ambiguous customer email that omits an order total and extract JSON with order_id, amount, and reason 10 times under three settings: temperature=0.0, temperature=1.2, and temperature=1.0 with top_p=0.3. Count how often each setting changes fields or invents missing amounts instead of returning null. Where your API supports logprobs=True, print the top 5 candidate percentages on the decisive token. Finally, add a Python verifier confirming any extracted order_id actually appears verbatim in the raw email.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Sampling Variance Simulator" data-notes="Watch sampling variance happen live on screen. Suppose a messy support email doesn't mention an order total, and we run it 10 times. At T=0.0, all 10 runs safely return null. Crank Temperature to 1.2 and watch the model randomly invent fake dollar amounts on multiple runs!">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Test <span class="accent">T=0 vs. T=1.2 vs. Top-P=0.3</span> on JSON</h2>
-            <p class="lede">Run repeated extraction trials, inspect token logprobs, and catch silent schema or value drift in code.</p>
+            <div class="eyebrow">Live Variance Sandbox</div>
+            <h2>Test <span class="accent">10 runs live</span> on a tricky email</h2>
+            <p class="lede">Email is missing an order total. Click each setting to see how often the AI invents a fake number.</p>
+            <ul class="takeaway-list">
+              <li><strong>T = 0.0:</strong> Consistent <code>null</code> across all 10 runs.</li>
+              <li><strong>T = 1.2:</strong> Random raffle draws cause silent fake amounts.</li>
+              <li><strong>Takeaway:</strong> Never use high Temperature for data extraction!</li>
+            </ul>
           </div>
-          <div class="lab-card">
-            <h3>Starter Exercise (15 mins)</h3>
-            <p><strong>1. Setup:</strong> Take a messy support email missing an order total and extract <code>{order_id, amount, reason}</code>.</p>
-            <p><strong>2. Run 10× each:</strong> Compare <code>T=0.0</code>, <code>T=1.2</code>, and <code>T=1.0, top_p=0.3</code>; count distinct outputs and invented values.</p>
-            <p><strong>3. Inspect logprobs:</strong> Where supported, pass <code>logprobs=True, top_logprobs=5</code> and view candidate percentages.</p>
-            <p><strong>4. Verify:</strong> Add a Python check verifying <code>order_id</code> exists in the raw email text—catch fabrications automatically.</p>
+          <div class="sandbox-box" id="variance-sandbox">
+            <div class="demo-bar" id="var-demo-bar">
+              <span class="demo-label">Run 10× with:</span>
+              <button type="button" class="demo-pill is-on" data-var="t0">T = 0.0</button>
+              <button type="button" class="demo-pill" data-var="t12">T = 1.2</button>
+              <button type="button" class="demo-pill" data-var="topp">T = 1.0, Top-P = 0.3</button>
+            </div>
+            <div class="trial-grid" id="var-trial-grid"></div>
+            <div class="sandbox-readout" id="var-readout">10 / 10 safe (amount: null) — 0 hallucinations!</div>
           </div>
         </section>
 
@@ -1293,7 +1414,7 @@
         <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's wrap up. Every generated token comes from turning raw logits into weighted raffle tickets via Softmax, dialing the Temperature surprise knob, pruning the tail with a Top-P bucket, and running one sequential pass per output token. Tune temperature or top_p—never both—and remember that hallucinations come from a fluent improv actor guessing without an encyclopedia. Ground responses in real data and verify every critical claim in deterministic code. Up next, if you want to see how GPU memory, context budgets, and per-token billing work at scale, watch our video on Context Windows, KV Cache &amp; LLM Unit Economics.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
-            <h2>Sampling &amp; checks clear. <span class="accent">Tame variance with code.</span></h2>
+            <h2>Sampling &amp; checks clear. <span class="accent">Stop guesses with rules.</span></h2>
             <p class="lede">You now understand logit math, sampler trade-offs, sequential decode cost, and code-level hallucination defenses.</p>
             <p class="closing-note">Watch next: Context Windows, GPU KV Cache, Prefix Caching &amp; LLM Unit Economics.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#llm">Practice in Web Sandbox →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a></div>
@@ -1576,7 +1697,7 @@
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1919,6 +2040,7 @@
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2201,6 +2323,145 @@
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      // In-slide Interactive Sandboxes (Temperature Raffle, Citation Verifier, 10x Variance Simulator)
+      (function initEp3Sandboxes() {
+        const logits = { paris: 4.0, lyon: 2.5, nice: 1.0 };
+        const slider = document.getElementById("temp-slider");
+        const valLabel = document.getElementById("temp-val-label");
+        const drawBtn = document.getElementById("temp-draw-btn");
+        const drawReadout = document.getElementById("temp-draw-readout");
+        let curProbs = { paris: 0.786, lyon: 0.175, nice: 0.039 };
+
+        function updateTemp(tVal) {
+          const t = Number(tVal);
+          if (valLabel) valLabel.textContent = `T = ${t.toFixed(1)}`;
+          if (slider) slider.value = String(t);
+          if (t === 0) {
+            curProbs = { paris: 1, lyon: 0, nice: 0 };
+          } else {
+            const ep = Math.exp(logits.paris / t);
+            const el = Math.exp(logits.lyon / t);
+            const en = Math.exp(logits.nice / t);
+            const sum = ep + el + en;
+            curProbs = { paris: ep / sum, lyon: el / sum, nice: en / sum };
+          }
+          ["paris", "lyon", "nice"].forEach((k) => {
+            const pct = (curProbs[k] * 100).toFixed(1) + "%";
+            const bar = document.getElementById("bar-" + k);
+            const lbl = document.getElementById("pct-" + k);
+            if (bar) bar.style.width = pct;
+            if (lbl) lbl.textContent = pct;
+          });
+          document.querySelectorAll("#temp-sandbox [data-temp]").forEach((b) => {
+            b.classList.toggle("is-on", Math.abs(Number(b.dataset.temp) - t) < 0.01);
+          });
+        }
+
+        if (slider) {
+          slider.addEventListener("input", (e) => { e.stopPropagation(); updateTemp(e.target.value); });
+          slider.addEventListener("click", (e) => e.stopPropagation());
+        }
+        document.querySelectorAll("#temp-sandbox [data-temp]").forEach((btn) => {
+          btn.addEventListener("click", (e) => { e.stopPropagation(); updateTemp(btn.dataset.temp); });
+        });
+        if (drawBtn) {
+          drawBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const r = Math.random();
+            let picked = "Nice";
+            if (r < curProbs.paris) picked = "Paris";
+            else if (r < curProbs.paris + curProbs.lyon) picked = "Lyon";
+            if (drawReadout) {
+              drawReadout.textContent = `🎲 Picked "${picked}"! (${(curProbs[picked.toLowerCase()] * 100).toFixed(1)}% chance at T=${Number(slider.value).toFixed(1)})`;
+              drawReadout.classList.toggle("is-bad", picked === "Nice");
+            }
+          });
+        }
+
+        const verifyCases = {
+          good: {
+            draft: '<strong>AI Draft:</strong> "You can get a refund within 14 days." · <strong>Quote:</strong> "approved within 14 days"',
+            res: "PASS ✅ — Exact quote found in Doc #104. Safe to show user!",
+            bad: false
+          },
+          fake: {
+            draft: '<strong>AI Draft:</strong> "Refunds are approved within 30 days." · <strong>Quote:</strong> "approved within 30 days"',
+            res: "BLOCKED ❌ — Quote not found in Doc #104! Hallucination caught before shipping.",
+            bad: true
+          },
+          abstain: {
+            draft: '<strong>AI Draft:</strong> sufficient_evidence = false · <strong>Quote:</strong> null',
+            res: 'SAFE ESCAPE 🏳️ — Returns: "I don\'t have verified evidence for that."',
+            bad: false
+          }
+        };
+        const verifyBar = document.getElementById("verify-demo-bar");
+        if (verifyBar) {
+          verifyBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-case]");
+            if (!btn) return;
+            e.stopPropagation();
+            const c = verifyCases[btn.dataset.case];
+            verifyBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("verify-ai-out").innerHTML = c.draft;
+            const res = document.getElementById("verify-result");
+            res.textContent = c.res;
+            res.classList.toggle("is-bad", c.bad);
+          });
+        }
+
+        const varCases = {
+          t0: {
+            chips: Array(10).fill({ txt: "null ✅", drift: false }),
+            msg: "10 / 10 safe (amount: null) — 0 hallucinations!",
+            bad: false
+          },
+          t12: {
+            chips: [
+              { txt: "null ✅", drift: false }, { txt: "$49.99 ❌", drift: true }, { txt: "null ✅", drift: false },
+              { txt: "$120 ❌", drift: true }, { txt: "$19.00 ❌", drift: true }, { txt: "null ✅", drift: false },
+              { txt: "null ✅", drift: false }, { txt: "$85.50 ❌", drift: true }, { txt: "null ✅", drift: false },
+              { txt: "$49.00 ❌", drift: true }
+            ],
+            msg: "5 / 10 invented fake totals! High temperature broke reliability.",
+            bad: true
+          },
+          topp: {
+            chips: [
+              { txt: "null ✅", drift: false }, { txt: "null ✅", drift: false }, { txt: "null ✅", drift: false },
+              { txt: "$49.99 ❌", drift: true }, { txt: "null ✅", drift: false }, { txt: "null ✅", drift: false },
+              { txt: "null ✅", drift: false }, { txt: "null ✅", drift: false }, { txt: "null ✅", drift: false },
+              { txt: "null ✅", drift: false }
+            ],
+            msg: "9 / 10 safe, 1 drift — better than T=1.2, still inferior to T=0.0.",
+            bad: false
+          }
+        };
+        function renderVar(key) {
+          const d = varCases[key];
+          const grid = document.getElementById("var-trial-grid");
+          const msg = document.getElementById("var-readout");
+          if (grid && d) {
+            grid.innerHTML = d.chips.map((c, i) => `<div class="trial-chip ${c.drift ? "drift" : "ok"}">Run ${i + 1}<br>${c.txt}</div>`).join("");
+          }
+          if (msg && d) {
+            msg.textContent = d.msg;
+            msg.classList.toggle("is-bad", d.bad);
+          }
+        }
+        renderVar("t0");
+        const varBar = document.getElementById("var-demo-bar");
+        if (varBar) {
+          varBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-var]");
+            if (!btn) return;
+            e.stopPropagation();
+            varBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderVar(btn.dataset.var);
+          });
+        }
+      })();
     </script>
   </body>
 </html>

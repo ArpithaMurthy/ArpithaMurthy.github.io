@@ -1480,7 +1480,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Quick On-Screen Challenge: Spot the Token Trap" data-notes="Before we wrap up, let's test your intuition right here on screen—no coding needed. Click each trap to see how a tiny change cuts token waste and speeds up your AI app. Trap 1: minifying pretty JSON removes indent spaces and cuts tokens by ~35%. Trap 2: replacing random 36-character UUIDs with short IDs saves half the tokens per record. Trap 3: trimming a bloated 8,000-token RAG prompt down to 4,000 tokens doesn't cut attention work in half—it cuts it 4x because attention is quadratic!">
+        <section class="slide visual-slide" data-title="Quick On-Screen Challenge: Spot the Token Trap" data-notes="Before we wrap up, let's test your intuition right here on screen across three real traps. Trap 1: minifying pretty JSON removes indent spaces and cuts tokens by ~35%. Trap 2: replacing random 36-character UUIDs with short IDs saves half the tokens per record. Trap 3: trimming a bloated 8,000-token RAG prompt down to 4,000 tokens doesn't cut attention work in half—it cuts it 4x because attention is quadratic!">
           <div class="slide-copy">
             <div class="eyebrow">Quick Visual Check</div>
             <h2>Spot the <span class="accent">token trap</span> on screen</h2>
@@ -1827,7 +1827,7 @@
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -2170,6 +2170,7 @@
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();

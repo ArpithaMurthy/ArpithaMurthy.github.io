@@ -596,6 +596,36 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid;
+        gap: 0.7rem;
+        padding: 0.95rem 1.05rem;
+        border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .prob-track { height: 20px; border-radius: 999px; background: #162235; border: 1px solid #2c3d55; overflow: hidden; }
+      .prob-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background 0.25s ease; }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.6rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.35rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -997,31 +1027,37 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Why KV Cache Grows Linearly with Sequence & Batch" data-notes="While pre-chopped KV bowls rescue speed, they create the main capacity bottleneck in LLM serving: GPU VRAM size, because every active user needs their own bowls on the table. Let's calculate the exact footprint for a 70-billion-parameter model with 80 layers, 8 grouped-query KV heads (GQA—a technique that shares KV bowls across query heads), head dimension 128, and 2-byte FP16 numbers. Storing Key and Value takes 2 * 80 * 8 * 128 * 2 bytes = 320 KiB per single token! Multiply by a 128k context window and one user alone uses 40 GiB of KV Cache on top of model weights. Serve just 8 concurrent users at full context and you need 320 GiB of extra VRAM.">
+        <section class="slide visual-slide" data-title="Why KV Cache Grows Linearly with Sequence & Batch" data-notes="Every active user needs their own saved KV notes sitting in fast GPU memory. Watch what happens as we scale from 4k to 128k context length and 1 to 8 concurrent users: 1 user at 128k already takes 40 GiB of memory—and 8 users explode past a single 80 GiB GPU into an out-of-memory crash!">
           <div class="slide-copy">
-            <div class="eyebrow">VRAM Scaling Math</div>
-            <h2>KV Cache grows linearly with <span class="accent">seq_len × batch</span></h2>
-            <p class="lede">Long contexts don&apos;t just slow prefill—they occupy tens of gigabytes of GPU HBM per active user, squeezing concurrency.</p>
+            <div class="eyebrow">Live VRAM Sandbox</div>
+            <h2>Watch GPU memory fill with <span class="accent">length × users</span></h2>
+            <p class="lede">Long prompts don&apos;t just slow replies—every concurrent user reserves gigabytes of GPU memory.</p>
             <ul class="takeaway-list">
-              <li>Linear in <code>seq_len</code> and linear in concurrent <code>batch_size</code></li>
-              <li><code>128k</code> context on a 70B GQA model = <strong>40 GiB</strong> for 1 request</li>
-              <li>8 concurrent <code>128k</code> requests = <strong>320 GiB</strong> KV Cache alone</li>
+              <li><strong>Doubles with length:</strong> 128k context uses 32× more memory than 4k.</li>
+              <li><strong>Multiplies by users:</strong> 8 users at 128k need <strong>320 GiB</strong> just for notes!</li>
+              <li><strong>Takeaway:</strong> Trim unused context so more users fit on one GPU.</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="c"># Exact KV Cache memory formula (bytes)</span>
-kv_bytes = (
-    <span class="v">2</span>              <span class="c"># Key + Value tensors</span>
-    * layers       <span class="c"># 80 layers (70B-class model)</span>
-    * kv_heads     <span class="c"># 8 GQA heads</span>
-    * head_dim     <span class="c"># 128 dims/head</span>
-    * <span class="v">2</span>            <span class="c"># FP16 / BF16 = 2 bytes</span>
-    * seq_len
-    * batch_size
-)
-
-<span class="c"># Per token = 327,680 bytes (320 KiB / token) with 8 GQA KV heads</span>
-<span class="c"># 1 user @ 131,072 (128k) = 40.0 GiB VRAM (vs 320 GiB under 64-head MHA!)</span>
-<span class="c"># 8 users @ 128k          = 320.0 GiB VRAM (+ model weights!)</span></pre>
+          <div class="sandbox-box" id="kv-sandbox">
+            <div class="demo-bar" id="kv-len-bar">
+              <span class="demo-label">Prompt Length:</span>
+              <button type="button" class="demo-pill is-on" data-len="4">4k</button>
+              <button type="button" class="demo-pill" data-len="32">32k</button>
+              <button type="button" class="demo-pill" data-len="128">128k</button>
+            </div>
+            <div class="demo-bar" id="kv-user-bar">
+              <span class="demo-label">Active Users:</span>
+              <button type="button" class="demo-pill is-on" data-users="1">1 user</button>
+              <button type="button" class="demo-pill" data-users="8">8 users</button>
+              <button type="button" class="demo-pill" data-users="16">16 users</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>KV Cache Used</small><strong id="kv-gb-val">1.3 GiB</strong></div>
+              <div class="kv-stat"><small>80 GiB GPU Status</small><strong id="kv-gpu-status" style="color:#72d6cf;">Fits Easily ✅</strong></div>
+            </div>
+            <div class="prob-track"><div class="prob-fill" id="kv-bar-fill" style="width:2%;background:#72d6cf;"></div></div>
+            <div class="sandbox-readout" id="kv-readout">70B model @ 4k × 1 user = 1.3 GiB KV Cache. Plenty of room!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="GQA vs MHA & FlashAttention SRAM Tiling" data-notes="Two hardware breakthroughs make 128k-token contexts practical in production: Grouped-Query Attention (GQA) and FlashAttention. Under classic Multi-Head Attention (MHA), 64 Query heads each carried their own separate Key and Value binder—consuming 320 GiB of KV Cache VRAM for one 128k-token user! GQA is like having 8 Query detectives share 1 Key-Value evidence binder, shrinking the KV Cache 8x (40 GiB instead of 320 GiB) with negligible quality loss. Meanwhile, FlashAttention is like prepping small batches right on the stovetop (ultra-fast on-chip GPU SRAM) instead of running back and forth to a warehouse freezer (slow off-chip HBM VRAM) for every N-by-N score.">
@@ -1181,30 +1217,35 @@ kv_bytes = (
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Unit Economics: Monthly Bill Formula" data-notes="Before launching any AI feature, model its monthly bill in Python using realistic token distributions rather than toy averages. Suppose an assistant serves 50,000 requests per day (1.5 million per month) on a frontier model priced at $2.50 per million fresh input tokens, $0.25 per million cached prefix tokens, and $10 per million output tokens. Each call uses 3,000 cached system/tool tokens, 1,500 fresh RAG tokens, 400 visible output tokens, and 800 hidden reasoning tokens (invisible scratchpad steps that still bill at the 4x output rate!). Output-billed tokens hit $18,000/month—73% of the $24,750 bill—while byte-exact prefix caching saves $10,125 every month compared to $34,875 uncached.">
+        <section class="slide visual-slide" data-title="Worked Unit Economics: Monthly Bill Formula" data-notes="Before launching any AI feature, let's model its monthly bill right on screen across 10k, 50k, and 200k daily requests, with Prefix Caching ON versus OFF. Notice two huge surprises: output tokens cost 4x more than input tokens, and turning Prefix Caching ON saves $10,125 every month at 50k requests/day!">
           <div class="slide-copy">
-            <div class="eyebrow">Unit Economics</div>
-            <h2>Model your <span class="accent">monthly AI bill</span> before launch</h2>
-            <p class="lede">Output tokens (3×–5×) and hidden reasoning tokens dominate COGS—while prefix caching cuts static input by 90%.</p>
+            <div class="eyebrow">Live Monthly Bill Sandbox</div>
+            <h2>Simulate your <span class="accent">monthly AI bill</span> live</h2>
+            <p class="lede">Output tokens (4×) dominate your bill—while prefix caching cuts repeated system prompt cost by 90%.</p>
             <ul class="takeaway-list">
-              <li><code>1.5M req/mo</code> × <code>1,200</code> output+reasoning = <strong>$18,000</strong></li>
-              <li><code>1.5M req/mo</code> × <code>1,500</code> fresh RAG input = <strong>$5,625</strong></li>
-              <li><code>3,000</code> cached prefix @ 90% off = <strong>$1,125</strong> (saves $10,125!)</li>
+              <li><strong>Cached System Prompt:</strong> 3,000 tokens @ 90% discount when cached.</li>
+              <li><strong>Fresh RAG Input:</strong> 1,500 tokens @ $2.50 / 1M.</li>
+              <li><strong>Output + Reasoning:</strong> 1,200 tokens @ $10.00 / 1M (biggest driver!).</li>
             </ul>
           </div>
-          <pre class="code-card">reqs_per_month = <span class="v">1_500_000</span>  <span class="c"># 50k/day × 30</span>
-
-cached_in_m = (reqs_per_month * <span class="v">3_000</span>) / <span class="v">1_000_000</span>   <span class="c"># 4,500M</span>
-fresh_in_m  = (reqs_per_month * <span class="v">1_500</span>) / <span class="v">1_000_000</span>   <span class="c"># 2,250M</span>
-vis_out_m   = (reqs_per_month * <span class="v">400</span>)   / <span class="v">1_000_000</span>   <span class="c">#   600M</span>
-reason_m    = (reqs_per_month * <span class="v">800</span>)   / <span class="v">1_000_000</span>   <span class="c"># 1,200M (hidden!)</span>
-
-bill = (
-    cached_in_m * <span class="v">0.25</span>               <span class="c"># $1,125  (90% cache discount)</span>
-    + fresh_in_m * <span class="v">2.50</span>              <span class="c"># $5,625</span>
-    + (vis_out_m + reason_m) * <span class="v">10.00</span> <span class="c"># $18,000 (4× output rate)</span>
-)
-<span class="c"># Total: $24,750/mo  |  Without prefix cache: $34,875/mo</span></pre>
+          <div class="sandbox-box" id="bill-sandbox">
+            <div class="demo-bar" id="bill-req-bar">
+              <span class="demo-label">Daily Traffic:</span>
+              <button type="button" class="demo-pill" data-reqs="10">10k / day</button>
+              <button type="button" class="demo-pill is-on" data-reqs="50">50k / day</button>
+              <button type="button" class="demo-pill" data-reqs="200">200k / day</button>
+            </div>
+            <div class="demo-bar" id="bill-cache-bar">
+              <span class="demo-label">Prefix Cache:</span>
+              <button type="button" class="demo-pill is-on" data-cache="on">ON (90% off prefix) ✅</button>
+              <button type="button" class="demo-pill" data-cache="off">OFF (0% hit) ❌</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Monthly Total Bill</small><strong id="bill-total-val">$24,750 / mo</strong></div>
+              <div class="kv-stat"><small>Output Share of Bill</small><strong id="bill-out-val" style="color:#72d6cf;">$18,000 (73%)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="bill-readout">Prefix caching saves $10,125/mo vs. uncached ($34,875/mo)!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="5 Engineering Levers to Cut Cost & Latency" data-notes="Once you see where the dollars go, five engineering levers cut spend by 50% to 85% without hurting quality. First, keep static system rules and tools frozen at the top for byte-exact prefix caching. Second, route 80% of simple triage to fast mini models and escalate only the 20% hard cases. Third, use Retrieval-Augmented Generation (RAG) with a reranker to send 5 tight evidence chunks instead of dumping 30 noisy chunks onto the prep table. Fourth, cap max_tokens and reasoning_effort per route. Fifth, cache frequent identical FAQ answers in Redis so repeat questions return in 5 milliseconds for zero dollars.">
@@ -1252,18 +1293,29 @@ bill = (
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Budget Estimator & Cache Fix" data-notes="Lock in these concepts with a 20-minute Python practice exercise. First, build a context budget checker using tiktoken (a fast local token counter) that sums system, tools, history, RAG chunks, max_out, and reasoning tokens, triggering history compaction whenever committed tokens hit 85% of the limit. Second, refactor a broken prompt that puts request_id and timestamp on line 1 so static rules and sorted tools sit cleanly at the top. Third, write a SHA-256 prefix hash test proving two different users share an identical prefix, then compare monthly bills at 50k requests/day with 0% vs. 85% cache hits.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Fix the Broken Prefix Cache" data-notes="Let's spot and fix a real cache-buster right on screen—comparing a broken prompt with a timestamp on Line 1 versus a fixed prompt with static rules first. Putting a live timestamp at the top changes token #1 on every single request, dropping your cache hit rate to 0%. Move dynamic info to the bottom and your cache hit jumps to 85%!">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Build a <span class="accent">context budgeter</span> &amp; fix a cache-buster</h2>
-            <p class="lede">Ship deterministic pre-flight budget checks and verify byte-exact prefix stability in your own codebase.</p>
+            <div class="eyebrow">Live Cache Inspector</div>
+            <h2>Fix the <span class="accent">cache-buster</span> on screen</h2>
+            <p class="lede">Click between the broken and fixed prompt order to see why Line 1 makes or breaks your cache.</p>
+            <ul class="takeaway-list">
+              <li><strong>Rule:</strong> Prefix caching matches from Token #1 forward.</li>
+              <li><strong>Broken:</strong> Dynamic <code>timestamp</code> or <code>user_id</code> on Line 1 = 0% hit.</li>
+              <li><strong>Fixed:</strong> Put static rules &amp; tools at the top, user data at the bottom.</li>
+            </ul>
           </div>
-          <div class="lab-card">
-            <h3>Starter Exercise (20 mins)</h3>
-            <p><strong>1. Budget Estimator:</strong> Write <code>check_budget(sys, tools, history, rag, max_out, reason, limit)</code> with an 85% compaction trigger.</p>
-            <p><strong>2. Refactor Prompt:</strong> Move <code>timestamp</code>, <code>user_id</code>, and dynamic metadata from line 1 down to the final user block.</p>
-            <p><strong>3. Hash Test:</strong> Assert <code>sha256(prefix_A) == sha256(prefix_B)</code> across two different users and requests.</p>
-            <p><strong>4. Simulate COGS:</strong> Compare monthly spend at 50k req/day with 0% vs. 85% prefix cache hit and bounded reasoning.</p>
+          <div class="sandbox-box" id="prefix-sandbox">
+            <div class="demo-bar" id="prefix-demo-bar">
+              <span class="demo-label">Prompt Layout:</span>
+              <button type="button" class="demo-pill is-on" data-layout="broken">Timestamp on Line 1 ❌</button>
+              <button type="button" class="demo-pill" data-layout="fixed">Static Rules First ✅</button>
+            </div>
+            <div style="padding:0.62rem 0.78rem;border-radius:9px;background:#101b2c;border:1px solid #2b3c54;font-family:ui-monospace,monospace;font-size:0.78rem;line-height:1.5;color:#e8f0fa;" id="prefix-code-view">
+              <span style="color:#ff9e9e;">Line 1: [2026-12-21 14:00:05] user_42</span><br>
+              <span style="color:#9fb0c8;">Line 2: System rules + 12 tool schemas...</span><br>
+              <span style="color:#9fb0c8;">Line 3: User question</span>
+            </div>
+            <div class="sandbox-readout is-bad" id="prefix-readout">0% Cache Hit ❌ — Token #1 changes every second, forcing full recompute!</div>
           </div>
         </section>
 
@@ -1576,7 +1628,7 @@ bill = (
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1919,6 +1971,7 @@ bill = (
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2201,6 +2254,126 @@ bill = (
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      // In-slide Interactive Sandboxes (KV VRAM Calculator, Monthly Bill Simulator, Prefix Cache Inspector)
+      (function initEp4Sandboxes() {
+        let curLen = 4;
+        let curUsers = 1;
+        function renderKV() {
+          const gb = +(curLen * 0.3125 * curUsers).toFixed(1);
+          const pct = Math.min(100, Math.round((gb / 80) * 100));
+          const gbEl = document.getElementById("kv-gb-val");
+          const stEl = document.getElementById("kv-gpu-status");
+          const barEl = document.getElementById("kv-bar-fill");
+          const readEl = document.getElementById("kv-readout");
+          if (gbEl) gbEl.textContent = `${gb} GiB`;
+          if (barEl) {
+            barEl.style.width = `${Math.max(3, pct)}%`;
+            barEl.style.background = gb > 80 ? "#ff7d7d" : gb > 35 ? "#ffc27a" : "#72d6cf";
+          }
+          if (stEl) {
+            if (gb > 80) { stEl.textContent = "OOM Crash 💥"; stEl.style.color = "#ff8e8e"; }
+            else if (gb > 35) { stEl.textContent = "Tight Fit ⚠️"; stEl.style.color = "#ffc27a"; }
+            else { stEl.textContent = "Fits Easily ✅"; stEl.style.color = "#72d6cf"; }
+          }
+          if (readEl) {
+            readEl.textContent = `70B model @ ${curLen}k × ${curUsers} user(s) = ${gb} GiB KV Cache (${gb > 80 ? "exceeds 80 GiB GPU!" : "fits inside 80 GiB GPU"})`;
+            readEl.classList.toggle("is-bad", gb > 80);
+          }
+        }
+        const kvLenBar = document.getElementById("kv-len-bar");
+        const kvUserBar = document.getElementById("kv-user-bar");
+        if (kvLenBar) {
+          kvLenBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-len]");
+            if (!btn) return;
+            e.stopPropagation();
+            curLen = Number(btn.dataset.len);
+            kvLenBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderKV();
+          });
+        }
+        if (kvUserBar) {
+          kvUserBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-users]");
+            if (!btn) return;
+            e.stopPropagation();
+            curUsers = Number(btn.dataset.users);
+            kvUserBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderKV();
+          });
+        }
+
+        let dailyK = 50;
+        let cacheOn = true;
+        function renderBill() {
+          const mult = dailyK / 50;
+          const outCost = Math.round(18000 * mult);
+          const freshInCost = Math.round(5625 * mult);
+          const prefixCost = Math.round((cacheOn ? 1125 : 11250) * mult);
+          const total = outCost + freshInCost + prefixCost;
+          const outPct = Math.round((outCost / total) * 100);
+          const totEl = document.getElementById("bill-total-val");
+          const outEl = document.getElementById("bill-out-val");
+          const readEl = document.getElementById("bill-readout");
+          if (totEl) totEl.textContent = `$${total.toLocaleString()} / mo`;
+          if (outEl) outEl.textContent = `$${outCost.toLocaleString()} (${outPct}%)`;
+          if (readEl) {
+            const uncached = Math.round(34875 * mult);
+            const saved = uncached - total;
+            readEl.textContent = cacheOn
+              ? `Prefix caching saves $${saved.toLocaleString()}/mo vs. uncached ($${uncached.toLocaleString()}/mo)!`
+              : `No prefix caching! Paying $${(11250 * mult).toLocaleString()}/mo just to re-read the same system prompt.`;
+            readEl.classList.toggle("is-bad", !cacheOn);
+          }
+        }
+        const billReqBar = document.getElementById("bill-req-bar");
+        const billCacheBar = document.getElementById("bill-cache-bar");
+        if (billReqBar) {
+          billReqBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-reqs]");
+            if (!btn) return;
+            e.stopPropagation();
+            dailyK = Number(btn.dataset.reqs);
+            billReqBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderBill();
+          });
+        }
+        if (billCacheBar) {
+          billCacheBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-cache]");
+            if (!btn) return;
+            e.stopPropagation();
+            cacheOn = btn.dataset.cache === "on";
+            billCacheBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderBill();
+          });
+        }
+
+        const prefixBar = document.getElementById("prefix-demo-bar");
+        if (prefixBar) {
+          prefixBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-layout]");
+            if (!btn) return;
+            e.stopPropagation();
+            const isFixed = btn.dataset.layout === "fixed";
+            prefixBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const codeEl = document.getElementById("prefix-code-view");
+            const readEl = document.getElementById("prefix-readout");
+            if (codeEl) {
+              codeEl.innerHTML = isFixed
+                ? `<span style="color:#72d6cf;">Line 1: System rules + 12 tool schemas... (FROZEN)</span><br><span style="color:#ffc27a;">Line 2: [2026-12-21 14:00:05] user_42</span><br><span style="color:#9fb0c8;">Line 3: User question</span>`
+                : `<span style="color:#ff9e9e;">Line 1: [2026-12-21 14:00:05] user_42</span><br><span style="color:#9fb0c8;">Line 2: System rules + 12 tool schemas...</span><br><span style="color:#9fb0c8;">Line 3: User question</span>`;
+            }
+            if (readEl) {
+              readEl.textContent = isFixed
+                ? "85% Cache Hit ✅ — Shared prefix reused across all users at 90% discount!"
+                : "0% Cache Hit ❌ — Token #1 changes every second, forcing full recompute!";
+              readEl.classList.toggle("is-bad", !isFixed);
+            }
+          });
+        }
+      })();
     </script>
   </body>
 </html>

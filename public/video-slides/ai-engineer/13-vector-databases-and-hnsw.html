@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -869,30 +894,27 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Anatomy of a Stored Vector Record" data-notes="First, let's clear up a common misconception: a vector database doesn't just store numbers. Every stored point has four essential fields. First, a deterministic ID like 'doc42#c07'—never a random UUID—so re-ingesting an updated document cleanly upserts instead of duplicating chunks. Second, the dense float vector itself, such as 512 or 1,536 float32 values. Third, the raw text chunk and any parent section reference so your app can assemble prompts without an extra round-trip if desired. Fourth, a structured metadata JSON payload holding tenant_id, allowed_roles, doc_version, source_url, and updated_at—which powers fast pre-filtering and security boundaries.">
+        <section class="slide visual-slide" data-title="Anatomy of a Stored Vector Record" data-notes="First, a vector database doesn't just store numbers—every record holds four things: a deterministic ID like doc42#c07, the vector array, the raw text, and security metadata like tenant_id and allowed_groups. Watch why deterministic IDs matter: re-ingesting with random UUIDs creates duplicate ghost chunks, while deterministic IDs overwrite cleanly!">
           <div class="slide-copy">
             <div class="eyebrow">Data Model</div>
             <h2>Anatomy of a <span class="accent">vector record</span></h2>
-            <p class="lede">Deterministic IDs and structured metadata payloads are just as critical as the embedding array itself.</p>
+            <p class="lede">Deterministic IDs and security metadata are just as critical as the embedding numbers themselves.</p>
             <ul class="takeaway-list">
-              <li>Deterministic ID (<code>doc42#c07</code>) enables idempotent upserts &amp; clean deletes</li>
-              <li>Store <code>content_hash</code> to skip unchanged chunks during incremental sync</li>
-              <li>Index filterable fields (<code>tenant_id</code>, <code>acl_groups</code>, <code>updated_at</code>)</li>
+              <li><code>doc42#c07</code> enables clean overwrites and deletes</li>
+              <li>Store <code>tenant_id</code> + <code>allowed_groups</code> for fast ACL filtering</li>
             </ul>
           </div>
-          <pre class="code-card">{
-  <span class="k">"id"</span>: <span class="v">"doc42#c07"</span>,              <span class="c">// Deterministic: doc_id + chunk_index</span>
-  <span class="k">"vector"</span>: [<span class="v">0.041</span>, <span class="v">-0.118</span>, ...],  <span class="c">// 512d or 1536d L2-normalized floats</span>
-  <span class="k">"payload"</span>: {
-    <span class="k">"doc_id"</span>: <span class="v">"doc42"</span>,
-    <span class="k">"text"</span>: <span class="v">"Annual plans include 24/7 SSO support..."</span>,
-    <span class="k">"source_title"</span>: <span class="v">"Enterprise SLA v3"</span>,
-    <span class="k">"tenant_id"</span>: <span class="v">"acme_corp"</span>,     <span class="c">// Indexed metadata filter</span>
-    <span class="k">"allowed_groups"</span>: [<span class="v">"eng"</span>, <span class="v">"ops"</span>],
-    <span class="k">"updated_at"</span>: <span class="v">"2026-03-14T09:00:00Z"</span>,
-    <span class="k">"sha256"</span>: <span class="v">"9f86d081..."</span>
-  }
-}</pre>
+          <div class="sandbox-box" id="ep13-rec-box">
+            <div class="demo-bar" id="ep13-rec-bar">
+              <span class="demo-label">Re-Ingest Doc #42:</span>
+              <button type="button" class="demo-pill" data-rec="uuid">Random UUID ❌</button>
+              <button type="button" class="demo-pill is-on" data-rec="det">Deterministic ID ✅</button>
+            </div>
+            <div style="padding:0.55rem 0.75rem;border-radius:9px;background:#101b2c;border:1px solid #2b3c54;font-family:ui-monospace,monospace;font-size:0.78rem;color:#e8f0fa;" id="ep13-rec-json">
+              id: &quot;doc42#c07&quot; · tenant: &quot;acme&quot; · groups: [&quot;eng&quot;, &quot;ops&quot;]
+            </div>
+            <div class="sandbox-readout" id="ep13-rec-note">CLEAN UPSERT ✅ — Overwrote existing chunk; 0 duplicate ghost chunks!</div>
+          </div>
         </section>
 
         <section class="slide cinematic-slide" data-title="Why Brute-Force Flat Scan Fails & ANN Tradeoffs" data-notes="For 10,000 chunks, brute-force Flat search—computing exact cosine similarity against every single vector—takes under 5 milliseconds and delivers 100 percent exact recall. But scale up to 10 million 1,536-dimensional vectors. Now each query performs 15 billion multiply-add operations and streams 60 gigabytes of memory bandwidth, blowing past 500 to 2,000 milliseconds per query! That is why production vector databases use Approximate Nearest Neighbor, or ANN, indexes. ANN trades a tiny 1 to 3 percent of recall—say 98 percent Recall@10 instead of 100 percent—to jump from 1,500 milliseconds down to 8 milliseconds. Every index design balances three competing dials: Recall, Latency, and RAM.">
@@ -1143,37 +1165,24 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Example: pgvector HNSW + Iterative Filtered Search" data-notes="Look at how clean production vector indexing is in Postgres with pgvector 0.8.0+. First, we store the embedding in a halfvec(512) column—using 2-byte float16 storage instead of 4-byte float32. Second, know your pgvector distance operators accurately: <=> computes cosine distance (1 minus cosine, so 1 minus <=> gives similarity), <#> computes negative inner product so ascending ORDER BY returns the highest dot product, and <-> computes Euclidean L2 distance. Third, we create an HNSW index with m=24 and ef_construction=128, then at query time enable hnsw.iterative_scan = relaxed_order—introduced in pgvector 0.8.0—so Postgres automatically expands graph traversal whenever a tenant filter drops candidates.">
+        <section class="slide visual-slide" data-title="Worked Example: pgvector HNSW + Iterative Filtered Search" data-notes="Watch how iterative filtered search solves the minority-tenant problem in Postgres pgvector. Suppose a small customer owns only 0.5% of your rows. Plain post-filtering grabs the top 10 global matches, drops the other tenants, and leaves 0 results! Iterative HNSW scan automatically keeps walking the graph until 10 matching rows are found.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code</div>
-            <h2><code>pgvector</code> operators &amp; <span class="accent">iterative scan</span></h2>
-            <p class="lede">Combine <code>halfvec</code> 2-byte storage, exact distance operators, and <code>pgvector 0.8.0</code> iterative filtered scans in SQL.</p>
-            <ul class="takeaway-list">
-              <li><code>&lt;=&gt;</code> cosine distance (<code>1 - cos</code>) · <code>&lt;#&gt;</code> neg. inner product · <code>&lt;-&gt;</code> L2</li>
-              <li><code>halfvec(512)</code> uses 2 bytes/dim (<code>fp16</code>) vs. 4 bytes for <code>vector</code></li>
-              <li><code>hnsw.iterative_scan</code> (added in <code>pgvector 0.8.0</code>) defeats post-filtering</li>
-            </ul>
+            <div class="eyebrow">Filtered Search</div>
+            <h2>Defeat empty results with <span class="accent">iterative scan</span></h2>
+            <p class="lede">Combine 2-byte <code>halfvec</code> storage with <code>hnsw.iterative_scan</code> so small-tenant queries never return zero hits.</p>
           </div>
-          <pre class="code-card"><span class="k">CREATE TABLE</span> doc_chunks (
-  id TEXT <span class="k">PRIMARY KEY</span>,               <span class="c">-- "doc42#c07"</span>
-  tenant_id TEXT <span class="k">NOT NULL</span>,
-  allowed_groups TEXT[] <span class="k">NOT NULL</span>,
-  content TEXT <span class="k">NOT NULL</span>,
-  embedding <span class="v">halfvec(512)</span> <span class="k">NOT NULL</span>      <span class="c">-- 2B/dim fp16 (max 4,000d HNSW)</span>
-);
-
-<span class="k">CREATE INDEX</span> idx_chunks_hnsw <span class="k">ON</span> doc_chunks
-  <span class="k">USING hnsw</span> (embedding halfvec_cosine_ops)
-  <span class="k">WITH</span> (m = <span class="v">24</span>, ef_construction = <span class="v">128</span>);
-
-<span class="c">-- pgvector 0.8.0+: prevent sparse-filter empty results</span>
-<span class="k">SET LOCAL</span> hnsw.ef_search = <span class="v">80</span>;
-<span class="k">SET LOCAL</span> hnsw.iterative_scan = <span class="v">relaxed_order</span>;
-
-<span class="k">SELECT</span> id, content, 1 - (embedding &lt;=&gt; $1) <span class="k">AS</span> cos_sim
-<span class="k">FROM</span> doc_chunks
-<span class="k">WHERE</span> tenant_id = $2 <span class="k">AND</span> allowed_groups &amp;&amp; $3
-<span class="k">ORDER BY</span> embedding &lt;=&gt; $1 <span class="k">LIMIT</span> <span class="v">10</span>;</pre>
+          <div class="sandbox-box" id="ep13-flt-box">
+            <div class="demo-bar" id="ep13-flt-bar">
+              <span class="demo-label">Query Mode (0.5% Tenant):</span>
+              <button type="button" class="demo-pill" data-flt="post">Post-Filter ❌</button>
+              <button type="button" class="demo-pill is-on" data-flt="iter">Iterative HNSW Scan ✅</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Results Returned</small><strong id="ep13-f-res" style="color:#72d6cf;">10 / 10 Docs ✅</strong></div>
+              <div class="kv-stat"><small>Cross-Tenant Leaks</small><strong id="ep13-f-leak">0 (Isolated ✅)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep13-f-note">pgvector 0.8+ automatically expands graph traversal until all 10 tenant matches are found!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Production Capacity Planning & Operations" data-notes="Before shipping a vector database to production, run four quick operational checks. First, size your RAM honestly using the HNSW formula: 4 times dims plus 16 times M bytes per vector, plus payload metadata—so 1 million 1,536-dim float32 vectors already take ~6.4 GB before metadata, making MRL 512d, halfvec, or SQ8/Binary quantization a smart early win. Second, index every metadata field you filter on; filtering an unindexed JSON blob turns a 10ms vector lookup into a table scan. Third, remember deletes in HNSW are often soft tombstones—schedule periodic compaction or segment optimization if you churn more than 20 percent of chunks. Fourth, benchmark Recall@10 against an exact flat scan on 100 real queries before launching.">
@@ -1190,18 +1199,24 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: HNSW Tuning & Multi-Tenant Recall" data-notes="In this hands-on practice, spin up local Qdrant via Docker or Postgres with pgvector and load 10,000 synthetic or real chunks split unevenly across 20 tenants—making one tenant hold only 0.5 percent of records. Create an HNSW index with M=16 and ef_construction=100. Run 20 test queries with ef_search set to 10, 40, and 120, logging both P95 latency and Recall@10 compared against an exact Flat scan. Then deliberately test a post-filtered query versus an inline filtered query on the 0.5 percent minority tenant and verify your inline query achieves full Top-10 recall with zero cross-tenant leaks.">
+        <section class="slide visual-slide" data-title="Live Tuner: HNSW Speed vs. Recall (ef_search)" data-notes="See how tuning ef_search trades milliseconds for search accuracy right on screen: ef_search=10 finishes in 2ms but misses 22% of top answers. Raising it to 80 hits 97% recall in just 5ms!">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Tune HNSW &amp; catch the <span class="accent">filter trap</span></h2>
-            <p class="lede">Benchmark recall vs. milliseconds on 10k records and prove multi-tenant isolation works on a 0.5% tenant.</p>
+            <div class="eyebrow">HNSW Tuner</div>
+            <h2>Tune <span class="accent">speed vs. recall</span> with <code>ef_search</code></h2>
+            <p class="lede">Higher <code>ef_search</code> explores more graph neighbors—boosting accuracy at a tiny latency cost.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice · Vector Index &amp; Filter Audit (25 mins)</h3>
-            <p><strong>1. Provision:</strong> Start <code>pgvector</code> or <code>Qdrant</code> locally and insert 10,000 chunks across 20 tenants (one minority tenant with 50 docs).</p>
-            <p><strong>2. Build HNSW:</strong> Create index with <code>M=16</code>, <code>ef_construction=100</code>; measure exact Flat Top-10 as your ground truth.</p>
-            <p><strong>3. Sweep ef_search:</strong> Measure P95 latency &amp; Recall@10 at <code>ef_search = 10, 40, 120</code>.</p>
-            <p><strong>4. Break &amp; fix filtering:</strong> Reproduce 0-result post-filtering on the 0.5% tenant, then verify inline filter / <code>iterative_scan</code> restores 10/10 results.</p>
+          <div class="sandbox-box" id="ep13-ef-box">
+            <div class="demo-bar" id="ep13-ef-bar">
+              <span class="demo-label">ef_search:</span>
+              <button type="button" class="demo-pill" data-ef="10">10 (Fastest)</button>
+              <button type="button" class="demo-pill is-on" data-ef="80">80 (Sweet Spot ⭐)</button>
+              <button type="button" class="demo-pill" data-ef="160">160 (Max Recall)</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Recall@10 Accuracy</small><strong id="ep13-e-rec" style="color:#72d6cf;">97% ✅</strong></div>
+              <div class="kv-stat"><small>P95 Query Latency</small><strong id="ep13-e-lat">5.2 ms</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep13-e-note">Balanced default—nearly exact Flat-scan quality at 100× the speed!</div>
           </div>
         </section>
 
@@ -1517,7 +1532,7 @@
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1860,6 +1875,7 @@
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2142,6 +2158,65 @@
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp13Sandboxes() {
+        const recBar = document.getElementById("ep13-rec-bar");
+        if (recBar) {
+          recBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-rec]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.rec === "det";
+            recBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep13-rec-json").textContent = ok
+              ? 'id: "doc42#c07" · tenant: "acme" · groups: ["eng", "ops"]'
+              : 'id: "a9f1-82c..." (new UUID every run!) · old version still in DB!';
+            const r = document.getElementById("ep13-rec-note");
+            r.textContent = ok
+              ? "CLEAN UPSERT ✅ — Overwrote existing chunk; 0 duplicate ghost chunks!"
+              : "DUPLICATES ❌ — Old outdated policy chunks stay in search results!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+
+        const fltBar = document.getElementById("ep13-flt-bar");
+        if (fltBar) {
+          fltBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-flt]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.flt === "iter";
+            fltBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const res = document.getElementById("ep13-f-res");
+            res.textContent = ok ? "10 / 10 Docs ✅" : "0 / 10 Docs 💥";
+            res.style.color = ok ? "#72d6cf" : "#ff8e8e";
+            const r = document.getElementById("ep13-f-note");
+            r.textContent = ok
+              ? "pgvector 0.8+ automatically expands graph traversal until all 10 tenant matches are found!"
+              : "EMPTY RESULT ❌ — Top 10 global hits belonged to larger tenants and got filtered out!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+
+        const efData = {
+          "10": { rec: "78% (Misses top docs ⚠️)", lat: "2.1 ms", note: "Too shallow—skips relevant neighbors on dense clusters." },
+          "80": { rec: "97% ✅", lat: "5.2 ms", note: "Balanced default—nearly exact Flat-scan quality at 100× the speed!" },
+          "160": { rec: "99.4% ✅", lat: "9.8 ms", note: "Near-perfect recall when accuracy matters more than a few extra milliseconds." }
+        };
+        const efBar = document.getElementById("ep13-ef-bar");
+        if (efBar) {
+          efBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-ef]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = efData[btn.dataset.ef];
+            efBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep13-e-rec").textContent = d.rec;
+            document.getElementById("ep13-e-lat").textContent = d.lat;
+            document.getElementById("ep13-e-note").textContent = d.note;
+          });
+        }
+      })();
     </script>
   </body>
 </html>

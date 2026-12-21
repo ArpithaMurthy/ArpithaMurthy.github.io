@@ -596,6 +596,36 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .stream-screen {
+        min-height: 54px; padding: 0.65rem 0.8rem; border-radius: 10px;
+        background: #0d1726; border: 1px solid #2b3c54;
+        font-family: ui-monospace, monospace; font-size: 0.84rem; color: #e8f0fa;
+      }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -947,62 +977,46 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Streaming via Server-Sent Events (SSE)" data-notes="Because generating 500 tokens can take five to twelve seconds, a blocking HTTP request makes interactive apps feel broken—like ordering a custom book and waiting in the lobby until the entire hardcover is printed and bound. Setting stream: true switches the response to Content-Type: text/event-stream, which works like watching words typed live onto a ticker tape as data: {JSON}\n\n frames arrive. Each frame holds a small choices[0].delta fragment—a few characters or a partial tool-call argument—bringing Time-To-First-Token down under 400 milliseconds. Pay attention to two crucial wire details that trip up beginners. First, pass stream_options: { include_usage: true } so the provider emits a final summary chunk containing prompt and completion token counts. Second, handle the literal data: [DONE] sentinel cleanly to close the stream without crashing your JSON parser.">
+        <section class="slide visual-slide" data-title="Streaming via Server-Sent Events (SSE)" data-notes="Because generating 500 tokens can take 5 to 12 seconds, waiting for the whole answer makes apps feel frozen. Watch the difference right on screen between Blocking HTTP and Live SSE Streaming—words appear instantly on a ticker tape under 400ms!">
           <div class="slide-copy">
-            <div class="eyebrow">SSE Wire Format</div>
-            <h2>Inside <span class="accent">Server-Sent Events</span> streaming</h2>
-            <p class="lede">Blocking HTTP is waiting for a whole printed book; SSE streaming is watching words typed live on a ticker—dropping first-token wait under 400ms.</p>
+            <div class="eyebrow">Live Streaming Sandbox</div>
+            <h2>Watch <span class="accent">SSE streaming</span> beat blocking HTTP</h2>
+            <p class="lede">Blocking HTTP waits until the entire book is printed; streaming types each word live onto your screen.</p>
             <ul class="takeaway-list">
-              <li>Each event delivers incremental <code>delta</code> text or tool-call fragments</li>
-              <li>Enable <code>stream_options: {"include_usage": true}</code> for billing logs</li>
-              <li>Stream terminates on <code>data: [DONE]</code> (or provider stop event)</li>
+              <li><strong>Chunks (deltas):</strong> Small pieces arrive every few milliseconds.</li>
+              <li><strong>Usage summary:</strong> Final chunk reports exact token count for billing.</li>
+              <li><strong>Done signal:</strong> <code>[DONE]</code> closes the stream cleanly.</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="c">HTTP/1.1 200 OK</span>
-<span class="c">Content-Type: text/event-stream</span>
-
-<span class="k">data:</span> {<span class="v">"choices"</span>:[{<span class="v">"delta"</span>:{<span class="v">"content"</span>:<span class="v">"Refund "</span>},<span class="v">"finish_reason"</span>:<span class="k">null</span>}]}
-
-<span class="k">data:</span> {<span class="v">"choices"</span>:[{<span class="v">"delta"</span>:{<span class="v">"content"</span>:<span class="v">"approved."</span>},<span class="v">"finish_reason"</span>:<span class="k">null</span>}]}
-
-<span class="k">data:</span> {<span class="v">"choices"</span>:[{<span class="v">"delta"</span>:{},<span class="v">"finish_reason"</span>:<span class="v">"stop"</span>}]}
-
-<span class="c"># Requires stream_options: {"include_usage": true}</span>
-<span class="k">data:</span> {<span class="v">"choices"</span>:[],<span class="v">"usage"</span>:{<span class="v">"prompt_tokens"</span>:<span class="v">412</span>,<span class="v">"completion_tokens"</span>:<span class="v">3</span>}}
-
-<span class="k">data:</span> <span class="v">[DONE]</span></pre>
+          <div class="sandbox-box" id="ep6-sse-box">
+            <div class="demo-bar" id="ep6-sse-bar">
+              <span class="demo-label">Try Mode:</span>
+              <button type="button" class="demo-pill is-on" data-sse="stream">Live SSE Stream ▶</button>
+              <button type="button" class="demo-pill" data-sse="block">Blocking HTTP ⏳</button>
+            </div>
+            <div class="stream-screen" id="ep6-sse-screen">&quot;Refund &quot; → &quot;approved.&quot; → [DONE]</div>
+            <div class="sandbox-readout" id="ep6-sse-readout">First word appeared in 320ms! Usage logged: 412 in + 3 out tokens.</div>
+          </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Client: Streaming + AbortController Stop Button" data-notes="Streaming introduces a critical lifecycle requirement: user cancellation. When a user sees the model going in the wrong direction and clicks a Stop button or closes the browser tab, simply hiding the UI text wastes money if the server socket stays open. Pass an AbortController signal into your fetch or SDK call in TypeScript—or cancel the async task and close the HTTP response stream in Python. Crucially, propagate the client disconnect signal from your backend route all the way upstream to the LLM provider. Closing the TCP stream tells the inference engine to stop decoding immediately, halting output token billing. Catch the expected AbortError cleanly so intentional cancellations don't pollute your error alerts.">
+        <section class="slide visual-slide" data-title="Worked Client: Streaming + AbortController Stop Button" data-notes="When a user clicks Stop mid-reply, simply hiding text on the frontend wastes money if the AI server keeps generating. Watch what happens on screen when we hit Stop mid-sentence—the server connection closes and freezes our token bill immediately!">
           <div class="slide-copy">
-            <div class="eyebrow">Cancellation Control</div>
-            <h2>Wire <span class="accent">AbortController</span> to your Stop button</h2>
-            <p class="lede">Propagate user cancellations all the way upstream so the GPU stops generating—and billing—immediately.</p>
+            <div class="eyebrow">Live Stop Button</div>
+            <h2>Wire <span class="accent">Stop</span> to freeze billing immediately</h2>
+            <p class="lede">Pass an abort signal to the server so clicking Stop halts GPU generation—and token charges—on the spot.</p>
             <ul class="takeaway-list">
-              <li>Attach <code>req.signal</code> on backend routes to abort upstream calls on tab close</li>
-              <li>Ignore expected <code>AbortError</code> / <code>APIUserAbortError</code> cleanly instead of logging fake 500s</li>
-              <li>Still track approximate partial tokens generated before abort</li>
+              <li><strong>Forward cancel:</strong> Close the upstream stream when the user clicks Stop or closes the tab.</li>
+              <li><strong>Clean logs:</strong> Treat user-triggered aborts as normal, not server crashes.</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="k">const</span> controller = <span class="k">new</span> AbortController();
-stopBtn.onclick = () => controller.abort();
-
-<span class="k">try</span> {
-  <span class="k">const</span> stream = <span class="k">await</span> client.chat.completions.create({
-    model: <span class="v">"gpt-4.1-mini-2025-04-14"</span>,
-    stream: <span class="k">true</span>,
-    stream_options: { include_usage: <span class="k">true</span> },
-    messages,
-  }, { signal: controller.signal });
-
-  <span class="k">for await</span> (<span class="k">const</span> chunk <span class="k">of</span> stream) {
-    <span class="k">const</span> text = chunk.choices[<span class="v">0</span>]?.delta?.content ?? <span class="v">""</span>;
-    <span class="k">if</span> (text) appendToUI(text);
-    <span class="k">if</span> (chunk.usage) recordUsage(chunk.usage);
-  }
-} <span class="k">catch</span> (err) {
-  <span class="k">if</span> (err?.name !== <span class="v">"AbortError"</span> &amp;&amp; err?.name !== <span class="v">"APIUserAbortError"</span>) <span class="k">throw</span> err;
-}</pre>
+          <div class="sandbox-box" id="ep6-abort-box">
+            <div class="demo-bar">
+              <button type="button" class="demo-pill is-on" id="ep6-start-btn">Start Long Reply ▶</button>
+              <button type="button" class="demo-pill" id="ep6-stop-btn" style="border-color:#ff8e8e;color:#ff9e9e;">🛑 STOP</button>
+            </div>
+            <div class="stream-screen" id="ep6-abort-screen">Click &quot;Start Long Reply ▶&quot; then hit STOP mid-sentence!</div>
+            <div class="sandbox-readout" id="ep6-abort-readout">Tokens billed: 0 / 500</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Streaming Structured JSON vs. Buffering Side Effects" data-notes="Should you stream everything directly to your UI and database? Not blindly! In production, structured streaming splits into two distinct patterns. For read-only progressive UI cards—like streaming a title, summary bullets, and tags—you can use an incremental partial-JSON parser such as Rust-backed jiter (or partial-json in TypeScript) to close open quotes and brackets on every SSE delta so cards populate live. By contrast, for tool arguments, SQL queries, or payment/database mutations, you must NEVER act on partial deltas: buffer every tool_calls fragment until finish_reason is stop or tool_calls, validate the complete object with Pydantic or Zod, and only then execute side effects.">
@@ -1025,33 +1039,25 @@ stopBtn.onclick = () => controller.abort();
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Incremental JSON (jiter) vs. Tool Buffering" data-notes="Here is what production structured streaming looks like in Python. On the UI-card path, each delta.content chunk appends to a string buffer, and jiter.from_json with partial_mode=&quot;trailing-strings&quot; safely extracts partial fields like title or bullets as they arrive—falling back silently on incomplete keys until the next token. On the tool-execution path, we accumulate delta.tool_calls arguments by index into a buffer dictionary and wait strictly until finish_reason == &quot;tool_calls&quot; before parsing JSON, running Pydantic validation, and invoking the actual tool function. Never execute a partial tool call mid-stream.">
+        <section class="slide visual-slide" data-title="Worked Code: Incremental JSON (jiter) vs. Tool Buffering" data-notes="Watch how smart apps stream UI smoothly while keeping real actions safe across Chunk 1, Chunk 2, and the Final Chunk. Your UI card updates live as words arrive, while the actual Refund Tool stays locked until the full JSON arrives and finish_reason says tool_calls!">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Streaming JSON</div>
-            <h2>Live cards with <code>jiter</code>, <span class="accent">safe tool execution</span></h2>
-            <p class="lede">Separate visual progress from state mutations: partial-parse UI fields on every delta, but gate tools behind <code>finish_reason</code>.</p>
-            <ul class="takeaway-list">
-              <li><code>jiter</code> (used in OpenAI's Python SDK) parses partial UTF-8 JSON safely</li>
-              <li><code>partial_mode="trailing-strings"</code> avoids flickering unfinished keys</li>
-              <li>Buffer <code>tool_calls</code> by index until <code>finish_reason == "tool_calls"</code></li>
-            </ul>
+            <div class="eyebrow">Live Stream Safety</div>
+            <h2>Stream UI live, <span class="accent">wait before acting</span></h2>
+            <p class="lede">Show partial progress on screen, but never fire a real tool or database write until the full stream finishes.</p>
           </div>
-          <pre class="code-card"><span class="k">import</span> jiter
-
-json_buf, tool_args = <span class="v">""</span>, {}
-<span class="k">async for</span> chunk <span class="k">in</span> stream:
-    <span class="k">if not</span> chunk.choices: <span class="k">continue</span>  <span class="c"># Final usage-only chunk</span>
-    delta = chunk.choices[<span class="v">0</span>].delta
-    <span class="k">if</span> delta.content:  <span class="c"># 1. Progressive UI card (read-only)</span>
-        json_buf += delta.content
-        <span class="k">try</span>:
-            partial = jiter.from_json(json_buf.encode(), partial_mode=<span class="v">"trailing-strings"</span>)
-            push_ui_card(partial)  <span class="c"># Safe: display only</span>
-        <span class="k">except</span> ValueError: <span class="k">pass</span>
-    <span class="k">for</span> tc <span class="k">in</span> delta.tool_calls <span class="k">or</span> []:  <span class="c"># 2. Buffer tool args</span>
-        tool_args[tc.index] = tool_args.get(tc.index, <span class="v">""</span>) + (tc.function.arguments <span class="k">or</span> <span class="v">""</span>)
-    <span class="k">if</span> chunk.choices[<span class="v">0</span>].finish_reason == <span class="v">"tool_calls"</span>:
-        run_validated_tools(tool_args)  <span class="c"># Pydantic validate → execute</span></pre>
+          <div class="sandbox-box" id="ep6-json-box">
+            <div class="demo-bar" id="ep6-json-bar">
+              <span class="demo-label">Stream Progress:</span>
+              <button type="button" class="demo-pill is-on" data-chunk="1">Chunk 1</button>
+              <button type="button" class="demo-pill" data-chunk="2">Chunk 2</button>
+              <button type="button" class="demo-pill" data-chunk="3">Chunk 3 (Done)</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>UI Card (Live)</small><strong id="ep6-ui-card" style="font-size:0.95rem;color:#72d6cf;">{ &quot;status&quot;: &quot;Refun...&quot; }</strong></div>
+              <div class="kv-stat"><small>Tool Execution</small><strong id="ep6-tool-gate" style="font-size:0.95rem;color:#ffc27a;">LOCKED 🔒 (Buffering)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep6-json-readout">Partial JSON shown safely to user; tool waits for finish_reason = &quot;tool_calls&quot;.</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Rate Limits: RPM vs. TPM & Token Bucket Exhaustion" data-notes="Why do teams hit HTTP 429 rate limits when they are only sending ten requests per minute? Because LLM gateways run two separate toll booths side by side: Requests Per Minute (RPM) counts how many cars pull through per minute, while Tokens Per Minute (TPM) counts how many total passengers ride inside those cars! If your RPM quota is 500 cars/min and your TPM quota is 200,000 passengers/min, firing ten 25,000-token RAG prompts in sixty seconds is like rolling ten packed tour buses up to the plaza: the car booth is 98% empty, yet 250,000 passengers immediately overflow the TPM booth and trip HTTP 429s. Worse, max_tokens reserves worst-case passenger seats upfront on many gateways. Always size concurrency and prompt budgets against TPM—not just request counts.">
@@ -1086,32 +1092,25 @@ json_buf, tool_args = <span class="v">""</span>, {}
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Exponential Backoff, Full Jitter & Retry-After" data-notes="When a 429 or 503 hits, never retry immediately in a tight loop, and never use fixed 1-second sleeps. Imagine a crowded room where 500 workers get cut off at once and everyone waits exactly one second before shouting again at the same instant—that synchronized thundering herd knocks the gateway right back over. Instead, first inspect HTTP headers for Retry-After telling you the exact seconds to wait. Otherwise, compute exponential backoff capped at a ceiling (min(max_delay, base * 2^attempt)) and apply full random jitter (random.uniform(0, exp_cap)) so everyone in the crowded room steps back at slightly different random times instead of shouting at once. Combine that math with a strict retry budget—say three attempts max—so interactive requests fail over to a backup model instead of hanging.">
+        <section class="slide visual-slide" data-title="Exponential Backoff, Full Jitter & Retry-After" data-notes="When a 429 rate limit hits, never make 500 callers wait the exact same 1 second—they will all retry together and crash the server again! Compare Fixed 1s Retry versus Full Random Jitter right on screen to see how spreading retries out keeps traffic smooth.">
           <div class="slide-copy">
-            <div class="eyebrow">Retry Mathematics</div>
-            <h2>Exponential backoff, <span class="accent">full jitter</span> &amp; <code>Retry-After</code></h2>
-            <p class="lede">Instead of a crowded room shouting at once, full jitter lets each caller step back at slightly different random times—and always honors <code>Retry-After</code>.</p>
+            <div class="eyebrow">Live Retry Sandbox</div>
+            <h2>Break the <span class="accent">thundering herd</span> with jitter</h2>
+            <p class="lede">Always honor <code>Retry-After</code> first, then add random jitter so callers don&apos;t retry at the exact same millisecond.</p>
             <ul class="takeaway-list">
-              <li>Honor <code>Retry-After</code> seconds first when present on 429/503</li>
-              <li>Use <code>random(0, min(cap, base * 2**attempt))</code> to break sync</li>
-              <li>Cap total retry budget (e.g. 3 attempts) before circuit fallback</li>
+              <li><strong>Fixed sleep:</strong> Everyone retries at <code>1.0s</code> → instant second crash.</li>
+              <li><strong>Full jitter:</strong> Callers spread out randomly → smooth recovery.</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="k">import</span> asyncio, random
-
-<span class="k">def</span> <span class="v">compute_delay</span>(attempt: int, retry_after: str | None) -> float:
-    <span class="k">if</span> retry_after <span class="k">and</span> retry_after.isdigit():
-        <span class="k">return</span> min(float(retry_after), <span class="v">30.0</span>) + random.uniform(<span class="v">0</span>, <span class="v">0.5</span>)
-    exp_cap = min(<span class="v">20.0</span>, <span class="v">0.6</span> * (<span class="v">2</span> ** attempt))
-    <span class="k">return</span> random.uniform(<span class="v">0.0</span>, exp_cap)  <span class="c"># Full jitter prevents herds</span>
-
-<span class="k">async def</span> <span class="v">with_backoff</span>(fn, max_attempts=<span class="v">3</span>):
-    <span class="k">for</span> attempt <span class="k">in</span> range(max_attempts):
-        <span class="k">try</span>:
-            <span class="k">return await</span> fn()
-        <span class="k">except</span> RetryableAPIError <span class="k">as</span> exc:
-            <span class="k">if</span> attempt == max_attempts - <span class="v">1</span>: <span class="k">raise</span>
-            <span class="k">await</span> asyncio.sleep(compute_delay(attempt, exc.retry_after))</pre>
+          <div class="sandbox-box" id="ep6-jitter-box">
+            <div class="demo-bar" id="ep6-jitter-bar">
+              <span class="demo-label">Retry Strategy (5 callers):</span>
+              <button type="button" class="demo-pill is-on" data-jit="fixed">Fixed 1.0s ❌</button>
+              <button type="button" class="demo-pill" data-jit="jitter">Full Jitter ✅</button>
+            </div>
+            <div class="stream-screen" id="ep6-jitter-screen">Caller 1: 1.0s | Caller 2: 1.0s | Caller 3: 1.0s | Caller 4: 1.0s | Caller 5: 1.0s</div>
+            <div class="sandbox-readout is-bad" id="ep6-jitter-readout">COLLISION 💥 — All 5 callers hit the API at the exact same instant!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="4xx Bugs vs. 429/5xx + Circuit Breakers" data-notes="Retrying the wrong status code makes outages worse. Client errors like 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Model Not Found, and 422 Schema Validation Error are deterministic bugs—retrying them three times only triples latency and burns quota. Fail fast and alert on 4xx (except 408 timeout and 429 rate limit). Conversely, 429 and 500/502/503/504 are transient server conditions safe to retry. During prolonged provider outages, wrap calls in a Circuit Breaker: after N consecutive failures, trip the circuit Open for 30 seconds and route immediately to a secondary provider or fallback model rather than queuing doomed requests.">
@@ -1139,43 +1138,40 @@ json_buf, tool_args = <span class="v">""</span>, {}
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Pattern: Resilient Streaming Wrapper" data-notes="Putting streaming and resilience together reveals two edge cases people forget: pre-stream retries and per-chunk idle timeouts. First, if the initial HTTP connection fails with a 429 or 503 before any token arrives, retry cleanly with backoff or fail over to your secondary model. Second, once the SSE stream opens, an overall request timeout is not enough—a stalled provider might stop sending bytes mid-sentence while keeping the TCP socket alive! Wrap each next(chunk) read in a short per-chunk idle timeout, say 8 seconds. If chunks stall mid-stream after tokens have already been emitted, re-raise instead of falling back to stream a second partial answer from token 0; only fall back to the secondary provider when zero tokens have been sent.">
+        <section class="slide visual-slide" data-title="Worked Pattern: Resilient Streaming Wrapper" data-notes="What happens when a stream fails? Test both cases right here: if the primary model fails BEFORE sending the first word, safely switch to your backup model. If it stalls MID-SENTENCE after words are already on screen, stop cleanly instead of stitching two different answers together!">
           <div class="slide-copy">
-            <div class="eyebrow">Production Wrapper</div>
-            <h2>Per-chunk timeouts + <span class="accent">secondary fallback</span></h2>
-            <p class="lede">Guard both the initial handshake and every incremental SSE frame against silent mid-stream hangs.</p>
+            <div class="eyebrow">Stream Recovery</div>
+            <h2>When to <span class="accent">switch models</span> vs. stop</h2>
+            <p class="lede">Guard every chunk with an 8-second idle timeout—and only fail over to a backup model if 0 words were sent.</p>
           </div>
-          <pre class="code-card"><span class="k">async def</span> <span class="v">resilient_stream</span>(primary, fallback, messages):
-    <span class="k">for</span> adapter <span class="k">in</span> (primary, fallback):
-        <span class="k">if</span> breaker.is_open(adapter.name): <span class="k">continue</span>
-        sent_any = <span class="k">False</span>
-        <span class="k">try</span>:
-            stream = <span class="k">await</span> with_backoff(<span class="k">lambda</span>: adapter.open_stream(messages))
-            <span class="k">while True</span>:
-                chunk = <span class="k">await</span> asyncio.wait_for(anext(stream), timeout=<span class="v">8.0</span>)
-                <span class="k">if</span> chunk.done:
-                    breaker.record_success(adapter.name); <span class="k">return</span>
-                sent_any = <span class="k">True</span>; <span class="k">yield</span> chunk
-        <span class="k">except</span> StopAsyncIteration:
-            <span class="k">return</span>
-        <span class="k">except</span> (asyncio.TimeoutError, RetryableAPIError):
-            breaker.record_failure(adapter.name)
-            <span class="k">if</span> sent_any: <span class="k">raise</span>  <span class="c"># Never replay a second answer mid-stream</span>
-    <span class="k">raise</span> RuntimeError(<span class="v">"All model providers unavailable"</span>)</pre>
+          <div class="sandbox-box" id="ep6-rec-box">
+            <div class="demo-bar" id="ep6-rec-bar">
+              <span class="demo-label">Simulate Failure:</span>
+              <button type="button" class="demo-pill is-on" data-rec="pre">Fail Before Word 1</button>
+              <button type="button" class="demo-pill" data-rec="mid">Stall Mid-Sentence</button>
+            </div>
+            <div class="sandbox-readout" id="ep6-rec-readout">0 words sent yet → Silently switch to Backup Model ✅ (User sees seamless reply!)</div>
+          </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Build &amp; Chaos-Test a Resilient Stream" data-notes="For hands-on practice, build a standalone resilient streaming client and test it against simulated failures—never wait for a real production outage to discover your retry logic is broken. Write a tiny local mock server in FastAPI, Express, or Node HTTP that injects three distinct faults. First, return HTTP 429 with Retry-After: 2; second, open an SSE stream, emit three chunks, and hang silently for 15 seconds; third, return HTTP 503 indefinitely on the primary endpoint. Verify your client honors Retry-After plus jitter, triggers your 5-second per-chunk idle timeout, fails fast on 400 errors, and trips the circuit breaker to your fallback model. Finally, send a truncated stream ending with finish_reason='length' and verify your JSON buffer rejects it instead of shipping corrupt data.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Chaos-Test Your AI Client" data-notes="Let's watch how a resilient client responds to three real API faults right on screen—a 429 Rate Limit, a 15-second Stream Stall, and a 400 Bad Prompt—in milliseconds.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Build &amp; chaos-test a <span class="accent">resilient stream wrapper</span></h2>
-            <p class="lede">Verify <code>Retry-After</code>, per-chunk idle timeouts, <code>AbortController</code>, and model fallback locally against a fault-injecting mock server.</p>
+            <div class="eyebrow">Live Chaos Switchboard</div>
+            <h2>Chaos-test <span class="accent">API failures</span> on screen</h2>
+            <p class="lede">Click each fault below to verify how a production client handles rate limits, hangs, and bad inputs.</p>
           </div>
-          <div class="lab-card">
-            <h3>Hands-On Practice · Fault-Injection Streaming Exercise (25 mins)</h3>
-            <p><strong>1. Mock Faults:</strong> Spin up a local SSE server returning: (a) <code>429 + Retry-After: 2</code>, (b) 3 chunks then a 15s stall, (c) persistent <code>503</code>.</p>
-            <p><strong>2. Client:</strong> Implement <code>stream_with_resilience()</code> with <code>stream_options.include_usage</code>, <code>AbortSignal</code>, and a 5s per-chunk timeout.</p>
-            <p><strong>3. Verify:</strong> Assert non-retryable <code>400</code> fails in &lt;50ms, <code>429</code> waits ≥2s + jitter, and <code>503</code> trips fallback cleanly.</p>
-            <p><strong>4. Safety Check:</strong> Send a truncated <code>finish_reason=&quot;length&quot;</code> JSON stream and confirm your parser rejects it safely.</p>
+          <div class="sandbox-box" id="ep6-chaos-box">
+            <div class="demo-bar" id="ep6-chaos-bar">
+              <span class="demo-label">Inject Fault:</span>
+              <button type="button" class="demo-pill is-on" data-fault="429">429 Rate Limit</button>
+              <button type="button" class="demo-pill" data-fault="stall">15s Silent Hang</button>
+              <button type="button" class="demo-pill" data-fault="400">400 Bad Prompt</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Client Action</small><strong id="ep6-ch-act" style="font-size:1.05rem;">Wait Retry-After + Jitter</strong></div>
+              <div class="kv-stat"><small>Outcome</small><strong id="ep6-ch-out" style="color:#72d6cf;font-size:1.05rem;">Succeeds on Retry ✅</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep6-ch-readout">Honors Retry-After: 2s + random jitter, then completes smoothly.</div>
           </div>
         </section>
 
@@ -1490,7 +1486,7 @@ json_buf, tool_args = <span class="v">""</span>, {}
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1833,6 +1829,7 @@ json_buf, tool_args = <span class="v">""</span>, {}
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2115,6 +2112,131 @@ json_buf, tool_args = <span class="v">""</span>, {}
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      // In-slide Interactive Sandboxes for Episode 6
+      (function initEp6Sandboxes() {
+        const sseBar = document.getElementById("ep6-sse-bar");
+        if (sseBar) {
+          sseBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-sse]");
+            if (!btn) return;
+            e.stopPropagation();
+            const isStream = btn.dataset.sse === "stream";
+            sseBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep6-sse-screen").textContent = isStream
+              ? '"Refund " → "approved." → [DONE]'
+              : '⏳ Waiting 5.2 seconds... (blank screen until all 500 tokens finish)';
+            const r = document.getElementById("ep6-sse-readout");
+            r.textContent = isStream
+              ? "First word appeared in 320ms! Usage logged: 412 in + 3 out tokens."
+              : "5,200ms blank wait ❌ — Users think the app is broken!";
+            r.classList.toggle("is-bad", !isStream);
+          });
+        }
+
+        const startBtn = document.getElementById("ep6-start-btn");
+        const stopBtn = document.getElementById("ep6-stop-btn");
+        const abScreen = document.getElementById("ep6-abort-screen");
+        const abReadout = document.getElementById("ep6-abort-readout");
+        let abTimer = null;
+        let abCount = 0;
+        const sampleWords = ["Here", "is", "your", "complete", "quarterly", "audit", "report", "covering", "all", "invoices", "and", "vendor", "credits..."];
+        if (startBtn && stopBtn) {
+          startBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            clearInterval(abTimer);
+            abCount = 0;
+            abScreen.textContent = "";
+            abReadout.classList.remove("is-bad");
+            abTimer = setInterval(() => {
+              if (abCount >= sampleWords.length) { clearInterval(abTimer); return; }
+              abScreen.textContent += (abCount ? " " : "") + sampleWords[abCount];
+              abCount++;
+              abReadout.textContent = `Streaming... Tokens billed so far: ${abCount * 8} / 500`;
+            }, 340);
+          });
+          stopBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            clearInterval(abTimer);
+            abReadout.textContent = `🛑 ABORTED! GPU halted immediately — billed only ${abCount * 8} tokens instead of 500!`;
+          });
+        }
+
+        const jsonChunks = {
+          1: { ui: '{ "status": "Refun..." }', gate: "LOCKED 🔒 (Buffering)", msg: 'Partial JSON shown safely to user; tool waits for finish_reason = "tool_calls".' },
+          2: { ui: '{ "status": "Refunded", "amt": 42 }', gate: "LOCKED 🔒 (Validating)", msg: "UI looks complete, but tool still waits for final end-of-stream check!" },
+          3: { ui: '{ "status": "Refunded", "amt": 42 }', gate: "EXECUTED ✅ (Validated!)", msg: 'finish_reason == "tool_calls" received → Safe to run refund_user(42)!' }
+        };
+        const jBar = document.getElementById("ep6-json-bar");
+        if (jBar) {
+          jBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-chunk]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = jsonChunks[btn.dataset.chunk];
+            jBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep6-ui-card").textContent = d.ui;
+            const g = document.getElementById("ep6-tool-gate");
+            g.textContent = d.gate;
+            g.style.color = btn.dataset.chunk === "3" ? "#72d6cf" : "#ffc27a";
+            document.getElementById("ep6-json-readout").textContent = d.msg;
+          });
+        }
+
+        const jitBar = document.getElementById("ep6-jitter-bar");
+        if (jitBar) {
+          jitBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-jit]");
+            if (!btn) return;
+            e.stopPropagation();
+            const isJit = btn.dataset.jit === "jitter";
+            jitBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep6-jitter-screen").textContent = isJit
+              ? "Caller 1: 0.3s | Caller 2: 0.7s | Caller 3: 1.4s | Caller 4: 1.9s | Caller 5: 2.3s"
+              : "Caller 1: 1.0s | Caller 2: 1.0s | Caller 3: 1.0s | Caller 4: 1.0s | Caller 5: 1.0s";
+            const r = document.getElementById("ep6-jitter-readout");
+            r.textContent = isJit
+              ? "SMOOTH ✅ — Random jitter spreads callers out so the server recovers!"
+              : "COLLISION 💥 — All 5 callers hit the API at the exact same instant!";
+            r.classList.toggle("is-bad", !isJit);
+          });
+        }
+
+        const recBar = document.getElementById("ep6-rec-bar");
+        if (recBar) {
+          recBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-rec]");
+            if (!btn) return;
+            e.stopPropagation();
+            const pre = btn.dataset.rec === "pre";
+            recBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const r = document.getElementById("ep6-rec-readout");
+            r.textContent = pre
+              ? "0 words sent yet → Silently switch to Backup Model ✅ (User sees seamless reply!)"
+              : "Words already on screen → Stop & show clean retry button ❌ (Never glue two different replies!)";
+            r.classList.toggle("is-bad", !pre);
+          });
+        }
+
+        const faults = {
+          "429": { act: "Wait Retry-After + Jitter", out: "Succeeds on Retry ✅", msg: "Honors Retry-After: 2s + random jitter, then completes smoothly." },
+          stall: { act: "8s Per-Chunk Timeout Fires", out: "Fails Over Cleanly ✅", msg: "Stops hanging connection after 8s instead of waiting 60s." },
+          "400": { act: "Fail Fast (< 50ms)", out: "No Wasted Retries ✅", msg: "400 is a client bug—never retry it! Surface clear fix immediately." }
+        };
+        const chBar = document.getElementById("ep6-chaos-bar");
+        if (chBar) {
+          chBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-fault]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = faults[btn.dataset.fault];
+            chBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep6-ch-act").textContent = d.act;
+            document.getElementById("ep6-ch-out").textContent = d.out;
+            document.getElementById("ep6-ch-readout").textContent = d.msg;
+          });
+        }
+      })();
     </script>
   </body>
 </html>

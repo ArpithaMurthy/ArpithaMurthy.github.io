@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -933,37 +958,21 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Pydantic Schema & Parallel Correlation" data-notes="Here is the clean single-source-of-truth pattern in Python using Pydantic. The same SearchInvoicesArgs model generates the JSON Schema sent to the model AND validates the raw JSON arguments that come back. Notice the pattern regex and description on since_date, plus the Literal enum on status. Also notice the execution loop at the bottom: modern models frequently emit multiple tool_calls in parallel on a single turn—for instance, looking up two invoice IDs at once. Your dispatcher must loop over every tool_call, run or validate each one, and return a separate tool message whose tool_call_id matches tc.id exactly, or the provider API will reject the next turn with a 400 error.">
+        <section class="slide visual-slide" data-title="Worked Pydantic Schema & Parallel Correlation" data-notes="One schema contract both advertises the tool to the LLM and validates its arguments on return. When the model fires multiple parallel tool calls in one turn, every result MUST echo its exact tool_call_id or the API rejects the next turn.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code</div>
-            <h2>Pydantic schema + <span class="accent">tool_call_id</span> correlation</h2>
-            <p class="lede">One Pydantic class both advertises the schema to the LLM and validates untrusted JSON on return.</p>
-            <ul class="takeaway-list">
-              <li><code>Field(description=...)</code> guides argument formatting</li>
-              <li>Parallel <code>msg.tool_calls</code> can fire in one model turn</li>
-              <li>Every tool output MUST echo its matching <code>tc.id</code></li>
-            </ul>
+            <div class="eyebrow">Tool Correlation</div>
+            <h2>Validate args + echo <span class="accent">tool_call_id</span></h2>
+            <p class="lede">Turn bad argument formats into helpful self-healing messages, and match every reply to its call ID.</p>
           </div>
-          <pre class="code-card" style="font-size:clamp(0.74rem,0.88vw,0.86rem);line-height:1.38;padding:0.8rem 0.95rem;max-height:58vh;overflow:auto;"><span class="k">class</span> <span class="v">SearchInvoicesArgs</span>(BaseModel):
-    <span class="c">"""Look up invoices for the authenticated tenant. Do NOT use for payouts."""</span>
-    status: Literal[<span class="v">"pending"</span>, <span class="v">"flagged"</span>, <span class="v">"paid"</span>]
-    since_date: str = Field(
-        pattern=<span class="v">r"^\d{4}-\d{2}-\d{2}$"</span>,
-        description=<span class="v">"Start date in strict ISO YYYY-MM-DD format"</span>,
-    )
-
-<span class="c"># Parallel tool_calls correlation loop</span>
-<span class="k">for</span> tc <span class="k">in</span> msg.tool_calls:
-    <span class="k">try</span>:
-        args = SearchInvoicesArgs.model_validate_json(tc.function.arguments)
-        result = search_invoices(session.tenant_id, args)
-    <span class="k">except</span> ValidationError <span class="k">as</span> exc:
-        result = <span class="k">f</span><span class="v">"Error: invalid args ({exc.errors()[0]['msg']}). Use YYYY-MM-DD."</span>
-    msgs.append({
-        <span class="k">"role"</span>: <span class="v">"tool"</span>,
-        <span class="k">"tool_call_id"</span>: tc.id,
-        <span class="k">"content"</span>: json.dumps(result),
-    })</pre>
+          <div class="sandbox-box" id="ep18-tc-box">
+            <div class="demo-bar" id="ep18-tc-bar">
+              <span class="demo-label">Test Call:</span>
+              <button type="button" class="demo-pill is-on" data-tc="ok">Valid Parallel Calls ✅</button>
+              <button type="button" class="demo-pill" data-tc="fmt">Bad Date Format ⚠️</button>
+              <button type="button" class="demo-pill" data-tc="noid">Missing tool_call_id ❌</button>
+            </div>
+            <div class="sandbox-readout" id="ep18-tc-note">Matched call_1 &amp; call_2 cleanly—next turn succeeds!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Actionable Error Payloads for Self-Healing" data-notes="Notice what happened inside that except ValidationError block: instead of crashing like a broken web page with a generic 500 error, we behaved like a helpful form telling you 'Expected YYYY-MM-DD' right beside the input box. Suppose the model passes since_date equals 'yesterday'. Pydantic rejects it immediately with zero database side effects, and your backend replies: Error: since_date must be YYYY-MM-DD, got yesterday; today is 2026-05-12. On the very next turn, the model reads that hint, self-heals to 2026-05-11, and succeeds! Always pair this self-healing pattern with a per-tool retry cap—like at most two validation retries—so a genuinely confused model cannot spin forever.">
@@ -1084,39 +1093,21 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python Interrupt Gate" data-notes="Look at how compact and rock-solid a deterministic interrupt gate is in Python. Because TIER_3_SCHEMAS is enforced in code inside the dispatcher, no amount of clever prompt injection in a vendor invoice can trick the agent into releasing a payout or sending an external email silently. Before pausing, we look up the tool's Pydantic schema (PayoutArgs or EmailArgs) and validate the arguments so the approval UI only renders clean typed values, save the checkpoint keyed by run_id, and exit the loop with stop_reason equals awaiting_approval. On resume, if the human denies the request, we don't crash—we append a tool message saying 'Action rejected by human reviewer' so the model can gracefully explain the denial or offer an alternative.">
+        <section class="slide visual-slide" data-title="Worked Python Interrupt Gate" data-notes="High-risk actions like sending payouts or external emails must pause at a hard server-side checkpoint—no prompt injection can bypass it. Watch how approving executes once with an idempotency key, while rejecting feeds the denial cleanly back to the model.">
           <div class="slide-copy">
-            <div class="eyebrow">Implementation Pattern</div>
-            <h2>Enforce the <span class="accent">interrupt gate</span> in Python</h2>
-            <p class="lede">Policy enforcement belongs in deterministic code—never in system-prompt reminders.</p>
-            <ul class="takeaway-list">
-              <li>Validate args <strong>before</strong> pausing so UI renders clean data</li>
-              <li>Store <code>pending_tc</code> server-side; resume by <code>checkpoint_id</code></li>
-              <li>On rejection, feed denial reason back as a <code>tool</code> message</li>
-            </ul>
+            <div class="eyebrow">HITL Checkpoint</div>
+            <h2>Enforce the <span class="accent">interrupt gate</span> in server logic</h2>
+            <p class="lede">Pause high-blast-radius tools before execution, show exact validated parameters, and wait for human approval.</p>
           </div>
-          <pre class="code-card" style="font-size:clamp(0.74rem,0.88vw,0.86rem);line-height:1.38;padding:0.8rem 0.95rem;max-height:58vh;overflow:auto;"><span class="k">TIER_3_SCHEMAS</span> = {
-    <span class="v">"approve_payout"</span>: PayoutArgs,
-    <span class="v">"send_external_email"</span>: EmailArgs,
-}
-
-<span class="k">if</span> schema := TIER_3_SCHEMAS.get(tc.function.name):
-    args = schema.model_validate_json(tc.function.arguments)
-    chk_id = db.save_checkpoint(
-        run_id=session.run_id,
-        actor_id=session.user_id,
-        messages=msgs,
-        pending_tool_call=tc.model_dump(),
-        validated_args=args.model_dump(),
-    )
-    <span class="k">return</span> {
-        <span class="k">"stop_reason"</span>: <span class="v">"awaiting_approval"</span>,
-        <span class="k">"checkpoint_id"</span>: chk_id,
-        <span class="k">"preview"</span>: args.model_dump(),
-    }
-
-<span class="c"># On POST /approve/{chk_id}: verify actor_id == session.user_id,</span>
-<span class="c"># execute once with idempotency_key=chk_id, append tool result, resume!</span></pre>
+          <div class="sandbox-box" id="ep18-hitl-box">
+            <div class="demo-bar" id="ep18-hitl-bar">
+              <span class="demo-label">Pending: approve_payout($1,250)</span>
+              <button type="button" class="demo-pill is-on" data-h="wait">Paused (Checkpoint)</button>
+              <button type="button" class="demo-pill" data-h="app">Approve ✅</button>
+              <button type="button" class="demo-pill" data-h="rej">Reject ❌</button>
+            </div>
+            <div class="sandbox-readout" id="ep18-hitl-note">AWAITING APPROVAL ⏸️ — Payout $0 moved; checkpoint saved with actor_id check.</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Idempotency Keys for Side-Effecting Tools" data-notes="Even with a human approval gate, distributed systems still retry: a user double-clicks Approve, a mobile client loses Wi-Fi and retries POST /resume, or a Stripe payout webhook times out after succeeding on Stripe's servers. Without idempotency keys, your agent will double-pay or send two duplicate emails. Solve this in four steps: first, derive a deterministic idempotency key from the checkpoint or run ID plus tool call ID and canonical arguments; second, check your local ledger table before running the side effect; third, forward that key in the Idempotency-Key HTTP header to Stripe or SendGrid; and fourth, return the cached receipt JSON whenever a duplicate key arrives.">
@@ -1213,18 +1204,24 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Read Tools + Gated Write Tool" data-notes="In this hands-on practice, wire real schema validation and a Tier 3 approval gate into a bounded ReAct loop. First, implement two Tier 1 read tools—get_invoice and search_expense_policy—with Pydantic schemas and strict Field descriptions. Second, test your self-healing error path by prompting with an invalid invoice ID format and returning a crisp correction string so the model fixes itself on turn two. Third, add a Tier 3 write tool, approve_payout, protected by a deterministic HITL confirmation step that prints exact validated JSON parameters and attaches an idempotency key. Finally, test rejecting the approval prompt and verify the agent handles the denial cleanly without calling the payout function.">
+        <section class="slide visual-slide" data-title="Live Simulator: 3-Tier Tool Safety in Action" data-notes="Compare how a safe agent handles all three tool tiers on screen: Tier 1 reads run automatically, invalid arguments return a clear fix hint so the model self-heals on turn 2, and Tier 3 payouts pause for human confirmation.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Implement <span class="accent">2 read tools + 1 HITL write tool</span></h2>
-            <p class="lede">Wire Pydantic validation, self-healing error strings, and a two-key approval checkpoint into a bounded ReAct loop.</p>
+            <div class="eyebrow">Tool Safety Matrix</div>
+            <h2>Test <span class="accent">read, self-heal &amp; gated</span> tools</h2>
+            <p class="lede">See how risk-tiered execution balances speed for reads with zero-trust safety for writes.</p>
           </div>
-          <div class="lab-card">
-            <h3>Hands-On Practice · Validated &amp; Gated Tools (25 mins)</h3>
-            <p><strong>1. Tier-1 Reads:</strong> Build <code>get_invoice(invoice_id)</code> &amp; <code>search_policy(query)</code> using Pydantic models + explicit <code>Field(description=...)</code>.</p>
-            <p><strong>2. Self-Healing Test:</strong> Trigger a bad argument format and return <code>"Error: expected INV-XXXX"</code>; verify the LLM retries cleanly.</p>
-            <p><strong>3. Tier-3 HITL Gate:</strong> Add <code>approve_payout(claim_id, amount_cents, reason)</code> guarded by a terminal/UI confirmation showing exact JSON + <code>idempotency_key</code>.</p>
-            <p><strong>4. Verify Rejection:</strong> Deny the payout at the gate and confirm the agent explains the refusal politely with zero state mutation.</p>
+          <div class="sandbox-box" id="ep18-tier-box">
+            <div class="demo-bar" id="ep18-tier-bar">
+              <span class="demo-label">Tool Call:</span>
+              <button type="button" class="demo-pill is-on" data-t="r">Tier 1: get_invoice</button>
+              <button type="button" class="demo-pill" data-t="bad">Bad ID Format</button>
+              <button type="button" class="demo-pill" data-t="w">Tier 3: approve_payout</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Gate Behavior</small><strong id="ep18-t-beh" style="color:#72d6cf;">Runs Immediately ✅</strong></div>
+              <div class="kv-stat"><small>Money / DB Risk</small><strong id="ep18-t-rsk">Zero (Read-Only)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep18-t-note">Fast read lookup completes in 40ms with tenant isolation enforced!</div>
           </div>
         </section>
 
@@ -1539,7 +1536,7 @@
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1882,6 +1879,7 @@
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2164,6 +2162,63 @@
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp18Sandboxes() {
+        const tcData = {
+          ok: { msg: "Matched call_1 & call_2 cleanly—next turn succeeds!", bad: false },
+          fmt: { msg: 'SELF-HEALED ⚠️ — Returned "Use YYYY-MM-DD" → Model corrected date on turn 2!', bad: false },
+          noid: { msg: "API 400 ERROR ❌ — Missing matching tool_call_id broke the conversation!", bad: true }
+        };
+        const tcBar = document.getElementById("ep18-tc-bar");
+        if (tcBar) {
+          tcBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-tc]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = tcData[btn.dataset.tc];
+            tcBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const r = document.getElementById("ep18-tc-note");
+            r.textContent = d.msg;
+            r.classList.toggle("is-bad", d.bad);
+          });
+        }
+        const hData = {
+          wait: { msg: "AWAITING APPROVAL ⏸️ — Payout $0 moved; checkpoint saved with actor_id check.", bad: false },
+          app: { msg: "EXECUTED ONCE ✅ — Verified actor_id & idempotency_key=chk_42 → Paid $1,250!", bad: false },
+          rej: { msg: 'DENIED CLEANLY 🏳️ — Fed "Rejected by reviewer" to model → Agent explains politely!', bad: true }
+        };
+        const hBar = document.getElementById("ep18-hitl-bar");
+        if (hBar) {
+          hBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-h]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = hData[btn.dataset.h];
+            hBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const r = document.getElementById("ep18-hitl-note");
+            r.textContent = d.msg;
+            r.classList.toggle("is-bad", d.bad);
+          });
+        }
+        const tData = {
+          r: { beh: "Runs Immediately ✅", rsk: "Zero (Read-Only)", msg: "Fast read lookup completes in 40ms with tenant isolation enforced!" },
+          bad: { beh: "Returns Fix Hint ⚠️", rsk: "Zero (Blocked)", msg: 'Returned "Error: expected INV-XXXX" → Model self-heals on next turn!' },
+          w: { beh: "Paused for Human ⏸️", rsk: "Protected by HITL Gate 🔒", msg: "Never executes silently—waits for signed human confirmation!" }
+        };
+        const tBar = document.getElementById("ep18-tier-bar");
+        if (tBar) {
+          tBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-t]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = tData[btn.dataset.t];
+            tBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep18-t-beh").textContent = d.beh;
+            document.getElementById("ep18-t-rsk").textContent = d.rsk;
+            document.getElementById("ep18-t-note").textContent = d.msg;
+          });
+        }
+      })();
     </script>
   </body>
 </html>

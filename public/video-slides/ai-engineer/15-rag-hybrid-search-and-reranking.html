@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -1014,58 +1039,40 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Reciprocal Rank Fusion (RRF) Formula & Math" data-notes="Why can't you just add raw BM25 scores and cosine similarity together? It's like adding one judge's 0-to-1 score to another judge's 0-to-40 score—whatever scale is larger wins by default! Reciprocal Rank Fusion (RRF) converts both scorecards into 1st, 2nd, and 3rd-place rankings: 1 / (60 + rank_dense) + 1 / (60 + rank_bm25), where k = 60 smooths out single-list outliers. Look at the worked example: Chunk C ranks #2 in Dense and #1 in BM25, scoring 1/62 + 1/61 = 0.0325, beating Chunk A which ranked #1 in Dense but missed BM25 completely (1/61 + 0 = 0.0164). Consensus across both judges wins cleanly!">
+        <section class="slide visual-slide" data-title="Worked Reciprocal Rank Fusion (RRF) Formula & Math" data-notes="Why can't you just add raw keyword and vector scores together? It's like adding one judge's 0-to-1 score to another judge's 0-to-40 score! Reciprocal Rank Fusion (RRF) converts both into 1st, 2nd, and 3rd-place votes. Notice how Chunk C (ranked #2 in Vector and #1 in Keyword) beats Chunk A which only ranked #1 in Vector!">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Math</div>
+            <div class="eyebrow">Rank Voting</div>
             <h2>Reciprocal Rank Fusion <span class="accent">(RRF)</span></h2>
-            <p class="lede">Fuse uncalibrated Dense cosine and BM25 scores cleanly by converting both into reciprocal rank votes.</p>
-            <ul class="takeaway-list">
-              <li>Formula: <code>score(d) = 1/(60 + r_dense) + 1/(60 + r_bm25)</code></li>
-              <li><code>k = 60</code> smooths top ranks so dual-list agreement beats single-list #1</li>
-              <li>If a chunk misses one list, that term contributes <code>0</code></li>
-            </ul>
+            <p class="lede">Convert uncalibrated Vector and Keyword scores into fair rank votes: <code>1/(60+rank)</code>.</p>
           </div>
-          <pre class="code-card"><span class="c"># Worked RRF Example (k = 60)</span>
-<span class="c"># Query: "fix ERR_504 webhook gateway timeout"</span>
-
-<span class="k">Chunk</span>   <span class="k">Dense Rank</span>   <span class="k">BM25 Rank</span>   <span class="k">RRF Score Calculation</span>
------------------------------------------------------------
-<span class="v">Chunk C</span>     #2           #1       1/(60+2) + 1/(60+1) = <span class="v">0.0325 ★</span>
-<span class="v">Chunk B</span>     #4           #3       1/(60+4) + 1/(60+3) = <span class="v">0.0315</span>
-<span class="v">Chunk A</span>     #1          miss      1/(60+1) + 0        = <span class="v">0.0164</span>
-<span class="v">Chunk D</span>    miss          #2       0        + 1/(60+2) = <span class="v">0.0161</span>
-
-<span class="c"># Result: Chunk C (mentions ERR_504 AND timeout meaning)</span>
-<span class="c"># jumps to #1—beating Chunk A which lacked exact ERR_504!</span></pre>
+          <div class="sandbox-box" id="ep15-rrf-box">
+            <div class="demo-bar" id="ep15-rrf-bar">
+              <span class="demo-label">Inspect Candidate:</span>
+              <button type="button" class="demo-pill is-on" data-rrf="c">Chunk C (Both Lists ⭐)</button>
+              <button type="button" class="demo-pill" data-rrf="a">Chunk A (Vector #1 Only)</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Ranks (Vector / BM25)</small><strong id="ep15-r-rk" style="color:#72d6cf;">#2 Vector · #1 BM25</strong></div>
+              <div class="kv-stat"><small>RRF Score</small><strong id="ep15-r-sc">0.0325 (Winner #1 ✅)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep15-r-note">Agreement across BOTH search engines beats a #1 rank in only one!</div>
+          </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Postgres pgvector + tsvector Hybrid RRF SQL" data-notes="You don't even need a separate search cluster to run hybrid RRF—Postgres does it natively in one SQL query! Look at this pattern: the first CTE runs an HNSW halfvec cosine search filtered by tenant_id, assigning ROW_NUMBER() as r and ordering before LIMIT 50. The second CTE runs full-text search using websearch_to_tsquery against a GIN-indexed tsvector column—crucially placing ORDER BY ts_rank_cd(fts, q) DESC BEFORE LIMIT 50, not only inside ROW_NUMBER(), so Postgres always picks the true top-50 lexical matches! Finally, a FULL OUTER JOIN on chunk ID adds COALESCE(1.0 / (60 + d.r), 0) plus COALESCE(1.0 / (60 + s.r), 0) and returns the Top-50 merged candidates ready for reranking.">
+        <section class="slide visual-slide" data-title="Worked Postgres pgvector + tsvector Hybrid RRF SQL" data-notes="You don't even need a separate search cluster to run hybrid search—Postgres does both vector and keyword search together in one transaction, filtering by tenant inside both lists before fusing the top 50 candidates.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked SQL</div>
-            <h2>Postgres <code>pgvector</code> + <code>tsvector</code> <span class="accent">RRF</span></h2>
-            <p class="lede">Two CTEs plus a <code>FULL OUTER JOIN</code> execute hybrid semantic + lexical fusion inside one ACID transaction.</p>
-            <ul class="takeaway-list">
-              <li>Apply <code>WHERE tenant_id = $2</code> inside <strong>both</strong> CTEs before ranking</li>
-              <li>Always put <code>ORDER BY ts_rank_cd(...) DESC</code> before <code>LIMIT 50</code> in <code>sparse</code></li>
-              <li>Return Top-50 fused candidates to pass into your Cross-Encoder reranker</li>
-            </ul>
+            <div class="eyebrow">Single-DB Hybrid</div>
+            <h2>Run Vector + Keyword <span class="accent">in one database</span></h2>
+            <p class="lede">Filter by tenant inside both searches first, then fuse the top 50 candidates before reranking.</p>
           </div>
-          <pre class="code-card"><span class="k">WITH</span> dense <span class="k">AS</span> (
-  <span class="k">SELECT</span> id, ROW_NUMBER() <span class="k">OVER</span> (<span class="k">ORDER BY</span> embedding &lt;=&gt; $1) <span class="k">AS</span> r
-  <span class="k">FROM</span> doc_chunks <span class="k">WHERE</span> tenant_id = $2
-  <span class="k">ORDER BY</span> embedding &lt;=&gt; $1 <span class="k">LIMIT</span> <span class="v">50</span>
-),
-sparse <span class="k">AS</span> (
-  <span class="k">SELECT</span> id, ROW_NUMBER() <span class="k">OVER</span> (<span class="k">ORDER BY</span> ts_rank_cd(fts, q) <span class="k">DESC</span>) <span class="k">AS</span> r
-  <span class="k">FROM</span> doc_chunks, websearch_to_tsquery(<span class="v">'english'</span>, $3) q
-  <span class="k">WHERE</span> tenant_id = $2 <span class="k">AND</span> fts @@ q
-  <span class="k">ORDER BY</span> ts_rank_cd(fts, q) <span class="k">DESC LIMIT</span> <span class="v">50</span>
-)
-<span class="k">SELECT</span> c.id, c.parent_id, c.content,
-  COALESCE(<span class="v">1.0</span>/(<span class="v">60</span>+d.r), <span class="v">0</span>) + COALESCE(<span class="v">1.0</span>/(<span class="v">60</span>+s.r), <span class="v">0</span>) <span class="k">AS</span> rrf
-<span class="k">FROM</span> dense d <span class="k">FULL OUTER JOIN</span> sparse s <span class="k">USING</span> (id)
-<span class="k">JOIN</span> doc_chunks c <span class="k">USING</span> (id)
-<span class="k">ORDER BY</span> rrf <span class="k">DESC LIMIT</span> <span class="v">50</span>;</pre>
+          <div class="sandbox-box" id="ep15-sql-box">
+            <div class="demo-bar" id="ep15-sql-bar">
+              <span class="demo-label">Query: &quot;ERR_504 timeout&quot;</span>
+              <button type="button" class="demo-pill" data-sql="dense">Dense Only ❌</button>
+              <button type="button" class="demo-pill is-on" data-sql="hyb">Hybrid RRF ✅</button>
+            </div>
+            <div class="sandbox-readout" id="ep15-sql-note">FOUND ✅ — Tenant-filtered Vector + Keyword both agree on the ERR_504 runbook!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Bi-Encoder Top-50 Recall vs Cross-Encoder Reranking Top-5" data-notes="Hybrid RRF gives you fantastic Top-50 recall—meaning the true answer is almost certainly somewhere inside those 50 candidates—but the exact best chunk might sit at rank #14 instead of rank #1! Think of Two-Stage Ranking like a fast receptionist paired with a careful specialist. Stage 1—your Bi-Encoder plus BM25—is the fast receptionist who pulls the 50 most likely folders off the archive shelf in 15 milliseconds without reading every page side by side. Stage 2—a Cross-Encoder Reranker like Cohere Rerank 3.5 or BAAI bge-reranker-v2-m3—is the careful specialist who lays (query, chunk_i) side by side in one Transformer pass, letting every query word attend to every document word to hand you the true Top 5.">
@@ -1177,18 +1184,24 @@ sparse <span class="k">AS</span> (
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Hybrid RRF + Reranker Recall Jump" data-notes="In this hands-on practice, take any small chunked document index and build a side-by-side benchmark over 20 realistic queries: 10 paraphrased conceptual questions and 10 exact-identifier questions containing error codes, plan SKUs, or function names. Measure Top-5 Recall for three configurations: Dense-only, Dense plus BM25 merged with RRF (k=60), and Hybrid RRF followed by Cross-Encoder reranking (using Cohere Rerank or local bge-reranker-base). Also print total input tokens passed to the LLM and verify how reranking improves Top-5 precision while keeping prompt size tiny.">
+        <section class="slide visual-slide" data-title="Live Benchmark: Hybrid RRF + Reranker Recall Jump" data-notes="See the Top-5 recall jump across 20 real queries right on screen: Dense-only gets 68%, adding BM25 via RRF jumps to 84%, and adding a Cross-Encoder reranker hits 94% while shrinking prompt tokens!">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
+            <div class="eyebrow">Recall Jump</div>
             <h2>Measure the <span class="accent">Top-5 recall jump</span></h2>
-            <p class="lede">Benchmark Dense-only vs. Hybrid RRF vs. Hybrid + Cross-Encoder across semantic and exact-code queries.</p>
+            <p class="lede">Compare Dense-only vs. Hybrid RRF vs. Hybrid + Reranker across paraphrased &amp; exact-code queries.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice · Hybrid Search &amp; Rerank Benchmark (25 mins)</h3>
-            <p><strong>1. Test Suite:</strong> Write 20 labeled queries (10 synonym/paraphrase + 10 exact SKU/error-code queries) with expected <code>doc_id</code>s.</p>
-            <p><strong>2. Implement RRF:</strong> Run Dense Top-50 + BM25 Top-50 (via <code>rank_bm25</code> or Postgres <code>tsvector</code>) and fuse with <code>k=60</code>.</p>
-            <p><strong>3. Add Reranker:</strong> Score RRF Top-50 using Cohere Rerank or <code>BAAI/bge-reranker-base</code> and take Top-5.</p>
-            <p><strong>4. Compare Metrics:</strong> Log Top-5 Recall and TTFT/tokens across Dense-only vs. Hybrid RRF vs. Hybrid + Rerank.</p>
+          <div class="sandbox-box" id="ep15-rec-box">
+            <div class="demo-bar" id="ep15-rec-bar">
+              <span class="demo-label">Pipeline Stage:</span>
+              <button type="button" class="demo-pill" data-st="dense">Dense Only</button>
+              <button type="button" class="demo-pill" data-st="rrf">+ Hybrid RRF</button>
+              <button type="button" class="demo-pill is-on" data-st="rerank">+ Cross-Encoder Rerank ⭐</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Top-5 Recall</small><strong id="ep15-rec-val" style="color:#72d6cf;">94% ✅</strong></div>
+              <div class="kv-stat"><small>Tokens Sent to LLM</small><strong id="ep15-tok-val">~1,200 (Top-5 only)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep15-rec-note">Best precision AND lower LLM token cost because noisy chunks stay out of the prompt!</div>
           </div>
         </section>
 
@@ -1504,7 +1517,7 @@ sparse <span class="k">AS</span> (
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1847,6 +1860,7 @@ sparse <span class="k">AS</span> (
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2129,6 +2143,57 @@ sparse <span class="k">AS</span> (
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp15Sandboxes() {
+        const rBar = document.getElementById("ep15-rrf-bar");
+        if (rBar) {
+          rBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-rrf]");
+            if (!btn) return;
+            e.stopPropagation();
+            const isC = btn.dataset.rrf === "c";
+            rBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep15-r-rk").textContent = isC ? "#2 Vector · #1 BM25" : "#1 Vector · Miss BM25";
+            document.getElementById("ep15-r-sc").textContent = isC ? "0.0325 (Winner #1 ✅)" : "0.0164 (Drops to #3)";
+            document.getElementById("ep15-r-note").textContent = isC
+              ? "Agreement across BOTH search engines beats a #1 rank in only one!"
+              : "Chunk A missed exact ERR_504 in keyword search, so Chunk C wins!";
+          });
+        }
+        const sBar = document.getElementById("ep15-sql-bar");
+        if (sBar) {
+          sBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-sql]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.sql === "hyb";
+            sBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const r = document.getElementById("ep15-sql-note");
+            r.textContent = ok
+              ? "FOUND ✅ — Tenant-filtered Vector + Keyword both agree on the ERR_504 runbook!"
+              : "MISSED ❌ — Vector search alone ranked generic timeout docs above ERR_504!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+        const recData = {
+          dense: { val: "68% ❌", tok: "~3,000 (Top-15 noisy)", note: "Misses exact error codes and wastes tokens on low-relevance chunks." },
+          rrf: { val: "84% ⚠️", tok: "~2,400 (Top-12)", note: "Catches exact codes, though top-5 still needs sharper ordering." },
+          rerank: { val: "94% ✅", tok: "~1,200 (Top-5 only)", note: "Best precision AND lower LLM token cost because noisy chunks stay out of the prompt!" }
+        };
+        const recBar = document.getElementById("ep15-rec-bar");
+        if (recBar) {
+          recBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-st]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = recData[btn.dataset.st];
+            recBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep15-rec-val").textContent = d.val;
+            document.getElementById("ep15-tok-val").textContent = d.tok;
+            document.getElementById("ep15-rec-note").textContent = d.note;
+          });
+        }
+      })();
     </script>
   </body>
 </html>

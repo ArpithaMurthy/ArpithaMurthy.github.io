@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -997,33 +1022,29 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Serverless Open Models via Hugging Face SDK" data-notes="Before renting expensive GPUs, test open-weight models in five lines of code using the Hugging Face InferenceClient. Passing a model repo ID routes your request over serverless inference providers without provisioning any servers or CUDA drivers. The SDK uses the familiar chat.completions message shape, making it effortless to plug into a vendor-agnostic model adapter interface. Later, when you are ready for dedicated capacity, you only swap the model parameter for your private Inference Endpoint URL. That lets you run your domain evaluation suite across Llama, Qwen, and Mistral checkpoints in ten minutes before spending a dollar on dedicated GPU clusters.">
+        <section class="slide visual-slide" data-title="Serverless Open Models via Hugging Face SDK" data-notes="Before renting expensive GPUs, you can test open-weight models in seconds using serverless inference endpoints. Notice on screen how swapping between Qwen, Llama, and Mistral keeps the exact same message format—so you can test quality across open models in ten minutes before spending a dollar on dedicated GPU clusters.">
           <div class="slide-copy">
             <div class="eyebrow">Zero-GPU Prototyping</div>
-            <h2>Call open weights via <span class="accent">HF Inference SDK</span></h2>
-            <p class="lede">Validate open-weight quality on your domain evals via serverless endpoints before provisioning dedicated GPUs.</p>
+            <h2>Test open weights <span class="accent">without renting a GPU</span></h2>
+            <p class="lede">Validate open-weight quality on serverless endpoints first, then move to dedicated GPUs only when traffic justifies it.</p>
             <ul class="takeaway-list">
-              <li>Same <code>chat.completions.create</code> shape as OpenAI SDK</li>
-              <li>Swap to a dedicated endpoint URL when scaling up</li>
-              <li>Pin commit revisions or provider routes for repeatability</li>
+              <li><strong>Same message shape:</strong> Swap models in one config line.</li>
+              <li><strong>Zero driver setup:</strong> No CUDA or server provisioning needed to test.</li>
+              <li><strong>Scale later:</strong> Move the same prompt to a private GPU endpoint anytime.</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="k">from</span> huggingface_hub <span class="k">import</span> InferenceClient
-
-client = InferenceClient(
-    model=<span class="v">"Qwen/Qwen2.5-72B-Instruct"</span>,
-    timeout=<span class="v">20.0</span>,
-)
-
-resp = client.chat.completions.create(
-    messages=[
-        {<span class="k">"role"</span>: <span class="v">"system"</span>, <span class="k">"content"</span>: <span class="v">"Extract JSON fields only."</span>},
-        {<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: <span class="v">"Invoice #8841 due May 12 for $420."</span>},
-    ],
-    max_tokens=<span class="v">200</span>,
-    temperature=<span class="v">0.0</span>,
-)
-print(resp.choices[<span class="v">0</span>].message.content)</pre>
+          <div class="sandbox-box" id="ep7-hf-box">
+            <div class="demo-bar" id="ep7-hf-bar">
+              <span class="demo-label">Try Open Model:</span>
+              <button type="button" class="demo-pill is-on" data-hf="qwen">Qwen 2.5 72B</button>
+              <button type="button" class="demo-pill" data-hf="llama">Llama 3.3 70B</button>
+              <button type="button" class="demo-pill" data-hf="mistral">Mistral Small 24B</button>
+            </div>
+            <div style="padding:0.55rem 0.75rem;border-radius:9px;background:#101b2c;border:1px solid #2b3c54;font-size:0.82rem;color:#e8f0fa;" id="ep7-hf-in">
+              <strong>Prompt:</strong> &quot;Extract JSON: Invoice #8841 due May 12 for $420.&quot;
+            </div>
+            <div class="sandbox-readout" id="ep7-hf-out">Qwen 2.5 72B → { &quot;id&quot;: &quot;8841&quot;, &quot;due&quot;: &quot;May 12&quot;, &quot;amount&quot;: 420 } · 0 GPUs rented ✅</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Quantization Deep Dive: FP32 to 4-Bit" data-notes="Quantization shrinks model weights from sprawling floating-point numbers into compact integers—like packing a giant multi-volume hardcover encyclopedia into a sharp pocket field guide. You drop a few decimal digits, yet a pocket field guide built from a 70-billion-parameter encyclopedia still outperforms an unabridged 8-billion-parameter booklet! Even better, LLM token decoding is bottlenecked by memory bandwidth—how fast the GPU moves weight bytes from VRAM—not raw math FLOPs, so reading a 4-bit pocket guide streams tokens faster. Training happens in FP32 or BF16 (2 bytes per parameter). INT8 cuts that in half (1 byte/param) with near-zero accuracy loss. 4-bit methods like Q4_K_M and NF4 pack each parameter to roughly 0.57 bytes including group scale factors—letting a 70B model (~42 GB) fit on a single 80 GB GPU while beating 8B FP16 (~16 GB) on reasoning.">
@@ -1138,22 +1159,31 @@ print(resp.choices[<span class="v">0</span>].message.content)</pre>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked VRAM Fit: 8B vs. 70B at 32k Context" data-notes="Let's plug real Llama-3 numbers (8 GQA KV heads, head_dim=128, FP16 KV) into our formula with 15% CUDA and activation headroom. For an 8B model with 32 layers, KV cache takes 128 KiB per token—which equals 4.0 GB per 32k-context user! At Q4_K_M (~5 GB weights), 1 user takes ~10 GB on a consumer GPU. But at 16 concurrent 32k users, KV cache explodes to 64 GB (69 GB + 15% headroom = ~79 GB)—filling an 80 GB A100/H100! For a 70B model with 80 layers, KV cache is 320 KiB per token, or 10 GB per 32k user. At Q4_K_M (~42 GB weights), 1 user takes ~60 GB on a single 80 GB GPU, while 16 concurrent 32k users total 202 GB before overhead and ~232 GB with 15% headroom—needing 3×–4× 80 GB GPUs or FP8 KV quantization.">
+        <section class="slide visual-slide" data-title="Worked VRAM Fit: 8B vs. 70B at 32k Context" data-notes="Let's see real Llama-3 GPU memory sizing right on screen. Notice how an 8B model in 4-bit Q4 fits on a single 10 GB laptop GPU for 1 user—yet jumps to 79 GB across 16 concurrent users at 32k context! Meanwhile, a 70B model in Q4 needs ~60 GB for 1 user and 3× 80 GB GPUs for 16 concurrent users.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Numbers</div>
+            <div class="eyebrow">Live VRAM Sizing</div>
             <h2>8B vs. 70B VRAM at <span class="accent">1 vs. 16 users (32k ctx)</span></h2>
-            <p class="lede">Notice how an 8B Q4 model that fits on an 8 GB laptop for 1 user requires an 80 GB datacenter GPU at 16 concurrent 32k users.</p>
+            <p class="lede">An 8B model that runs on a laptop for 1 user needs an 80 GB datacenter GPU when 16 users share it.</p>
           </div>
-          <pre class="code-card"><span class="c"># Llama-3 (kv_heads=8, head_dim=128, FP16 KV=2B) · incl. +15% CUDA</span>
-<span class="k">8B</span> (32 layers): <span class="v">128 KiB/tok</span> → <span class="v">4.0 GB</span> per 32k-context user
-  • FP16 (~16 GB wts):  1 user = <span class="v">~23 GB</span>   | 16 users = <span class="v">~92 GB</span> (2×80GB)
-  • Q4_K_M (~5 GB wts): 1 user = <span class="v">~10 GB</span>   | 16 users = <span class="v">~79 GB</span> (1×80GB)
-
-<span class="k">70B</span> (80 layers): <span class="v">320 KiB/tok</span> → <span class="v">10.0 GB</span> per 32k-context user
-  • FP16 (~140 GB wts): 1 user = <span class="v">~173 GB</span>  | 16 users = <span class="v">~345 GB</span> (5×80GB)
-  • Q4_K_M (~42 GB wts): 1 user = <span class="v">~60 GB</span>  | 16 users = <span class="v">~232 GB</span> (3×80GB)
-
-<span class="c"># Tip: FP8 KV-cache quantization cuts the per-user KV term in half!</span></pre>
+          <div class="sandbox-box" id="ep7-vram-box">
+            <div class="demo-bar" id="ep7-vram-model">
+              <span class="demo-label">Model:</span>
+              <button type="button" class="demo-pill is-on" data-m="8b">8B (32 layers)</button>
+              <button type="button" class="demo-pill" data-m="70b">70B (80 layers)</button>
+            </div>
+            <div class="demo-bar" id="ep7-vram-quant">
+              <span class="demo-label">Precision &amp; Users:</span>
+              <button type="button" class="demo-pill is-on" data-q="q4">Q4 (4-bit)</button>
+              <button type="button" class="demo-pill" data-q="fp16">FP16 (16-bit)</button>
+              <button type="button" class="demo-pill is-on" data-u="1">1 user</button>
+              <button type="button" class="demo-pill" data-u="16">16 users</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Total VRAM (+15%)</small><strong id="ep7-vram-gb">~10 GB</strong></div>
+              <div class="kv-stat"><small>GPU Hardware Needed</small><strong id="ep7-vram-gpu" style="color:#72d6cf;">1× Consumer GPU ✅</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep7-vram-note">5 GB weights + 4 GB KV cache + 15% overhead = fits on a single 12–16 GB GPU!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Cloud API vs. Self-Hosted Break-Even Economics" data-notes="Should you self-host to save money? Only if your GPU utilization stays high! Cloud APIs charge pure variable cost—zero dollars at 3 AM when nobody is using your app. Self-hosted GPUs like an H100 node cost roughly $2.50 to $4.00 per hour 24/7 whether you serve ten tokens or ten million. At 10% average utilization, self-hosting often costs 4× more than calling a frontier mini/flash API—plus engineering ops overhead. Once sustained production traffic pushes a well-batched vLLM cluster past roughly 50–70% utilization (or you run predictable batch jobs overnight), self-hosted cost per million tokens drops well below cloud rates.">
@@ -1218,18 +1248,24 @@ print(resp.choices[<span class="v">0</span>].message.content)</pre>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: VRAM &amp; Break-Even Calculator" data-notes="For hands-on practice, write a 40-line Python script vram_planner.py that reads a model's config.json dimensions—parameters, layers, num_key_value_heads, and head_dim. Compute exact VRAM requirements across precision modes (FP16, INT8, Q4_K_M) and concurrency levels (1 vs 16 concurrent users at 32,768 context). Compare an 8B and a 70B model side by side and output the minimum GPU SKU count across 24 GB, 48 GB, and 80 GB cards. Also test how much headroom switching the KV cache itself from FP16 to FP8 buys you. Finally, calculate your break-even hourly utilization against a $0.40 per million token cloud API given a $3.00/hr GPU rental.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Cloud API vs. Self-Hosted Break-Even" data-notes="Should you rent a $3/hour GPU or just pay a $0.40 per million token cloud API? Watch the break-even math right on screen: at 10% GPU utilization, renting your own GPU costs 3.8x MORE than the cloud API! Once traffic keeps the GPU busy past ~45% utilization, self-hosting becomes cheaper.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Compute <span class="accent">VRAM fit &amp; break-even</span> in code</h2>
-            <p class="lede">Build a reusable VRAM capacity &amp; utilization calculator for 8B and 70B checkpoints before renting a single GPU.</p>
+            <div class="eyebrow">Break-Even Simulator</div>
+            <h2>When does <span class="accent">self-hosting beat Cloud APIs</span>?</h2>
+            <p class="lede">An idle rented GPU burns cash 24/7—you only win when steady traffic keeps utilization high.</p>
           </div>
-          <div class="lab-card">
-            <h3>Hands-On Practice · VRAM Sizing &amp; Economics Exercise (20 mins)</h3>
-            <p><strong>1. Inputs:</strong> Parameterize <code>layers</code>, <code>kv_heads</code>, <code>head_dim</code> for Llama-3-8B and Llama-3-70B.</p>
-            <p><strong>2. Compute:</strong> Calculate Weights + KV Cache + 15% overhead for <code>FP16</code> vs <code>Q4_K_M</code> across <code>1</code> and <code>16</code> users at <code>32k</code> ctx.</p>
-            <p><strong>3. Map SKUs:</strong> Output minimum GPU topology (24 GB 4090/L4, 48 GB L40S, 80 GB A100/H100) and test FP8 KV-cache savings.</p>
-            <p><strong>4. Break-Even:</strong> Given $3.00/hr GPU rental and 1,500 tok/s batched throughput, compute utilization % needed to beat $0.40/1M API.</p>
+          <div class="sandbox-box" id="ep7-be-box">
+            <div class="demo-bar" id="ep7-be-bar">
+              <span class="demo-label">GPU Traffic Load:</span>
+              <button type="button" class="demo-pill is-on" data-util="10">10% Idle ❌</button>
+              <button type="button" class="demo-pill" data-util="45">45% Busy ✅</button>
+              <button type="button" class="demo-pill" data-util="80">80% Packed 🚀</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Self-Hosted Effective Cost</small><strong id="ep7-be-self" style="color:#ff8e8e;">$5.56 / 1M tok</strong></div>
+              <div class="kv-stat"><small>Cloud API ($0.40/1M)</small><strong id="ep7-be-cloud" style="color:#72d6cf;">$0.40 / 1M (14× cheaper!)</strong></div>
+            </div>
+            <div class="sandbox-readout is-bad" id="ep7-be-note">VERDICT ❌ — Stay on Cloud APIs! Renting a $3/hr GPU at 10% load wastes money.</div>
           </div>
         </section>
 
@@ -1544,7 +1580,7 @@ print(resp.choices[<span class="v">0</span>].message.content)</pre>
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1887,6 +1923,7 @@ print(resp.choices[<span class="v">0</span>].message.content)</pre>
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2169,6 +2206,94 @@ print(resp.choices[<span class="v">0</span>].message.content)</pre>
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp7Sandboxes() {
+        const hfModels = {
+          qwen: 'Qwen 2.5 72B → { "id": "8841", "due": "May 12", "amount": 420 } · 0 GPUs rented ✅',
+          llama: 'Llama 3.3 70B → { "id": "8841", "due": "May 12", "amount": 420 } · 0 GPUs rented ✅',
+          mistral: 'Mistral Small 24B → { "id": "8841", "due": "May 12", "amount": 420 } · Faster & cheaper ✅'
+        };
+        const hfBar = document.getElementById("ep7-hf-bar");
+        if (hfBar) {
+          hfBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-hf]");
+            if (!btn) return;
+            e.stopPropagation();
+            hfBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep7-hf-out").textContent = hfModels[btn.dataset.hf];
+          });
+        }
+
+        let m = "8b", q = "q4", u = 1;
+        function renderVram() {
+          const table = {
+            "8b_q4_1": { gb: "~10 GB", gpu: "1× Consumer GPU ✅", note: "5 GB weights + 4 GB KV cache + 15% overhead = fits on a 12–16 GB GPU!" },
+            "8b_q4_16": { gb: "~79 GB", gpu: "1× 80 GB A100/H100 ⚠️", note: "5 GB weights + 64 GB KV cache + 15% = fills an entire 80 GB datacenter GPU!" },
+            "8b_fp16_1": { gb: "~23 GB", gpu: "1× 24 GB GPU ✅", note: "16 GB weights + 4 GB KV cache + 15% = fits on an RTX 4090 / L4." },
+            "8b_fp16_16": { gb: "~92 GB", gpu: "2× 80 GB GPUs ⚠️", note: "16 GB weights + 64 GB KV cache + 15% = spills onto 2 datacenter GPUs." },
+            "70b_q4_1": { gb: "~60 GB", gpu: "1× 80 GB GPU ✅", note: "42 GB weights + 10 GB KV cache + 15% = fits on 1× 80 GB GPU." },
+            "70b_q4_16": { gb: "~232 GB", gpu: "3× 80 GB GPUs ❌", note: "42 GB weights + 160 GB KV cache + 15% = needs 3× 80 GB GPUs!" },
+            "70b_fp16_1": { gb: "~173 GB", gpu: "3× 80 GB GPUs ❌", note: "140 GB weights + 10 GB KV cache + 15% = needs 3× 80 GB GPUs." },
+            "70b_fp16_16": { gb: "~345 GB", gpu: "5× 80 GB GPUs 💥", note: "140 GB weights + 160 GB KV cache + 15% = needs 5× 80 GB GPUs!" }
+          };
+          const d = table[`${m}_${q}_${u}`];
+          if (!d) return;
+          document.getElementById("ep7-vram-gb").textContent = d.gb;
+          document.getElementById("ep7-vram-gpu").textContent = d.gpu;
+          document.getElementById("ep7-vram-note").textContent = d.note;
+        }
+        const vmBar = document.getElementById("ep7-vram-model");
+        const vqBar = document.getElementById("ep7-vram-quant");
+        if (vmBar) {
+          vmBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-m]");
+            if (!btn) return;
+            e.stopPropagation();
+            m = btn.dataset.m;
+            vmBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderVram();
+          });
+        }
+        if (vqBar) {
+          vqBar.addEventListener("click", (e) => {
+            const qb = e.target.closest("[data-q]");
+            const ub = e.target.closest("[data-u]");
+            if (qb) {
+              e.stopPropagation();
+              q = qb.dataset.q;
+              vqBar.querySelectorAll("[data-q]").forEach((b) => b.classList.toggle("is-on", b === qb));
+              renderVram();
+            } else if (ub) {
+              e.stopPropagation();
+              u = Number(ub.dataset.u);
+              vqBar.querySelectorAll("[data-u]").forEach((b) => b.classList.toggle("is-on", b === ub));
+              renderVram();
+            }
+          });
+        }
+
+        const beCases = {
+          "10": { self: "$5.56 / 1M tok", cloud: "$0.40 / 1M (14× cheaper!)", msg: "VERDICT ❌ — Stay on Cloud APIs! Renting a $3/hr GPU at 10% load wastes money.", bad: true, sc: "#ff8e8e" },
+          "45": { self: "$0.37 / 1M tok", cloud: "$0.40 / 1M (Near break-even)", msg: "BREAK-EVEN ✅ — At 45%+ steady load, self-hosting starts beating cloud APIs!", bad: false, sc: "#ffc27a" },
+          "80": { self: "$0.21 / 1M tok", cloud: "$0.40 / 1M (2× pricier)", msg: "WINNER 🚀 — High sustained batching cuts inference cost in half!", bad: false, sc: "#72d6cf" }
+        };
+        const beBar = document.getElementById("ep7-be-bar");
+        if (beBar) {
+          beBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-util]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = beCases[btn.dataset.util];
+            beBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const s = document.getElementById("ep7-be-self");
+            s.textContent = d.self; s.style.color = d.sc;
+            document.getElementById("ep7-be-cloud").textContent = d.cloud;
+            const r = document.getElementById("ep7-be-note");
+            r.textContent = d.msg;
+            r.classList.toggle("is-bad", d.bad);
+          });
+        }
+      })();
     </script>
   </body>
 </html>

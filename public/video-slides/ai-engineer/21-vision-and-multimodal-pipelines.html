@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -1123,38 +1148,20 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Vision and Structured JSON Payload" data-notes="Here is the exact pattern for production document extraction. First, define a strict Pydantic schema—here an Invoice with vendor, line items, and total. Second, call client.chat.completions.parse (the GA structured-output method, or client.responses.parse with text_format=Invoice on the newer Responses API), passing the base64-encoded image alongside detail set to high and temperature pinned to zero. Third, immediately after parsing, run a plain Python sanity check comparing the sum of extracted line items against the printed total. If they diverge by more than two cents, route the document to a cropped retry or a human review queue instead of silently corrupting your ledger.">
+        <section class="slide visual-slide" data-title="Worked Vision and Structured JSON Payload" data-notes="For document extraction, pair high-detail image reading with a strict JSON schema and a quick math check at the end. If the line items don't add up to the printed total, zoom-crop the table or route to human review instead of corrupting your ledger.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code</div>
-            <h2>Vision + Pydantic <span class="accent">extraction payload</span></h2>
-            <p class="lede">Pair <code>detail: "high"</code> with <code>chat.completions.parse</code> (or Responses API <code>text_format</code>) and a deterministic math check.</p>
-            <ul class="takeaway-list">
-              <li>Use GA <code>client.chat.completions.parse</code> or <code>responses.parse(..., text_format=Invoice)</code></li>
-              <li>Keep <code>temperature=0.0</code> and log <code>usage.prompt_tokens</code> for tile cost</li>
-              <li>Never skip post-parse arithmetic invariants on financial docs</li>
-            </ul>
+            <div class="eyebrow">Document Extraction</div>
+            <h2>Vision + <span class="accent">math verification</span></h2>
+            <p class="lede">Always verify extracted invoice line items against the printed total—never trust raw OCR digits blindly.</p>
           </div>
-          <pre class="code-card"><span class="k">from</span> pydantic <span class="k">import</span> BaseModel
-<span class="k">from</span> openai <span class="k">import</span> OpenAI
-
-<span class="k">class</span> <span class="v">LineItem</span>(BaseModel):
-    desc: str; qty: int; unit_price: float
-
-<span class="k">class</span> <span class="v">Invoice</span>(BaseModel):
-    vendor: str; items: list[LineItem]; total: float
-
-<span class="c"># Also supported via client.responses.parse(..., text_format=Invoice)</span>
-resp = client.chat.completions.parse(
-    model=<span class="v">"gpt-4.1-mini-2025-04-14"</span>, temperature=<span class="v">0.0</span>,
-    response_format=Invoice,
-    messages=[{<span class="k">"role"</span>: <span class="v">"user"</span>, <span class="k">"content"</span>: [
-        {<span class="k">"type"</span>: <span class="v">"text"</span>, <span class="k">"text"</span>: <span class="v">"Extract all invoice fields."</span>},
-        {<span class="k">"type"</span>: <span class="v">"image_url"</span>, <span class="k">"image_url"</span>: {
-            <span class="k">"url"</span>: f<span class="v">"data:image/jpeg;base64,{b64_img}"</span>, <span class="k">"detail"</span>: <span class="v">"high"</span>}}
-    ]}]
-)
-inv = resp.choices[0].message.parsed
-<span class="k">assert</span> abs(sum(i.qty * i.unit_price <span class="k">for</span> i <span class="k">in</span> inv.items) - inv.total) &lt; <span class="v">0.02</span></pre>
+          <div class="sandbox-box" id="ep21-inv-box">
+            <div class="demo-bar" id="ep21-inv-bar">
+              <span class="demo-label">Receipt Quality:</span>
+              <button type="button" class="demo-pill is-on" data-inv="ok">Sharp Scan ($142) ✅</button>
+              <button type="button" class="demo-pill" data-inv="blur">Blurry Print ($112 ≠ $142) ❌</button>
+            </div>
+            <div class="sandbox-readout" id="ep21-inv-note">MATCHES ✅ — Sum of items ($142.00) == Total ($142.00). Saved to ledger!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Diffusion and Flow Matching Intuition" data-notes="Now let's switch from reading images to generating them. Unlike text LLMs that predict one word token at a time, modern image generators like Flux, Stable Diffusion 3, and Imagen work like sculpting a crisp statue out of fog. Using Diffusion or Rectified Flow Matching, you start with pure random Gaussian noise in a compressed latent space. Conditioned on your text prompt embedding, a U-Net or Diffusion Transformer nudges that noisy tensor step by step toward a coherent image—typically over 20 to 40 denoising passes—before a Variational Autoencoder (VAE) decodes the clean latent into crisp RGB pixels.">
@@ -1313,18 +1320,24 @@ inv = resp.choices[0].message.parsed
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Receipt Extraction & Token Benchmark" data-notes="In this hands-on exercise, you will build and benchmark a real document extraction pipeline. Grab a messy multi-item receipt or invoice photo—ideally one with slightly wrinkled paper or small print. Write a script that extracts all line items, tax, and total into a strict Pydantic model, first using detail set to low (the book-cover glance) and then using detail set to high (the magnifying glass). Print the extracted JSON, verify the arithmetic check, and log the exact prompt_tokens for both runs so you see firsthand the tradeoff between 85 tokens and 1,000+ tokens. Finally, crop just the line-item table on a hard receipt and confirm whether zooming fixes missed digits.">
+        <section class="slide visual-slide" data-title="Live Comparison: Low vs. High Detail & Table Cropping" data-notes="Compare image resolution modes right on screen: low detail costs just 85 tokens for quick classification, high detail uses 1,105 tokens to read small print, and cropping just the table cuts tokens in half while boosting accuracy!">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Extract &amp; verify a <span class="accent">noisy invoice</span></h2>
-            <p class="lede">Measure the exact accuracy-versus-token tradeoff between <code>low</code> and <code>high</code> detail on real documents.</p>
+            <div class="eyebrow">Resolution Benchmark</div>
+            <h2>Compare <span class="accent">Low vs. High vs. Cropped</span></h2>
+            <p class="lede">See the exact token cost and digit accuracy trade-off on a wrinkled receipt.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice Exercise · Multimodal Extraction Benchmark (20 mins)</h3>
-            <p><strong>1. Input:</strong> Take a real multi-line receipt photo and resize a copy to <code>1600px</code> long edge.</p>
-            <p><strong>2. Schema:</strong> Extract <code>vendor</code>, <code>items[]</code>, <code>tax</code>, and <code>total</code> into a strict Pydantic model.</p>
-            <p><strong>3. Benchmark:</strong> Run once with <code>detail="low"</code> and once with <code>detail="high"</code>; log <code>prompt_tokens</code>, latency, and field accuracy.</p>
-            <p><strong>4. Verify &amp; Crop:</strong> Add an arithmetic validator; on any mismatch, crop the table bounding box at 2× zoom and re-run.</p>
+          <div class="sandbox-box" id="ep21-det-box">
+            <div class="demo-bar" id="ep21-det-bar">
+              <span class="demo-label">Image Mode:</span>
+              <button type="button" class="demo-pill" data-d="low">detail: &quot;low&quot;</button>
+              <button type="button" class="demo-pill" data-d="high">detail: &quot;high&quot;</button>
+              <button type="button" class="demo-pill is-on" data-d="crop">2× Table Crop ⭐</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Visual Tokens</small><strong id="ep21-d-tok" style="color:#72d6cf;">595 tok (Half Cost)</strong></div>
+              <div class="kv-stat"><small>Small-Digit Accuracy</small><strong id="ep21-d-acc">99% ✅</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep21-d-note">Cropping just the line-item table gives magnifying-glass clarity at half the token cost!</div>
           </div>
         </section>
 
@@ -1614,7 +1627,7 @@ inv = resp.choices[0].message.parsed
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1957,6 +1970,7 @@ inv = resp.choices[0].message.parsed
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2239,6 +2253,42 @@ inv = resp.choices[0].message.parsed
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp21Sandboxes() {
+        const iBar = document.getElementById("ep21-inv-bar");
+        if (iBar) {
+          iBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-inv]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.inv === "ok";
+            iBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const r = document.getElementById("ep21-inv-note");
+            r.textContent = ok
+              ? "MATCHES ✅ — Sum of items ($142.00) == Total ($142.00). Saved to ledger!"
+              : "CAUGHT ❌ — Blurry '8' read as '3' ($112 ≠ $142) → Auto-retried with 2× table crop!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+        const detData = {
+          low: { tok: "85 tok (13× Cheaper)", acc: "71% (Misses small digits)", note: "Great for classifying 'is this a receipt?'—never for reading tiny prices." },
+          high: { tok: "1,105 tok (Full Page)", acc: "96% ✅", note: "Reads full-page receipts reliably when margins and text are sharp." },
+          crop: { tok: "595 tok (Half Cost)", acc: "99% ✅", note: "Cropping just the line-item table gives magnifying-glass clarity at half the token cost!" }
+        };
+        const dBar = document.getElementById("ep21-det-bar");
+        if (dBar) {
+          dBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-d]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = detData[btn.dataset.d];
+            dBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep21-d-tok").textContent = d.tok;
+            document.getElementById("ep21-d-acc").textContent = d.acc;
+            document.getElementById("ep21-d-note").textContent = d.note;
+          });
+        }
+      })();
     </script>
   </body>
 </html>

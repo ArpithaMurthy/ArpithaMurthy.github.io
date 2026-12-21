@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -1020,61 +1045,40 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Raw JSON-RPC 2.0 Request & Response Frames" data-notes="Seeing the raw JSON-RPC 2.0 frames removes all mystery from MCP debugging. Notice the request envelope at the top: jsonrpc 2.0, a numeric correlation id, method tools/call, and params carrying tool name and arguments. Notice the response envelope below: matching id 4, a result object containing a typed content array of text or structured blocks, and isError false. If a tool fails validation or hits a missing ID, set isError to true with an actionable message inside content so the Host passes that error right back to the LLM for self-healing. And remember: in stdio mode, never print debug strings to stdout or you corrupt the JSON-RPC stream.">
+        <section class="slide visual-slide" data-title="Raw JSON-RPC 2.0 Request & Response Frames" data-notes="Every MCP message is a simple JSON-RPC 2.0 envelope with a matching request ID. If a tool fails, returning isError: true with a helpful hint lets the AI fix its own arguments on the next turn—and never print debug logs to stdout in stdio mode!">
           <div class="slide-copy">
             <div class="eyebrow">On the Wire</div>
-            <h2>Raw <span class="accent">JSON-RPC 2.0</span> request &amp; response</h2>
-            <p class="lede">Every MCP message is plain JSON-RPC 2.0—easy to log, replay, and test from stdin.</p>
-            <ul class="takeaway-list">
-              <li><code>id</code> correlates async requests and responses</li>
-              <li><code>isError: true</code> enables LLM self-healing retries</li>
-              <li>In <code>stdio</code> servers, send all debug logs to <code>stderr</code></li>
-            </ul>
+            <h2>Inside <span class="accent">JSON-RPC 2.0</span> frames</h2>
+            <p class="lede">Every MCP message uses simple request/response envelopes matched by <code>id</code>.</p>
           </div>
-          <pre class="code-card" style="font-size:clamp(0.74rem,0.88vw,0.86rem);line-height:1.38;padding:0.8rem 0.95rem;max-height:58vh;overflow:auto;"><span class="c">// Client → Server (tools/call)</span>
-{
-  <span class="k">"jsonrpc"</span>: <span class="v">"2.0"</span>, <span class="k">"id"</span>: <span class="v">4</span>,
-  <span class="k">"method"</span>: <span class="v">"tools/call"</span>,
-  <span class="k">"params"</span>: { <span class="k">"name"</span>: <span class="v">"get_invoice"</span>, <span class="k">"arguments"</span>: { <span class="k">"id"</span>: <span class="v">"INV-104"</span> } }
-}
-
-<span class="c">// Server → Client (Response)</span>
-{
-  <span class="k">"jsonrpc"</span>: <span class="v">"2.0"</span>, <span class="k">"id"</span>: <span class="v">4</span>,
-  <span class="k">"result"</span>: {
-    <span class="k">"content"</span>: [{ <span class="k">"type"</span>: <span class="v">"text"</span>, <span class="k">"text"</span>: <span class="v">"{\"id\":\"INV-104\",\"status\":\"pending\"}"</span> }],
-    <span class="k">"isError"</span>: <span class="k">false</span>
-  }
-}</pre>
+          <div class="sandbox-box" id="ep20-rpc-box">
+            <div class="demo-bar" id="ep20-rpc-bar">
+              <span class="demo-label">Inspect Frame:</span>
+              <button type="button" class="demo-pill is-on" data-rpc="req">1. tools/call Request</button>
+              <button type="button" class="demo-pill" data-rpc="ok">2. Success Response</button>
+              <button type="button" class="demo-pill" data-rpc="err">3. Self-Heal Error</button>
+            </div>
+            <div style="padding:0.55rem 0.75rem;border-radius:9px;background:#101b2c;border:1px solid #2b3c54;font-family:ui-monospace,monospace;font-size:0.78rem;color:#e8f0fa;" id="ep20-rpc-json">
+              { &quot;id&quot;: 4, &quot;method&quot;: &quot;tools/call&quot;, &quot;params&quot;: { &quot;name&quot;: &quot;get_invoice&quot;, &quot;id&quot;: &quot;INV-104&quot; } }
+            </div>
+            <div class="sandbox-readout" id="ep20-rpc-note">Client sends typed tool call with correlation id: 4!</div>
+          </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python FastMCP Server Snippet" data-notes="Writing a clean MCP server takes under twenty-five lines with the official Python FastMCP helper—or server.tool in the TypeScript SDK. Decorate plain typed functions with @mcp.tool() and FastMCP inspects your Python type annotations and docstring to generate the exact tools/list JSON Schema automatically. Decorate read-only reference endpoints with @mcp.resource() using a URI like policy://expense-caps so Hosts can attach policy text directly. Then run mcp.run with transport stdio for local tools or streamable-http for remote deployment.">
+        <section class="slide visual-slide" data-title="Worked Python FastMCP Server Snippet" data-notes="MCP servers expose two main building blocks: Tools (functions the model decides to call) and Resources (read-only policy or reference data attached by the app).">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Server Code</div>
-            <h2>Build an MCP server with <span class="accent">FastMCP</span></h2>
-            <p class="lede">Type hints and docstrings automatically compile into compliant <code>tools/list</code> schemas and URI resources.</p>
-            <ul class="takeaway-list">
-              <li><code>@mcp.tool()</code> exposes model-callable functions</li>
-              <li><code>@mcp.resource()</code> exposes app-readable URIs</li>
-              <li>Never use <code>print()</code> in stdio mode—use <code>sys.stderr</code></li>
-            </ul>
+            <div class="eyebrow">Server Building Blocks</div>
+            <h2>Expose <span class="accent">Tools &amp; Resources</span> cleanly</h2>
+            <p class="lede">Typed functions become model-callable tools; URIs expose read-only policies and context.</p>
           </div>
-          <pre class="code-card" style="font-size:clamp(0.74rem,0.88vw,0.86rem);line-height:1.38;padding:0.8rem 0.95rem;max-height:58vh;overflow:auto;"><span class="k">from</span> mcp.server.fastmcp <span class="k">import</span> FastMCP
-
-mcp = FastMCP(<span class="v">"expense-audit"</span>)
-
-<span class="k">@mcp.tool()</span>
-<span class="k">def</span> <span class="v">get_invoice_status</span>(invoice_id: str) -&gt; dict:
-    <span class="c">"""Fetch invoice audit status by ID (e.g. INV-104). Read-only."""</span>
-    <span class="k">return</span> {<span class="k">"invoice_id"</span>: invoice_id, <span class="k">"status"</span>: <span class="v">"pending"</span>, <span class="k">"tier"</span>: <span class="v">"travel"</span>}
-
-<span class="k">@mcp.resource</span>(<span class="v">"policy://expense-caps"</span>)
-<span class="k">def</span> <span class="v">expense_caps</span>() -&gt; str:
-    <span class="c">"""Return current expense cap rules for Host context."""</span>
-    <span class="k">return</span> <span class="v">"Hotels over $300/night require Tier-3 approval."</span>
-
-<span class="k">if</span> __name__ == <span class="v">"__main__"</span>:
-    mcp.run(transport=<span class="v">"stdio"</span>)</pre>
+          <div class="sandbox-box" id="ep20-prim-box">
+            <div class="demo-bar" id="ep20-prim-bar">
+              <span class="demo-label">MCP Primitive:</span>
+              <button type="button" class="demo-pill is-on" data-pr="tool">Tool (Model-Callable)</button>
+              <button type="button" class="demo-pill" data-pr="res">Resource (App URI)</button>
+            </div>
+            <div class="sandbox-readout" id="ep20-prim-note">get_invoice_status(invoice_id) → Auto-generates JSON Schema for the LLM!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Production Scaling: Tool Context Bloat" data-notes="Here is the #1 scaling surprise teams hit when adopting MCP in production: Tool Context Bloat. Each detailed tool schema averages one hundred fifty to two hundred fifty tokens. Connect five SaaS MCP servers—say GitHub, Jira, Slack, Postgres, and Linear—and suddenly eighty tool definitions sit in your system prompt consuming fifteen thousand tokens before the user types 'Hi'. That spikes time-to-first-token, inflates bills, and degrades tool accuracy. Fix it two ways: scope servers per workflow route so billing agents never load GitHub tools, and use dynamic tool search—indexing descriptions in BM25 or vectors and injecting only the top five matching schemas per turn.">
@@ -1182,18 +1186,20 @@ mcp = FastMCP(<span class="v">"expense-audit"</span>)
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Local stdio MCP Server" data-notes="In this hands-on practice, build and inspect a real local stdio MCP server in about twenty-five minutes. Install the official mcp Python package or TypeScript SDK and create a FastMCP server named ops-helper. Implement two Tier 1 read tools—search_kb and get_ticket_status—plus one read-only resource such as policy://sla-tiers. Then launch it through the MCP Inspector or pipe raw JSON-RPC lines into stdin to watch the exact initialize handshake, tools/list schema output, and tools/call execution live. Finally, verify that logging debug output to sys.stderr keeps stdout pure JSON-RPC.">
+        <section class="slide visual-slide" data-title="Live Trace: Local stdio MCP Session" data-notes="Step through an entire MCP session live on screen: first initialize negotiates capabilities, then tools/list shares schemas, and tools/call runs the tool—while debug logs stay strictly on stderr so stdout stays pure JSON-RPC.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Build &amp; inspect a <span class="accent">local stdio MCP server</span></h2>
-            <p class="lede">Implement 2 read tools + 1 resource and inspect every raw JSON-RPC 2.0 frame crossing the pipe.</p>
+            <div class="eyebrow">Live MCP Trace</div>
+            <h2>Walk through an <span class="accent">MCP session</span> live</h2>
+            <p class="lede">See the exact 3-step handshake and why keeping debug logs off stdout matters.</p>
           </div>
-          <div class="lab-card">
-            <h3>Hands-On Practice · Local stdio MCP Server (25 mins)</h3>
-            <p><strong>1. Server Setup:</strong> Install <code>mcp</code> (Python) or <code>@modelcontextprotocol/sdk</code> (TS) and instantiate <code>FastMCP("ops-helper")</code>.</p>
-            <p><strong>2. Primitives:</strong> Add 2 read tools (<code>search_kb(query)</code>, <code>get_ticket_status(id)</code>) and 1 URI resource (<code>policy://sla-tiers</code>).</p>
-            <p><strong>3. Inspect Wire:</strong> Run via <code>npx @modelcontextprotocol/inspector</code> (or pipe JSON lines) to inspect <code>initialize</code> → <code>tools/list</code> → <code>tools/call</code>.</p>
-            <p><strong>4. Stdout Hygiene:</strong> Log debug info to <code>sys.stderr</code> and verify <code>stdout</code> stays 100% valid newline-delimited JSON-RPC.</p>
+          <div class="sandbox-box" id="ep20-ins-box">
+            <div class="demo-bar" id="ep20-ins-bar">
+              <span class="demo-label">Session Step:</span>
+              <button type="button" class="demo-pill is-on" data-ins="1">1. initialize</button>
+              <button type="button" class="demo-pill" data-ins="2">2. tools/list</button>
+              <button type="button" class="demo-pill" data-ins="3">3. tools/call</button>
+            </div>
+            <div class="sandbox-readout" id="ep20-ins-note">Client &amp; Server agree on protocol version and capabilities!</div>
           </div>
         </section>
 
@@ -1508,7 +1514,7 @@ mcp = FastMCP(<span class="v">"expense-audit"</span>)
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1851,6 +1857,7 @@ mcp = FastMCP(<span class="v">"expense-audit"</span>)
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2133,6 +2140,56 @@ mcp = FastMCP(<span class="v">"expense-audit"</span>)
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp20Sandboxes() {
+        const rpcData = {
+          req: { json: '{ "id": 4, "method": "tools/call", "params": { "name": "get_invoice", "id": "INV-104" } }', msg: "Client sends typed tool call with correlation id: 4!", bad: false },
+          ok: { json: '{ "id": 4, "result": { "content": [{"text": "status: pending"}], "isError": false } }', msg: "SUCCESS ✅ — Matching id: 4 returns clean tool output!", bad: false },
+          err: { json: '{ "id": 4, "result": { "content": [{"text": "Use INV-XXXX"}], "isError": true } }', msg: "SELF-HEALING ⚠️ — isError: true tells the LLM how to fix its argument!", bad: true }
+        };
+        const rBar = document.getElementById("ep20-rpc-bar");
+        if (rBar) {
+          rBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-rpc]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = rpcData[btn.dataset.rpc];
+            rBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep20-rpc-json").textContent = d.json;
+            const r = document.getElementById("ep20-rpc-note");
+            r.textContent = d.msg;
+            r.classList.toggle("is-bad", d.bad);
+          });
+        }
+        const pBar = document.getElementById("ep20-prim-bar");
+        if (pBar) {
+          pBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-pr]");
+            if (!btn) return;
+            e.stopPropagation();
+            const isTool = btn.dataset.pr === "tool";
+            pBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep20-prim-note").textContent = isTool
+              ? "get_invoice_status(invoice_id) → Auto-generates JSON Schema for the LLM!"
+              : 'policy://expense-caps → Read-only reference URI attached by Host app!';
+          });
+        }
+        const insData = {
+          "1": "Client & Server agree on protocol version and capabilities!",
+          "2": "Server returns typed JSON schemas for search_kb & get_ticket_status.",
+          "3": "Executes tool call over stdout JSON-RPC while debug logs stay safely on stderr!"
+        };
+        const iBar = document.getElementById("ep20-ins-bar");
+        if (iBar) {
+          iBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-ins]");
+            if (!btn) return;
+            e.stopPropagation();
+            iBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep20-ins-note").textContent = insData[btn.dataset.ins];
+          });
+        }
+      })();
     </script>
   </body>
 </html>

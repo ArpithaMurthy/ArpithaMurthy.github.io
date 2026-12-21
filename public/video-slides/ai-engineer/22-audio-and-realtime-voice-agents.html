@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -1198,36 +1223,24 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Sentence-Chunked Streaming Loop" data-notes="Look at how clean sentence-chunked streaming is in async Python. As the LLM yields text tokens, we append each token delta to a small string buffer. Whenever our regex detects a complete sentence ending followed by whitespace, we pop that sentence immediately and dispatch it to our streaming TTS client, logging the exact milliseconds elapsed since user silence. Any trailing tokens left when the LLM stream completes get flushed as the final chunk so no words are ever lost.">
+        <section class="slide visual-slide" data-title="Worked Code: Sentence-Chunked Streaming Loop" data-notes="If you wait for the LLM to finish a 4-sentence reply before starting text-to-speech, users stare at dead silence for 3+ seconds. Instead, send each completed sentence to TTS immediately as it streams out, cutting Time-To-First-Audio under 500ms!">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code</div>
-            <h2>Streaming LLM sentences <span class="accent">into TTS</span></h2>
-            <p class="lede">Buffer LLM deltas only until the next sentence boundary, then synthesize &amp; log Time-To-First-Audio.</p>
-            <ul class="takeaway-list">
-              <li>Measures <code>llm_ttft_ms</code> and <code>e2e_ttfa_ms</code> automatically</li>
-              <li>Flushes remainder after loop ends so trailing clauses play</li>
-              <li>Wrap in an <code>asyncio.Task</code> so barge-in can call <code>task.cancel()</code></li>
-            </ul>
+            <div class="eyebrow">Voice Streaming</div>
+            <h2>Stream LLM sentences <span class="accent">into TTS</span></h2>
+            <p class="lede">Start speaking Sentence 1 while the LLM is still writing Sentence 2—slashing awkward silence.</p>
           </div>
-          <pre class="code-card"><span class="k">import</span> re, time
-
-SENTENCE_END = re.compile(<span class="v">r"(?&lt;=[.!?])\s+"</span>)
-
-<span class="k">async def</span> <span class="v">stream_voice_reply</span>(llm_stream, tts_ws, t_silence):
-    buf, first_audio = <span class="v">""</span>, <span class="k">True</span>
-    <span class="k">async for</span> delta <span class="k">in</span> llm_stream:
-        buf += delta
-        parts = SENTENCE_END.split(buf)
-        <span class="k">for</span> sentence <span class="k">in</span> parts[:-<span class="v">1</span>]:
-            <span class="k">async for</span> pcm <span class="k">in</span> tts_ws.synthesize(sentence):
-                <span class="k">if</span> first_audio:
-                    print(<span class="v">f"TTFA: {(time.perf_counter()-t_silence)*1000:.0f}ms"</span>)
-                    first_audio = <span class="k">False</span>
-                <span class="k">yield</span> pcm
-        buf = parts[-<span class="v">1</span>]
-    <span class="k">if</span> buf.strip():
-        <span class="k">async for</span> pcm <span class="k">in</span> tts_ws.synthesize(buf):
-            <span class="k">yield</span> pcm</pre>
+          <div class="sandbox-box" id="ep22-tts-box">
+            <div class="demo-bar" id="ep22-tts-bar">
+              <span class="demo-label">Buffering Mode:</span>
+              <button type="button" class="demo-pill" data-tts="full">Wait Full Reply ❌</button>
+              <button type="button" class="demo-pill is-on" data-tts="sent">Sentence-Chunked ✅</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Time-To-First-Audio</small><strong id="ep22-t-ttfa" style="color:#72d6cf;">480 ms ✅</strong></div>
+              <div class="kv-stat"><small>User Experience</small><strong id="ep22-t-ux">Natural Conversation</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep22-t-note">Sentence 1 speaks at 480ms while Sentences 2 &amp; 3 generate in parallel!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Production Media Edge: WebRTC SFUs & Server WebSockets" data-notes="In production, you get the best of both transports by splitting the network path at a media edge server—like LiveKit or Daily. Browser and mobile clients connect to the nearest edge PoP over WebRTC (UDP, SRTP encryption, STUN/TURN traversal, and adaptive Opus jitter buffers) so flaky Wi-Fi or cellular packets never trigger TCP head-of-line stalls. Inside the cloud datacenter, your agent worker communicates with Deepgram, LLM endpoints, and Cartesia over clean, persistent server-to-server WebSockets where packet loss is near zero.">
@@ -1274,18 +1287,19 @@ SENTENCE_END = re.compile(<span class="v">r"(?&lt;=[.!?])\s+"</span>)
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Cascaded Voice Loop & Latency Profiler" data-notes="In this hands-on exercise, you will wire up a complete streaming voice loop and profile its exact latency breakdown. Feed a 5-second spoken WAV question into Whisper or Deepgram streaming STT, pass the transcript into a fast streaming LLM using our sentence-chunked streaming loop, and pipe each sentence straight into ElevenLabs, Cartesia, or a local Piper TTS binary. Print four timestamps in milliseconds—STT finish, LLM first token, TTS first audio byte, and total end-to-end Time-To-First-Audio—then add an asyncio cancellation event to simulate an instant mid-sentence barge-in.">
+        <section class="slide visual-slide" data-title="Live Profiler: Voice Latency & Barge-In" data-notes="See how every millisecond adds up in a real-time voice turn: STT takes ~180ms, LLM first sentence ~220ms, and TTS first audio ~120ms for a 520ms total—and when the caller interrupts mid-sentence, barge-in cancels active audio in under 50ms!">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Build &amp; profile a <span class="accent">cascaded voice loop</span></h2>
-            <p class="lede">Measure real millisecond budgets across STT, LLM, and TTS—and verify clean barge-in cancellation.</p>
+            <div class="eyebrow">Voice Profiler</div>
+            <h2>Profile <span class="accent">520ms voice turns</span> &amp; barge-in</h2>
+            <p class="lede">Inspect the millisecond budget across STT, LLM, and TTS—plus instant user interruption.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice Exercise · Voice Latency Profiler (25 mins)</h3>
-            <p><strong>1. Transcribe:</strong> Stream a spoken question clip to <code>Deepgram</code> or local <code>faster-whisper</code> and record <code>stt_ms</code>.</p>
-            <p><strong>2. Split &amp; Stream:</strong> Pipe LLM token deltas through <code>SENTENCE_END</code> into streaming TTS (Cartesia / ElevenLabs / Piper).</p>
-            <p><strong>3. Measure TTFA:</strong> Log <code>llm_ttft_ms</code>, <code>tts_ttfb_ms</code>, and end-to-end <code>TTFA</code>—confirm sentence chunking beats full buffering.</p>
-            <p><strong>4. Simulate Barge-In:</strong> Fire an <code>asyncio.Event()</code> at <code>t = 600ms</code> to cancel active TTS/LLM tasks and verify instant stop.</p>
+          <div class="sandbox-box" id="ep22-prof-box">
+            <div class="demo-bar" id="ep22-prof-bar">
+              <span class="demo-label">Call Event:</span>
+              <button type="button" class="demo-pill is-on" data-p="turn">Normal Turn (520ms)</button>
+              <button type="button" class="demo-pill" data-p="barge">User Barge-In at 600ms 🛑</button>
+            </div>
+            <div class="sandbox-readout" id="ep22-p-note">STT (180ms) + LLM (220ms) + TTS (120ms) = 520ms Time-To-First-Audio ✅</div>
           </div>
         </section>
 
@@ -1575,7 +1589,7 @@ SENTENCE_END = re.compile(<span class="v">r"(?&lt;=[.!?])\s+"</span>)
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1918,6 +1932,7 @@ SENTENCE_END = re.compile(<span class="v">r"(?&lt;=[.!?])\s+"</span>)
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2200,6 +2215,41 @@ SENTENCE_END = re.compile(<span class="v">r"(?&lt;=[.!?])\s+"</span>)
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp22Sandboxes() {
+        const tBar = document.getElementById("ep22-tts-bar");
+        if (tBar) {
+          tBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-tts]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.tts === "sent";
+            tBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const tt = document.getElementById("ep22-t-ttfa");
+            tt.textContent = ok ? "480 ms ✅" : "3,400 ms ❌";
+            tt.style.color = ok ? "#72d6cf" : "#ff8e8e";
+            document.getElementById("ep22-t-ux").textContent = ok ? "Natural Conversation" : "Awkward Dead Silence";
+            const r = document.getElementById("ep22-t-note");
+            r.textContent = ok
+              ? "Sentence 1 speaks at 480ms while Sentences 2 & 3 generate in parallel!"
+              : "User thinks the call dropped during 3.4 seconds of silence!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+        const pBar = document.getElementById("ep22-prof-bar");
+        if (pBar) {
+          pBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-p]");
+            if (!btn) return;
+            e.stopPropagation();
+            const isTurn = btn.dataset.p === "turn";
+            pBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep22-p-note").textContent = isTurn
+              ? "STT (180ms) + LLM (220ms) + TTS (120ms) = 520ms Time-To-First-Audio ✅"
+              : "🛑 Barge-in detected! Cancelled TTS playback + LLM stream in < 50ms and started listening!";
+          });
+        }
+      })();
     </script>
   </body>
 </html>

@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -997,33 +1022,28 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Numeric Distance Math: Cosine, Dot & L2" data-notes="Let's verify the three distance metrics with real numbers so there is zero mystery. Think of Cosine Similarity like pointing two flashlights in the dark: it doesn't care how bright or long each beam is, only whether both flashlights point in the exact same direction! Suppose two L2-normalized 3D vectors are A = [0.8, 0.6, 0.0] and B = [0.6, 0.8, 0.0]. Their Dot Product is 0.8 times 0.6 plus 0.6 times 0.8 plus 0, which equals 0.96. Because both vectors already have length 1.0, Cosine Similarity divides by 1.0 times 1.0—giving the exact same 0.96! Meanwhile, Euclidean L2 distance measures straight-line gap between tips: sqrt((0.8-0.6)^2 + (0.6-0.8)^2) = sqrt(0.08) = 0.283. Notice the algebraic identity: on unit-normalized vectors, L2 squared equals 2 minus 2 times Cosine—so Cosine, Dot Product, and L2 all produce the exact same ranking order, and Dot Product skips the square root and division for maximum speed.">
+        <section class="slide visual-slide" data-title="Worked Numeric Distance Math: Cosine, Dot & L2" data-notes="Think of Cosine Similarity like pointing two flashlights in the dark: it only cares whether both beams point in the exact same direction. Compare how Cosine, Dot Product, and Euclidean L2 score 'cancel annual plan' against 'terminate subscription' versus 'configure SSO login'—all three rank them in the exact same order!">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Math</div>
+            <div class="eyebrow">Distance Metrics</div>
             <h2>Cosine vs. <span class="accent">Dot Product</span> vs. L2</h2>
-            <p class="lede">Cosine works like pointing two flashlights in the same direction—on unit vectors, Dot Product is identical and L2 keeps the exact same rank order.</p>
+            <p class="lede">On normalized vectors, Cosine and Dot Product give identical scores—and L2 keeps the exact same ranking.</p>
             <ul class="takeaway-list">
-              <li><code>cos(A, B) = (A · B) / (||A|| ||B||)</code> — range <code>[-1, 1]</code>, angle-only</li>
-              <li>When <code>||A|| = ||B|| = 1</code>: <code>cos(A, B) = A · B</code> (no division!)</li>
-              <li>Unit-sphere identity: <code>||A - B||₂² = 2 - 2 · cos(A, B)</code></li>
-              <li>Watch out: raw un-normalized vectors make Dot Product favor long vectors</li>
+              <li><strong>Cosine / Dot:</strong> Higher = closer (<code>0.96</code> = strong match).</li>
+              <li><strong>Euclidean L2:</strong> Lower = closer (<code>0.28</code> = tight gap).</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="c"># Worked 3D Example (all vectors L2-normalized: ||v|| = 1.0)</span>
-A = [<span class="v">0.8</span>, <span class="v">0.6</span>, <span class="v">0.0</span>]   <span class="c"># Query: "cancel annual plan"</span>
-B = [<span class="v">0.6</span>, <span class="v">0.8</span>, <span class="v">0.0</span>]   <span class="c"># Doc 1: "terminate subscription"</span>
-C = [<span class="v">-0.8</span>, <span class="v">0.6</span>, <span class="v">0.0</span>]  <span class="c"># Doc 2: "configure SSO login"</span>
-
-<span class="k">1. Dot Product (A · B)</span>
-   = (0.8 * 0.6) + (0.6 * 0.8) + (0 * 0) = <span class="v">0.96</span>  <span class="c">(high match)</span>
-   (A · C) = (-0.64) + 0.36 + 0          = <span class="v">-0.28</span> <span class="c">(unrelated)</span>
-
-<span class="k">2. Cosine Similarity = (A · B) / (1.0 * 1.0)</span>
-   cos(A, B) = <span class="v">0.96</span>  <span class="c">(identical to Dot Product!)</span>
-
-<span class="k">3. Euclidean L2 = sqrt( sum((ai - bi)^2) )</span>
-   L2(A, B) = sqrt(0.2^2 + (-0.2)^2) = sqrt(0.08) = <span class="v">0.283</span> <span class="c">(close)</span>
-   L2(A, C) = sqrt(1.6^2 + 0^2)      = <span class="v">1.600</span>             <span class="c">(far)</span></pre>
+          <div class="sandbox-box" id="ep12-dist-box">
+            <div class="demo-bar" id="ep12-dist-bar">
+              <span class="demo-label">Compare Doc:</span>
+              <button type="button" class="demo-pill is-on" data-doc="sub">&quot;terminate subscription&quot;</button>
+              <button type="button" class="demo-pill" data-doc="sso">&quot;configure SSO login&quot;</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Cosine / Dot Score</small><strong id="ep12-d-cos" style="color:#72d6cf;">+0.96 (Match ✅)</strong></div>
+              <div class="kv-stat"><small>Euclidean L2 Gap</small><strong id="ep12-d-l2">0.283 (Very Close)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep12-d-note">Query &quot;cancel annual plan&quot; points in nearly the same direction as &quot;terminate subscription&quot;!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="The Golden Rule: Same Model + Same Dimension" data-notes="Here is the non-negotiable Golden Rule of vector search: your index vectors and your query vectors MUST come from the exact same embedding model, version, and dimension. Every model learns its own private coordinate axes during training—dimension 42 in OpenAI text-embedding-3-small has zero relationship to dimension 42 in Cohere embed-v4 or BGE-large. Taking a dot product across two different models produces pure random noise, even if both happen to be 1,536 floats! That creates a real operational cost: upgrading your embedding model means re-embedding your entire corpus and running a dual-index blue-green migration before cutting over traffic.">
@@ -1091,34 +1111,24 @@ C = [<span class="v">-0.8</span>, <span class="v">0.6</span>, <span class="v">0.
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Asymmetric Prefixes & Why Omitting Them Hurts Recall" data-notes="Here is a subtle mistake that quietly drops RAG recall by 5 to 15 percent. Questions and documents are asymmetric: a user query is a short fragment like 'MFA timeout,' whereas a document is a 400-word policy paragraph. Models like Nomic, E5, BGE, and Cohere are trained with explicit task prefixes or input-type flags—such as 'search_query: ' versus 'search_document: ' in Nomic, or 'query: ' versus 'passage: ' in E5, or Cohere's input_type='search_query'. Those prefixes shift the Transformer's internal attention so short questions project onto the answers that satisfy them rather than onto other short questions. Forget the prefix, and your query matches similar-sounding questions instead of answers!">
+        <section class="slide visual-slide" data-title="Asymmetric Prefixes & Why Omitting Them Hurts Recall" data-notes="Here is a subtle mistake that quietly drops RAG recall by 10 to 15 percent. Questions are short fragments, while documents are long paragraphs. Models like Nomic, E5, and Cohere expect role tags like search_query versus search_document so short questions match answers instead of other questions!">
           <div class="slide-copy">
             <div class="eyebrow">Retrieval Accuracy</div>
             <h2>Asymmetric <span class="accent">prefixes</span>: query ≠ document</h2>
-            <p class="lede">Many top models expect explicit role prefixes at encode time; omitting them silently degrades retrieval recall.</p>
-            <ul class="takeaway-list">
-              <li>Nomic: <code>"search_query: ..."</code> vs. <code>"search_document: ..."</code></li>
-              <li>E5: <code>"query: ..."</code> vs. <code>"passage: ..."</code></li>
-              <li>Cohere API: <code>input_type="search_query"</code> vs. <code>"search_document"</code></li>
-              <li>OpenAI <code>text-embedding-3</code> does not require prefixes (symmetric training)</li>
-            </ul>
+            <p class="lede">Many embedding models need role labels at encode time—forgetting them silently hurts search accuracy.</p>
           </div>
-          <pre class="code-card"><span class="c"># ❌ BUG: Encoding both with raw text (symmetric mismatch)</span>
-q_vec = model.encode(<span class="v">"MFA session timeout"</span>)
-d_vec = model.encode(<span class="v">"Admins may set SSO idle expiry to 8h..."</span>)
-<span class="c"># Query clusters near other short questions instead of answers!</span>
-
-<span class="c"># ✅ FIX: Pass model-specific asymmetric prefixes</span>
-q_vec = model.encode(
-    <span class="v">"search_query: MFA session timeout"</span>,
-    normalize_embeddings=<span class="k">True</span>,
-)
-d_vec = model.encode(
-    <span class="v">"search_document: Admins may set SSO idle expiry to 8h..."</span>,
-    normalize_embeddings=<span class="k">True</span>,
-)
-<span class="c"># Or in Cohere SDK:</span>
-<span class="c"># co.embed(texts=[q], model="embed-v4.0", input_type="search_query")</span></pre>
+          <div class="sandbox-box" id="ep12-pre-box">
+            <div class="demo-bar" id="ep12-pre-bar">
+              <span class="demo-label">Encoding Mode:</span>
+              <button type="button" class="demo-pill" data-pre="raw">No Prefix (Bare Text) ❌</button>
+              <button type="button" class="demo-pill is-on" data-pre="tagged">With Query / Doc Prefix ✅</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Top-3 Search Recall</small><strong id="ep12-p-rec" style="color:#72d6cf;">88% ✅</strong></div>
+              <div class="kv-stat"><small>Top Match Type</small><strong id="ep12-p-mat" style="font-size:0.95rem;">Policy Answer Doc</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep12-p-note">&quot;search_query: MFA timeout&quot; matches &quot;search_document: Admins set SSO expiry to 8h&quot;!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Matryoshka Representation Learning (MRL)" data-notes="Storing 10 million 3,072-dimensional float32 vectors takes roughly 123 gigabytes of raw RAM—and graph pointers nearly double that! Matryoshka Representation Learning, or MRL, solves this brilliantly. Named after Russian nesting dolls, MRL trains the embedding model so the biggest outer doll—just the first few hundred numbers—captures over 90% of the core meaning, while the tiny inner dolls add fine-grained detail. That means you can slice a 3,072-dimensional vector down to the first 512 or even 256 floats, re-normalize it to unit length, and retain 97 to 99 percent of retrieval accuracy while slashing vector RAM and disk cost by 6x to 12x!">
@@ -1190,38 +1200,25 @@ d_vec = model.encode(
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Batch Embedding, MRL & Cosine Scoring" data-notes="Here is clean, production-shaped Python tying everything together. Notice three engineering habits: first, we batch texts into a single API call instead of looping one string at a time. Second, we pass dimensions=512 directly to the API when using a Matryoshka-capable model, and explicitly L2-normalize vectors in NumPy so matrix multiplication gives exact cosine similarity across all documents in microseconds. Third, we never assume raw API responses stay normalized after local slicing—we always call a dedicated l2_normalize helper whenever truncating client-side.">
+        <section class="slide visual-slide" data-title="Worked Code: Batch Embedding, MRL & Cosine Scoring" data-notes="Matryoshka Representation Learning (MRL) packs the most important meaning into the first few hundred numbers of a vector—like Russian nesting dolls! Watch on screen how slicing from 3,072 dimensions down to 512 cuts RAM by 6x while keeping ~99% of search quality.">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code</div>
-            <h2>Batch embed, slice MRL &amp; <span class="accent">score in NumPy</span></h2>
-            <p class="lede">Vectorized matrix multiplication scores thousands of unit vectors in under a millisecond.</p>
-            <ul class="takeaway-list">
-              <li>Batch up to 100–512 strings per request to cut HTTP overhead</li>
-              <li>Re-normalize any client-side Matryoshka slice before dot product</li>
-              <li>Keep <code>dtype=float32</code> in memory—half the RAM of Python floats</li>
-            </ul>
+            <div class="eyebrow">MRL Compression</div>
+            <h2>Shrink vectors <span class="accent">6× with MRL</span> &amp; keep quality</h2>
+            <p class="lede">Like Russian nesting dolls, MRL puts the biggest meaning in the front—so slicing 3072d → 512d saves 6× RAM.</p>
           </div>
-          <pre class="code-card"><span class="k">import</span> numpy <span class="k">as</span> np
-<span class="k">from</span> openai <span class="k">import</span> OpenAI
-
-client = OpenAI(timeout=<span class="v">15.0</span>)
-
-<span class="k">def</span> <span class="v">l2_normalize</span>(vecs: np.ndarray) -&gt; np.ndarray:
-    norms = np.linalg.norm(vecs, axis=<span class="v">1</span>, keepdims=<span class="k">True</span>)
-    <span class="k">return</span> vecs / np.clip(norms, <span class="v">1e-12</span>, <span class="k">None</span>)
-
-<span class="k">def</span> <span class="v">embed_texts</span>(texts: list[str], dims: int = <span class="v">512</span>) -&gt; np.ndarray:
-    resp = client.embeddings.create(
-        model=<span class="v">"text-embedding-3-large"</span>,
-        input=texts,
-        dimensions=dims,  <span class="c"># MRL truncation server-side</span>
-    )
-    arr = np.array([d.embedding <span class="k">for</span> d <span class="k">in</span> resp.data], dtype=np.float32)
-    <span class="k">return</span> l2_normalize(arr)
-
-docs = embed_texts([<span class="v">"Auto-renewal termination guide"</span>, <span class="v">"SSO SAML setup"</span>])
-query = embed_texts([<span class="v">"how to stop annual billing"</span>])[<span class="v">0</span>]
-scores = docs @ query  <span class="c"># Cosine similarity in one dot product</span></pre>
+          <div class="sandbox-box" id="ep12-mrl-box">
+            <div class="demo-bar" id="ep12-mrl-bar">
+              <span class="demo-label">Vector Size (1M docs):</span>
+              <button type="button" class="demo-pill" data-dim="3072">3072d (Full)</button>
+              <button type="button" class="demo-pill is-on" data-dim="512">512d (Sweet Spot ⭐)</button>
+              <button type="button" class="demo-pill" data-dim="256">256d (Ultra Lean)</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>RAM for 1M Vectors</small><strong id="ep12-m-ram" style="color:#72d6cf;">2.0 GB (6× Smaller!)</strong></div>
+              <div class="kv-stat"><small>Top-3 Rank Agreement</small><strong id="ep12-m-acc">99.1% ✅</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep12-m-note">Re-normalize after slicing so Cosine/Dot math stays exact!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Production Embedding Pitfalls to Avoid" data-notes="Before plugging embeddings into a search index, watch out for four production pitfalls that catch teams off guard. First, silent token truncation: many open-weight models silently chop inputs past 512 tokens, throwing away the second half of your chunk without raising an error. Second, semantic caching without tenant or parameter checks: two users asking 'what is my balance' must NEVER share a semantic cache hit! Third, embedding raw boilerplate—navigation bars and cookie banners pollute vector angles. Fourth, ignoring float32 vs quantized storage—when memory gets tight, scalar int8 or binary quantization often shrinks storage 4x to 32x with minimal accuracy loss when paired with rescoring.">
@@ -1238,18 +1235,24 @@ scores = docs @ query  <span class="c"># Cosine similarity in one dot product</s
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Cosine Math & MRL Benchmark" data-notes="In this hands-on practice, put the math directly under your fingers in 20 minutes. Write a small Python script that embeds 15 short knowledge-base documents and 5 paraphrased queries using both an open-weight model like nomic-embed-text or bge-small and OpenAI text-embedding-3-large. First, print out the top-3 cosine similarity scores with and without asymmetric prefixes so you see the recall gap firsthand. Second, slice the 3,072-dimensional vectors down to 512 and 256 dimensions, re-normalize them, and measure how many of the top-3 rankings stay identical while calculating the exact RAM reduction.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Semantic Search vs Exact Error Codes" data-notes="See when semantic embeddings shine—and when they still need keyword search! Paraphrased questions like 'how to stop annual billing' match 'Auto-renewal termination' at 0.94, even with zero shared words. But exact codes like ERR_504 need hybrid keyword search.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Measure cosine scores &amp; <span class="accent">MRL truncation</span></h2>
-            <p class="lede">Run a concrete local experiment comparing prefixes, distance metrics, and 6× vector compression.</p>
+            <div class="eyebrow">Live Search Check</div>
+            <h2>Where embeddings shine <span class="accent">vs. where they miss</span></h2>
+            <p class="lede">Test 3 user searches on screen to see why production RAG pairs semantic vectors with keyword search.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice · Embedding &amp; MRL Benchmark (20 mins)</h3>
-            <p><strong>1. Dataset:</strong> Create 15 short FAQ snippets (billing, SSO, API errors like <code>ERR_504</code>) and 5 paraphrased user queries.</p>
-            <p><strong>2. Distance check:</strong> Verify in NumPy that <code>dot(a, b) == cosine(a, b)</code> and ranks identically to <code>-L2(a, b)</code> after L2 normalization.</p>
-            <p><strong>3. Prefix test:</strong> Using E5 (<code>query:</code>/<code>passage:</code>) or Nomic (<code>search_query:</code>/<code>search_document:</code>), compare Top-3 recall with prefixes vs. bare strings.</p>
-            <p><strong>4. MRL compression:</strong> Slice <code>3072d → 512d → 256d</code>, re-normalize, and log Top-3 rank agreement vs. memory saved.</p>
+          <div class="sandbox-box" id="ep12-srch-box">
+            <div class="demo-bar" id="ep12-srch-bar">
+              <span class="demo-label">User Search:</span>
+              <button type="button" class="demo-pill is-on" data-q="bill">&quot;stop annual billing&quot;</button>
+              <button type="button" class="demo-pill" data-q="sso">&quot;Okta login setup&quot;</button>
+              <button type="button" class="demo-pill" data-q="err">&quot;ERR_504&quot;</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Top Semantic Hit</small><strong id="ep12-s-hit" style="font-size:0.95rem;color:#72d6cf;">Auto-renewal guide (0.94)</strong></div>
+              <div class="kv-stat"><small>Needs Keyword Hybrid?</small><strong id="ep12-s-hyb" style="font-size:0.95rem;">No (Pure meaning win ✅)</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep12-s-note">Zero overlapping words—yet Cosine similarity nailed the right doc!</div>
           </div>
         </section>
 
@@ -1565,7 +1568,7 @@ scores = docs @ query  <span class="c"># Cosine similarity in one dot product</s
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1908,6 +1911,7 @@ scores = docs @ query  <span class="c"># Cosine similarity in one dot product</s
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2190,6 +2194,88 @@ scores = docs @ query  <span class="c"># Cosine similarity in one dot product</s
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp12Sandboxes() {
+        const dBar = document.getElementById("ep12-dist-bar");
+        if (dBar) {
+          dBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-doc]");
+            if (!btn) return;
+            e.stopPropagation();
+            const sub = btn.dataset.doc === "sub";
+            dBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const cos = document.getElementById("ep12-d-cos");
+            cos.textContent = sub ? "+0.96 (Match ✅)" : "-0.28 (Unrelated ❌)";
+            cos.style.color = sub ? "#72d6cf" : "#ff8e8e";
+            document.getElementById("ep12-d-l2").textContent = sub ? "0.283 (Very Close)" : "1.600 (Far Apart)";
+            const r = document.getElementById("ep12-d-note");
+            r.textContent = sub
+              ? 'Query "cancel annual plan" points in nearly the same direction as "terminate subscription"!'
+              : 'Query "cancel annual plan" points away from "configure SSO login"—filtered out!';
+            r.classList.toggle("is-bad", !sub);
+          });
+        }
+
+        const pBar = document.getElementById("ep12-pre-bar");
+        if (pBar) {
+          pBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-pre]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.pre === "tagged";
+            pBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const rec = document.getElementById("ep12-p-rec");
+            rec.textContent = ok ? "88% ✅" : "68% (-20% Drop ❌)";
+            rec.style.color = ok ? "#72d6cf" : "#ff8e8e";
+            document.getElementById("ep12-p-mat").textContent = ok ? "Policy Answer Doc" : "Another Short Question ❌";
+            const r = document.getElementById("ep12-p-note");
+            r.textContent = ok
+              ? '"search_query: MFA timeout" matches "search_document: Admins set SSO expiry to 8h"!'
+              : "Without prefixes, short queries match other short FAQ titles instead of real answers!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+
+        const mrlData = {
+          "3072": { ram: "12.0 GB (Baseline)", acc: "100% (Full)", note: "Highest detail, but 12 GB RAM for just 1M vectors." },
+          "512": { ram: "2.0 GB (6× Smaller!)", acc: "99.1% ✅", note: "Re-normalize after slicing so Cosine/Dot math stays exact!" },
+          "256": { ram: "1.0 GB (12× Smaller!)", acc: "96.8% ⚠️", note: "Great for fast first-stage scan—pair with reranking for precision." }
+        };
+        const mBar = document.getElementById("ep12-mrl-bar");
+        if (mBar) {
+          mBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-dim]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = mrlData[btn.dataset.dim];
+            mBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep12-m-ram").textContent = d.ram;
+            document.getElementById("ep12-m-acc").textContent = d.acc;
+            document.getElementById("ep12-m-note").textContent = d.note;
+          });
+        }
+
+        const srchData = {
+          bill: { hit: "Auto-renewal guide (0.94)", hyb: "No (Pure meaning win ✅)", msg: "Zero overlapping words—yet Cosine similarity nailed the right doc!", bad: false },
+          sso: { hit: "SSO SAML setup (0.91)", hyb: "No (Synonym win ✅)", msg: "Embeddings know Okta relates to SSO SAML automatically!", bad: false },
+          err: { hit: "Generic 502 error (0.61) ⚠️", hyb: "YES! Use BM25 Keyword ✅", msg: "Exact IDs like ERR_504 look like random tokens to vectors—always pair with keyword search!", bad: true }
+        };
+        const sBar = document.getElementById("ep12-srch-bar");
+        if (sBar) {
+          sBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-q]");
+            if (!btn) return;
+            e.stopPropagation();
+            const d = srchData[btn.dataset.q];
+            sBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep12-s-hit").textContent = d.hit;
+            document.getElementById("ep12-s-hyb").textContent = d.hyb;
+            const r = document.getElementById("ep12-s-note");
+            r.textContent = d.msg;
+            r.classList.toggle("is-bad", d.bad);
+          });
+        }
+      })();
     </script>
   </body>
 </html>

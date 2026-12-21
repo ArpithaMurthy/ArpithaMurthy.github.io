@@ -596,6 +596,31 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+      .sandbox-box {
+        display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.55rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.15rem; color: #ffc27a; margin-top: 0.15rem; }
 
       /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
       abbr.acr {
@@ -1142,63 +1167,47 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Contextual Retrieval: Rescuing Orphan Pronouns" data-notes="Even with structural splitting, individual chunks lose crucial meaning when ripped out of their document—just like tearing a single page out of a book. Imagine finding a loose page on the floor that reads: 'It covers up to $250 per night for domestic stays, excluding resort fees.' What is 'It'? Which company policy? Which year? Both keyword search and embeddings fail to link that orphan page to '2026 Employee Travel Policy — Hotel Reimbursement'! Contextual Retrieval works like writing the book title and chapter header right at the top of every torn-out page: before embedding and indexing BM25, prepend a structured [Doc Title > Heading Path] breadcrumb—and for high-value docs, a 1-sentence LLM situational summary via prompt caching so every chunk stands completely on its own.">
+        <section class="slide visual-slide" data-title="Contextual Retrieval: Rescuing Orphan Pronouns" data-notes="Even with smart splitting, individual chunks lose meaning when ripped out of their document—like tearing one page out of a book. Imagine finding a loose page that says: 'It covers up to $250 per night.' What is 'It'? Contextual Retrieval writes the book title and chapter header at the top of every torn-out page so search never loses the thread.">
           <div class="slide-copy">
             <div class="eyebrow">Chunking Strategy 3</div>
             <h2>Contextual Retrieval: <span class="accent">no orphan chunks</span></h2>
-            <p class="lede">Like writing the book title &amp; chapter header at the top of every torn-out page, prepend <code>[Doc &gt; Section &gt; Summary]</code> so pronouns never float alone.</p>
+            <p class="lede">Write the book title &amp; chapter header at the top of every torn-out page so pronouns never float alone.</p>
             <ul class="takeaway-list">
-              <li>Zero-cost baseline: prepend doc title + H1/H2/H3 breadcrumb</li>
-              <li>Full Contextual Retrieval: add 1-sentence cached-LLM situational note</li>
-              <li>Anthropic benchmarks showed ~49–67% fewer failed retrievals with hybrid + rerank</li>
+              <li>Zero-cost baseline: prepend <code>[Doc &gt; Section]</code> breadcrumb</li>
+              <li>Cuts failed retrievals by ~49–67% when paired with hybrid + rerank</li>
             </ul>
           </div>
-          <pre class="code-card"><span class="c"># ❌ ORPHAN CHUNK (Zero idea what "It" or "the plan" refers to)</span>
-<span class="v">"It covers up to $250 per night for domestic stays,</span>
-<span class="v">excluding resort fees and minibar charges."</span>
-
-<span class="c"># ✅ CONTEXTUALIZED CHUNK (Embedded + BM25 indexed)</span>
-<span class="k">[Document: 2026 Acme Travel &amp; Expense Policy]</span>
-<span class="k">[Section: Lodging &gt; Domestic Hotel Reimbursement]</span>
-<span class="k">[Context: States the nightly lodging reimbursement limit for</span>
-<span class="k">Acme full-time employees traveling inside the US in 2026.]</span>
-
-It covers up to $250 per night for domestic stays,
-excluding resort fees and minibar charges.</pre>
+          <div class="sandbox-box" id="ep14-ctx-box">
+            <div class="demo-bar" id="ep14-ctx-bar">
+              <span class="demo-label">Chunk Mode:</span>
+              <button type="button" class="demo-pill" data-ctx="orphan">Orphan Chunk ❌</button>
+              <button type="button" class="demo-pill is-on" data-ctx="full">With Breadcrumb Header ✅</button>
+            </div>
+            <div style="padding:0.55rem 0.75rem;border-radius:9px;background:#101b2c;border:1px solid #2b3c54;font-size:0.82rem;color:#e8f0fa;" id="ep14-ctx-text">
+              <strong style="color:#72d6cf;">[2026 Travel Policy &gt; Lodging &gt; Domestic Hotel]</strong><br>&quot;It covers up to $250 per night, excluding resort fees.&quot;
+            </div>
+            <div class="sandbox-readout" id="ep14-ctx-note">FOUND ✅ — Matches &quot;2026 hotel limit&quot; instantly!</div>
+          </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Parent-Child + Contextual Prefix Chunker" data-notes="Look how straightforward it is to implement structural, Parent-Child, and contextual breadcrumb chunking in clean Python. First, split your Markdown by headings so every section tracks its exact [Doc > H2 > H3] breadcrumb path and becomes a parent record with a deterministic doc_id#p04 ID. Next, split each parent into overlapping 200-token child windows, prepending the breadcrumb prefix before embedding and indexing. Notice that we compute a SHA-256 hash of each child's contextualized snippet text (contextual_text) so future sync runs only re-embed chunks that actually changed.">
+        <section class="slide visual-slide" data-title="Worked Code: Parent-Child + Contextual Prefix Chunker" data-notes="Parent-Child chunking solves a classic dilemma: small chunks match user queries with laser precision, but lack surrounding context; large chunks have great context, but dilute search precision. So search the small 200-token child chunks, then hand the full 1,000-token parent section to the LLM!">
           <div class="slide-copy">
-            <div class="eyebrow">Worked Code</div>
-            <h2>Structural + Parent-Child <span class="accent">in 25 lines</span></h2>
-            <p class="lede">Track heading breadcrumbs, deterministic IDs, and content hashes cleanly during ingestion.</p>
-            <ul class="takeaway-list">
-              <li>Deterministic IDs: <code>{doc_id}#p{pi}#c{ci}</code></li>
-              <li>Breadcrumb prefix goes into the indexed child text</li>
-              <li>Parent map stored once in Postgres/Redis for prompt assembly</li>
-            </ul>
+            <div class="eyebrow">Parent-Child Pattern</div>
+            <h2>Search <span class="accent">small</span>, answer with <span class="accent">big</span></h2>
+            <p class="lede">Index sharp 200-token child snippets for search, then swap in the full 1,000-token parent section for the LLM.</p>
           </div>
-          <pre class="code-card"><span class="k">import</span> hashlib
-
-<span class="k">def</span> <span class="v">build_parent_child_chunks</span>(doc_id: str, doc_title: str, sections: list[dict]):
-    parents, children = [], []
-    <span class="k">for</span> pi, sec <span class="k">in</span> enumerate(sections):
-        parent_id = <span class="v">f"{doc_id}#p{pi:03d}"</span>
-        parents.append({<span class="k">"id"</span>: parent_id, <span class="k">"text"</span>: sec[<span class="k">"body"</span>]})
-
-        prefix = <span class="v">f"[{doc_title} &gt; {sec['heading']}]\n"</span>
-        words = sec[<span class="k">"body"</span>].split()
-        step, size = <span class="v">140</span>, <span class="v">170</span>  <span class="c"># ~200 tokens w/ ~30-token overlap</span>
-        <span class="k">for</span> ci, i <span class="k">in</span> enumerate(range(<span class="v">0</span>, max(<span class="v">1</span>, len(words)), step)):
-            snippet = <span class="v">" "</span>.join(words[i : i + size])
-            contextual_text = prefix + snippet
-            children.append({
-                <span class="k">"id"</span>: <span class="v">f"{parent_id}#c{ci:02d}"</span>,
-                <span class="k">"parent_id"</span>: parent_id,
-                <span class="k">"text"</span>: contextual_text,
-                <span class="k">"sha256"</span>: hashlib.sha256(contextual_text.encode()).hexdigest(),
-            })
-    <span class="k">return</span> parents, children</pre>
+          <div class="sandbox-box" id="ep14-pc-box">
+            <div class="demo-bar" id="ep14-pc-bar">
+              <span class="demo-label">Pipeline Step:</span>
+              <button type="button" class="demo-pill is-on" data-pc="child">1. Search Child (200 tok)</button>
+              <button type="button" class="demo-pill" data-pc="parent">2. Send Parent (1,000 tok)</button>
+            </div>
+            <div class="kv-stat-grid">
+              <div class="kv-stat"><small>Active Unit</small><strong id="ep14-pc-unit" style="color:#72d6cf;font-size:1rem;">doc42#p04#c01 (200 tok)</strong></div>
+              <div class="kv-stat"><small>Why It Works</small><strong id="ep14-pc-why" style="font-size:1rem;">Laser Search Match 🎯</strong></div>
+            </div>
+            <div class="sandbox-readout" id="ep14-pc-note">Small child vector matches the exact sentence without noisy surrounding paragraphs!</div>
+          </div>
         </section>
 
         <section class="slide visual-slide" data-title="Incremental Sync & Eliminating Ghost Chunks" data-notes="Here is a production ingestion bug that silently corrupts answers over time: ghost chunks. Suppose Policy v1 had 12 chunks (doc42#c00 through c11). Next week an editor shortens Policy v2 down to 7 chunks, or deletes the document entirely. If your ingestion script only runs upsert(new_chunks), chunks c07 through c11 from the outdated policy remain live in the index forever—causing your bot to cite deleted prices! Fix this with strict lifecycle hygiene: hash each document (doc_sha256) to skip unchanged files, and whenever a document changes or is deleted, atomically delete all existing chunks WHERE doc_id = 'doc42' before inserting the new version's deterministic chunks.">
@@ -1215,18 +1224,22 @@ excluding resort fees and minibar charges.</pre>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Hands-On Practice: Layout Parsing & Contextual Chunking" data-notes="In this hands-on practice, grab a real multi-column PDF that contains at least one dense pricing or spec table—for instance an API pricing sheet or cloud SLA PDF. First, extract it with a naive tool like pypdf and inspect how the table rows break; then parse the exact same PDF with Docling or Marker and confirm the Markdown table stays intact. Second, run your structural Parent-Child + contextual breadcrumb chunker over the Markdown output, producing ~1,000-token parents and ~200-token children. Finally, simulate editing the PDF to remove one section and verify your incremental sync script deletes the orphaned chunks without leaving ghosts in the store.">
+        <section class="slide visual-slide" data-title="Live Comparison: Naive PDF vs. Layout-Aware Parsing" data-notes="See why PDF parsing makes or breaks RAG accuracy: a naive text extractor scrambles two-column pricing tables into unreadable soup, whereas a layout-aware parser like Docling or Marker preserves clean Markdown tables and deletes old ghost chunks cleanly on edits.">
           <div class="slide-copy">
-            <div class="eyebrow">Hands-On Practice</div>
-            <h2>Parse a messy PDF &amp; <span class="accent">chunk cleanly</span></h2>
-            <p class="lede">Compare naive text dumping vs. layout-aware Markdown, then verify ghost-free incremental sync.</p>
+            <div class="eyebrow">Parser Comparison</div>
+            <h2>Naive PDF dump vs. <span class="accent">layout-aware parsing</span></h2>
+            <p class="lede">Garbage in, garbage out—clean Markdown tables and ghost-free sync determine RAG quality.</p>
           </div>
-          <div class="lab-card">
-            <h3>Practice · Ingestion &amp; Chunking Pipeline (25 mins)</h3>
-            <p><strong>1. Contrast Parsers:</strong> Run <code>pypdf</code> vs. <code>docling</code> (or <code>marker</code>) on a multi-column PDF with tables; diff the table fidelity.</p>
-            <p><strong>2. Structural + Parent-Child:</strong> Split clean Markdown into ~1,000-tok parents and ~200-tok children, preserving intact tables.</p>
-            <p><strong>3. Contextualize:</strong> Prepend <code>[Doc &gt; Section]</code> breadcrumbs (and optional 1-sentence summaries) to every child chunk.</p>
-            <p><strong>4. Test Sync &amp; Delete:</strong> Shorten the source doc, re-run ingestion, and assert 0 stale tail chunks remain in your DB.</p>
+          <div class="sandbox-box" id="ep14-pdf-box">
+            <div class="demo-bar" id="ep14-pdf-bar">
+              <span class="demo-label">Parser Mode:</span>
+              <button type="button" class="demo-pill" data-pdf="naive">Naive pypdf ❌</button>
+              <button type="button" class="demo-pill is-on" data-pdf="docling">Layout-Aware (Docling) ✅</button>
+            </div>
+            <div style="padding:0.55rem 0.75rem;border-radius:9px;background:#101b2c;border:1px solid #2b3c54;font-family:ui-monospace,monospace;font-size:0.78rem;color:#e8f0fa;" id="ep14-pdf-out">
+              | Plan | Price | Limit | → Clean Markdown Table ✅
+            </div>
+            <div class="sandbox-readout" id="ep14-pdf-note">Tables stay intact, headings become breadcrumbs, and old chunks are purged on re-sync!</div>
           </div>
         </section>
 
@@ -1542,7 +1555,7 @@ excluding resort fees and minibar charges.</pre>
       loadEdits();
 
       stage.addEventListener("click", (event) => {
-        if (!presentationMode) return;
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
       });
       document.addEventListener("fullscreenchange", () => {
@@ -1885,6 +1898,7 @@ excluding resort fees and minibar charges.</pre>
       });
 
       stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
         const clickedItem = event.target.closest(".step-item");
         if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
           event.stopImmediatePropagation();
@@ -2167,6 +2181,62 @@ excluding resort fees and minibar charges.</pre>
 
       const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
       showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      (function initEp14Sandboxes() {
+        const ctxBar = document.getElementById("ep14-ctx-bar");
+        if (ctxBar) {
+          ctxBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-ctx]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.ctx === "full";
+            ctxBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep14-ctx-text").innerHTML = ok
+              ? '<strong style="color:#72d6cf;">[2026 Travel Policy &gt; Lodging &gt; Domestic Hotel]</strong><br>"It covers up to $250 per night, excluding resort fees."'
+              : '"It covers up to $250 per night, excluding resort fees." (No title!)';
+            const r = document.getElementById("ep14-ctx-note");
+            r.textContent = ok
+              ? 'FOUND ✅ — Matches "2026 hotel limit" instantly!'
+              : 'MISSED ❌ — Search has zero idea what "It" refers to!';
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+
+        const pcBar = document.getElementById("ep14-pc-bar");
+        if (pcBar) {
+          pcBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-pc]");
+            if (!btn) return;
+            e.stopPropagation();
+            const isChild = btn.dataset.pc === "child";
+            pcBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep14-pc-unit").textContent = isChild ? "doc42#p04#c01 (200 tok)" : "doc42#p04 (1,000 tok)";
+            document.getElementById("ep14-pc-why").textContent = isChild ? "Laser Search Match 🎯" : "Full Policy Context 📖";
+            document.getElementById("ep14-pc-note").textContent = isChild
+              ? "Small child vector matches the exact sentence without noisy surrounding paragraphs!"
+              : "Swapped in full parent section so the LLM sees all exceptions & footnotes!";
+          });
+        }
+
+        const pdfBar = document.getElementById("ep14-pdf-bar");
+        if (pdfBar) {
+          pdfBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-pdf]");
+            if (!btn) return;
+            e.stopPropagation();
+            const ok = btn.dataset.pdf === "docling";
+            pdfBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            document.getElementById("ep14-pdf-out").textContent = ok
+              ? "| Plan | Price | Limit | → Clean Markdown Table ✅"
+              : "Plan Pro $49 Unlimited Basic $19 100GB (Columns mashed! ❌)";
+            const r = document.getElementById("ep14-pdf-note");
+            r.textContent = ok
+              ? "Tables stay intact, headings become breadcrumbs, and old chunks are purged on re-sync!"
+              : "BROKEN ❌ — $49 got paired with Basic plan in scrambled text!";
+            r.classList.toggle("is-bad", !ok);
+          });
+        }
+      })();
     </script>
   </body>
 </html>
