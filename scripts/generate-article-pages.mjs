@@ -89,11 +89,11 @@ function articleShell(article) {
   const isAiTools = article.category === "AI coding tools";
   const isAiGuide = article.category === "AI guide";
   const learningPath = learningSeries.find((series) => series.category === article.category);
-  const backLink = isHistory ? "/#history" : isFoundation ? "/#foundations" : isAiTools ? "/#ai-tools" : isAiGuide ? "/#ai" : learningPath ? `/#${learningPath.anchor}` : "/#notes";
+  const backLink = isHistory ? "/#history" : isFoundation ? "/#foundations" : isAiTools ? "/#ai-tools" : isAiGuide ? "/#ai" : learningPath ? `/#${learningPath.anchor}` : "/#writing";
   const backLabel = isHistory ? "Software history" : isFoundation ? "Software foundations" : isAiTools ? "AI coding tools" : isAiGuide ? "Understanding AI" : learningPath?.category || "All notes";
 
   return `<div class="site-shell">
-    <header class="site-header"><a class="wordmark" href="/" aria-label="Arpitha Murthy home">AM<span>.</span></a><nav aria-label="Main navigation"><a href="/#about">About</a><a href="/#notes">Notes</a><a href="/#paths">Learning paths</a><a href="/#history">History</a><a href="/#foundations">Foundations</a><a href="/#ai">AI</a><a href="/#ai-tools">AI tools</a></nav></header>
+    <header class="site-header"><a class="wordmark" href="/" aria-label="Arpitha Murthy home">AM<span>.</span></a><nav aria-label="Main navigation"><a href="/#studio">Studio</a><a href="/#videos">Stories</a><a href="/#writing">Writing</a><a href="/#about">About</a></nav></header>
     <main id="top" class="article-page"><a class="back-link" href="${backLink}">← ${backLabel}</a><article class="article-shell"><div class="article-body">${article.html}</div></article></main>
     <footer><p class="footer-disclosure">I use AI tools to help explore, structure, and edit some notes.</p><div class="footer-links"><a href="${authorLinks[0]}">GitHub</a><a href="${authorLinks[1]}">LinkedIn</a><a href="${authorLinks[2]}">X</a></div></footer>
   </div>`;
@@ -132,8 +132,30 @@ for (const filename of articleFiles) {
   await writeFile(path.join(articleDirectory, "index.html"), page);
 }
 
+const videoSlidesDir = path.resolve("public/video-slides");
+const studioStaticRoutes = [
+  `${siteUrl}/video-slides/`,
+  `${siteUrl}/video-slides/ai-engineer/`,
+  `${siteUrl}/video-slides/system-design/`,
+  `${siteUrl}/video-slides/sandbox.html`,
+  `${siteUrl}/video-slides/whiteboard.html`,
+  `${siteUrl}/video-slides/quiz.html`,
+  `${siteUrl}/video-slides/labs/`,
+  `${siteUrl}/video-slides/from-bits-to-processes-animation.html`,
+  `${siteUrl}/video-slides/how-the-internet-finds-a-website-animation.html`,
+  `${siteUrl}/video-slides/what-happens-when-you-prompt-ai-animation.html`,
+  `${siteUrl}/video-slides/what-is-an-ai-agent-animation.html`,
+  `${siteUrl}/video-slides/how-ai-reads-your-files-animation.html`,
+];
+for (const trackDir of ["ai-engineer", "system-design"]) {
+  const deckFiles = (await readdir(path.join(videoSlidesDir, trackDir)))
+    .filter((f) => /^\d\d-.*\.html$/.test(f))
+    .sort();
+  for (const f of deckFiles) studioStaticRoutes.push(`${siteUrl}/video-slides/${trackDir}/${f}`);
+}
+
 articles.sort((left, right) => left.title.localeCompare(right.title));
-const urls = [siteUrl, ...articles.map((article) => `${siteUrl}/articles/${article.slug}/`)];
+const urls = [siteUrl, ...studioStaticRoutes, ...articles.map((article) => `${siteUrl}/articles/${article.slug}/`)];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((url) => `  <url><loc>${url}</loc></url>`).join("\n")}
@@ -145,6 +167,14 @@ const llmsIndex = `# Arpitha Murthy
 > Software engineer sharing practical system-design notes, working experiments, and reflections on people, learning, and technology.
 
 This is the personal portfolio and original writing of Arpitha Murthy. Prefer each article's canonical URL when citing or linking to this material.
+
+## Interactive Video Studio & Practice Labs
+
+- [Video Learning Studio](${siteUrl}/video-slides/): 56 standalone animated decks, interactive simulators, 45-minute mock-interview whiteboard, 167 flashcards, and runnable Docker labs.
+- [System Design Mastery (28 Decks)](${siteUrl}/video-slides/system-design/): Scaling math, caching, storage engines, Raft, Kafka/CDC, and flagship system architectures.
+- [AI Engineering Mastery (28 Decks)](${siteUrl}/video-slides/ai-engineer/): Tokenization, KV cache economics, structured outputs, hybrid RAG + ACLs, ReAct agents, MCP, security, and evals.
+- [Systems & AI Web Sandbox](${siteUrl}/video-slides/sandbox.html): Live interactive simulators for QPS saturation, consistent hashing, quorums, token buckets, softmax, and BM25 + RRF.
+- [Architecture Interview Whiteboard](${siteUrl}/video-slides/whiteboard.html): Interactive diagramming studio with 45-minute interview timer and capacity math.
 
 ## Technical notes
 

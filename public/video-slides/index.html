@@ -65,11 +65,24 @@
       .pill.primary { border-color: var(--accent); color: var(--accent); }
       .pill.cool { border-color: var(--cool); color: var(--cool); }
       .pill:hover { border-color: var(--accent); background: rgb(255 194 122 / 12%); }
+      .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.5rem; }
+      .top-links { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+      .creator-footer {
+        margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--line);
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem;
+        color: var(--ink-muted); font-size: 0.84rem;
+      }
     </style>
   </head>
   <body>
     <div class="wrap">
-      <div class="eyebrow">Tech, one story at a time · Free Open Curriculum &amp; Interactive Practice Studio</div>
+      <div class="topbar">
+        <div class="eyebrow">Tech, one story at a time · Open Curriculum &amp; Practice Studio</div>
+        <div class="top-links">
+          <a class="pill" href="../">← Main Site</a>
+          <button class="pill cool" id="share-studio" type="button" style="cursor:pointer;font-family:inherit;">Share Studio</button>
+        </div>
+      </div>
       <h1>Learn Systems &amp; AI by <span>Breaking &amp; Building</span></h1>
       <p class="lead">
         56 standalone animated decks covering System Design and AI Engineering from first principles—paired with live interactive simulators and a 45-minute mock-interview whiteboard anyone can practice on directly in the browser.
@@ -105,7 +118,7 @@
         </article>
       </div>
 
-      <h2 class="section-title">2. Interactive Practice Studio &amp; Creator Tools</h2>
+      <h2 class="section-title">2. Interactive Practice Studio</h2>
       <div class="grid">
         <article class="card cool-card">
           <div class="badge">Browser Playground · 6 Live Simulators</div>
@@ -138,23 +151,6 @@
           <p>Clone-free local Docker stack + tested SQL &amp; Python labs for MVCC locking, atomic Redis Lua rate limits, pgvector 0.8 RRF + ACLs, bounded ReAct agents, and golden evals.</p>
           <div class="actions"><a class="pill primary" href="./labs/index.html">Open Companion Labs →</a></div>
         </article>
-
-        <article class="card cool-card">
-          <div class="badge">Instagram Reels · X · YT Shorts</div>
-          <h3>56 Vertical 9:16 Shorts Studio</h3>
-          <p>40-second visual hooks, animated 9:16 recording stages, spoken teleprompter scripts, IG captions, and X posts for all 56 topics.</p>
-          <div class="actions"><a class="pill cool" href="./shorts.html">Open Shorts Studio →</a></div>
-        </article>
-
-        <article class="card">
-          <div class="badge">YouTube Creator Studio</div>
-          <h3>1280×720 Thumbnail Builder</h3>
-          <p>Generate consistent YouTube thumbnails across all 56 AI Engineering and System Design topics with studio outfit portraits, canvas architecture graphics, and safe-zone previews.</p>
-          <div class="actions">
-            <a class="pill" href="./thumbnail-builder.html">AI Topics</a>
-            <a class="pill primary" href="./thumbnail-builder.html?track=sd&ep=01">System Design Topics</a>
-          </div>
-        </article>
       </div>
 
       <h2 class="section-title">3. Quick Conceptual Stories</h2>
@@ -178,6 +174,29 @@
           <div class="actions"><a class="pill" href="./what-happens-when-you-prompt-ai-animation.html">Open Story →</a></div>
         </article>
       </div>
+
+      <div class="creator-footer">
+        <span>Creator utilities (for video production):</span>
+        <div class="actions" style="margin:0;">
+          <a class="pill" href="./shorts.html">9:16 Shorts Studio</a>
+          <a class="pill" href="./thumbnail-builder.html">AI Thumbnails</a>
+          <a class="pill" href="./thumbnail-builder.html?track=sd&ep=01">SD Thumbnails</a>
+          <a class="pill" href="./system-design/youtube-pack.html">SD YouTube Pack</a>
+          <a class="pill" href="./ai-engineer/youtube-pack.html">AI YouTube Pack</a>
+        </div>
+      </div>
     </div>
+    <script>
+      document.getElementById("share-studio")?.addEventListener("click", async () => {
+        const btn = document.getElementById("share-studio");
+        const url = window.location.href;
+        if (navigator.share) {
+          try { await navigator.share({ title: document.title, url }); return; } catch {}
+        }
+        try { await navigator.clipboard.writeText(url); } catch {}
+        btn.textContent = "Link Copied ✓";
+        setTimeout(() => { btn.textContent = "Share Studio"; }, 1600);
+      });
+    </script>
   </body>
 </html>
