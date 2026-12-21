@@ -859,7 +859,6 @@
                 <circle class="svg-scan" cx="544" cy="304" r="4.5" fill="#72d6cf"/>
               </g>
             </svg>
-            <figcaption>Press → or Space to step through points as you speak · Press V for full-screen video mode.</figcaption>
           </figure>
         </section>
 
@@ -1650,7 +1649,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
       const showAllBtn = document.querySelector("#show-all-steps");
       const stepIndicator = document.querySelector("#step-indicator");
       const presentHud = document.querySelector("#present-hud");
-      let currentStep = 0;
+      let currentStep = -1;
       let stepFocusEnabled = true;
       let allRevealed = false;
       let hudTimer = null;
@@ -1732,7 +1731,11 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
       }
 
       function applyStepState() {
-        document.body.classList.toggle("step-focus-on", stepFocusEnabled && !allRevealed && !editMode);
+        const _slideNow = slides[current];
+        const _itemsNow = getSlideStepItems(_slideNow);
+        if (currentStep >= _itemsNow.length) currentStep = _itemsNow.length - 1;
+        const hasActiveStep = stepFocusEnabled && !allRevealed && !editMode && _itemsNow.length > 0 && currentStep >= 0;
+        document.body.classList.toggle("step-focus-on", hasActiveStep);
         if (stepFocusToggle) {
           stepFocusToggle.setAttribute("aria-pressed", String(stepFocusEnabled));
           stepFocusToggle.textContent = stepFocusEnabled ? "Step Focus (S): On" : "Step Focus (S): Off";
@@ -1747,10 +1750,9 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
         if (items.length === 0) {
           if (stepIndicator) stepIndicator.hidden = true;
         } else {
-          currentStep = Math.max(0, Math.min(currentStep, items.length - 1));
           items.forEach((item, idx) => {
             item.classList.remove("step-active", "step-done", "step-upcoming");
-            if (!stepFocusEnabled || allRevealed || editMode) {
+            if (!hasActiveStep) {
               item.classList.add("step-done");
             } else if (idx < currentStep) {
               item.classList.add("step-done");
@@ -1762,14 +1764,14 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           });
           if (stepIndicator) {
             stepIndicator.hidden = false;
-            stepIndicator.textContent = allRevealed || !stepFocusEnabled ? `All ${items.length}` : `Step ${currentStep + 1} / ${items.length}`;
+            stepIndicator.textContent = hasActiveStep ? `Step ${currentStep + 1} / ${items.length}` : `All ${items.length}`;
           }
         }
 
         const codeCard = slide?.querySelector(".code-card");
         if (codeCard) {
-          const activeItem = items[currentStep];
-          const litLines = stepFocusEnabled && !allRevealed && !editMode && activeItem?.dataset.codeLines
+          const activeItem = hasActiveStep ? items[currentStep] : null;
+          const litLines = hasActiveStep && activeItem?.dataset.codeLines
             ? parseLineSpec(activeItem.dataset.codeLines)
             : null;
           codeCard.querySelectorAll(".code-line").forEach((lineEl) => {
@@ -1781,12 +1783,12 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
         }
 
         if (presentationMode) {
-          const hudStep = items.length > 0 && stepFocusEnabled && !allRevealed ? ` · Step ${currentStep + 1}/${items.length}` : "";
+          const hudStep = hasActiveStep ? ` · Step ${currentStep + 1}/${items.length}` : "";
           showPresentHud(`Slide ${current + 1}/${slides.length}${hudStep}`);
         }
 
-        const canPrevStep = stepFocusEnabled && !allRevealed && items.length > 0 && currentStep > 0;
-        const canNextStep = stepFocusEnabled && !allRevealed && items.length > 0 && currentStep < items.length - 1;
+        const canPrevStep = hasActiveStep && currentStep >= 0;
+        const canNextStep = hasActiveStep && currentStep < items.length - 1;
         const prevBtn = document.querySelector("#previous");
         const nextBtn = document.querySelector("#next");
         if (prevBtn) prevBtn.disabled = current === 0 && !canPrevStep;
@@ -1797,13 +1799,13 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
         const items = getSlideStepItems(slides[current]);
         if (items.length === 0) return;
         allRevealed = false;
-        currentStep = Math.max(0, Math.min(idx, items.length - 1));
+        currentStep = currentStep === idx ? -1 : Math.max(0, Math.min(idx, items.length - 1));
         applyStepState();
       }
 
       function nextStepOrSlide() {
         const items = getSlideStepItems(slides[current]);
-        if (stepFocusEnabled && !allRevealed && items.length > 0 && currentStep < items.length - 1) {
+        if (stepFocusEnabled && !allRevealed && items.length > 0 && currentStep >= 0 && currentStep < items.length - 1) {
           currentStep += 1;
           applyStepState();
           return;
@@ -1818,7 +1820,12 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
           applyStepState();
           return;
         }
-        if (current > 0) showSlide(current - 1, true);
+        if (stepFocusEnabled && !allRevealed && items.length > 0 && currentStep === 0) {
+          currentStep = -1;
+          applyStepState();
+          return;
+        }
+        if (current > 0) showSlide(current - 1);
       }
 
       const _baseShowSlide = showSlide;
@@ -1826,7 +1833,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
         _baseShowSlide(index);
         const items = getSlideStepItems(slides[current]);
         allRevealed = false;
-        currentStep = startAtLastStep && items.length > 0 ? items.length - 1 : 0;
+        currentStep = -1;
         applyStepState();
       };
 
@@ -1864,7 +1871,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
       replayEl.replaceWith(replayEl.cloneNode(true));
       document.querySelector("#replay-toggle").addEventListener("click", () => {
         allRevealed = false;
-        currentStep = 0;
+        currentStep = -1;
         restartSlideAnimations(slides[current]);
         applyStepState();
       });
@@ -1902,7 +1909,7 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
         } else if (event.key.toLowerCase() === "a") {
           event.stopImmediatePropagation(); allRevealed = !allRevealed; applyStepState();
         } else if (event.key.toLowerCase() === "r") {
-          event.stopImmediatePropagation(); allRevealed = false; currentStep = 0; restartSlideAnimations(slides[current]); applyStepState();
+          event.stopImmediatePropagation(); allRevealed = false; currentStep = -1; restartSlideAnimations(slides[current]); applyStepState();
         }
       }, true);
 
@@ -1923,40 +1930,40 @@ print(f<span class="v">"Pass: {pass_rate:.1%} | P95: {p95_ms:.0f}ms | Fails: {le
 
       // === Interactive Acronym Tooltips & Slide Glossary (G) ===
       const ACRONYM_MAP = {
-        ACL: "Access Control List — permissions saying who is allowed to read a document",
-        ACLs: "Access Control Lists — per-user or per-tenant document permissions",
-        HITL: "Human-in-the-Loop — a human approves high-risk actions before execution",
-        PII: "Personally Identifiable Information — emails, SSNs, phone numbers, card IDs",
-        JWT: "JSON Web Token — signed digital login badge carrying user & tenant identity",
-        RAG: "Retrieval-Augmented Generation — fetching relevant docs before the AI answers",
-        BPE: "Byte-Pair Encoding — how models split text into common subword pieces",
-        TTFT: "Time-to-First-Token — how fast the user sees the first word start streaming",
-        RRF: "Reciprocal Rank Fusion — formula combining keyword (BM25) and vector rankings",
-        BM25: "Best Matching 25 — classic keyword-relevance scoring algorithm",
-        HNSW: "Hierarchical Navigable Small World — fast layered graph index for vector search",
-        MCP: "Model Context Protocol — open standard for plugging tools & data into AI hosts",
-        LoRA: "Low-Rank Adaptation — lightweight fine-tuning that trains small adapter weights",
-        DPO: "Direct Preference Optimization — aligning models using chosen vs. rejected replies",
-        SSE: "Server-Sent Events — streaming updates pushed over HTTP from server to browser",
-        CDC: "Change Data Capture — streaming database row changes to downstream systems",
-        MVCC: "Multi-Version Concurrency Control — snapshot isolation so reads don't block writes",
-        LSM: "Log-Structured Merge-tree — write-optimized storage engine using memtables & SSTables",
-        WAL: "Write-Ahead Log — append-only disk log ensuring crash recovery before data pages update",
-        SLO: "Service Level Objective — internal reliability or latency target (e.g. 99.9%)",
-        SLA: "Service Level Agreement — formal uptime or response-time promise to customers",
-        QPS: "Queries Per Second — request throughput hitting a service or database",
-        DLQ: "Dead-Letter Queue — holding queue for messages that repeatedly fail processing",
-        TTL: "Time-to-Live — automatic expiration timer for cached data or records",
-        OTel: "OpenTelemetry — vendor-neutral standard for traces, metrics, and logs",
-        XSS: "Cross-Site Scripting — attack injecting malicious script into a web UI",
-        KV: "Key-Value — cached attention matrices (or fast key-to-value lookup store)",
-        LLM: "Large Language Model — neural network trained to predict next tokens",
-        LLMs: "Large Language Models — neural networks trained to predict next tokens",
+        ACL: "Access Control List — like a hotel keycard that only unlocks your own room",
+        ACLs: "Access Control Lists — like hotel keycards limiting which docs each user can read",
+        HITL: "Human-in-the-Loop — like a two-key launch switch requiring human approval before action",
+        PII: "Personally Identifiable Information — sensitive IDs (emails, SSNs, cards) scrubbed like blacking out names",
+        JWT: "JSON Web Token — like a tamper-proof airport boarding pass carrying your identity",
+        RAG: "Retrieval-Augmented Generation — like taking an open-book exam instead of guessing from memory",
+        BPE: "Byte-Pair Encoding — like snapping words into common Lego subword bricks",
+        TTFT: "Time-to-First-Token — how fast the first word appears, like a waiter greeting you right away",
+        RRF: "Reciprocal Rank Fusion — merging two ranked lists (keyword + meaning) like combining two judges' scorecards",
+        BM25: "Best Matching 25 — classic exact-keyword search, like ctrl+F ranked by rarity",
+        HNSW: "Hierarchical Navigable Small World — like interstate highways zooming into local streets to find nearest vectors fast",
+        MCP: "Model Context Protocol — like USB-C for AI: one standard plug for tools and data",
+        LoRA: "Low-Rank Adaptation — like clipping sticky-note tune-ups onto a frozen engine instead of rebuilding it",
+        DPO: "Direct Preference Optimization — teaching by showing pairs: prefer this good reply over that bad one",
+        SSE: "Server-Sent Events — like a live stock ticker pushing words one by one to the browser",
+        CDC: "Change Data Capture — like a live security camera streaming every database row change",
+        MVCC: "Multi-Version Concurrency Control — like handing readers a snapshot photo so edits never block them",
+        LSM: "Log-Structured Merge-tree — like jotting fast notes on a scratchpad first and sorting them into folders later",
+        WAL: "Write-Ahead Log — like writing a receipt in ink before opening the cash register",
+        SLO: "Service Level Objective — internal reliability target (e.g., 99.9% under 500ms)",
+        SLA: "Service Level Agreement — formal uptime promise to customers with penalties if broken",
+        QPS: "Queries Per Second — traffic speed hitting your server, like cars per second on a highway",
+        DLQ: "Dead-Letter Queue — like the undeliverable-mail bin at the post office for failed jobs",
+        TTL: "Time-to-Live — like a milk expiration date after which cached data is refreshed",
+        OTel: "OpenTelemetry — universal flight-recorder standard for traces, metrics, and logs",
+        XSS: "Cross-Site Scripting — sneaking runnable script into a web page like hiding a command on a postcard",
+        KV: "Key-Value — pre-chopped attention ingredients cached on the GPU (or fast lookup table)",
+        LLM: "Large Language Model — a high-horsepower text engine predicting next tokens from context",
+        LLMs: "Large Language Models — probabilistic text engines predicting next tokens from context",
         AGI: "Artificial General Intelligence — hypothetical human-level reasoning across any domain",
-        SFT: "Supervised Fine-Tuning — training a model on curated input/output pairs",
-        RLHF: "Reinforcement Learning from Human Feedback — tuning models toward human preferences",
-        CRAG: "Corrective RAG — grading retrieved docs and rewriting queries if relevance is low",
-        VRAM: "Video RAM — high-bandwidth memory on a GPU holding model weights & KV cache"
+        SFT: "Supervised Fine-Tuning — practicing on curated example Q&A pairs like flashcards",
+        RLHF: "Reinforcement Learning from Human Feedback — tuning model style using human thumbs-up/down",
+        CRAG: "Corrective RAG — grading retrieved docs like a teacher checking sources before writing",
+        VRAM: "Video RAM — ultra-fast GPU workbench memory holding model weights and KV cache"
       };
       const ACR_KEYS = Object.keys(ACRONYM_MAP).sort((a, b) => b.length - a.length);
       const ACR_REGEX = new RegExp("\\b(" + ACR_KEYS.join("|") + ")\\b", "g");

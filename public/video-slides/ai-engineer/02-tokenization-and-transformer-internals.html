@@ -859,7 +859,6 @@
                 <circle class="svg-scan" cx="544" cy="304" r="4.5" fill="#72d6cf"/>
               </g>
             </svg>
-            <figcaption>Press → or Space to step through points as you speak · Press V for full-screen video mode.</figcaption>
           </figure>
         </section>
 
@@ -1070,15 +1069,15 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Embeddings & Rotary Position Encoding (RoPE)" data-notes="Once text becomes token IDs, notice ID 5192 isn't bigger or closer to 5193 in meaning—it's just an array row index. Step one looks up that row inside an embedding table—shown here at Llama-3-8B scale, 128,256 rows by 4,096 dimensions—turning the integer into a dense vector. Step two injects token order, because otherwise 'dog bit man' and 'man bit dog' look identical. Modern models often use RoPE, rotating query and key vectors by an angle tied to position m so dot products naturally encode relative offset (m minus n)—though actual attention weights still depend on what the model learned, not distance alone.">
+        <section class="slide visual-slide" data-title="Embeddings & Rotary Position Encoding (RoPE)" data-notes="Once text becomes token IDs, notice ID 5192 isn't bigger or closer to 5193 in meaning—it's just a locker number. Step one looks up that locker inside an embedding table—shown here at Llama-3-8B scale, 128,256 rows by 4,096 dimensions—pulling out a rich 4,096-number profile. Step two injects word order, because otherwise 'dog bit man' and 'man bit dog' look identical. Think of RoPE like giving every token a clock-hand angle based on its seat number m: token 2 tilts a bit further than token 1, so the model measures relative distance (m minus n) straight from the angle between two clock hands.">
           <div class="slide-copy">
             <div class="eyebrow">Vector Space &amp; Order</div>
             <h2>Token Embeddings + <span class="accent">RoPE</span> position</h2>
-            <p class="lede">Embeddings map IDs to vectors; RoPE adds position-dependent rotations to query and key vectors.</p>
+            <p class="lede">Like a locker number (ID) opening a 4,096-number profile, then rotating a clock hand to stamp word order.</p>
             <ul class="takeaway-list">
-              <li><code>E[id]</code> maps discrete token IDs into continuous <code>d_model</code> vectors</li>
-              <li>Position information helps the model represent token order</li>
-              <li>RoPE rotates <code>Q</code> and <code>K</code> by <code>m·θ</code> so dot products capture offset <code>(m - n)</code></li>
+              <li><code>E[id]</code> turns a locker number into a rich meaning vector</li>
+              <li>Without position signals, <em>&ldquo;dog bit man&rdquo;</em> equals <em>&ldquo;man bit dog&rdquo;</em></li>
+              <li>RoPE rotates <code>Q</code> and <code>K</code> like clock hands by <code>m·θ</code> so dot products capture offset <code>(m - n)</code></li>
             </ul>
           </div>
           <figure class="illustration" aria-label="Embedding matrix row lookup combined with Rotary Position Embedding angle rotation">
@@ -1161,11 +1160,11 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Causal Masking & Multi-Head Attention" data-notes="Decoder-only LLMs can't cheat by reading tomorrow's answer during next-token prediction—so a causal mask sets all future attention scores to negative infinity before softmax, dropping their weights straight to zero. Meanwhile, instead of one spotlight, multi-head attention runs dozens of Query-Key-Value projections in parallel. While engineers often illustrate heads tracking grammar, coreference, or JSON brackets, remember heads emerge during training rather than having hard-wired job titles—so specializations vary across layers and architectures.">
+        <section class="slide visual-slide" data-title="Causal Masking & Multi-Head Attention" data-notes="Decoder-only LLMs can't cheat by peeking ahead at tomorrow's answer—so a causal mask puts blinders on every token, setting all future scores to negative infinity so their weights drop to zero. Meanwhile, instead of one spotlight, think of multi-head attention like a film crew with 32 specialized cameras shooting the same sentence at once: one tracks grammar, one tracks pronouns, and one tracks JSON brackets—emerging naturally during training rather than having hard-wired job titles.">
           <div class="slide-copy">
             <div class="eyebrow">Parallel Specialization</div>
             <h2>Causal masking &amp; <span class="accent">multi-head attention</span></h2>
-            <p class="lede">Masking blocks future tokens with <code>-∞</code>, while parallel heads track different relationships simultaneously.</p>
+            <p class="lede">Blinders block future tokens with <code>-∞</code>, while parallel camera heads track different clues at once.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -1234,11 +1233,11 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Prefill Quadratic Scaling & Why Long Prompts Slow TTFT" data-notes="Here is the exact physics behind why stuffing huge RAG prompts slows down your Time-to-First-Token. During prefill, every prompt token attends to every preceding token at once: four tokens need 10 causal pairs, eight tokens jump to 36 pairs—nearly four times more attention score work. So doubling a dense attention prompt quadruples pairwise attention work, and 8x prompt length multiplies it 64x. And clear up one famous interview myth: FlashAttention keeps GPU high-bandwidth memory usage linear via tiling, which gives massive real-world speedups, but the underlying arithmetic stays O-of-N-squared.">
+        <section class="slide visual-slide" data-title="Prefill Quadratic Scaling & Why Long Prompts Slow TTFT" data-notes="Why does stuffing huge RAG prompts slow down your Time-to-First-Token? Think of the handshake problem in a room: if 4 people shake hands with everyone who arrived before them, that's 10 handshakes; double the room to 8 people and handshakes jump nearly fourfold to 36! In prefill, doubling a dense attention prompt quadruples pairwise attention work, and 8x prompt length multiplies it 64x. And clear up one famous interview myth: FlashAttention keeps GPU memory linear like tiling a floor one small square at a time, but the total number of handshakes stays O-of-N-squared.">
           <div class="slide-copy">
             <div class="eyebrow">Latency Physics</div>
             <h2>Dense <span class="accent">O(N²) attention</span> in prefill</h2>
-            <p class="lede">Dense full attention has quadratic pairwise work; measured prefill latency also depends on model and hardware.</p>
+            <p class="lede">Like the room-handshake problem: doubling prompt tokens quadruples pairwise attention handshakes.</p>
             <ul class="takeaway-list">
               <li><code>4k → 8k</code> prompt tokens = <strong>4×</strong> attention score computations</li>
               <li><code>4k → 32k</code> prompt tokens = <strong>64×</strong> pairwise work for dense full attention</li>
@@ -1726,7 +1725,7 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
       const showAllBtn = document.querySelector("#show-all-steps");
       const stepIndicator = document.querySelector("#step-indicator");
       const presentHud = document.querySelector("#present-hud");
-      let currentStep = 0;
+      let currentStep = -1;
       let stepFocusEnabled = true;
       let allRevealed = false;
       let hudTimer = null;
@@ -1808,7 +1807,11 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
       }
 
       function applyStepState() {
-        document.body.classList.toggle("step-focus-on", stepFocusEnabled && !allRevealed && !editMode);
+        const _slideNow = slides[current];
+        const _itemsNow = getSlideStepItems(_slideNow);
+        if (currentStep >= _itemsNow.length) currentStep = _itemsNow.length - 1;
+        const hasActiveStep = stepFocusEnabled && !allRevealed && !editMode && _itemsNow.length > 0 && currentStep >= 0;
+        document.body.classList.toggle("step-focus-on", hasActiveStep);
         if (stepFocusToggle) {
           stepFocusToggle.setAttribute("aria-pressed", String(stepFocusEnabled));
           stepFocusToggle.textContent = stepFocusEnabled ? "Step Focus (S): On" : "Step Focus (S): Off";
@@ -1823,10 +1826,9 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
         if (items.length === 0) {
           if (stepIndicator) stepIndicator.hidden = true;
         } else {
-          currentStep = Math.max(0, Math.min(currentStep, items.length - 1));
           items.forEach((item, idx) => {
             item.classList.remove("step-active", "step-done", "step-upcoming");
-            if (!stepFocusEnabled || allRevealed || editMode) {
+            if (!hasActiveStep) {
               item.classList.add("step-done");
             } else if (idx < currentStep) {
               item.classList.add("step-done");
@@ -1838,14 +1840,14 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
           });
           if (stepIndicator) {
             stepIndicator.hidden = false;
-            stepIndicator.textContent = allRevealed || !stepFocusEnabled ? `All ${items.length}` : `Step ${currentStep + 1} / ${items.length}`;
+            stepIndicator.textContent = hasActiveStep ? `Step ${currentStep + 1} / ${items.length}` : `All ${items.length}`;
           }
         }
 
         const codeCard = slide?.querySelector(".code-card");
         if (codeCard) {
-          const activeItem = items[currentStep];
-          const litLines = stepFocusEnabled && !allRevealed && !editMode && activeItem?.dataset.codeLines
+          const activeItem = hasActiveStep ? items[currentStep] : null;
+          const litLines = hasActiveStep && activeItem?.dataset.codeLines
             ? parseLineSpec(activeItem.dataset.codeLines)
             : null;
           codeCard.querySelectorAll(".code-line").forEach((lineEl) => {
@@ -1857,12 +1859,12 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
         }
 
         if (presentationMode) {
-          const hudStep = items.length > 0 && stepFocusEnabled && !allRevealed ? ` · Step ${currentStep + 1}/${items.length}` : "";
+          const hudStep = hasActiveStep ? ` · Step ${currentStep + 1}/${items.length}` : "";
           showPresentHud(`Slide ${current + 1}/${slides.length}${hudStep}`);
         }
 
-        const canPrevStep = stepFocusEnabled && !allRevealed && items.length > 0 && currentStep > 0;
-        const canNextStep = stepFocusEnabled && !allRevealed && items.length > 0 && currentStep < items.length - 1;
+        const canPrevStep = hasActiveStep && currentStep >= 0;
+        const canNextStep = hasActiveStep && currentStep < items.length - 1;
         const prevBtn = document.querySelector("#previous");
         const nextBtn = document.querySelector("#next");
         if (prevBtn) prevBtn.disabled = current === 0 && !canPrevStep;
@@ -1873,13 +1875,13 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
         const items = getSlideStepItems(slides[current]);
         if (items.length === 0) return;
         allRevealed = false;
-        currentStep = Math.max(0, Math.min(idx, items.length - 1));
+        currentStep = currentStep === idx ? -1 : Math.max(0, Math.min(idx, items.length - 1));
         applyStepState();
       }
 
       function nextStepOrSlide() {
         const items = getSlideStepItems(slides[current]);
-        if (stepFocusEnabled && !allRevealed && items.length > 0 && currentStep < items.length - 1) {
+        if (stepFocusEnabled && !allRevealed && items.length > 0 && currentStep >= 0 && currentStep < items.length - 1) {
           currentStep += 1;
           applyStepState();
           return;
@@ -1894,7 +1896,12 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
           applyStepState();
           return;
         }
-        if (current > 0) showSlide(current - 1, true);
+        if (stepFocusEnabled && !allRevealed && items.length > 0 && currentStep === 0) {
+          currentStep = -1;
+          applyStepState();
+          return;
+        }
+        if (current > 0) showSlide(current - 1);
       }
 
       const _baseShowSlide = showSlide;
@@ -1902,7 +1909,7 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
         _baseShowSlide(index);
         const items = getSlideStepItems(slides[current]);
         allRevealed = false;
-        currentStep = startAtLastStep && items.length > 0 ? items.length - 1 : 0;
+        currentStep = -1;
         applyStepState();
       };
 
@@ -1940,7 +1947,7 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
       replayEl.replaceWith(replayEl.cloneNode(true));
       document.querySelector("#replay-toggle").addEventListener("click", () => {
         allRevealed = false;
-        currentStep = 0;
+        currentStep = -1;
         restartSlideAnimations(slides[current]);
         applyStepState();
       });
@@ -1978,7 +1985,7 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
         } else if (event.key.toLowerCase() === "a") {
           event.stopImmediatePropagation(); allRevealed = !allRevealed; applyStepState();
         } else if (event.key.toLowerCase() === "r") {
-          event.stopImmediatePropagation(); allRevealed = false; currentStep = 0; restartSlideAnimations(slides[current]); applyStepState();
+          event.stopImmediatePropagation(); allRevealed = false; currentStep = -1; restartSlideAnimations(slides[current]); applyStepState();
         }
       }, true);
 
@@ -1999,40 +2006,40 @@ print(<span class="v">f"Pre-flight input cost: ${est_cost_usd:.6f}"</span>)
 
       // === Interactive Acronym Tooltips & Slide Glossary (G) ===
       const ACRONYM_MAP = {
-        ACL: "Access Control List — permissions saying who is allowed to read a document",
-        ACLs: "Access Control Lists — per-user or per-tenant document permissions",
-        HITL: "Human-in-the-Loop — a human approves high-risk actions before execution",
-        PII: "Personally Identifiable Information — emails, SSNs, phone numbers, card IDs",
-        JWT: "JSON Web Token — signed digital login badge carrying user & tenant identity",
-        RAG: "Retrieval-Augmented Generation — fetching relevant docs before the AI answers",
-        BPE: "Byte-Pair Encoding — how models split text into common subword pieces",
-        TTFT: "Time-to-First-Token — how fast the user sees the first word start streaming",
-        RRF: "Reciprocal Rank Fusion — formula combining keyword (BM25) and vector rankings",
-        BM25: "Best Matching 25 — classic keyword-relevance scoring algorithm",
-        HNSW: "Hierarchical Navigable Small World — fast layered graph index for vector search",
-        MCP: "Model Context Protocol — open standard for plugging tools & data into AI hosts",
-        LoRA: "Low-Rank Adaptation — lightweight fine-tuning that trains small adapter weights",
-        DPO: "Direct Preference Optimization — aligning models using chosen vs. rejected replies",
-        SSE: "Server-Sent Events — streaming updates pushed over HTTP from server to browser",
-        CDC: "Change Data Capture — streaming database row changes to downstream systems",
-        MVCC: "Multi-Version Concurrency Control — snapshot isolation so reads don't block writes",
-        LSM: "Log-Structured Merge-tree — write-optimized storage engine using memtables & SSTables",
-        WAL: "Write-Ahead Log — append-only disk log ensuring crash recovery before data pages update",
-        SLO: "Service Level Objective — internal reliability or latency target (e.g. 99.9%)",
-        SLA: "Service Level Agreement — formal uptime or response-time promise to customers",
-        QPS: "Queries Per Second — request throughput hitting a service or database",
-        DLQ: "Dead-Letter Queue — holding queue for messages that repeatedly fail processing",
-        TTL: "Time-to-Live — automatic expiration timer for cached data or records",
-        OTel: "OpenTelemetry — vendor-neutral standard for traces, metrics, and logs",
-        XSS: "Cross-Site Scripting — attack injecting malicious script into a web UI",
-        KV: "Key-Value — cached attention matrices (or fast key-to-value lookup store)",
-        LLM: "Large Language Model — neural network trained to predict next tokens",
-        LLMs: "Large Language Models — neural networks trained to predict next tokens",
+        ACL: "Access Control List — like a hotel keycard that only unlocks your own room",
+        ACLs: "Access Control Lists — like hotel keycards limiting which docs each user can read",
+        HITL: "Human-in-the-Loop — like a two-key launch switch requiring human approval before action",
+        PII: "Personally Identifiable Information — sensitive IDs (emails, SSNs, cards) scrubbed like blacking out names",
+        JWT: "JSON Web Token — like a tamper-proof airport boarding pass carrying your identity",
+        RAG: "Retrieval-Augmented Generation — like taking an open-book exam instead of guessing from memory",
+        BPE: "Byte-Pair Encoding — like snapping words into common Lego subword bricks",
+        TTFT: "Time-to-First-Token — how fast the first word appears, like a waiter greeting you right away",
+        RRF: "Reciprocal Rank Fusion — merging two ranked lists (keyword + meaning) like combining two judges' scorecards",
+        BM25: "Best Matching 25 — classic exact-keyword search, like ctrl+F ranked by rarity",
+        HNSW: "Hierarchical Navigable Small World — like interstate highways zooming into local streets to find nearest vectors fast",
+        MCP: "Model Context Protocol — like USB-C for AI: one standard plug for tools and data",
+        LoRA: "Low-Rank Adaptation — like clipping sticky-note tune-ups onto a frozen engine instead of rebuilding it",
+        DPO: "Direct Preference Optimization — teaching by showing pairs: prefer this good reply over that bad one",
+        SSE: "Server-Sent Events — like a live stock ticker pushing words one by one to the browser",
+        CDC: "Change Data Capture — like a live security camera streaming every database row change",
+        MVCC: "Multi-Version Concurrency Control — like handing readers a snapshot photo so edits never block them",
+        LSM: "Log-Structured Merge-tree — like jotting fast notes on a scratchpad first and sorting them into folders later",
+        WAL: "Write-Ahead Log — like writing a receipt in ink before opening the cash register",
+        SLO: "Service Level Objective — internal reliability target (e.g., 99.9% under 500ms)",
+        SLA: "Service Level Agreement — formal uptime promise to customers with penalties if broken",
+        QPS: "Queries Per Second — traffic speed hitting your server, like cars per second on a highway",
+        DLQ: "Dead-Letter Queue — like the undeliverable-mail bin at the post office for failed jobs",
+        TTL: "Time-to-Live — like a milk expiration date after which cached data is refreshed",
+        OTel: "OpenTelemetry — universal flight-recorder standard for traces, metrics, and logs",
+        XSS: "Cross-Site Scripting — sneaking runnable script into a web page like hiding a command on a postcard",
+        KV: "Key-Value — pre-chopped attention ingredients cached on the GPU (or fast lookup table)",
+        LLM: "Large Language Model — a high-horsepower text engine predicting next tokens from context",
+        LLMs: "Large Language Models — probabilistic text engines predicting next tokens from context",
         AGI: "Artificial General Intelligence — hypothetical human-level reasoning across any domain",
-        SFT: "Supervised Fine-Tuning — training a model on curated input/output pairs",
-        RLHF: "Reinforcement Learning from Human Feedback — tuning models toward human preferences",
-        CRAG: "Corrective RAG — grading retrieved docs and rewriting queries if relevance is low",
-        VRAM: "Video RAM — high-bandwidth memory on a GPU holding model weights & KV cache"
+        SFT: "Supervised Fine-Tuning — practicing on curated example Q&A pairs like flashcards",
+        RLHF: "Reinforcement Learning from Human Feedback — tuning model style using human thumbs-up/down",
+        CRAG: "Corrective RAG — grading retrieved docs like a teacher checking sources before writing",
+        VRAM: "Video RAM — ultra-fast GPU workbench memory holding model weights and KV cache"
       };
       const ACR_KEYS = Object.keys(ACRONYM_MAP).sort((a, b) => b.length - a.length);
       const ACR_REGEX = new RegExp("\\b(" + ACR_KEYS.join("|") + ")\\b", "g");
