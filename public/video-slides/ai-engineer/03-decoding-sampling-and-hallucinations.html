@@ -909,7 +909,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Decoding, Sampling Math & Why Models Hallucinate" data-notes="You dialed temperature all the way down to zero—and your AI still invented the exact same fake court citation, word for word. Why didn't temperature zero stop the hallucination? Because sampling controls only decide how we draw bigger slices on the wheel from the model's bowl of next-word guesses; they cannot verify truth. Today we unpack how raw vocabulary scores (logits) turn into weighted probabilities via Softmax, how turning the Temperature surprise knob and Top-P bucket filter shapes variance, why GPU batching breaks bitwise seed determinism, and how code-level checks actually stop hallucinations.">
+        <section class="slide active title-slide visual-slide" data-title="Decoding, Sampling Math & Why Models Hallucinate" data-notes="You dialed temperature all the way down to zero—and your AI still invented the exact same fake court citation, word for word. Why didn't temperature zero stop the hallucination? Because sampling controls only decide how we spin the wheel of next-word guesses; they cannot verify truth. Today we unpack how raw word scores turn into wheel slices via Softmax, how turning the Temperature surprise knob and Top-P filter shapes variety, why GPU batching breaks perfect repeatability, and how code-level checks actually stop hallucinations.">
           <div class="slide-copy">
             <div class="eyebrow">EP 03 · AI ENGINEERING</div>
           <h1>Decoding, Sampling Math &amp; <span class="accent">Why Models Hallucinate</span></h1>
@@ -966,7 +966,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="The Decoding Pipeline: Logits to Chosen Token" data-notes="A language model does not pull finished answers from a database or write a whole paragraph in one shot. Instead, it predicts one token—a word or word-piece—at a time. At each step, the model's final layer prints a vector of raw, unnormalized scores called logits across every token in its vocabulary (often 100,000 to 200,000 options). Think of decoding as turning those scores into weighted bigger slices on the wheel in a bowl: first divide logits by Temperature, convert them into percentages summing to 100% with Softmax, prune weird long-tail slices with Top-K or Top-P, and draw one winning token to append before repeating the loop.">
+        <section class="slide cinematic-slide" data-title="The Decoding Pipeline: Logits to Chosen Token" data-notes="A language model does not pull finished answers from a database or write a whole paragraph at once. Instead, it predicts one word-piece—or token—at a time. At each step, the model scores every word in its entire vocabulary. Think of decoding as building a spinning prize wheel from those scores: adjust the surprise knob with Temperature, turn the scores into wheel slices with Softmax, trim off the weird long-tail slivers with Top-K or Top-P, and spin the wheel to pick one winning token before repeating the loop.">
           <div class="cinematic-heading">
             <div class="eyebrow">From Weights to Words</div>
             <h1>128,000 logits in. <span class="accent">One sampled token out.</span></h1>
@@ -1017,53 +1017,77 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Logits to Softmax: Worked Numeric Example" data-notes="Think of Logits and Softmax as slicing up a spinning prize wheel. Suppose the prompt is 'The capital of France is' and the model outputs raw logits z = [4.0, 2.5, 1.0] for 'Paris', 'Lyon', and 'Nice'. Raw logits can be negative or arbitrarily huge, so they aren't percentages yet. Softmax passes each score through e^z—making small leads grow exponentially and forcing every value positive: e^4.0 is 54.60, e^2.5 is 12.18, and e^1.0 is 2.72, summing to 69.50. Dividing by that total prints 1,000 bigger slices on the wheel in the wheel: 786 slices for 'Paris' (78.6%), 175 for 'Lyon' (17.5%), and 39 for 'Nice' (3.9%). Even a distant third place still holds 39 slices in the wheel!">
+        <section class="slide visual-slide" data-title="Logits to Softmax: Worked Numeric Example" data-notes="Think of Logits and Softmax as building a spinning prize wheel. When you prompt 'The capital of France is', the model hands out raw scores—logits—where 'Paris' leads comfortably over 'Lyon' and 'Nice'. Raw scores can be negative or huge, so Softmax converts them into positive slices that fit cleanly on a wheel. Higher scores get exponentially bigger slices: 'Paris' claims most of the wheel, 'Lyon' gets a medium wedge, and 'Nice' gets a tiny sliver. Every option still has a chance to win when the pointer spins!">
           <div class="slide-copy">
-            <div class="eyebrow">Softmax Math</div>
-            <h2>Logits → wheel slices: <span class="accent">worked example</span></h2>
-            <p class="lede"><code>P(i) = exp(zᵢ) / Σ exp(zⱼ)</code> turns raw scores into wheel slices summing to 100%.</p>
+            <div class="eyebrow">The Wheel Analogy</div>
+            <h2>Logits → <span class="accent">spinning wheel slices</span></h2>
+            <p class="lede">Softmax turns raw model scores into proportional slices on a prize wheel—bigger scores win much bigger slices.</p>
             <ul class="takeaway-list">
-              <li><code>z = [4.0, 2.5, 1.0]</code> → <code>e^z = [54.60, 12.18, 2.72]</code></li>
-              <li>Denominator sum = <code>69.50</code></li>
-              <li><code>P = [78.6%, 17.5%, 3.9%]</code> at default <code>T = 1.0</code></li>
+              <li><strong>High score (<code>&quot;Paris&quot;</code>):</strong> Claims the giant winning slice</li>
+              <li><strong>Medium score (<code>&quot;Lyon&quot;</code>):</strong> Gets a modest secondary wedge</li>
+              <li><strong>Low score (<code>&quot;Nice&quot;</code>):</strong> Shrinks to a tiny sliver—still spinnable!</li>
             </ul>
           </div>
-          <figure class="illustration" aria-label="Bar chart converting logits 4.0, 2.5, 1.0 into Softmax probabilities 78.6%, 17.5%, 3.9%">
+          <figure class="illustration" aria-label="Diagram converting raw model scores into a spinning prize wheel with Paris as the largest slice, Lyon medium, and Nice a small sliver">
             <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
-              <text x="340" y="30" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">SOFTMAX CONVERSION (T = 1.0, SUM = 69.50)</text>
+              <text x="340" y="28" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">RAW SCORES → SPINNING PRIZE WHEEL (SOFTMAX)</text>
 
-              <g font-family="ui-monospace, monospace" font-size="12.5">
-                <text x="36" y="88" fill="#f9fafb" font-weight="700">&quot;Paris&quot;</text>
-                <text x="36" y="106" fill="#aab4c4" font-size="11">z=4.0 → e⁴=54.60</text>
-                <rect x="195" y="72" width="420" height="36" rx="8" fill="#141f30" stroke="#39465a"/>
-                <rect x="195" y="72" width="330" height="36" rx="8" fill="#ffc27a">
-                  <animate attributeName="width" from="0" to="330" dur="1.1s" fill="freeze"/>
-                </rect>
-                <text x="538" y="95" fill="#fff1d7" font-weight="800">78.6%</text>
+              <!-- Left: Raw Scores -->
+              <rect class="svg-device" x="26" y="54" width="188" height="206" rx="14"/>
+              <text x="120" y="82" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">1. RAW SCORES</text>
+              <rect x="44" y="100" width="152" height="38" rx="8" fill="#2e2820" stroke="#ffc27a" stroke-width="1.5"/>
+              <text x="58" y="124" fill="#fff1d7" font-size="13" font-weight="700">&quot;Paris&quot;</text>
+              <text x="182" y="124" text-anchor="end" fill="#ffc27a" font-size="12.5" font-weight="800">4.0</text>
 
-                <text x="36" y="162" fill="#f9fafb" font-weight="700">&quot;Lyon&quot;</text>
-                <text x="36" y="180" fill="#aab4c4" font-size="11">z=2.5 → e²·⁵=12.18</text>
-                <rect x="195" y="146" width="420" height="36" rx="8" fill="#141f30" stroke="#39465a"/>
-                <rect x="195" y="146" width="74" height="36" rx="8" fill="#72d6cf">
-                  <animate attributeName="width" from="0" to="74" dur="1.1s" fill="freeze"/>
-                </rect>
-                <text x="282" y="169" fill="#72d6cf" font-weight="800">17.5%</text>
+              <rect x="44" y="150" width="152" height="38" rx="8" fill="#183644" stroke="#72d6cf" stroke-width="1.5"/>
+              <text x="58" y="174" fill="#e8f6f5" font-size="13" font-weight="700">&quot;Lyon&quot;</text>
+              <text x="182" y="174" text-anchor="end" fill="#72d6cf" font-size="12.5" font-weight="800">2.5</text>
 
-                <text x="36" y="236" fill="#f9fafb" font-weight="700">&quot;Nice&quot;</text>
-                <text x="36" y="254" fill="#aab4c4" font-size="11">z=1.0 → e¹=2.72</text>
-                <rect x="195" y="220" width="420" height="36" rx="8" fill="#141f30" stroke="#39465a"/>
-                <rect x="195" y="220" width="18" height="36" rx="8" fill="#8092aa">
-                  <animate attributeName="width" from="0" to="18" dur="1.1s" fill="freeze"/>
-                </rect>
-                <text x="226" y="243" fill="#aab4c4" font-weight="800">3.9%</text>
+              <rect x="44" y="200" width="152" height="38" rx="8" fill="#241c24" stroke="#ff8e8e" stroke-width="1.5"/>
+              <text x="58" y="224" fill="#ffd8d8" font-size="13" font-weight="700">&quot;Nice&quot;</text>
+              <text x="182" y="224" text-anchor="end" fill="#ff8e8e" font-size="12.5" font-weight="800">1.0</text>
+
+              <!-- Arrow -->
+              <path class="svg-wire svg-flow" d="M222 158 H310"/>
+              <circle class="svg-packet" r="5"><animateMotion dur="1.8s" repeatCount="indefinite" path="M222 158 H310"/></circle>
+              <text x="266" y="144" text-anchor="middle" fill="#ffc27a" font-size="11.5" font-weight="800">Softmax</text>
+
+              <!-- Right: Spinning Prize Wheel -->
+              <circle cx="465" cy="158" r="112" fill="#101827" stroke="#39465a" stroke-width="2"/>
+              <!-- Paris slice (~78.6% = 283 deg, -90 to 193) -->
+              <path d="M 465 158 L 465 54 A 104 104 0 1 1 363.7 134.7 Z" fill="#ffc27a" stroke="#101827" stroke-width="2.5"/>
+              <!-- Lyon slice (~17.5% = 63 deg, 193 to 256) -->
+              <path d="M 465 158 L 363.7 134.7 A 104 104 0 0 1 439.8 57.1 Z" fill="#72d6cf" stroke="#101827" stroke-width="2.5"/>
+              <!-- Nice slice (~3.9% = 14 deg, 256 to 270) -->
+              <path d="M 465 158 L 439.8 57.1 A 104 104 0 0 1 465 54 Z" fill="#ff8e8e" stroke="#101827" stroke-width="2.5"/>
+
+              <!-- Slice Labels -->
+              <text x="488" y="198" text-anchor="middle" fill="#111827" font-size="16" font-weight="800">&quot;Paris&quot;</text>
+              <text x="488" y="216" text-anchor="middle" fill="#3a2810" font-size="11.5" font-weight="700">Big slice</text>
+
+              <text x="406" y="108" text-anchor="middle" fill="#111827" font-size="13" font-weight="800">&quot;Lyon&quot;</text>
+
+              <!-- Callout for Nice -->
+              <line x1="452" y1="62" x2="546" y2="54" stroke="#ff8e8e" stroke-width="1.8"/>
+              <rect x="548" y="40" width="106" height="28" rx="7" fill="#241c24" stroke="#ff8e8e" stroke-width="1.5"/>
+              <text x="601" y="59" text-anchor="middle" fill="#ffd8d8" font-size="11.5" font-weight="800">&quot;Nice&quot; (sliver)</text>
+
+              <!-- Sweeping Pointer Needle -->
+              <g>
+                <animateTransform attributeName="transform" type="rotate" from="0 465 158" to="360 465 158" dur="7s" repeatCount="indefinite"/>
+                <polygon points="465,158 460,158 465,78 470,158" fill="#111827" opacity="0.85"/>
+                <polygon points="465,158 462,158 465,84 468,158" fill="#ffffff"/>
               </g>
-              <text x="340" y="290" text-anchor="middle" fill="#aab4c4" font-size="11.5">Even low logits retain non-zero probability unless truncated or greedy-decoded</text>
+              <circle cx="465" cy="158" r="14" fill="#182334" stroke="#ffffff" stroke-width="2.5"/>
+              <circle cx="465" cy="158" r="5" fill="#ffc27a"/>
+
+              <text x="340" y="295" text-anchor="middle" fill="#aab4c4" font-size="11.5">Spinning the wheel picks one word—even tiny slivers can occasionally win!</text>
             </svg>
-            <figcaption>Exponential scaling widens gaps between high logits, while division normalizes everything into [0, 1].</figcaption>
+            <figcaption>One picture of the wheel shows why top guesses dominate while rare words still keep a small chance.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Temperature Scaling Math: T=0 to T=1.5" data-notes="Temperature (T) is simply the surprise knob on our spinning wheel. Notice what happens as we move from zero to 1.5: at T=0, the top choice ('Paris') gets 100% of picks every single time. At T=1.0, 'Lyon' and 'Nice' get real bigger slices on the wheel. Crank it up to T=1.5 and draw a token—now 'Nice' has a 9% chance to win, which is great for brainstorming and risky for facts.">
+        <section class="slide visual-slide" data-title="Temperature Scaling Math: T=0 to T=1.5" data-notes="Temperature is the surprise knob on our spinning wheel. Turn it all the way down to zero, and the wheel locks onto the single biggest slice—picking 'Paris' every single time. Turn it up, and the smaller slices grow wider, giving 'Lyon' and 'Nice' a real shot at winning. Great for creative brainstorming, risky for facts.">
           <div class="slide-copy">
             <div class="eyebrow">Live Temperature Sandbox</div>
             <h2>Turn the <span class="accent">surprise knob (T)</span> live</h2>
@@ -1106,7 +1130,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Top-K vs Top-P (Nucleus) Sampling" data-notes="Even at moderate temperatures, a 128k vocabulary holds tens of thousands of 0.001% tiny slivers whose combined tail can still produce nonsense. Top-K keeps a rigid count of the top K slices—say K=3. Its flaw is inflexibility: when the model is 96% sure of one word, Top-K still forces two bad runners-up into the wheel; when 10 valid synonyms tie at 9% each, Top-K chops 7 good words off. Top-P (Nucleus Sampling) acts like a smart bucket cutoff: keep only the top few likely words that fill ~85% to 90% of the probability bucket, and sweep the long tail into the trash. On [0.55, 0.25, 0.12, 0.05, 0.03], top_p=0.85 keeps the first 3 words summing to 0.92—and in production, tune temperature OR top_p, never both at once.">
+        <section class="slide visual-slide" data-title="Top-K vs Top-P (Nucleus) Sampling" data-notes="Even with a normal temperature, a huge vocabulary has tens of thousands of tiny junk slivers that can still ruin a sentence if they add up. Top-K tries to fix this by keeping a rigid count—like only the top 3 slices. The problem is it's inflexible: when the model is already dead-certain on one word, Top-K still forces two weak runners-up onto the wheel; when ten great synonyms tie, Top-K chops seven of them off. Top-P is smarter: it keeps only the top likely words that fill most of the wheel and sweeps the long tail into the trash. And in production, tune temperature OR top_p—never both at once.">
           <div class="slide-copy">
             <div class="eyebrow">Tail Truncation</div>
             <h2><span class="accent">Top-K</span> (count) vs. <span class="accent">Top-P</span> (probability bucket)</h2>
@@ -1213,7 +1237,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Autoregressive Decode Loop & Streaming Illusion" data-notes="Why does reading a 1,000-token prompt happen almost instantly while writing a 1,000-token reply takes several seconds? Reading the prompt—called prefill—is like scanning a whole page with your eyes in parallel. Writing the reply—decoding—is strictly one word at a time: token t+1 cannot start until token t is drawn from the spinning wheel. Turning on stream=True (Server-Sent Events) is like a restaurant chef serving one dish as soon as it's plated instead of making you wait for the whole banquet—total cooking time is identical, but wait-to-first-bite feels instant.">
+        <section class="slide visual-slide" data-title="Autoregressive Decode Loop & Streaming Illusion" data-notes="Why does reading a 500-token prompt happen almost instantly while writing a 500-token reply takes several seconds? Reading the prompt—called prefill—is like scanning a whole page with your eyes in parallel. Writing the reply—decoding—is strictly one word at a time: token t+1 cannot start until the previous token is drawn from the spinning wheel. Turning on stream=True (Server-Sent Events) is like a restaurant chef serving one dish as soon as it's plated instead of making you wait for the whole banquet—total cooking time is identical, but wait-to-first-bite feels instant.">
           <div class="slide-copy">
             <div class="eyebrow">Sequential Cost</div>
             <h2>1 forward pass = 1 token. <span class="accent">Streaming hides latency.</span></h2>
@@ -1296,7 +1320,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do you put it into production safely? Never ask the improv actor to fact-check their own lines. Put a simple rule-based fact-checker offstage. Our 2-step verifier checks whether the document ID exists and whether the exact quote appears inside the source text. Any made-up citation is blocked instantly before the user ever sees it.">
+        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do you put it into production safely? Never ask the improv actor to fact-check their own lines. Put a simple rule-based fact-checker offstage. Our 3-step verifier requires a document ID and quote, checks whether that exact quote appears inside the source text, and blocks any made-up citation before the user ever sees it.">
           <div class="slide-copy">
             <div class="eyebrow">Live Verifier Sandbox</div>
             <h2>Never let AI <span class="accent">fact-check itself</span></h2>
@@ -1366,7 +1390,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Sandbox: Sampling Variance Simulator" data-notes="Watch sampling variance happen live here. Suppose a messy support email doesn't mention an order total, and we run it 10 times. At T=0.0, all 10 runs safely return null. Crank Temperature to 1.2 and watch the model randomly invent fake dollar amounts on multiple runs!">
+        <section class="slide visual-slide" data-title="Live Sandbox: Sampling Variance Simulator" data-notes="Watch sampling variance happen live here. Suppose a messy support email doesn't mention an order total, and we run it 10 times. At T=0.0, all 10 runs safely return null. Crank Temperature to 1.2 and half the runs—5 out of 10—invent fake dollar amounts! Even tightening to Top-P=0.3 still leaves 9 safe and 1 drift, proving why data extraction belongs at T=0.0.">
           <div class="slide-copy">
             <div class="eyebrow">Live Variance Sandbox</div>
             <h2>Test <span class="accent">10 runs live</span> on a tricky email</h2>
@@ -1389,7 +1413,7 @@
           </div>
         </section>
 
-        <section class="slide" data-title="Senior Interview Q&A: Decoding & Hallucinations" data-notes="Here are three senior-level interview questions on decoding math and hallucination control, with crisp 60-second answers.&#10;&#10;Question 1: Explain Temperature vs. Top-K vs. Top-P mathematically. Temperature scales every raw logit before Softmax via exp(z_i / T): T less than 1 widens gaps to sharpen the distribution toward argmax, while T greater than 1 flattens gaps to boost tail entropy. Top-K truncates to a fixed K highest-probability tokens regardless of confidence. Top-P (nucleus sampling) sorts probabilities descending and keeps the smallest prefix whose cumulative sum reaches P, dynamically shrinking to 1 token when confident or widening when multiple valid options tie.&#10;&#10;Question 2: Why does prompting 'do not hallucinate' fail? An LLM predicts likely next tokens rather than querying a truth table; negative instructions add tokens without supplying missing facts or calibrating uncertain logits.&#10;&#10;Question 3: How do you architecturally mitigate and catch hallucinations in high-stakes workflows? Grounded checks slash unverified claims rather than guaranteeing 100% elimination. Never rely on prompt wording alone: ground inputs with ACL-filtered hybrid RAG, force structured JSON schemas with an explicit 'unverified' abstention path, require verbatim quote plus doc_id substring checks in code, delegate math or SQL to deterministic tools, and gate irreversible writes behind human approval.">
+        <section class="slide" data-title="Senior Interview Q&A: Decoding & Hallucinations" data-notes="Here are three senior-level interview questions on decoding and hallucination control, with crisp 60-second answers.&#10;&#10;Question 1: Explain Temperature vs. Top-K vs. Top-P. Temperature scales scores before Softmax—low values sharpen the top choice, while high values flatten the wheel for variety. Top-K keeps a fixed number of top tokens regardless of confidence. Top-P keeps the smallest group of top tokens needed to fill a target probability budget, shrinking to one word when confident and widening when good options tie.&#10;&#10;Question 2: Why does prompting 'do not hallucinate' fail? An LLM predicts likely next tokens rather than querying a truth table; negative instructions add tokens without supplying missing facts.&#10;&#10;Question 3: How do you catch hallucinations in high-stakes workflows? Never rely on prompt wording alone: ground inputs with permission-filtered RAG, force structured JSON schemas with an explicit 'unverified' escape hatch, verify exact quotes and IDs in code, delegate math or SQL to real tools, and gate irreversible writes behind human approval.">
           <div class="eyebrow">Senior Interview Q&amp;A</div>
           <h2>3 real interview questions &amp; <span class="accent">60-second answers</span></h2>
           <p class="lede">Articulate sampling math cleanly and show why hallucination prevention is an architecture problem, not a prompt tweak.</p>
