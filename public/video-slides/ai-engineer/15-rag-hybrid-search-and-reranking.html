@@ -596,6 +596,38 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+
+      /* === 3Blue1Brown / Manim-Style Continuous SVG Choreography === */
+      .slide.active { animation: slide-stage-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      @keyframes slide-stage-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .slide.active .m-fade { opacity: 0; animation: manim-fade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: manim-pop 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards; }
+      .slide.active .m-grow { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: manim-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: manim-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .d1 { animation-delay: 0.12s; }
+      .slide.active .d2 { animation-delay: 0.34s; }
+      .slide.active .d3 { animation-delay: 0.56s; }
+      .slide.active .d4 { animation-delay: 0.78s; }
+      .slide.active .d5 { animation-delay: 1.00s; }
+      .slide.active .d6 { animation-delay: 1.22s; }
+      @keyframes manim-fade {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes manim-pop {
+        from { opacity: 0; transform: scale(0.84); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes manim-grow {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes manim-draw {
+        to { stroke-dashoffset: 0; }
+      }
       .sandbox-box {
         display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
         border: 1px solid rgb(114 214 207 / 32%);
@@ -831,7 +863,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Hybrid Search (BM25 + RRF) & Reranking" data-notes="Paste exact error code ERR_504 into pure vector search—and watch it return irrelevant fluff. Here is the quick context behind how AI search works: in RAG, documents are split into bite-sized text passages called chunks, and an embedding model turns each chunk into a numeric coordinate on a map of meaning so similar concepts sit close together. Finding the right chunks is half the battle, yet basic vector search still breaks on vague follow-ups, exact error codes, and noisy Top-50 ties. In this standalone deep dive, we fix all three: translating vague follow-ups with Query Rewriting, pairing a barcode scanner and a semantic librarian via Hybrid BM25 + Dense RRF (with worked math and Postgres SQL), and hiring a careful specialist via Cross-Encoder reranking to cut prompt tokens by 90 percent.">
+        <section class="slide active title-slide visual-slide" data-title="Hybrid Search (BM25 + RRF) & Reranking" data-notes="Paste exact error code ERR_504 into pure vector search—and watch it return irrelevant fluff. Here is the quick context behind how AI search works: in RAG, documents are split into bite-sized text passages called chunks, and an embedding model turns each chunk into a numeric coordinate on a map of meaning so similar concepts sit close together. Finding the right chunks is half the battle, yet basic vector search still breaks on vague follow-ups, exact error codes, and noisy Top-50 ties. In this standalone deep dive, we fix all three: translating vague follow-ups with Query Rewriting, pairing a barcode scanner and a semantic librarian via Hybrid BM25 + Dense RRF—with worked math and Postgres SQL, and hiring a careful specialist via Cross-Encoder reranking to cut prompt tokens by 90 percent.">
           <div class="slide-copy">
             <div class="eyebrow">EP 15 · AI ENGINEERING</div>
           <h1><span class="accent">Hybrid Search</span> (BM25 + RRF) &amp; Reranking</h1>
@@ -941,7 +973,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Query Decomposition, Auto-Filters & HyDE" data-notes="Beyond pronoun rewriting, three more query transforms solve tough retrieval patterns. Query Decomposition breaks a compound question like 'Compare Acme's Q4 SOC2 audit status with Beta Corp's SLA' into two parallel sub-queries so neither half crowds out the other. Auto-Metadata Filtering uses structured output to pull explicit constraints—like year >= 2025 or region = 'EU'—into database WHERE clauses instead of relying on vector similarity for dates.&#10;&#10;Finally, HyDE (Hypothetical Document Embeddings) asks a tiny LLM to draft a 3-sentence hypothetical answer and embeds THAT answer instead of the short question—bridging vocabulary gaps when queries use casual phrasing while docs use formal terminology.">
+        <section class="slide visual-slide" data-title="Query Decomposition, Auto-Filters & HyDE" data-notes="Beyond pronoun rewriting, three more query transforms solve tough retrieval patterns. Query Decomposition breaks a compound question like 'Compare Acme's Q4 SOC2 audit status with Beta Corp's SLA' into two parallel sub-queries so neither half crowds out the other. Auto-Metadata Filtering uses structured output to pull explicit constraints—like year >= 2025 or region = 'EU'—into database WHERE clauses instead of relying on vector similarity for dates.&#10;&#10;Finally, HyDE—Hypothetical Document Embeddings—asks a tiny LLM to draft a 3-sentence hypothetical answer and embeds THAT answer instead of the short question—bridging vocabulary gaps when queries use casual phrasing while docs use formal terminology.">
           <div class="slide-copy">
             <div class="eyebrow">Query Toolkit</div>
             <h2>Decomposition, <span class="accent">Auto-Filters</span> &amp; HyDE</h2>
@@ -966,7 +998,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Why Pure Vectors Miss Exact SKUs & Error Codes -> Hybrid Search" data-notes="Even with a great query rewriter, pure dense vector search has an Achilles heel: exact identifiers. Think of Hybrid Search as pairing a semantic librarian with a literal barcode scanner. Suppose a developer searches for ERR_504_GATEWAY, part number XJ-904-B, or function name verify_webhook_sig. The semantic librarian (dense HNSW) understands broad ideas and synonyms, yet blurs exact codes—landing ERR_504 right next to ERR_502!&#10;&#10;Meanwhile, the literal barcode scanner (sparse BM25 or Postgres tsvector) locks onto rare exact tokens via inverse document frequency, even though it misses synonyms. Hybrid Search runs both in parallel and merges their ranked lists.">
+        <section class="slide visual-slide" data-title="Why Pure Vectors Miss Exact SKUs & Error Codes -> Hybrid Search" data-notes="Even with a great query rewriter, pure dense vector search has an Achilles heel: exact identifiers. Think of Hybrid Search as pairing a semantic librarian with a literal barcode scanner. Suppose a developer searches for ERR_504_GATEWAY, part number XJ-904-B, or function name verify_webhook_sig. The semantic librarian—dense HNSW—understands broad ideas and synonyms, yet blurs exact codes—landing ERR_504 right next to ERR_502!&#10;&#10;Meanwhile, the literal barcode scanner—sparse BM25 or Postgres tsvector—locks onto rare exact tokens via inverse document frequency, even though it misses synonyms. Hybrid Search runs both in parallel and merges their ranked lists.">
           <div class="slide-copy">
             <div class="eyebrow">Hybrid Retrieval</div>
             <h2>Why vectors miss <span class="accent">ERR_504</span> &amp; SKUs</h2>
@@ -1010,7 +1042,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="BM25 vs SPLADE, RRF Intuition & Reranker Tradeoffs" data-notes="Let's unpack what actually happens inside sparse retrieval, score fusion, and reranking. Classic BM25 scores lexical overlap using three pieces: inverse document frequency so rare terms like ERR_504 dominate, term-frequency saturation tuned by k1 (around 1.2 to 2.0) so repeating a word 50 times doesn't give 50x the score, and document length normalization tuned by b (around 0.75) so verbose pages don't bully short answers. Learned sparse models like SPLADE go a step further by predicting sparse vocabulary expansion weights—learning that 'car' also activates 'vehicle' inside an inverted index.&#10;&#10;Next, why does RRF use 1 over k plus rank with k=60? Because BM25 scores are unbounded while cosine lives in [-1, 1]; rank-based fusion ignores raw score scales and lets dual-list consensus win cleanly.&#10;&#10;Finally, Cross-Encoders cost ~100ms on 50 pairs and cover 95% of needs, whereas LLM listwise reranking pays off only when complex multi-constraint reasoning justifies ~500ms+ latency.">
+        <section class="slide visual-slide" data-title="BM25 vs SPLADE, RRF Intuition & Reranker Tradeoffs" data-notes="Let's unpack what actually happens inside sparse retrieval, score fusion, and reranking. Classic BM25 scores lexical overlap using three pieces: inverse document frequency so rare terms like ERR_504 dominate, term-frequency saturation tuned by k1—around 1.2 to 2.0—so repeating a word 50 times doesn't give 50x the score, and document length normalization tuned by b—around 0.75—so verbose pages don't bully short answers. Learned sparse models like SPLADE go a step further by predicting sparse vocabulary expansion weights—learning that 'car' also activates 'vehicle' inside an inverted index.&#10;&#10;Next, why does RRF use 1 over k plus rank with k=60? Because BM25 scores are unbounded while cosine lives in [-1, 1]; rank-based fusion ignores raw score scales and lets dual-list consensus win cleanly.&#10;&#10;Finally, Cross-Encoders cost ~100ms on 50 pairs and cover 95% of needs, whereas LLM listwise reranking pays off only when complex multi-constraint reasoning justifies ~500ms+ latency.">
           <div class="slide-copy">
             <div class="eyebrow">Retrieval Mechanics</div>
             <h2>BM25 vs. <span class="accent">SPLADE</span> &amp; RRF intuition</h2>
@@ -1040,7 +1072,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Reciprocal Rank Fusion (RRF) Formula & Math" data-notes="Why can't you just add raw keyword and vector scores together? It's like adding one judge's 0-to-1 score to another judge's 0-to-40 score! Reciprocal Rank Fusion (RRF) converts both into 1st, 2nd, and 3rd-place votes. Notice how Chunk C (ranked #2 in Vector and #1 in Keyword) beats Chunk A which only ranked #1 in Vector!">
+        <section class="slide visual-slide" data-title="Worked Reciprocal Rank Fusion (RRF) Formula & Math" data-notes="Why can't you just add raw keyword and vector scores together? It's like adding one judge's 0-to-1 score to another judge's 0-to-40 score! Reciprocal Rank Fusion converts both into 1st, 2nd, and 3rd-place votes. Notice how Chunk C—ranked #2 in Vector and #1 in Keyword—beats Chunk A which only ranked #1 in Vector!">
           <div class="slide-copy">
             <div class="eyebrow">Rank Voting</div>
             <h2>Reciprocal Rank Fusion <span class="accent">(RRF)</span></h2>
@@ -1076,7 +1108,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Bi-Encoder Top-50 Recall vs Cross-Encoder Reranking Top-5" data-notes="Hybrid RRF gives you fantastic Top-50 recall—meaning the true answer is almost certainly somewhere inside those 50 candidates—but the exact best chunk might sit at rank #14 instead of rank #1! Think of Two-Stage Ranking like a fast receptionist paired with a careful specialist. Stage 1—your Bi-Encoder plus BM25—is the fast receptionist who pulls the 50 most likely folders off the archive shelf in 15 milliseconds without reading every page side by side. Stage 2—a Cross-Encoder Reranker like Cohere Rerank 3.5 or BAAI bge-reranker-v2-m3—is the careful specialist who lays (query, chunk_i) side by side in one Transformer pass, letting every query word attend to every document word to hand you the true Top 5.">
+        <section class="slide visual-slide" data-title="Bi-Encoder Top-50 Recall vs Cross-Encoder Reranking Top-5" data-notes="Hybrid RRF gives you fantastic Top-50 recall—meaning the true answer is almost certainly somewhere inside those 50 candidates—but the exact best chunk might sit at rank #14 instead of rank #1! Think of Two-Stage Ranking like a fast receptionist paired with a careful specialist. Stage 1—your Bi-Encoder plus BM25—is the fast receptionist who pulls the 50 most likely folders off the archive shelf in 15 milliseconds without reading every page side by side. Stage 2—a Cross-Encoder Reranker like Cohere Rerank 3.5 or BAAI bge-reranker-v2-m3—is the careful specialist who lays—query, chunk_i—side by side in one Transformer pass, letting every query word attend to every document word to hand you the true Top 5.">
           <div class="slide-copy">
             <div class="eyebrow">Two-Stage Ranking</div>
             <h2>Bi-Encoder recall → <span class="accent">Cross-Encoder</span> precision</h2>
@@ -1115,7 +1147,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Latency, Accuracy & Token Savings of Reranking" data-notes="Some engineers worry that adding a reranker adds latency. In reality, reranking makes your end-to-end system FASTER and CHEAPER! Think about the math: passing 50 noisy chunks—roughly 20,000 input tokens—into a frontier LLM bloats time-to-first-token by 800 milliseconds, increases distraction errors ('lost in the middle'), and costs 10x more per query. Spending 90 milliseconds in a reranker trims those 50 candidates down to the 5 sharpest chunks—about 2,000 tokens—saving 90 percent of LLM input tokens, shrinking total answer latency, AND giving you a calibrated 0-to-1 relevance score for abstention thresholds!">
+        <section class="slide visual-slide" data-title="Latency, Accuracy & Token Savings of Reranking" data-notes="Some engineers worry that adding a reranker adds latency. In reality, reranking makes your end-to-end system FASTER and CHEAPER! Think about the math: passing 50 noisy chunks—roughly 20,000 input tokens—into a frontier LLM bloats time-to-first-token by 800 milliseconds, increases distraction errors—'lost in the middle', and costs 10x more per query. Spending 90 milliseconds in a reranker trims those 50 candidates down to the 5 sharpest chunks—about 2,000 tokens—saving 90 percent of LLM input tokens, shrinking total answer latency, AND giving you a calibrated 0-to-1 relevance score for abstention thresholds!">
           <div class="slide-copy">
             <div class="eyebrow">System Economics</div>
             <h2>Why reranking <span class="accent">saves</span> time &amp; money</h2>
@@ -1206,7 +1238,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Hybrid Search & Reranking" data-notes="Let's walk through three high-signal senior interview questions on hybrid retrieval and reranking.&#10;&#10;First: why does dense vector search miss exact error codes? Subword tokenizers break rare codes like ERR_504_GATEWAY into generic subwords, and contrastive training clusters error-handling passages together—making ERR_504 look almost identical to ERR_502 or 500 in cosine space, whereas BM25 locks onto the exact rare token via IDF.&#10;&#10;Second: explain Bi-Encoder versus Cross-Encoder mathematically and operationally. A Bi-Encoder computes E(q) and E(d_i) independently and compares them via dot product or cosine—giving O(1) query encoding and ~15ms ANN search over 10 million vectors, with zero token-level interaction. A Cross-Encoder concatenates [CLS] q [SEP] d_i [SEP] through full Transformer self-attention, computing f([q; d_i]) in O(N) per query (~90ms on 50 pairs) for dramatically higher precision.&#10;&#10;Third: why does RRF beat linear score summation? Unbounded BM25 scores and bounded cosine scores lack a shared scale, whereas rank consensus via 1/(k+r) works reliably without tuning weights per query type.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Hybrid Search & Reranking" data-notes="Let's walk through three high-signal senior interview questions on hybrid retrieval and reranking.&#10;&#10;First: why does dense vector search miss exact error codes? Subword tokenizers split rare codes like ERR_504_GATEWAY into generic pieces, and embeddings cluster similar error passages together—making ERR_504 look almost identical to ERR_502 or 500. BM25 keyword search locks onto that exact rare token immediately.&#10;&#10;Second: what is the difference between a Bi-Encoder and a Cross-Encoder? A Bi-Encoder embeds the query and every document separately in advance, enabling ~15-millisecond search over millions of vectors—but with no word-by-word comparison. A Cross-Encoder reads the query and each candidate document together through full attention, taking ~90 milliseconds on 50 candidates for much sharper accuracy.&#10;&#10;Third: why does Reciprocal Rank Fusion beat simply adding raw scores? BM25 and cosine scores live on completely different scales, whereas merging by rank position works reliably without per-query weight tuning.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions <span class="accent">interviewers</span> ask</h2>
@@ -1232,7 +1264,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Real user conversations rely on pronouns and follow-ups, so translate vague 'What about it?' prompts with a fast Query Rewriter before searching. Pair a semantic librarian (Dense HNSW) with a literal barcode scanner (Sparse BM25) via Reciprocal Rank Fusion so synonyms and exact error codes both surface in Top-50. Then let your Cross-Encoder specialist read those 50 candidates side by side to promote the true Top-5—simultaneously boosting accuracy and cutting LLM prompt tokens by 90 percent. Ready to lock down trust?&#10;&#10;Next, explore RAG Citations, Permissions &amp; Debugging.">
+        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Real user conversations rely on pronouns and follow-ups, so translate vague 'What about it?' prompts with a fast Query Rewriter before searching. Pair a semantic librarian—Dense HNSW—with a literal barcode scanner—Sparse BM25—via Reciprocal Rank Fusion so synonyms and exact error codes both surface in Top-50. Then let your Cross-Encoder specialist read those 50 candidates side by side to promote the true Top-5—simultaneously boosting accuracy and cutting LLM prompt tokens by 90 percent. Ready to lock down trust?&#10;&#10;Next, explore RAG Citations, Permissions &amp; Debugging.">
           <div class="slide-copy">
             <div class="eyebrow">Summary &amp; Key Takeaways</div>
             <h2>Retrieval sharp. <span class="accent">Ready for Trust &amp; Debugging.</span></h2>
@@ -1431,8 +1463,29 @@
         }
       }
 
+      function choreographSlideSvgs(slide) {
+        if (!slide || slide.dataset.choreographed === "1") return;
+        slide.dataset.choreographed = "1";
+        slide.querySelectorAll("figure:not(.hero-illustration) svg").forEach((svg) => {
+          let boxIdx = 0;
+          svg.querySelectorAll("rect.svg-device, rect.svg-chip, rect.svg-cool-box, rect.svg-warn-box").forEach((el) => {
+            if (el.closest("defs") || el.classList.contains("m-pop")) return;
+            boxIdx = Math.min(boxIdx + 1, 6);
+            el.classList.add("m-pop", "d" + boxIdx);
+          });
+          let drawIdx = 0;
+          svg.querySelectorAll("path, line, polyline").forEach((el) => {
+            if (el.closest("defs, pattern") || el.classList.contains("svg-wire") || el.classList.contains("svg-flow") || el.classList.contains("m-draw")) return;
+            if (el.getAttribute("stroke-dasharray")) return;
+            drawIdx = Math.min(drawIdx + 1, 4);
+            el.classList.add("m-draw", "d" + drawIdx);
+          });
+        });
+      }
+
       function restartSlideAnimations(slide) {
         if (!slide) return;
+        choreographSlideSvgs(slide);
         slide.classList.remove("active");
         void slide.offsetWidth;
         slide.classList.add("active");

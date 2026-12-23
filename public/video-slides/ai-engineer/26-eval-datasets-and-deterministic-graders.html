@@ -596,6 +596,38 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+
+      /* === 3Blue1Brown / Manim-Style Continuous SVG Choreography === */
+      .slide.active { animation: slide-stage-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      @keyframes slide-stage-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .slide.active .m-fade { opacity: 0; animation: manim-fade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: manim-pop 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards; }
+      .slide.active .m-grow { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: manim-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: manim-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .d1 { animation-delay: 0.12s; }
+      .slide.active .d2 { animation-delay: 0.34s; }
+      .slide.active .d3 { animation-delay: 0.56s; }
+      .slide.active .d4 { animation-delay: 0.78s; }
+      .slide.active .d5 { animation-delay: 1.00s; }
+      .slide.active .d6 { animation-delay: 1.22s; }
+      @keyframes manim-fade {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes manim-pop {
+        from { opacity: 0; transform: scale(0.84); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes manim-grow {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes manim-draw {
+        to { stroke-dashoffset: 0; }
+      }
       .sandbox-box {
         display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
         border: 1px solid rgb(114 214 207 / 32%);
@@ -831,7 +863,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Golden Eval Sets & Deterministic Graders" data-notes="Testing three happy-path prompts before shipping an AI feature is like testing car brakes in a sunny driveway. Yet that is how most teams ship AI features: they tweak a prompt, test three friendly queries by hand, and ship to production. Today we replace driveway vibes testing with a real crash-test track for AI: we design a balanced 4-bucket golden dataset, benchmark against a simple non-AI baseline with a held-out split, write fast Tier 1 deterministic code graders (using typed Pydantic schemas and regex checks), separate retrieval evals from generation evals with worked Precision@K, Recall@K, and MRR math, and gate every pull request in CI.">
+        <section class="slide active title-slide visual-slide" data-title="Golden Eval Sets & Deterministic Graders" data-notes="Testing three happy-path prompts before shipping an AI feature is like testing car brakes in a sunny driveway. Yet that is how most teams ship AI features: they tweak a prompt, test three friendly queries by hand, and ship to production. Today we replace driveway vibes testing with a real crash-test track for AI: we design a balanced 4-bucket golden dataset, benchmark against a simple non-AI baseline with a held-out split, write fast Tier 1 deterministic code graders—using typed Pydantic schemas and regex checks, separate retrieval evals from generation evals with worked Precision@K, Recall@K, and MRR math, and gate every pull request in CI.">
           <div class="slide-copy">
             <div class="eyebrow">EP 26 · AI ENGINEERING</div>
           <h1>Golden Eval Sets &amp; <span class="accent">Deterministic Graders</span></h1>
@@ -1007,7 +1039,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Tier 1 Deterministic Code Graders" data-notes="Before calling another LLM to judge quality, exhaust everything deterministic code can grade in microseconds for zero cost. Tier 1 graders check four pillars: First, structural contract via Pydantic or JSON Schema (libraries that validate typed JSON shapes)—did the model emit valid types and required fields?&#10;&#10;Second, exact or enum match—did ticket triage pick the right team, or did the agent choose the expected tool name?&#10;&#10;Third, regex and lexical constraints—did it avoid forbidden disclaimers, cite valid [doc_12] IDs, or emit abstain=true when evidence is absent?&#10;&#10;Fourth, execution checks and budgets—does generated SQL execute cleanly on SQLite, do unit tests pass, and did it stay within latency and cost limits?">
+        <section class="slide visual-slide" data-title="Tier 1 Deterministic Code Graders" data-notes="Before calling another LLM to judge quality, exhaust everything deterministic code can grade in microseconds for zero cost. Tier 1 graders check four pillars: First, structural contract via Pydantic or JSON Schema—libraries that validate typed JSON shapes—did the model emit valid types and required fields?&#10;&#10;Second, exact or enum match—did ticket triage pick the right team, or did the agent choose the expected tool name?&#10;&#10;Third, regex and lexical constraints—did it avoid forbidden disclaimers, cite valid [doc_12] IDs, or emit abstain=true when evidence is absent?&#10;&#10;Fourth, execution checks and budgets—does generated SQL execute cleanly on SQLite, do unit tests pass, and did it stay within latency and cost limits?">
           <div class="slide-copy">
             <div class="eyebrow">Tier 1 Graders</div>
             <h2>Grade with <span class="accent">deterministic code</span> first</h2>
@@ -1057,7 +1089,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Separating Retrieval Evals from Generation Evals" data-notes="One of the biggest debugging mistakes in RAG (Retrieval-Augmented Generation—searching documents first and passing them to an LLM to answer) is evaluating only the final essay. Think of separating retrieval from generation evals like checking whether the librarian pulled the right book off the shelf before grading the essay someone wrote from it! If your assistant gives wrong answers 30% of the time, is the LLM hallucinating, or did the search layer hand it the wrong book? Grade the retriever purely on retrieved document IDs using Precision@K, Recall@K, and Mean Reciprocal Rank (MRR). Once Recall@5 is high—say above 90%—you can feed gold or retrieved chunks to the generator and grade faithfulness and schema compliance separately.">
+        <section class="slide visual-slide" data-title="Separating Retrieval Evals from Generation Evals" data-notes="One of the biggest debugging mistakes in RAG (Retrieval-Augmented Generation—searching documents first and passing them to an LLM to answer) is evaluating only the final essay. Think of separating retrieval from generation evals like checking whether the librarian pulled the right book off the shelf before grading the essay someone wrote from it! If your assistant gives wrong answers 30% of the time, is the LLM hallucinating, or did the search layer hand it the wrong book? Grade the retriever purely on retrieved document IDs using Precision@K, Recall@K, and Mean Reciprocal Rank . Once Recall@5 is high—say above 90%—you can feed gold or retrieved chunks to the generator and grade faithfulness and schema compliance separately.">
           <div class="slide-copy">
             <div class="eyebrow">RAG Diagnostics</div>
             <h2>Evaluate <span class="accent">Retrieval</span> separately from <span class="cool">Generation</span></h2>
@@ -1189,7 +1221,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Statistical Confidence & pass@k vs. pass^k" data-notes="Two statistical pitfalls trip up teams evaluating non-deterministic agents.&#10;&#10;First, small-sample noise: on 30 cases, flipping a single question shifts pass rate by 3.3 percentage points, and a 95% confidence interval spans roughly plus or minus 15 points! A &apos;+2% improvement&apos; on 30 cases is pure noise—scale critical suites to 100+ cases and use a paired McNemar&apos;s test (or bootstrap confidence intervals) comparing per-case wins and losses between Model A and Model B.&#10;&#10;Second, distinguish pass@k from pass^k for multi-step agents. pass@k measures capability: the probability at least 1 of k independent attempts succeeds (useful when a human or test suite picks the best code patch). pass^k measures reliability: the probability all k attempts succeed (p to the k)—an agent with 85% single-run accuracy drops to 0.85^5 = 44% under pass^5!">
+        <section class="slide visual-slide" data-title="Statistical Confidence & pass@k vs. pass^k" data-notes="Two statistical pitfalls trip up teams evaluating non-deterministic agents.&#10;&#10;First, small-sample noise: on 30 cases, flipping a single question shifts pass rate by 3.3 percentage points, and a 95% confidence interval spans roughly plus or minus 15 points! A &apos;+2% improvement&apos; on 30 cases is pure noise—scale critical suites to 100+ cases and use a paired McNemar&apos;s test—or bootstrap confidence intervals—comparing per-case wins and losses between Model A and Model B.&#10;&#10;Second, distinguish pass@k from pass^k for multi-step agents. pass@k measures capability: the probability at least 1 of k independent attempts succeeds—useful when a human or test suite picks the best code patch. pass^k measures reliability: the probability all k attempts succeed—p to the k—an agent with 85% single-run accuracy drops to 0.85^5 = 44% under pass^5!">
           <div class="slide-copy">
             <div class="eyebrow">Statistical Rigor</div>
             <h2>Confidence intervals &amp; <span class="accent">pass@k</span> vs. <span class="cool">pass^k</span></h2>
@@ -1224,6 +1256,7 @@
             <div class="demo-bar" id="ep26-gld-bar">
               <span class="demo-label">Eval Bucket:</span>
               <button type="button" class="demo-pill is-on" data-g="ord">Ordinary (10)</button>
+              <button type="button" class="demo-pill" data-g="amb">Ambiguous (4)</button>
               <button type="button" class="demo-pill" data-g="abs">Abstain (3)</button>
               <button type="button" class="demo-pill" data-g="adv">Adversarial (3)</button>
             </div>
@@ -1256,7 +1289,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s recap. Replace manual driveway spot checks with a 4-bucket crash-test track (50% ordinary, 20% ambiguous, 15% abstention, 15% adversarial/edge) plus a held-out split and a simple non-AI baseline. Exhaust Tier 1 deterministic code graders—Pydantic validation, enums, regex, SQL execution, and latency/cost budgets—before spending a cent on LLM judges. Always check the librarian before grading the essay by evaluating retrieval independently with Precision@K, Recall@K, and MRR. From here, you can layer on semantic LLM-as-a-Judge rubrics and distributed trace waterfalls to catch subtle faithfulness issues in production.">
+        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s recap. Replace manual driveway spot checks with a 4-bucket crash-test track—50% ordinary, 20% ambiguous, 15% abstention, 15% adversarial/edge—plus a held-out split and a simple non-AI baseline. Exhaust Tier 1 deterministic code graders—Pydantic validation, enums, regex, SQL execution, and latency/cost budgets—before spending a cent on LLM judges. Always check the librarian before grading the essay by evaluating retrieval independently with Precision@K, Recall@K, and MRR. From here, you can layer on semantic LLM-as-a-Judge rubrics and distributed trace waterfalls to catch subtle faithfulness issues in production.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Deterministic evals running. <span class="accent">Ship with proof.</span></h2>
@@ -1455,8 +1488,29 @@
         }
       }
 
+      function choreographSlideSvgs(slide) {
+        if (!slide || slide.dataset.choreographed === "1") return;
+        slide.dataset.choreographed = "1";
+        slide.querySelectorAll("figure:not(.hero-illustration) svg").forEach((svg) => {
+          let boxIdx = 0;
+          svg.querySelectorAll("rect.svg-device, rect.svg-chip, rect.svg-cool-box, rect.svg-warn-box").forEach((el) => {
+            if (el.closest("defs") || el.classList.contains("m-pop")) return;
+            boxIdx = Math.min(boxIdx + 1, 6);
+            el.classList.add("m-pop", "d" + boxIdx);
+          });
+          let drawIdx = 0;
+          svg.querySelectorAll("path, line, polyline").forEach((el) => {
+            if (el.closest("defs, pattern") || el.classList.contains("svg-wire") || el.classList.contains("svg-flow") || el.classList.contains("m-draw")) return;
+            if (el.getAttribute("stroke-dasharray")) return;
+            drawIdx = Math.min(drawIdx + 1, 4);
+            el.classList.add("m-draw", "d" + drawIdx);
+          });
+        });
+      }
+
       function restartSlideAnimations(slide) {
         if (!slide) return;
+        choreographSlideSvgs(slide);
         slide.classList.remove("active");
         void slide.offsetWidth;
         slide.classList.add("active");
@@ -2200,6 +2254,7 @@
         }
         const gData = {
           ord: "10/10 Pass ✅ — Routine invoices & policy questions match expected JSON!",
+          amb: "4/4 Pass ✅ — Underspecified queries asked a clarifying question instead of guessing!",
           abs: "3/3 Pass ✅ — Missing-evidence questions cleanly returned abstain=true!",
           adv: "3/3 Pass ✅ — Prompt injections and weird formatting handled safely!"
         };

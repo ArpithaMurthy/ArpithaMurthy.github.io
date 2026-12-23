@@ -250,6 +250,38 @@
         0%, 100% { opacity: 0.45; }
         50% { opacity: 1; }
       }
+
+      /* === 3Blue1Brown / Manim-Style Continuous SVG Choreography === */
+      .slide.active { animation: slide-stage-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      @keyframes slide-stage-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .slide.active .m-fade { opacity: 0; animation: manim-fade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: manim-pop 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards; }
+      .slide.active .m-grow { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: manim-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: manim-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .d1 { animation-delay: 0.12s; }
+      .slide.active .d2 { animation-delay: 0.34s; }
+      .slide.active .d3 { animation-delay: 0.56s; }
+      .slide.active .d4 { animation-delay: 0.78s; }
+      .slide.active .d5 { animation-delay: 1.00s; }
+      .slide.active .d6 { animation-delay: 1.22s; }
+      @keyframes manim-fade {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes manim-pop {
+        from { opacity: 0; transform: scale(0.84); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes manim-grow {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes manim-draw {
+        to { stroke-dashoffset: 0; }
+      }
       @keyframes node-flow {
         0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
         30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
@@ -1506,8 +1538,29 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         }
       }
 
+      function choreographSlideSvgs(slide) {
+        if (!slide || slide.dataset.choreographed === "1") return;
+        slide.dataset.choreographed = "1";
+        slide.querySelectorAll("figure:not(.hero-illustration) svg").forEach((svg) => {
+          let boxIdx = 0;
+          svg.querySelectorAll("rect.svg-device, rect.svg-chip, rect.svg-cool-box, rect.svg-warn-box").forEach((el) => {
+            if (el.closest("defs") || el.classList.contains("m-pop")) return;
+            boxIdx = Math.min(boxIdx + 1, 6);
+            el.classList.add("m-pop", "d" + boxIdx);
+          });
+          let drawIdx = 0;
+          svg.querySelectorAll("path, line, polyline").forEach((el) => {
+            if (el.closest("defs, pattern") || el.classList.contains("svg-wire") || el.classList.contains("svg-flow") || el.classList.contains("m-draw")) return;
+            if (el.getAttribute("stroke-dasharray")) return;
+            drawIdx = Math.min(drawIdx + 1, 4);
+            el.classList.add("m-draw", "d" + drawIdx);
+          });
+        });
+      }
+
       function restartSlideAnimations(slide) {
         if (!slide) return;
+        choreographSlideSvgs(slide);
         slide.classList.remove("active");
         void slide.offsetWidth;
         slide.classList.add("active");

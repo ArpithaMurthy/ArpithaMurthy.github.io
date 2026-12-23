@@ -596,6 +596,38 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+
+      /* === 3Blue1Brown / Manim-Style Continuous SVG Choreography === */
+      .slide.active { animation: slide-stage-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      @keyframes slide-stage-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .slide.active .m-fade { opacity: 0; animation: manim-fade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: manim-pop 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards; }
+      .slide.active .m-grow { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: manim-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: manim-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .d1 { animation-delay: 0.12s; }
+      .slide.active .d2 { animation-delay: 0.34s; }
+      .slide.active .d3 { animation-delay: 0.56s; }
+      .slide.active .d4 { animation-delay: 0.78s; }
+      .slide.active .d5 { animation-delay: 1.00s; }
+      .slide.active .d6 { animation-delay: 1.22s; }
+      @keyframes manim-fade {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes manim-pop {
+        from { opacity: 0; transform: scale(0.84); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes manim-grow {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes manim-draw {
+        to { stroke-dashoffset: 0; }
+      }
       .sandbox-box {
         display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
         border: 1px solid rgb(114 214 207 / 32%);
@@ -888,7 +920,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="The Voice Latency Budget" data-notes="Why do so many voice demos feel robotic or frustrating? Because human beings expect a conversational response within roughly 200 to 500 milliseconds after they finish speaking. Around 800 milliseconds, speakers start talking again thinking you missed them—causing awkward double-talk. Past 1.2 seconds, the caller assumes the line dropped and says 'Hello, are you still there?' Look at the math: if your Voice Activity Detector (VAD—the gatekeeper listening for when you stop talking) waits 400ms for silence, Speech-to-Text takes 200ms, your LLM takes 450ms to first token (TTFT), and Text-to-Speech takes 250ms to first audio byte (TTFB), you already burned 1,300ms before the caller hears a single syllable.">
+        <section class="slide cinematic-slide" data-title="The Voice Latency Budget" data-notes="Why do so many voice demos feel robotic or frustrating? Because human beings expect a conversational response within roughly 200 to 500 milliseconds after they finish speaking. Around 800 milliseconds, speakers start talking again thinking you missed them—causing awkward double-talk. Past 1.2 seconds, the caller assumes the line dropped and says 'Hello, are you still there?' Look at the math: if your Voice Activity Detector—VAD—the gatekeeper listening for when you stop talking—waits 400ms for silence, Speech-to-Text takes 200ms, your LLM takes 450ms to first token, and Text-to-Speech takes 250ms to first audio byte, you already burned 1,300ms before the caller hears a single syllable.">
           <div class="cinematic-heading">
             <div class="eyebrow">The Latency Wall</div>
             <h1>Human turn-taking expects <span class="accent">&lt;500ms</span>. Above 1.2s, calls break.</h1>
@@ -986,7 +1018,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Architecture 1: The Cascaded Voice Pipeline" data-notes="The most widely deployed production architecture is the Cascaded Voice Pipeline—think of it like passing whispered notes down a four-person relay line. Person 1 (Voice Activity Detection, like Silero VAD) listens for silence so we skip empty frames and detect turn endings fast. Person 2 (streaming Speech-to-Text like Deepgram Nova or Whisper) scribbles live words over a WebSocket before you even finish talking. Person 3 (a fast streaming LLM) drafts the reply token by token. Person 4 (a streaming Text-to-Speech engine like Cartesia or ElevenLabs Turbo) reads those words aloud as PCM or Opus audio back to the caller.">
+        <section class="slide visual-slide" data-title="Architecture 1: The Cascaded Voice Pipeline" data-notes="The most widely deployed production architecture is the Cascaded Voice Pipeline—think of it like passing whispered notes down a four-person relay line. Person 1—Voice Activity Detection, like Silero VAD—listens for silence so we skip empty frames and detect turn endings fast. Person 2—streaming Speech-to-Text like Deepgram Nova or Whisper—scribbles live words over a WebSocket before you even finish talking. Person 3—a fast streaming LLM—drafts the reply token by token. Person 4—a streaming Text-to-Speech engine like Cartesia or ElevenLabs Turbo—reads those words aloud as PCM or Opus audio back to the caller.">
           <div class="slide-copy">
             <div class="eyebrow">Architecture 1</div>
             <h2>The <span class="accent">Cascaded</span> Voice Pipeline</h2>
@@ -1158,7 +1190,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Echo Cancellation, Noise and Semantic Endpointing" data-notes="Real-world audio is messy. If your microphone picks up the agent's own voice coming out of the laptop speaker, your VAD triggers a false barge-in and the agent interrupts itself infinitely—so client-side Acoustic Echo Cancellation (AEC) is mandatory.&#10;&#10;Second, café chatter or keyboard clicks require noise suppression and tuned VAD energy thresholds.&#10;&#10;Third, simple silence timers fail when a caller pauses mid-sentence saying 'My account number is... um...': semantic endpointing uses a tiny turn-prediction model to distinguish 'thinking pause' from 'finished speaking.'">
+        <section class="slide visual-slide" data-title="Echo Cancellation, Noise and Semantic Endpointing" data-notes="Real-world audio is messy. If your microphone picks up the agent's own voice coming out of the laptop speaker, your VAD triggers a false barge-in and the agent interrupts itself infinitely—so client-side Acoustic Echo Cancellation is mandatory.&#10;&#10;Second, café chatter or keyboard clicks require noise suppression and tuned VAD energy thresholds.&#10;&#10;Third, simple silence timers fail when a caller pauses mid-sentence saying 'My account number is... um...': semantic endpointing uses a tiny turn-prediction model to distinguish 'thinking pause' from 'finished speaking.'">
           <div class="slide-copy">
             <div class="eyebrow">Acoustic Engineering</div>
             <h2>Echo, café noise &amp; <span class="accent">smart endpointing</span></h2>
@@ -1244,7 +1276,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Production Media Edge: WebRTC SFUs & Server WebSockets" data-notes="In production, you get the best of both transports by splitting the network path at a media edge server—like LiveKit or Daily. Browser and mobile clients connect to the nearest edge PoP over WebRTC (UDP, SRTP encryption, STUN/TURN traversal, and adaptive Opus jitter buffers) so flaky Wi-Fi or cellular packets never trigger TCP head-of-line stalls. Inside the cloud datacenter, your agent worker communicates with Deepgram, LLM endpoints, and Cartesia over clean, persistent server-to-server WebSockets where packet loss is near zero.">
+        <section class="slide visual-slide" data-title="Production Media Edge: WebRTC SFUs & Server WebSockets" data-notes="In production, you get the best of both transports by splitting the network path at a media edge server—like LiveKit or Daily. Browser and mobile clients connect to the nearest edge PoP over WebRTC—UDP, SRTP encryption, STUN/TURN traversal, and adaptive Opus jitter buffers—so flaky Wi-Fi or cellular packets never trigger TCP head-of-line stalls. Inside the cloud datacenter, your agent worker communicates with Deepgram, LLM endpoints, and Cartesia over clean, persistent server-to-server WebSockets where packet loss is near zero.">
           <div class="slide-copy">
             <div class="eyebrow">Production Topology</div>
             <h2>Split the path: <span class="accent">WebRTC edge</span> + server WebSockets</h2>
@@ -1503,8 +1535,29 @@
         }
       }
 
+      function choreographSlideSvgs(slide) {
+        if (!slide || slide.dataset.choreographed === "1") return;
+        slide.dataset.choreographed = "1";
+        slide.querySelectorAll("figure:not(.hero-illustration) svg").forEach((svg) => {
+          let boxIdx = 0;
+          svg.querySelectorAll("rect.svg-device, rect.svg-chip, rect.svg-cool-box, rect.svg-warn-box").forEach((el) => {
+            if (el.closest("defs") || el.classList.contains("m-pop")) return;
+            boxIdx = Math.min(boxIdx + 1, 6);
+            el.classList.add("m-pop", "d" + boxIdx);
+          });
+          let drawIdx = 0;
+          svg.querySelectorAll("path, line, polyline").forEach((el) => {
+            if (el.closest("defs, pattern") || el.classList.contains("svg-wire") || el.classList.contains("svg-flow") || el.classList.contains("m-draw")) return;
+            if (el.getAttribute("stroke-dasharray")) return;
+            drawIdx = Math.min(drawIdx + 1, 4);
+            el.classList.add("m-draw", "d" + drawIdx);
+          });
+        });
+      }
+
       function restartSlideAnimations(slide) {
         if (!slide) return;
+        choreographSlideSvgs(slide);
         slide.classList.remove("active");
         void slide.offsetWidth;
         slide.classList.add("active");

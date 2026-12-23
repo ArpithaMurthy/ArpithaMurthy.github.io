@@ -596,6 +596,38 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+
+      /* === 3Blue1Brown / Manim-Style Continuous SVG Choreography === */
+      .slide.active { animation: slide-stage-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      @keyframes slide-stage-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .slide.active .m-fade { opacity: 0; animation: manim-fade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: manim-pop 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards; }
+      .slide.active .m-grow { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: manim-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: manim-draw 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .d1 { animation-delay: 0.15s; }
+      .slide.active .d2 { animation-delay: 0.40s; }
+      .slide.active .d3 { animation-delay: 0.65s; }
+      .slide.active .d4 { animation-delay: 0.90s; }
+      .slide.active .d5 { animation-delay: 1.15s; }
+      .slide.active .d6 { animation-delay: 1.40s; }
+      @keyframes manim-fade {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes manim-pop {
+        from { opacity: 0; transform: scale(0.84); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes manim-grow {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes manim-draw {
+        to { stroke-dashoffset: 0; }
+      }
       .sandbox-box {
         display: grid;
         gap: 0.7rem;
@@ -893,7 +925,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Context Is Shared GPU Memory and Per-Token Cost" data-notes="Picture every LLM request as a chef working on one fixed-size stainless-steel prep table—the model's context window, measured in tokens (the word-pieces models read and bill by). Everything has to fit on that single table at once: your recipe rules (system prompt), utensils (tool JSON schemas), conversation history, fetched ingredients (RAG chunks), hidden scratchpad reasoning, and the final plated dish (output tokens). Every token sitting on that table occupies physical High-Bandwidth Memory (VRAM) on the GPU inside the KV Cache, and each section hits a different billing meter. Clean table layout cuts latency, boosts accuracy, and protects your gross margin.">
+        <section class="slide cinematic-slide" data-title="Context Is Shared GPU Memory and Per-Token Cost" data-notes="Picture every LLM request as a chef working on one fixed-size stainless-steel prep table—the model's context window, measured in tokens, the word-pieces models read and bill by. Everything has to fit on that single table at once: our recipe rules—that's our system prompt—our utensils, meaning our tool schemas, conversation history, fetched ingredients—our RAG chunks—hidden scratchpad reasoning, and the final plated dish, which is our output tokens. Every token sitting on that table occupies physical GPU memory inside the KV Cache, and each section hits a different billing meter. Clean table layout cuts latency, boosts accuracy, and protects our gross margin.">
           <div class="cinematic-heading">
             <div class="eyebrow">Memory &amp; Cost Engine</div>
             <h1>Context is a single prep table—<span class="accent">bounded VRAM and dollars.</span></h1>
@@ -905,46 +937,60 @@
               <text x="500" y="38" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">ONE SHARED CONTEXT BUDGET (e.g., 128k LIMIT)</text>
 
               <rect x="44" y="56" width="912" height="68" rx="12" fill="#141f30" stroke="#39465a"/>
-              <rect x="50" y="62" width="140" height="56" rx="8" fill="#1b2f3c" stroke="#72d6cf"/>
-              <text x="120" y="88" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">System</text>
-              <text x="120" y="106" text-anchor="middle" fill="#aab4c4" font-size="10.5">Cached prefix</text>
+              <g class="m-pop d1">
+                <rect x="50" y="62" width="140" height="56" rx="8" fill="#1b2f3c" stroke="#72d6cf"/>
+                <text x="120" y="88" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">System</text>
+                <text x="120" y="106" text-anchor="middle" fill="#aab4c4" font-size="10.5">Cached prefix</text>
+              </g>
 
-              <rect x="196" y="62" width="150" height="56" rx="8" fill="#1b2f3c" stroke="#72d6cf"/>
-              <text x="271" y="88" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">Tool Schemas</text>
-              <text x="271" y="106" text-anchor="middle" fill="#aab4c4" font-size="10.5">Cached prefix</text>
+              <g class="m-pop d2">
+                <rect x="196" y="62" width="150" height="56" rx="8" fill="#1b2f3c" stroke="#72d6cf"/>
+                <text x="271" y="88" text-anchor="middle" fill="#72d6cf" font-size="12" font-weight="800">Tool Schemas</text>
+                <text x="271" y="106" text-anchor="middle" fill="#aab4c4" font-size="10.5">Cached prefix</text>
+              </g>
 
-              <rect x="352" y="62" width="190" height="56" rx="8" fill="#202d41" stroke="#8092aa"/>
-              <text x="447" y="88" text-anchor="middle" fill="#f9fafb" font-size="12" font-weight="800">Chat History</text>
-              <text x="447" y="106" text-anchor="middle" fill="#aab4c4" font-size="10.5">Grows each turn</text>
+              <g class="m-pop d3">
+                <rect x="352" y="62" width="190" height="56" rx="8" fill="#202d41" stroke="#8092aa"/>
+                <text x="447" y="88" text-anchor="middle" fill="#f9fafb" font-size="12" font-weight="800">Chat History</text>
+                <text x="447" y="106" text-anchor="middle" fill="#aab4c4" font-size="10.5">Grows each turn</text>
+              </g>
 
-              <rect x="548" y="62" width="180" height="56" rx="8" fill="#202d41" stroke="#8092aa"/>
-              <text x="638" y="88" text-anchor="middle" fill="#f9fafb" font-size="12" font-weight="800">RAG Chunks</text>
-              <text x="638" y="106" text-anchor="middle" fill="#aab4c4" font-size="10.5">Fresh input rate</text>
+              <g class="m-pop d4">
+                <rect x="548" y="62" width="180" height="56" rx="8" fill="#202d41" stroke="#8092aa"/>
+                <text x="638" y="88" text-anchor="middle" fill="#f9fafb" font-size="12" font-weight="800">RAG Chunks</text>
+                <text x="638" y="106" text-anchor="middle" fill="#aab4c4" font-size="10.5">Fresh input rate</text>
+              </g>
 
-              <rect x="734" y="62" width="216" height="56" rx="8" fill="#2a384d" stroke="#ffc27a"/>
-              <text x="842" y="88" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">Reasoning + Output</text>
-              <text x="842" y="106" text-anchor="middle" fill="#fff1d7" font-size="10.5">3×–5× output rate</text>
+              <g class="m-pop d5">
+                <rect x="734" y="62" width="216" height="56" rx="8" fill="#2a384d" stroke="#ffc27a"/>
+                <text x="842" y="88" text-anchor="middle" fill="#ffc27a" font-size="12" font-weight="800">Reasoning + Output</text>
+                <text x="842" y="106" text-anchor="middle" fill="#fff1d7" font-size="10.5">3×–5× output rate</text>
+              </g>
 
               <path class="svg-wire svg-flow cool" d="M270 124 V196"/>
               <path class="svg-wire svg-flow" d="M740 124 V196"/>
               <circle class="svg-packet cool" r="6"><animateMotion dur="2s" repeatCount="indefinite" path="M270 124 V196"/></circle>
               <circle class="svg-packet" r="6"><animateMotion dur="2s" begin="0.8s" repeatCount="indefinite" path="M740 124 V196"/></circle>
 
-              <rect class="svg-cool-box" x="90" y="198" width="370" height="106" rx="14"/>
-              <text x="275" y="230" text-anchor="middle" fill="#72d6cf" font-size="13.5" font-weight="800">GPU HBM KV CACHE</text>
-              <text x="275" y="256" text-anchor="middle" fill="#d7e1ed" font-size="12">Linear VRAM growth per token &amp; batch</text>
-              <text x="275" y="278" text-anchor="middle" fill="#aab4c4" font-size="11">Prefix caching skips redundant prefill compute</text>
+              <g class="m-fade d5">
+                <rect class="svg-cool-box" x="90" y="198" width="370" height="106" rx="14"/>
+                <text x="275" y="230" text-anchor="middle" fill="#72d6cf" font-size="13.5" font-weight="800">GPU HBM KV CACHE</text>
+                <text x="275" y="256" text-anchor="middle" fill="#d7e1ed" font-size="12">Linear VRAM growth per token &amp; batch</text>
+                <text x="275" y="278" text-anchor="middle" fill="#aab4c4" font-size="11">Prefix caching skips redundant prefill compute</text>
+              </g>
 
-              <rect class="svg-chip" x="540" y="198" width="370" height="106" rx="14"/>
-              <text x="725" y="230" text-anchor="middle" fill="#ffc27a" font-size="13.5" font-weight="800">BILLING &amp; LATENCY METER</text>
-              <text x="725" y="256" text-anchor="middle" fill="#d7e1ed" font-size="12">TTFT (prefill) + tokens × TPOT (decode)</text>
-              <text x="725" y="278" text-anchor="middle" fill="#aab4c4" font-size="11">Hidden thinking tokens still bill as output</text>
+              <g class="m-fade d6">
+                <rect class="svg-chip" x="540" y="198" width="370" height="106" rx="14"/>
+                <text x="725" y="230" text-anchor="middle" fill="#ffc27a" font-size="13.5" font-weight="800">BILLING &amp; LATENCY METER</text>
+                <text x="725" y="256" text-anchor="middle" fill="#d7e1ed" font-size="12">TTFT (prefill) + tokens × TPOT (decode)</text>
+                <text x="725" y="278" text-anchor="middle" fill="#aab4c4" font-size="11">Hidden thinking tokens still bill as output</text>
+              </g>
             </svg>
             <figcaption>Every engineering choice in prompt assembly directly shifts VRAM pressure, latency, and gross margin.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Total Context Window Budget Equation" data-notes="Many teams read '128k context limit' on a pricing page and forget that the prep table has to hold both the ingredients AND the finished dish—including invisible reasoning tokens. Always budget every request with one inequality: system prompt + tool definitions + chat history + retrieved RAG chunks + max_output_tokens + reasoning_budget must stay below context_limit. In agent apps, 25 tool schemas alone can cover 6,000 to 8,000 tokens of the table before the user types a word! Reserving 20,000 tokens for thinking and output leaves far less room for history than most teams expect. Enforcing this budget in code prevents sudden 400 overflow errors and mid-JSON cutoffs.">
+        <section class="slide visual-slide" data-title="Total Context Window Budget Equation" data-notes="Many teams read '128k context limit' on a pricing page and forget that the prep table has to hold both the ingredients AND the finished dish—including invisible reasoning tokens. Every request shares one hard budget: our system rules, tool definitions, chat history, retrieved docs, plus the space reserved for thinking and output all have to fit under the limit. In agent apps, 25 tool schemas alone can eat 6,000 to 8,000 tokens before the user even types a word! Reserving 20,000 tokens for thinking and output leaves far less room for history than most teams expect—so enforcing this budget in code prevents sudden overflow errors and cut-off JSON.">
           <div class="slide-copy">
             <div class="eyebrow">Capacity Planning</div>
             <h2>The total <span class="accent">context budget equation</span></h2>
@@ -962,33 +1008,35 @@
               <g font-size="12" font-family="ui-monospace, monospace">
                 <text x="36" y="74" fill="#72d6cf">System + 25 Tools</text>
                 <rect x="210" y="56" width="430" height="26" rx="6" fill="#141f30" stroke="#39465a"/>
-                <rect x="210" y="56" width="38" height="26" rx="6" fill="#72d6cf"/>
-                <text x="260" y="74" fill="#d7e1ed">8,000 tok (6%)</text>
+                <rect class="m-grow d1" x="210" y="56" width="38" height="26" rx="6" fill="#72d6cf"/>
+                <text class="m-fade d1" x="260" y="74" fill="#d7e1ed">8,000 tok (6%)</text>
 
                 <text x="36" y="118" fill="#d7e1ed">Chat History</text>
                 <rect x="210" y="100" width="430" height="26" rx="6" fill="#141f30" stroke="#39465a"/>
-                <rect x="210" y="100" width="110" height="26" rx="6" fill="#667892"/>
-                <text x="332" y="118" fill="#d7e1ed">32,000 tok (25%)</text>
+                <rect class="m-grow d2" x="210" y="100" width="110" height="26" rx="6" fill="#667892"/>
+                <text class="m-fade d2" x="332" y="118" fill="#d7e1ed">32,000 tok (25%)</text>
 
                 <text x="36" y="162" fill="#d7e1ed">Retrieved RAG</text>
                 <rect x="210" y="144" width="430" height="26" rx="6" fill="#141f30" stroke="#39465a"/>
-                <rect x="210" y="144" width="160" height="26" rx="6" fill="#8092aa"/>
-                <text x="382" y="162" fill="#d7e1ed">48,000 tok (38%)</text>
+                <rect class="m-grow d3" x="210" y="144" width="160" height="26" rx="6" fill="#8092aa"/>
+                <text class="m-fade d3" x="382" y="162" fill="#d7e1ed">48,000 tok (38%)</text>
 
                 <text x="36" y="206" fill="#ffc27a">Output + Reasoning</text>
                 <rect x="210" y="188" width="430" height="26" rx="6" fill="#141f30" stroke="#39465a"/>
-                <rect x="210" y="188" width="66" height="26" rx="6" fill="#ffc27a"/>
-                <text x="288" y="206" fill="#ffc27a">20,000 tok (16%)</text>
+                <rect class="m-grow d4" x="210" y="188" width="66" height="26" rx="6" fill="#ffc27a"/>
+                <text class="m-fade d4" x="288" y="206" fill="#ffc27a">20,000 tok (16%)</text>
               </g>
 
-              <rect class="svg-cool-box" x="36" y="236" width="604" height="50" rx="10"/>
-              <text x="338" y="266" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">Total Committed: 108,000 / 128,000 (20k safety buffer before overflow)</text>
+              <g class="m-fade d5">
+                <rect class="svg-cool-box" x="36" y="236" width="604" height="50" rx="10"/>
+                <text x="338" y="266" text-anchor="middle" fill="#72d6cf" font-size="12.5" font-weight="800">Total Committed: 108,000 / 128,000 (20k safety buffer before overflow)</text>
+              </g>
             </svg>
             <figcaption>Always compact history or prune RAG chunks before hitting 85% of the context limit.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="How KV Cache Works in GPU HBM VRAM" data-notes="Why doesn't writing word 1,001 force the model to re-read words 1 through 1,000 from scratch? Think of the KV Cache as pre-chopped ingredients sitting in labeled bowls at the front of the chef's prep table. In Transformer attention, every token computes a Key label and Value payload. Because causal masking means past tokens never depend on future words, their Key and Value vectors stay frozen once prepped. The GPU keeps those pre-chopped K and V bowls in fast HBM VRAM. To generate token 1,001, the model only chops that one new token, reads the cached bowls at the front of the table, and appends one row—turning unworkably slow O(N^2) per-step recompute into real-time O(N) streaming.">
+        <section class="slide visual-slide" data-title="How KV Cache Works in GPU HBM VRAM" data-notes="Why doesn't writing word 1,001 force the model to re-read words 1 through 1,000 from scratch? Think of the KV Cache as pre-chopped ingredients sitting in labeled bowls at the front of the chef's prep table. Because past words never depend on future words, their Key and Value notes stay frozen once prepped and live in fast GPU memory. To generate word 1,001, the model only chops that one new token, reads the saved bowls, and appends one row—turning what would be painfully slow re-reading into smooth, real-time streaming.">
           <div class="slide-copy">
             <div class="eyebrow">Inference Optimization</div>
             <h2>KV Cache: <span class="accent">pre-chopped bowls</span> in GPU VRAM</h2>
@@ -1061,7 +1109,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="GQA vs MHA & FlashAttention SRAM Tiling" data-notes="Two hardware breakthroughs make 128k-token contexts practical in production: Grouped-Query Attention (GQA) and FlashAttention. Under classic Multi-Head Attention (MHA), 64 Query heads each carried their own separate Key and Value binder—consuming 320 GiB of KV Cache VRAM for one 128k-token user! GQA is like having 8 Query detectives share 1 Key-Value evidence binder, shrinking the KV Cache 8x (40 GiB instead of 320 GiB) with negligible quality loss.&#10;&#10;Meanwhile, FlashAttention is like prepping small batches right on the stovetop (ultra-fast on-chip GPU SRAM) instead of running back and forth to a warehouse freezer (slow off-chip HBM VRAM) for every N-by-N score.">
+        <section class="slide visual-slide" data-title="GQA vs MHA & FlashAttention SRAM Tiling" data-notes="Two hardware breakthroughs make giant 128k contexts practical in production: Grouped-Query Attention (GQA) and FlashAttention. Under older Multi-Head Attention, every query head carried its own separate Key-Value binder—eating 320 gigabytes of memory for a single long user! GQA lets 8 query detectives share 1 evidence binder, shrinking memory 8x down to 40 gigabytes with almost zero quality loss.&#10;&#10;Meanwhile, FlashAttention preps small batches right on the ultra-fast GPU chip instead of running back and forth to main memory for every single score.">
           <div class="slide-copy">
             <div class="eyebrow">VRAM &amp; Bandwidth Breakthroughs</div>
             <h2><span class="accent">GQA (8× smaller KV)</span> &amp; FlashAttention</h2>
@@ -1108,7 +1156,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Prefix Caching: The Byte-Exact Prefix Rule" data-notes="Cloud providers let you reuse those pre-chopped KV bowls across different API calls via Prefix Caching—cutting repeated input token prices by 50% to 90% and slashing Time-to-First-Token. Here is the catch: just like pre-chopped ingredients at the front of the prep table, change one early step and you have to re-chop everything after it! Prefix matching is strictly byte-exact from token zero forward. If you put a live timestamp, request_id, or user_id on line 1 of your system prompt, token 1 differs on every request—forcing the kitchen to throw out the bowls and recompute all 5,500 tokens from scratch. Always freeze static instructions, sorted tool schemas, and unchanging docs at the top, and push dynamic variables to the bottom.">
+        <section class="slide visual-slide" data-title="Prefix Caching: The Byte-Exact Prefix Rule" data-notes="Cloud providers let us reuse those pre-chopped KV bowls across different API calls via Prefix Caching—cutting repeated input token prices by 50% to 90% and slashing Time-to-First-Token. Here is the catch: just like pre-chopped ingredients at the front of the prep table, change one early step and we have to re-chop everything after it! Prefix matching is strictly byte-exact from token zero forward. If we put a live timestamp, request ID, or user ID on line 1 of our system prompt, token 1 differs on every request—forcing the kitchen to throw out the bowls and recompute all 5,500 tokens from scratch. Always freeze static instructions, sorted tool schemas, and unchanging docs at the top, and push dynamic variables to the bottom.">
           <div class="slide-copy">
             <div class="eyebrow">Cache Hit Mechanics</div>
             <h2>Prefix caching: <span class="accent">change step 1, re-chop everything</span></h2>
@@ -1147,7 +1195,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Lost in the Middle & Prompt Ordering Best Practices" data-notes="Where you place evidence inside a long prompt works just like reading a 40-item grocery list: you effortlessly remember the first few items at the top (eggs, milk) and the last items at the bottom (ice cream), while items buried in the middle quietly slip your mind. Researchers found the exact same U-shaped recall curve in LLMs, called 'Lost in the Middle'. To align both prefix caching and attention recall, follow one clean ordering blueprint: put static rules and sorted tools at the very top (cached + top of the list), lower-priority background in the middle, and dynamic metadata plus your top-ranked RAG evidence and final question right at the bottom.">
+        <section class="slide visual-slide" data-title="Lost in the Middle & Prompt Ordering Best Practices" data-notes="Where we place evidence inside a long prompt works just like reading a 40-item grocery list: we effortlessly remember the first few items at the top—eggs and milk—and the last items at the bottom—ice cream—while items buried in the middle quietly slip our mind. Researchers found the exact same U-shaped recall curve in LLMs, called 'Lost in the Middle'. To align both prefix caching and attention recall, follow one clean ordering blueprint: put static rules and sorted tools at the very top, lower-priority background in the middle, and dynamic metadata plus our top-ranked RAG evidence and final question right at the bottom.">
           <div class="slide-copy">
             <div class="eyebrow">Attention Recall</div>
             <h2>&quot;Lost in the Middle&quot; &amp; <span class="accent">the grocery-list curve</span></h2>
@@ -1162,33 +1210,39 @@
             <svg viewBox="0 0 680 310" role="img" aria-hidden="true">
               <text x="340" y="30" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">RETRIEVAL ACCURACY VS. POSITION IN CONTEXT</text>
 
-              <line x1="74" y1="64" x2="74" y2="232" stroke="#667892" stroke-width="2"/>
-              <line x1="74" y1="232" x2="626" y2="232" stroke="#667892" stroke-width="2"/>
-              <text x="60" y="76" text-anchor="end" fill="#72d6cf" font-size="11">95%</text>
-              <text x="60" y="152" text-anchor="end" fill="#aab4c4" font-size="11">75%</text>
-              <text x="60" y="226" text-anchor="end" fill="#fca5a5" font-size="11">55%</text>
+              <line class="m-draw d1" x1="74" y1="64" x2="74" y2="232" stroke="#667892" stroke-width="2"/>
+              <line class="m-draw d1" x1="74" y1="232" x2="626" y2="232" stroke="#667892" stroke-width="2"/>
+              <text class="m-fade d1" x="60" y="76" text-anchor="end" fill="#72d6cf" font-size="11">95%</text>
+              <text class="m-fade d1" x="60" y="152" text-anchor="end" fill="#aab4c4" font-size="11">75%</text>
+              <text class="m-fade d1" x="60" y="226" text-anchor="end" fill="#fca5a5" font-size="11">55%</text>
 
-              <path d="M90 76 C190 80, 230 206, 350 206 C470 206, 510 86, 610 80" fill="none" stroke="#ffc27a" stroke-width="4.5" stroke-linecap="round"/>
-              <circle cx="90" cy="76" r="7" fill="#72d6cf"/>
-              <circle cx="350" cy="206" r="7" fill="#f87171">
+              <path class="m-draw d2" d="M90 76 C190 80, 230 206, 350 206 C470 206, 510 86, 610 80" fill="none" stroke="#ffc27a" stroke-width="4.5" stroke-linecap="round"/>
+              <circle class="m-pop d3" cx="90" cy="76" r="7" fill="#72d6cf"/>
+              <circle class="m-pop d4" cx="350" cy="206" r="7" fill="#f87171">
                 <animate attributeName="r" values="6;9;6" dur="2s" repeatCount="indefinite"/>
               </circle>
-              <circle cx="610" cy="80" r="7" fill="#72d6cf"/>
+              <circle class="m-pop d5" cx="610" cy="80" r="7" fill="#72d6cf"/>
 
-              <text x="112" y="262" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Start (0%)</text>
-              <text x="112" y="279" text-anchor="middle" fill="#aab4c4" font-size="10.5">Rules &amp; Tools</text>
+              <g class="m-fade d3">
+                <text x="112" y="262" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">Start (0%)</text>
+                <text x="112" y="279" text-anchor="middle" fill="#aab4c4" font-size="10.5">Rules &amp; Tools</text>
+              </g>
 
-              <text x="350" y="262" text-anchor="middle" fill="#fca5a5" font-size="11.5" font-weight="700">Middle (50%)</text>
-              <text x="350" y="279" text-anchor="middle" fill="#aab4c4" font-size="10.5">Recall valley — avoid critical rules</text>
+              <g class="m-fade d4">
+                <text x="350" y="262" text-anchor="middle" fill="#fca5a5" font-size="11.5" font-weight="700">Middle (50%)</text>
+                <text x="350" y="279" text-anchor="middle" fill="#aab4c4" font-size="10.5">Recall valley — avoid critical rules</text>
+              </g>
 
-              <text x="588" y="262" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">End (100%)</text>
-              <text x="588" y="279" text-anchor="middle" fill="#aab4c4" font-size="10.5">Top RAG + Query</text>
+              <g class="m-fade d5">
+                <text x="588" y="262" text-anchor="middle" fill="#72d6cf" font-size="11.5" font-weight="700">End (100%)</text>
+                <text x="588" y="279" text-anchor="middle" fill="#aab4c4" font-size="10.5">Top RAG + Query</text>
+              </g>
             </svg>
             <figcaption>In multi-chunk RAG, placing the top-ranked chunk at the very end—just above the question—boosts grounded accuracy.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Prefill (TTFT) vs Decode (TPOT & ITL)" data-notes="To debug why an AI endpoint feels slow, split every response into its two hardware phases. First is Prefill—reading your whole prompt in parallel (like chopping all ingredients at once), which saturates GPU compute cores and sets Time-to-First-Token (TTFT), the pause before word 1 appears. Second is Decode—generating output one token at a time, where each step has to stream billions of weights plus the entire KV Cache out of HBM VRAM just to produce one token. That memory-bandwidth bottleneck sets Time-Per-Output-Token (TPOT) and explains why output tokens cost 3x to 5x more than input tokens.">
+        <section class="slide visual-slide" data-title="Prefill (TTFT) vs Decode (TPOT & ITL)" data-notes="To debug why an AI endpoint feels slow, split every response into its two hardware phases. First is Prefill—reading our whole prompt in parallel, like chopping all ingredients at once—which saturates GPU compute cores and sets Time-to-First-Token, the pause before word 1 appears. Second is Decode—generating output one token at a time, where each step has to stream billions of weights plus the entire KV Cache out of GPU memory just to produce one token. That memory-bandwidth bottleneck sets Time-Per-Output-Token and explains why output tokens cost 3x to 5x more than input tokens.">
           <div class="slide-copy">
             <div class="eyebrow">Hardware Physics</div>
             <h2><span class="accent">Prefill</span> (compute-bound) vs. <span class="accent">Decode</span> (memory-bound)</h2>
@@ -1264,7 +1318,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="4 Traps That Blow Budgets &amp; Context Limits" data-notes="Watch out for four common mistakes as prototype traffic scales up.&#10;&#10;Trap one: appending raw chat turns forever until history overflows the prep table—spiking prefill time quadratically and triggering 400 context-length errors on standard stateless cloud APIs (while fixed-window local runtimes or client sliding buffers silently truncate earlier rules from the top).&#10;&#10;Trap two: prefix poisoning—putting uuid4() or a live timestamp at line 1 so the kitchen has to re-chop every bowl on every call (0% cache hits).&#10;&#10;Trap three: leaving default hidden reasoning turned on for simple extraction, silently tripling your output bill.&#10;&#10;Trap four: stuffing entire 100-page PDFs into context, triggering Lost-in-the-Middle amnesia and 20x higher input bills.">
+        <section class="slide visual-slide" data-title="4 Traps That Blow Budgets &amp; Context Limits" data-notes="Watch out for four common mistakes as prototype traffic scales up.&#10;&#10;Trap one: appending raw chat turns forever until history overflows the prep table—spiking latency and triggering overflow errors, or silently pushing our earlier rules off the top.&#10;&#10;Trap two: prefix poisoning—putting a random ID or live timestamp on line 1 so the kitchen has to re-chop every bowl on every call, dropping cache hits to zero.&#10;&#10;Trap three: leaving hidden reasoning turned on for simple extraction, silently tripling our output bill.&#10;&#10;Trap four: stuffing entire 100-page PDFs into context, triggering Lost-in-the-Middle amnesia and 20x higher input bills.">
           <div class="slide-copy">
             <div class="eyebrow">Production Pitfalls</div>
             <h2>4 traps that blow <span class="accent">context &amp; budgets</span></h2>
@@ -1320,7 +1374,7 @@
           </div>
         </section>
 
-        <section class="slide" data-title="Senior Interview Q&A: Context & Unit Economics" data-notes="Here are three senior-level system-design interview questions on context windows and LLM unit economics, with crisp 60-second answers.&#10;&#10;Question 1: Why do output tokens cost 3x to 5x more than input tokens? Input prefill processes all prompt tokens in parallel, saturating GPU Tensor Cores (compute-bound). Output decoding runs sequentially one token at a time, streaming billions of model weights plus the entire KV Cache out of HBM VRAM on every single step—hitting the memory-bandwidth wall, tying up GPU memory slots over time, and limiting batch concurrency.&#10;&#10;Question 2: Why does placing a timestamp on line 1 destroy prefix caching? Prefix caching hashes and reuses frozen KV Cache vectors strictly from token zero forward. Putting a live timestamp, request ID, or user ID on line 1 alters token 1 on every request, which changes every downstream causal attention key and value—forcing 0% cache hits and full prefill recompute.&#10;&#10;Question 3: How do you fix Lost in the Middle? Because attention recall follows a U-shaped curve that peaks at the start and end of the prompt, keep static rules and sorted tools at the very top, trim noisy context down to top-5 reranked RAG chunks instead of dumping 30 raw chunks, and place your highest-ranked evidence right at the bottom immediately above the user question.">
+        <section class="slide" data-title="Senior Interview Q&A: Context & Unit Economics" data-notes="Here are three senior interview questions on context windows and unit economics, with crisp answers.&#10;&#10;Question 1: Why do output tokens cost 3x to 5x more than input tokens? Input tokens are read all at once in parallel, keeping GPU compute busy. Output tokens are generated one by one, forcing the GPU to stream billions of weights and the entire KV Cache out of memory on every single word—hitting the memory-bandwidth wall and tying up GPU slots longer.&#10;&#10;Question 2: Why does a timestamp on line 1 break prefix caching? Prefix caching reuses saved KV bowls strictly from token zero forward. Changing line 1 alters token 1 on every request, which invalidates everything after it and drops cache hits to zero.&#10;&#10;Question 3: How do we fix Lost in the Middle? Put static rules at the very top, trim noisy docs down to the top 5 reranked chunks, and place our best evidence right at the bottom above the user question.">
           <div class="eyebrow">Senior Interview Q&amp;A</div>
           <h2>3 real interview questions &amp; <span class="accent">60-second answers</span></h2>
           <p class="lede">Link GPU bandwidth physics, byte-exact cache hashing, and attention recall curves directly to latency and unit cost.</p>

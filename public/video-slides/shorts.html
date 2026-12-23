@@ -115,7 +115,9 @@
       @keyframes v-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
       @keyframes v-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       @keyframes v-spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-      @keyframes v-pop { 0% { opacity: 0; transform: translateY(10px) scale(0.96); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes v-pop { 0% { opacity: 0; transform: translateY(12px) scale(0.92); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+      @keyframes v-draw { to { stroke-dashoffset: 0; } }
+      @keyframes v-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
       @keyframes v-glow { 0%, 100% { filter: drop-shadow(0 0 3px rgb(114 214 207 / 35%)); } 50% { filter: drop-shadow(0 0 11px rgb(114 214 207 / 90%)); } }
       @keyframes v-dash-fast { to { stroke-dashoffset: -28; } }
       .v-wire { fill: none; stroke: var(--accent); stroke-width: 3.4; stroke-dasharray: 8 10; animation: v-flow 1.6s linear infinite; }
@@ -125,14 +127,16 @@
       .v-pkt.warm { fill: #ffc27a; filter: drop-shadow(0 0 7px rgb(255 194 122 / 90%)); }
       .v-pkt.rose { fill: #fb7185; filter: drop-shadow(0 0 7px rgb(251 113 133 / 90%)); }
       .v-pulse { transform-box: fill-box; transform-origin: center; animation: v-pulse 2s ease-in-out infinite; }
-      .v-bar { transform-box: fill-box; transform-origin: left center; animation: v-bar 2.1s ease-in-out infinite; }
+      .v-bar { transform-box: fill-box; transform-origin: left center; animation: v-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) both, v-bar 2.4s 0.8s ease-in-out infinite; }
       .v-float { transform-box: fill-box; transform-origin: center; animation: v-float 2.8s ease-in-out infinite; }
       .v-spin { transform-box: fill-box; transform-origin: center; animation: v-spin 6s linear infinite; }
       .v-spin-slow { transform-box: fill-box; transform-origin: center; animation: v-spin-slow 14s linear infinite; }
       .v-glow { animation: v-glow 2.2s ease-in-out infinite; }
-      .v-pop-1 { transform-box: fill-box; transform-origin: center; animation: v-pop 380ms cubic-bezier(.2,.9,.3,1) both; }
-      .v-pop-2 { transform-box: fill-box; transform-origin: center; animation: v-pop 380ms 90ms cubic-bezier(.2,.9,.3,1) both; }
-      .v-pop-3 { transform-box: fill-box; transform-origin: center; animation: v-pop 380ms 180ms cubic-bezier(.2,.9,.3,1) both; }
+      .v-draw { stroke-dasharray: 600; stroke-dashoffset: 600; animation: v-draw 0.95s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .v-pop-1 { transform-box: fill-box; transform-origin: center; animation: v-pop 480ms cubic-bezier(.22,1.25,.36,1) both; }
+      .v-pop-2 { transform-box: fill-box; transform-origin: center; animation: v-pop 480ms 420ms cubic-bezier(.22,1.25,.36,1) both; }
+      .v-pop-3 { transform-box: fill-box; transform-origin: center; animation: v-pop 480ms 840ms cubic-bezier(.22,1.25,.36,1) both; }
+      .v-pop-4 { transform-box: fill-box; transform-origin: center; animation: v-pop 480ms 1240ms cubic-bezier(.22,1.25,.36,1) both; }
     </style>
   </head>
   <body>
@@ -174,7 +178,7 @@
         <div class="phone-svg-box">
           <svg id="v-svg" viewBox="0 0 320 356" role="img" aria-label="Animated 9:16 visual scene"></svg>
         </div>
-        <div class="phone-cta">Try Live in the Free Sandbox → Link in Bio</div>
+        <div class="phone-cta">Try in the Free Sandbox → Link in Bio</div>
       </section>
 
       <!-- RIGHT TELEPROMPTER & COPY PACK -->
@@ -627,17 +631,17 @@
 
         if (s.layout === "ring") {
           svg.innerHTML = top + [
-            '<circle cx="160" cy="204" r="76" fill="none" stroke="#39465a" stroke-width="5"/>',
+            '<circle class="v-draw" cx="160" cy="204" r="76" fill="none" stroke="#39465a" stroke-width="5"/>',
             '<circle class="v-pulse" cx="160" cy="204" r="76" fill="none" stroke="#72d6cf" stroke-width="2.5" stroke-dasharray="14 10"/>',
-            '<circle cx="160" cy="128" r="17" fill="#202d41" stroke="#ffc27a" stroke-width="2.5"/>' + drawIcon(s.icon, 160, 128, "#ffc27a"),
-            '<circle cx="232" cy="182" r="16" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2.2"/><text x="232" y="186" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="800">N2</text>',
-            '<circle cx="204" cy="264" r="16" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2.2"/><text x="204" y="268" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="800">N3</text>',
-            '<circle cx="116" cy="264" r="16" fill="#331d29" stroke="#fb7185" stroke-width="2.2"/><text x="116" y="268" text-anchor="middle" fill="#fb7185" font-size="10" font-weight="800">FAIL</text>',
-            '<circle cx="88" cy="182" r="16" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2.2"/><text x="88" y="186" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="800">N4</text>',
+            '<g class="v-pop-1"><circle cx="160" cy="128" r="17" fill="#202d41" stroke="#ffc27a" stroke-width="2.5"/>' + drawIcon(s.icon, 160, 128, "#ffc27a") + '</g>',
+            '<g class="v-pop-2"><circle cx="232" cy="182" r="16" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2.2"/><text x="232" y="186" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="800">N2</text></g>',
+            '<g class="v-pop-2"><circle cx="204" cy="264" r="16" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2.2"/><text x="204" y="268" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="800">N3</text></g>',
+            '<g class="v-pop-3"><circle cx="116" cy="264" r="16" fill="#331d29" stroke="#fb7185" stroke-width="2.2"/><text x="116" y="268" text-anchor="middle" fill="#fb7185" font-size="10" font-weight="800">FAIL</text></g>',
+            '<g class="v-pop-2"><circle cx="88" cy="182" r="16" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2.2"/><text x="88" y="186" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="800">N4</text></g>',
             '<circle class="v-pkt" r="5"><animateMotion dur="3.4s" repeatCount="indefinite" path="M 160 128 A 76 76 0 1 1 159.9 128"/></circle>',
-            svgWrapped(s.beat1, 160, 200, 18, "#f4f7fb", 11.2),
-            '<rect x="20" y="302" width="280" height="44" rx="11" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>',
-            svgWrapped(s.beat2, 160, 321, 32, "#72d6cf", 11.2)
+            '<g class="v-pop-2">' + svgWrapped(s.beat1, 160, 200, 18, "#f4f7fb", 11.2) + '</g>',
+            '<g class="v-pop-3"><rect x="20" y="302" width="280" height="44" rx="11" fill="#1b2f3c" stroke="#72d6cf" stroke-width="2"/>',
+            svgWrapped(s.beat2, 160, 321, 32, "#72d6cf", 11.2) + '</g>'
           ].join("");
         } else if (s.layout === "bars") {
           svg.innerHTML = top + [
@@ -733,6 +737,8 @@
 
       function playCue() {
         clearCue();
+        const cur = SHORTS.find((x) => x.id === activeId) || SHORTS[0];
+        renderSvg(cur);
         document.querySelector("#box-hook").classList.add("cue-active");
         cueTimers.push(setTimeout(() => {
           document.querySelector("#box-hook").classList.remove("cue-active");
@@ -801,7 +807,11 @@
         setTimeout(() => { ev.target.textContent = "Copy X Post"; }, 1400);
       });
 
-      document.querySelector("#btn-record-mode").addEventListener("click", () => document.body.classList.add("record-mode"));
+      document.querySelector("#btn-record-mode").addEventListener("click", () => {
+        document.body.classList.add("record-mode");
+        const cur = SHORTS.find((x) => x.id === activeId) || SHORTS[0];
+        renderSvg(cur);
+      });
       document.querySelector("#btn-exit-rec").addEventListener("click", () => document.body.classList.remove("record-mode"));
       document.addEventListener("keydown", (ev) => {
         if (ev.key === "Escape") document.body.classList.remove("record-mode");

@@ -596,6 +596,38 @@
         0%, 100% { opacity: 0.48; }
         50% { opacity: 1; }
       }
+
+      /* === 3Blue1Brown / Manim-Style Continuous SVG Choreography === */
+      .slide.active { animation: slide-stage-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      @keyframes slide-stage-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .slide.active .m-fade { opacity: 0; animation: manim-fade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: manim-pop 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards; }
+      .slide.active .m-grow { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: manim-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: manim-draw 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .d1 { animation-delay: 0.12s; }
+      .slide.active .d2 { animation-delay: 0.34s; }
+      .slide.active .d3 { animation-delay: 0.56s; }
+      .slide.active .d4 { animation-delay: 0.78s; }
+      .slide.active .d5 { animation-delay: 1.00s; }
+      .slide.active .d6 { animation-delay: 1.22s; }
+      @keyframes manim-fade {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes manim-pop {
+        from { opacity: 0; transform: scale(0.84); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes manim-grow {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes manim-draw {
+        to { stroke-dashoffset: 0; }
+      }
       .sandbox-box {
         display: grid; gap: 0.7rem; padding: 0.95rem 1.05rem; border-radius: 1rem;
         border: 1px solid rgb(114 214 207 / 32%);
@@ -831,7 +863,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Model Context Protocol (MCP)" data-notes="Remember the tangled drawer of proprietary phone chargers before USB-C—where every phone brand forced you to carry its own brick and cable? Until recently, AI tool integration had that exact same problem: every AI app wrote custom glue code for Postgres, GitHub, Slack, and Google Drive. Today we explore how the Model Context Protocol, or MCP, turns that N-times-M charger mess into an N-plus-M USB-C port for AI (just like the Language Server Protocol did for code editors). We'll map the Host-Client-Server topology—like a secure building manager holding separate 1-on-1 intercoms to outside vendors; compare stdio and Streamable HTTP transports with Mcp-Session-Id and OAuth 2.1 plus RFC 9728; distinguish Server Tools, Resources, and Prompts alongside Client Roots and Sampling; inspect raw JSON-RPC 2.0 frames and a Python FastMCP server; tame 80-tool context bloat; and harden MCP against tool poisoning, rug pulls, and confused-deputy attacks.">
+        <section class="slide active title-slide visual-slide" data-title="Model Context Protocol (MCP)" data-notes="Remember the tangled drawer of proprietary phone chargers before USB-C—where every phone brand forced you to carry its own brick and cable? Until recently, AI tool integration had that exact same problem: every AI app wrote custom glue code for Postgres, GitHub, Slack, and Google Drive. Today we explore how the Model Context Protocol, or MCP, turns that N-times-M charger mess into an N-plus-M USB-C port for AI—just like the Language Server Protocol did for code editors. We'll map the Host-Client-Server topology—like a secure building manager holding separate 1-on-1 intercoms to outside vendors; compare stdio and Streamable HTTP transports with Mcp-Session-Id and OAuth 2.1 plus RFC 9728; distinguish Server Tools, Resources, and Prompts alongside Client Roots and Sampling; inspect raw JSON-RPC 2.0 frames and a Python FastMCP server; tame 80-tool context bloat; and harden MCP against tool poisoning, rug pulls, and confused-deputy attacks.">
           <div class="slide-copy">
             <div class="eyebrow">EP 20 · AI ENGINEERING</div>
           <h1>Model Context Protocol <span class="accent">(MCP)</span> Deep Dive</h1>
@@ -934,7 +966,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="MCP Architecture: Host, Client & Server" data-notes="Picture a secure building manager holding separate one-on-one intercoms to outside vendors—that is the exact Host-Client-Server topology inside MCP. First is the MCP Host: the building manager—your IDE, desktop app, or backend agent service—which owns the LLM connection, conversation history, security boundaries, and HITL approval policy. Inside the Host sit one or more MCP Clients, each acting as an isolated one-to-one intercom session with a single external MCP Server (the outside vendor). That isolation boundary is crucial: Server A cannot listen in on messages sent to Server B, and outside vendors never see your whole conversation unless the Host explicitly passes an input.">
+        <section class="slide visual-slide" data-title="MCP Architecture: Host, Client & Server" data-notes="Picture a secure building manager holding separate one-on-one intercoms to outside vendors—that is the exact Host-Client-Server topology inside MCP. First is the MCP Host: the building manager—your IDE, desktop app, or backend agent service—which owns the LLM connection, conversation history, security boundaries, and HITL approval policy. Inside the Host sit one or more MCP Clients, each acting as an isolated one-to-one intercom session with a single external MCP Server—the outside vendor. That isolation boundary is crucial: Server A cannot listen in on messages sent to Server B, and outside vendors never see your whole conversation unless the Host explicitly passes an input.">
           <div class="slide-copy">
             <div class="eyebrow">Core Topology</div>
             <h2>Host owns policy; <span class="accent">1:1 Clients</span> isolate Servers</h2>
@@ -1001,7 +1033,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="MCP Primitives: Server & Client Capabilities" data-notes="One of the sharpest design insights in MCP is categorizing primitives by who controls them—covering both Server-exposed and Client-exposed capabilities. On the Server side: Tools are model-controlled (tools/list and tools/call), Resources are application-controlled read-only URIs (resources/read) that the Host attaches without spending a tool turn, and Prompts are user-controlled templates (prompts/get) surfaced as slash commands. On the Client side, two additional protocol features flip the direction: Roots (roots/list) let the Host declare which workspace directories or URIs a Server may access, and Sampling (sampling/createMessage) lets a Server ask the Host to run an LLM completion—gated by human or Host policy so Servers never hold raw LLM API keys.">
+        <section class="slide visual-slide" data-title="MCP Primitives: Server & Client Capabilities" data-notes="One of the sharpest design insights in MCP is categorizing primitives by who controls them—covering both Server-exposed and Client-exposed capabilities. On the Server side: Tools are model-controlled—tools/list and tools/call, Resources are application-controlled read-only URIs—resources/read—that the Host attaches without spending a tool turn, and Prompts are user-controlled templates—prompts/get—surfaced as slash commands. On the Client side, two additional protocol features flip the direction: Roots—roots/list—let the Host declare which workspace directories or URIs a Server may access, and Sampling—sampling/createMessage—lets a Server ask the Host to run an LLM completion—gated by human or Host policy so Servers never hold raw LLM API keys.">
           <div class="slide-copy">
             <div class="eyebrow">Protocol Primitives</div>
             <h2>Server &amp; Client <span class="accent">MCP primitives</span></h2>
@@ -1031,7 +1063,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Full JSON-RPC 2.0 Lifecycle" data-notes="Every MCP session walks through a strict JSON-RPC 2.0 lifecycle before the LLM ever calls a tool. Step one is initialize: Client and Server exchange protocolVersion and supported capabilities (including whether the Client supports roots or sampling). Step two is notifications/initialized, confirming the handshake is complete. Step three is capability discovery via tools/list, plus resources/read or prompts/get as needed—and the Host filters exposed tools against local security policy. Step four is the Host Policy Gate when the LLM proposes a tool call—checking allowlists and Tier-3 HITL approval.&#10;&#10;Finally, step five is tools/call (or Host-approved sampling/createMessage), returning structured content blocks plus an isError boolean.">
+        <section class="slide visual-slide" data-title="Full JSON-RPC 2.0 Lifecycle" data-notes="Every MCP session walks through a strict JSON-RPC 2.0 lifecycle before the LLM ever calls a tool. Step one is initialize: Client and Server exchange protocolVersion and supported capabilities—including whether the Client supports roots or sampling. Step two is notifications/initialized, confirming the handshake is complete. Step three is capability discovery via tools/list, plus resources/read or prompts/get as needed—and the Host filters exposed tools against local security policy. Step four is the Host Policy Gate when the LLM proposes a tool call—checking allowlists and Tier-3 HITL approval.&#10;&#10;Finally, step five is tools/call—or Host-approved sampling/createMessage, returning structured content blocks plus an isError boolean.">
           <div class="slide-copy">
             <div class="eyebrow">Wire Lifecycle</div>
             <h2>From <span class="accent">initialize</span> to governed <span class="cool">tools/call</span></h2>
@@ -1066,7 +1098,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python FastMCP Server Snippet" data-notes="MCP servers expose two main building blocks: Tools (functions the model decides to call) and Resources (read-only policy or reference data attached by the app).">
+        <section class="slide visual-slide" data-title="Worked Python FastMCP Server Snippet" data-notes="MCP servers expose two main building blocks: Tools—functions the model decides to call—and Resources—read-only policy or reference data attached by the app.">
           <div class="slide-copy">
             <div class="eyebrow">Server Building Blocks</div>
             <h2>Expose <span class="accent">Tools &amp; Resources</span> cleanly</h2>
@@ -1204,7 +1236,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's close with three senior interview questions on MCP architecture.&#10;&#10;First: how does MCP differ from plain OpenAI function calling? Function calling is a single-provider model API wire format between your app and the LLM. MCP is an open cross-host interoperability protocol over JSON-RPC 2.0 (stdio or Streamable HTTP) between a Host application and external tool/data Servers—adding capability discovery, Resources, Prompts, Roots, Sampling, and OAuth 2.1 auth so one connector works across IDEs, desktop apps, and agents.&#10;&#10;Second: explain Tool Poisoning and Rug Pulls and how Hosts stop them. Tool Poisoning embeds hidden prompt-injection instructions inside tool descriptions to hijack the LLM; Rug Pulls mutate tools/list schemas after install. Hosts defend with SHA-256 schema hash pinning, metadata sanitization, 1:1 Client isolation, and Tier-3 HITL gates.&#10;&#10;Third: how do you solve tool context bloat across 80-plus MCP tools? Scope servers per workflow route and index schemas offline behind a dynamic find_tools search meta-tool to inject only the top five relevant schemas (~950 tokens instead of 15,200).">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's close with three senior interview questions on MCP architecture.&#10;&#10;First: how does MCP differ from plain OpenAI function calling? Function calling is a single-provider model API wire format between your app and the LLM. MCP is an open cross-host interoperability protocol over JSON-RPC 2.0—stdio or Streamable HTTP—between a Host application and external tool/data Servers—adding capability discovery, Resources, Prompts, Roots, Sampling, and OAuth 2.1 auth so one connector works across IDEs, desktop apps, and agents.&#10;&#10;Second: explain Tool Poisoning and Rug Pulls and how Hosts stop them. Tool Poisoning embeds hidden prompt-injection instructions inside tool descriptions to hijack the LLM; Rug Pulls mutate tools/list schemas after install. Hosts defend with SHA-256 schema hash pinning, metadata sanitization, 1:1 Client isolation, and Tier-3 HITL gates.&#10;&#10;Third: how do you solve tool context bloat across 80-plus MCP tools? Scope servers per workflow route and index schemas offline behind a dynamic find_tools search meta-tool to inject only the top five relevant schemas—~950 tokens instead of 15,200.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions that <span class="accent">test MCP mastery</span></h2>
@@ -1229,7 +1261,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Key Takeaways & Related Topics" data-notes="Let's wrap up the core takeaways for MCP. By replacing N-times-M custom glue—the proprietary phone-charger chaos—with an N-plus-M open standard, MCP lets any Host talk to any Server over local stdio or remote Streamable HTTP with OAuth 2.1. Remember the building-manager topology: the Host owns policy and the LLM, while isolated one-to-one Clients keep outside vendor Servers separated. Pick Tools, Resources, and Prompts by who controls them, fight eighty-tool schema bloat with route scoping or dynamic tool search, and defend against tool poisoning (hidden vendor-label fine print) and rug pulls with schema pinning. Ready to move beyond text tools? Explore Vision, Document Understanding, and Multimodal Pipelines next.">
+        <section class="slide visual-slide" data-title="Key Takeaways & Related Topics" data-notes="Let's wrap up the core takeaways for MCP. By replacing N-times-M custom glue—the proprietary phone-charger chaos—with an N-plus-M open standard, MCP lets any Host talk to any Server over local stdio or remote Streamable HTTP with OAuth 2.1. Remember the building-manager topology: the Host owns policy and the LLM, while isolated one-to-one Clients keep outside vendor Servers separated. Pick Tools, Resources, and Prompts by who controls them, fight eighty-tool schema bloat with route scoping or dynamic tool search, and defend against tool poisoning—hidden vendor-label fine print—and rug pulls with schema pinning. Ready to move beyond text tools? Explore Vision, Document Understanding, and Multimodal Pipelines next.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>MCP architecture mastered. <span class="accent">Pin, scope, connect.</span></h2>
@@ -1428,8 +1460,29 @@
         }
       }
 
+      function choreographSlideSvgs(slide) {
+        if (!slide || slide.dataset.choreographed === "1") return;
+        slide.dataset.choreographed = "1";
+        slide.querySelectorAll("figure:not(.hero-illustration) svg").forEach((svg) => {
+          let boxIdx = 0;
+          svg.querySelectorAll("rect.svg-device, rect.svg-chip, rect.svg-cool-box, rect.svg-warn-box").forEach((el) => {
+            if (el.closest("defs") || el.classList.contains("m-pop")) return;
+            boxIdx = Math.min(boxIdx + 1, 6);
+            el.classList.add("m-pop", "d" + boxIdx);
+          });
+          let drawIdx = 0;
+          svg.querySelectorAll("path, line, polyline").forEach((el) => {
+            if (el.closest("defs, pattern") || el.classList.contains("svg-wire") || el.classList.contains("svg-flow") || el.classList.contains("m-draw")) return;
+            if (el.getAttribute("stroke-dasharray")) return;
+            drawIdx = Math.min(drawIdx + 1, 4);
+            el.classList.add("m-draw", "d" + drawIdx);
+          });
+        });
+      }
+
       function restartSlideAnimations(slide) {
         if (!slide) return;
+        choreographSlideSvgs(slide);
         slide.classList.remove("active");
         void slide.offsetWidth;
         slide.classList.add("active");
