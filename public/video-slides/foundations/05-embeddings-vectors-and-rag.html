@@ -1,0 +1,1957 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111827">
+    <title>Embeddings, Vector Search & RAG Explained | Foundations</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background: #111827;
+        color: #f9fafb;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        --ink-muted: #aab4c4;
+        --accent: #ffc27a;
+        --cool: #72d6cf;
+        --panel: #1d293b;
+        --line: #39465a;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; }
+
+      button, .nav-pill {
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #1d293b;
+        color: inherit;
+        font: inherit;
+        padding: 0.52rem 0.85rem;
+        cursor: pointer;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      button:hover, button:focus-visible, .nav-pill:hover, .nav-pill:focus-visible { border-color: var(--accent); }
+
+      .deck { min-height: 100vh; display: grid; grid-template-rows: auto 1fr auto; }
+
+      .topbar, .controls {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.82rem clamp(1rem, 3vw, 2.5rem);
+      }
+      .topbar { border-bottom: 1px solid var(--line); }
+      .brand-row { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+      .brand { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.14em; text-transform: uppercase; }
+      .deck-title { font-size: 0.9rem; font-weight: 650; }
+      .top-actions, .controls { display: flex; align-items: center; gap: 0.5rem; }
+      .top-actions { flex-wrap: wrap; }
+      .editor-status { min-height: 1.2em; color: var(--ink-muted); font-size: 0.76rem; }
+      .edit-mode [data-editable="true"] {
+        outline: 1px dashed rgb(255 194 122 / 55%);
+        outline-offset: 0.18em;
+        border-radius: 0.15em;
+        cursor: text;
+      }
+      .edit-mode [data-editable="true"]:focus { outline: 2px solid var(--accent); outline-offset: 0.2em; }
+
+      .stage { width: min(100% - 2rem, 1140px); min-height: 0; margin: auto; padding: 1.25rem 0; display: grid; align-items: center; }
+
+      .slide {
+        display: none;
+        aspect-ratio: 16 / 9;
+        width: 100%;
+        max-height: calc(100vh - 142px);
+        min-height: 440px;
+        padding: clamp(1.5rem, 3.8vw, 3.2rem);
+        overflow: auto;
+        border: 1px solid var(--line);
+        border-radius: 1.4rem;
+        background:
+          radial-gradient(ellipse at 87% 14%, rgb(255 194 122 / 11%), transparent 34%),
+          radial-gradient(ellipse at 7% 90%, rgb(114 214 207 / 6%), transparent 38%),
+          linear-gradient(145deg, #1d293b, #151e2c 72%);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 22%);
+      }
+
+      .slide.active { display: flex; flex-direction: column; justify-content: center; gap: 1.15rem; }
+      .title-slide.active { align-items: flex-start; justify-content: center; gap: 1.1rem; }
+      .title-slide h1 { max-width: 17ch; }
+      .title-meta { display: flex; flex-wrap: wrap; gap: 0.65rem 1.15rem; margin-top: 0.35rem; color: var(--cool); font-size: 0.9rem; font-weight: 650; }
+
+      .visual-slide.active {
+        display: grid;
+        grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+        align-items: center;
+        gap: clamp(1.2rem, 3vw, 2.5rem);
+      }
+      .slide-copy { display: grid; align-content: center; gap: 0.85rem; }
+      .eyebrow { color: var(--accent); font-size: 0.76rem; font-weight: 750; letter-spacing: 0.13em; text-transform: uppercase; }
+      h1, h2, p { margin: 0; }
+      h1, h2 { max-width: 900px; font-size: clamp(2rem, 4.1vw, 3.8rem); line-height: 1.04; letter-spacing: -0.04em; }
+      h2 { font-size: clamp(1.6rem, 2.9vw, 2.65rem); }
+      .lede { max-width: 560px; color: var(--ink-muted); font-size: clamp(0.92rem, 1.3vw, 1.1rem); line-height: 1.5; }
+      .accent { color: var(--accent); }
+      .cool { color: var(--cool); }
+      .closing-note { color: var(--cool); font-size: 0.9rem; font-weight: 650; line-height: 1.45; }
+
+      .takeaway-list { display: grid; gap: 0.45rem; margin: 0.15rem 0 0; padding: 0; list-style: none; }
+      .takeaway-list li { padding-left: 1rem; position: relative; color: #d7e1ed; font-size: 0.87rem; line-height: 1.45; }
+      .takeaway-list li::before { content: "→"; position: absolute; left: 0; color: var(--cool); font-weight: 800; }
+
+      .illustration {
+        display: grid;
+        align-content: center;
+        gap: 0.75rem;
+        min-height: 250px;
+        margin: 0;
+        padding: clamp(0.85rem, 1.8vw, 1.35rem);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background:
+          radial-gradient(ellipse at 68% 28%, rgb(255 194 122 / 9%), transparent 52%),
+          radial-gradient(ellipse at 30% 75%, rgb(114 214 207 / 7%), transparent 52%),
+          rgb(11 18 32 / 58%);
+      }
+      .illustration svg { display: block; width: 100%; max-height: clamp(315px, 44vh, 420px); margin: auto; overflow: visible; }
+      .illustration figcaption { color: var(--ink-muted); font-size: 0.78rem; line-height: 1.4; text-align: center; }
+
+      .cinematic-slide.active { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 0.8rem; }
+      .cinematic-heading { display: grid; gap: 0.3rem; }
+      .cinematic-heading h1 { font-size: clamp(1.8rem, 3.6vw, 3.2rem); }
+      .cinematic-heading .lede { max-width: none; }
+      .cinematic-scene {
+        display: grid;
+        flex: 1;
+        min-height: 0;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 0.35rem;
+        margin: 0;
+        padding: 0.35rem;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #101827;
+      }
+      .cinematic-scene svg { width: 100%; height: 100%; max-height: none; margin: 0; }
+      .cinematic-scene figcaption { padding: 0 0.5rem 0.3rem; color: var(--ink-muted); font-size: 0.78rem; line-height: 1.3; text-align: center; }
+
+      .svg-wire { fill: none; stroke: #667892; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+      .svg-flow { stroke: var(--accent); stroke-dasharray: 9 12; animation: wire-flow 2.4s linear infinite; }
+      .svg-flow.cool { stroke: var(--cool); animation-direction: reverse; }
+      .svg-device { fill: #202d41; stroke: #8092aa; stroke-width: 2.5; }
+      .svg-chip { fill: #2a384d; stroke: var(--accent); stroke-width: 2.5; }
+      .svg-cool-box { fill: #1b2f3c; stroke: var(--cool); stroke-width: 2.5; }
+      .svg-packet { fill: #ffe0ad; filter: drop-shadow(0 0 7px rgb(255 194 122 / 75%)); }
+      .svg-packet.cool { fill: var(--cool); filter: drop-shadow(0 0 7px rgb(114 214 207 / 75%)); }
+
+      .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.7rem; }
+      .compare-card {
+        display: grid;
+        gap: 0.4rem;
+        align-content: start;
+        padding: 0.8rem;
+        border: 1px solid #43536b;
+        border-radius: 0.9rem;
+        background: rgb(17 24 39 / 76%);
+      }
+      .compare-card.highlight { border-color: var(--accent); background: rgb(42 56 77 / 55%); }
+      .compare-card h3 { margin: 0; font-size: 0.92rem; color: var(--accent); }
+      .compare-card.cool-card h3 { color: var(--cool); }
+      .compare-card p { font-size: 0.78rem; line-height: 1.42; color: #d7e1ed; }
+      .compare-tag {
+        display: inline-block;
+        width: fit-content;
+        padding: 0.15rem 0.5rem;
+        border-radius: 999px;
+        background: #141f30;
+        border: 1px solid #39465a;
+        color: var(--cool);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+
+      .flow-vertical { display: grid; gap: 0.46rem; }
+      .flow-step {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        padding: 0.64rem 0.9rem;
+        border: 1px solid #53627a;
+        border-radius: 0.8rem;
+        background: rgb(17 24 39 / 76%);
+        animation: node-flow 5s ease-in-out infinite;
+      }
+      .flow-step:nth-child(2) { animation-delay: 0.7s; }
+      .flow-step:nth-child(3) { animation-delay: 1.4s; }
+      .flow-step:nth-child(4) { animation-delay: 2.1s; }
+      .flow-step:nth-child(5) { animation-delay: 2.8s; }
+      .flow-step strong { color: var(--accent); font-size: 0.88rem; }
+      .flow-step span { color: var(--ink-muted); font-size: 0.79rem; text-align: right; }
+
+      .code-card {
+        margin: 0;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #43536b;
+        border-radius: 0.85rem;
+        background: #0b1220;
+        color: #dce8f4;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.72rem;
+        line-height: 1.46;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      .code-card .k { color: var(--cool); }
+      .code-card .v { color: var(--accent); }
+      .code-card .c { color: #9ab0ca; }
+
+      .lab-card {
+        display: grid;
+        gap: 0.6rem;
+        padding: 1rem 1.15rem;
+        border: 1px solid var(--cool);
+        border-radius: 1rem;
+        background: rgb(27 47 60 / 42%);
+      }
+      .lab-card h3 { margin: 0; color: var(--cool); font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; }
+      .lab-card p { font-size: 0.83rem; line-height: 1.48; color: #e2e8f0; }
+
+      code {
+        padding: 0.1rem 0.34rem;
+        border-radius: 0.3rem;
+        background: #141f30;
+        color: var(--accent);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+      }
+
+      @keyframes wire-flow { to { stroke-dashoffset: -42; } }
+      @keyframes node-flow {
+        0%, 15% { border-color: var(--accent); box-shadow: 0 0 18px rgb(255 194 122 / 16%); transform: translateX(3px); }
+        30%, 100% { border-color: #53627a; box-shadow: none; transform: translateX(0); }
+      }
+
+      .controls { border-top: 1px solid var(--line); }
+      .progress-wrap { display: flex; align-items: center; gap: 0.8rem; min-width: 150px; color: var(--ink-muted); font-size: 0.85rem; }
+      progress { width: min(22vw, 230px); height: 0.45rem; accent-color: var(--accent); }
+      .hint { color: var(--ink-muted); font-size: 0.78rem; }
+
+      .notes {
+        position: fixed;
+        z-index: 3;
+        right: clamp(1rem, 3vw, 2.5rem);
+        bottom: 5.2rem;
+        width: min(580px, calc(100vw - 2rem));
+        max-height: min(54vh, 450px);
+        overflow: auto;
+        padding: 1.2rem 1.4rem;
+        border: 1px solid #64748b;
+        border-radius: 1rem;
+        background: #0b1220;
+        box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
+      }
+      .notes[hidden] { display: none; }
+      .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
+
+      body.presentation-mode { overflow: hidden; }
+      body.presentation-mode .topbar,
+      body.presentation-mode .controls,
+      body.presentation-mode .notes { display: none !important; }
+      .yt-drawer { width: min(640px, calc(100vw - 2rem)); max-height: min(68vh, 560px); }
+      .yt-drawer-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.65rem; }
+      .yt-drawer-head h2 { margin: 0; }
+      .yt-runtime { color: var(--cool); font-size: 0.78rem; font-weight: 700; }
+      .yt-field-label { color: var(--ink-muted); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0.55rem 0 0.25rem; }
+      .yt-title-row { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; font-size: 0.88rem; font-weight: 650; }
+      .yt-desc-pre { margin: 0; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-radius: 0.65rem; background: #111827; color: #d3dae5; font-family: inherit; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; max-height: 220px; overflow: auto; }
+      .yt-copy-bar { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; margin-top: 0.55rem; }
+      .yt-btn-sm { padding: 0.32rem 0.7rem; font-size: 0.76rem; border-color: var(--cool); color: var(--cool); }
+      .yt-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      body.presentation-mode .yt-drawer { display: none !important; }
+      body.presentation-mode .stage { width: 100vw; height: 100vh; min-height: 100vh; margin: 0; padding: 0; outline: none; }
+      body.presentation-mode .slide {
+        width: 100vw;
+        height: 100vh;
+        max-height: 100vh;
+        min-height: 100vh;
+        aspect-ratio: auto;
+        overflow: hidden;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      body.presentation-mode .slide { padding: clamp(1.8rem, 3.6vw, 3.2rem); }
+      body.presentation-mode .illustration svg { max-height: min(64vh, 660px); }
+      body.presentation-mode .illustration figcaption,
+      body.presentation-mode .cinematic-scene figcaption { font-size: clamp(0.88rem, 1.08vw, 1.04rem); }
+      body.presentation-mode .eyebrow { font-size: 0.9rem; }
+      body.presentation-mode .lede { font-size: clamp(1.04rem, 1.38vw, 1.24rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(0.95rem, 1.12vw, 1.1rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1rem 1.08rem; gap: 0.48rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.02rem, 1.22vw, 1.16rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(0.88rem, 1.02vw, 1rem); line-height: 1.46; }
+      body.presentation-mode .compare-tag { font-size: 0.78rem; }
+      body.presentation-mode .flow-step { padding: 0.8rem 1.05rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.88rem, 1.02vw, 0.98rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.76rem, 0.92vw, 0.88rem); line-height: 1.44; }
+      body.presentation-mode .lab-card h3 { font-size: 1.08rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(0.94rem, 1.12vw, 1.06rem); }
+
+      @media (max-width: 820px) {
+        .stage { width: min(100% - 1rem, 1140px); padding: 0.8rem 0; }
+        .slide { min-height: 500px; max-height: calc(100vh - 140px); aspect-ratio: auto; padding: 1.35rem; }
+        .visual-slide.active { grid-template-columns: 1fr; align-content: center; gap: 1rem; }
+        .hint { display: none; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+        .svg-packet { display: none; }
+      }
+
+      /* === Video-First Readability, Entrance Choreography & Step-Focus Pop-Out === */
+      .stage { width: min(100% - 1.5rem, 1260px); padding: 0.85rem 0; }
+      .slide {
+        position: relative;
+        max-height: calc(100vh - 128px);
+        min-height: 460px;
+        padding: clamp(1.5rem, 3.2vw, 2.85rem);
+      }
+      .title-meta { font-size: clamp(0.95rem, 1.15vw, 1.08rem); }
+      .eyebrow { font-size: clamp(0.8rem, 0.95vw, 0.92rem); letter-spacing: 0.14em; }
+      h1, h2 { max-width: 920px; font-size: clamp(2.1rem, 4.2vw, 3.9rem); }
+      h2 { font-size: clamp(1.75rem, 3.1vw, 2.8rem); }
+      .lede { max-width: 580px; color: #c4cedc; font-size: clamp(1rem, 1.38vw, 1.18rem); }
+      .accent {
+        color: var(--accent);
+        background: linear-gradient(120deg, #ffd9a3 0%, #ffc27a 48%, #ff9d47 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .closing-note { font-size: clamp(0.96rem, 1.15vw, 1.08rem); }
+      .takeaway-list { gap: 0.55rem; }
+      .takeaway-list li {
+        padding: 0.22rem 0.45rem 0.22rem 1.35rem;
+        border-radius: 0.5rem;
+        color: #e4eaf3;
+        font-size: clamp(0.95rem, 1.15vw, 1.08rem);
+      }
+      .takeaway-list li::before { left: 0.2rem; transition: transform 0.28s ease, color 0.28s ease; }
+
+      .compare-grid { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.85rem; }
+      .compare-card {
+        position: relative;
+        overflow: hidden;
+        gap: 0.48rem;
+        padding: 1rem 1.08rem;
+        border-radius: 0.95rem;
+        background: rgb(17 24 39 / 84%);
+      }
+      .compare-card h3 { font-size: clamp(1.06rem, 1.3vw, 1.24rem); line-height: 1.24; }
+      .compare-card p { font-size: clamp(0.9rem, 1.06vw, 1.02rem); line-height: 1.46; color: #e2e8f0; }
+      .compare-tag { padding: 0.18rem 0.6rem; font-size: 0.76rem; font-weight: 750; transition: background 0.26s ease, color 0.26s ease, border-color 0.26s ease; }
+
+      .flow-vertical { gap: 0.6rem; }
+      .flow-step {
+        position: relative;
+        gap: 1rem;
+        padding: 0.8rem 1.05rem;
+        border-left: 4px solid #53627a;
+        border-radius: 0.85rem;
+        background: rgb(17 24 39 / 84%);
+      }
+      .flow-step strong { font-size: clamp(0.98rem, 1.18vw, 1.12rem); }
+      .flow-step span { color: #cbd5e1; font-size: clamp(0.88rem, 1.04vw, 1rem); line-height: 1.38; }
+
+      .code-card { padding: 0.95rem 1.05rem; border-radius: 0.9rem; font-size: clamp(0.78rem, 0.95vw, 0.9rem); line-height: 1.48; }
+      .code-line { display: block; margin: 0 -0.55rem; padding: 0 0.55rem; border-radius: 0.35rem; transition: opacity 0.25s ease, background 0.25s ease, box-shadow 0.25s ease; }
+      .code-line.is-dim { opacity: 0.3; }
+      .code-line.is-lit { opacity: 1; background: rgb(255 194 122 / 14%); box-shadow: inset 3px 0 0 var(--accent); }
+
+      .lab-card { gap: 0.65rem; padding: 1.15rem 1.3rem; border-radius: 1.05rem; }
+      .lab-card h3 { font-size: 1.04rem; letter-spacing: 0.05em; }
+      .lab-card p { font-size: clamp(0.93rem, 1.12vw, 1.06rem); line-height: 1.5; color: #e8eef6; padding: 0.25rem 0.45rem; border-radius: 0.55rem; }
+
+      /* Slide entrance & kinetic highlights */
+      .slide.active .eyebrow { animation: slide-rise 0.42s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .slide.active h1, .slide.active h2 { animation: slide-rise 0.48s 0.05s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .slide.active .lede { animation: slide-rise 0.5s 0.1s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .slide.active .illustration,
+      .slide.active .cinematic-scene,
+      .slide.active .code-card,
+      .slide.active .title-meta { animation: slide-rise 0.54s 0.14s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      .title-slide.active .title-meta span:nth-child(odd) {
+        display: inline-block;
+        padding: 0.22rem 0.68rem;
+        border: 1px solid rgb(114 214 207 / 38%);
+        border-radius: 999px;
+        background: rgb(27 47 60 / 48%);
+        animation: pill-glow 3.6s ease-in-out infinite;
+      }
+      .title-slide.active .title-meta span:nth-child(3) { animation-delay: 0.6s; }
+      .title-slide.active .title-meta span:nth-child(5) { animation-delay: 1.2s; }
+      .title-slide.active .title-meta span:nth-child(7) { animation-delay: 1.8s; }
+
+      /* Speaker-synced Step Focus / Pop-Out */
+      .step-focus-on .flow-step { animation: none; }
+      .step-item {
+        transition:
+          transform 0.38s cubic-bezier(0.22, 1.35, 0.36, 1),
+          opacity 0.28s ease,
+          border-color 0.26s ease,
+          box-shadow 0.32s ease,
+          filter 0.28s ease,
+          background 0.28s ease;
+        cursor: pointer;
+      }
+      .step-focus-on .step-item.step-upcoming { opacity: 0.22; transform: scale(0.96) translateY(8px); filter: saturate(0.45); }
+      .step-focus-on .step-item.step-done { opacity: 0.72; transform: scale(1); filter: none; }
+      .step-focus-on .compare-card.step-item.step-active {
+        opacity: 1;
+        transform: translateY(-6px) scale(1.04);
+        border-color: var(--accent);
+        background: linear-gradient(155deg, rgb(48 64 90 / 95%), rgb(22 33 50 / 95%));
+        box-shadow: 0 18px 44px rgb(0 0 0 / 50%), 0 0 28px rgb(255 194 122 / 28%);
+        z-index: 3;
+        animation: card-pop 0.44s cubic-bezier(0.22, 1.4, 0.36, 1);
+      }
+      .step-focus-on .compare-card.step-item.step-active .compare-tag {
+        background: var(--accent);
+        color: #111827;
+        border-color: var(--accent);
+      }
+      .step-focus-on .compare-card.cool-card.step-item.step-active {
+        border-color: var(--cool);
+        box-shadow: 0 18px 44px rgb(0 0 0 / 50%), 0 0 28px rgb(114 214 207 / 28%);
+      }
+      .step-focus-on .compare-card.cool-card.step-item.step-active .compare-tag {
+        background: var(--cool);
+        color: #0b1220;
+        border-color: var(--cool);
+      }
+      .step-focus-on .compare-card.step-item.step-active::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(110deg, transparent 20%, rgb(255 255 255 / 11%) 50%, transparent 80%);
+        transform: translateX(-110%);
+        animation: card-sweep 0.75s ease-out forwards;
+        pointer-events: none;
+      }
+      .step-focus-on .flow-step.step-item.step-active {
+        opacity: 1;
+        transform: translateX(8px) scale(1.025);
+        border-color: var(--accent);
+        border-left-color: var(--accent);
+        background: linear-gradient(90deg, rgb(255 194 122 / 16%), rgb(25 36 54 / 95%));
+        box-shadow: 0 12px 34px rgb(0 0 0 / 42%), 0 0 24px rgb(255 194 122 / 24%);
+        z-index: 3;
+        animation: step-pop 0.4s cubic-bezier(0.22, 1.4, 0.36, 1);
+      }
+      .step-focus-on .flow-step.step-item.step-active span { color: #f8fafc; }
+      .step-focus-on .lab-card p.step-item.step-active {
+        opacity: 1;
+        transform: translateX(6px) scale(1.02);
+        background: rgb(114 214 207 / 16%);
+        box-shadow: inset 4px 0 0 var(--cool), 0 8px 24px rgb(0 0 0 / 28%);
+        color: #ffffff;
+        animation: step-pop 0.38s cubic-bezier(0.22, 1.35, 0.36, 1);
+      }
+      .step-focus-on .takeaway-list li.step-item.step-active {
+        opacity: 1;
+        transform: translateX(6px) scale(1.02);
+        background: rgb(255 194 122 / 10%);
+        box-shadow: inset 3px 0 0 var(--accent);
+        color: #ffffff;
+      }
+      .step-focus-on .takeaway-list li.step-item.step-active::before { color: var(--accent); transform: scale(1.28); }
+
+      .step-pill { padding: 0.16rem 0.55rem; border-radius: 999px; border: 1px solid #39465a; background: #141f30; color: var(--cool); font-size: 0.76rem; font-weight: 700; }
+      .step-pill[hidden] { display: none; }
+      .present-hud {
+        position: fixed; right: 1.4rem; bottom: 1.2rem; z-index: 10;
+        padding: 0.38rem 0.8rem; border-radius: 999px;
+        border: 1px solid rgb(255 194 122 / 40%); background: rgb(11 18 32 / 86%);
+        color: var(--accent); font-size: 0.8rem; font-weight: 700;
+        pointer-events: none; opacity: 0; transform: translateY(6px);
+        transition: opacity 0.3s ease, transform 0.3s ease;
+      }
+      .present-hud.is-visible { opacity: 0.92; transform: translateY(0); }
+
+      body.presentation-mode .slide { padding: clamp(1.6rem, 3.2vw, 2.8rem); overflow-y: auto; scrollbar-width: none; }
+      body.presentation-mode .slide::-webkit-scrollbar { display: none; }
+      body.presentation-mode .eyebrow { font-size: 0.95rem; }
+      body.presentation-mode .lede { font-size: clamp(1.1rem, 1.48vw, 1.32rem); max-width: 62ch; }
+      body.presentation-mode .takeaway-list li { font-size: clamp(1.04rem, 1.26vw, 1.18rem); line-height: 1.48; }
+      body.presentation-mode .compare-card { padding: 1.12rem 1.2rem; gap: 0.52rem; }
+      body.presentation-mode .compare-card h3 { font-size: clamp(1.14rem, 1.44vw, 1.34rem); }
+      body.presentation-mode .compare-card p { font-size: clamp(1rem, 1.18vw, 1.14rem); line-height: 1.48; }
+      body.presentation-mode .compare-tag { font-size: 0.84rem; }
+      body.presentation-mode .flow-step { padding: 0.9rem 1.15rem; }
+      body.presentation-mode .flow-step strong { font-size: clamp(1.06rem, 1.3vw, 1.22rem); }
+      body.presentation-mode .flow-step span { font-size: clamp(0.96rem, 1.14vw, 1.1rem); }
+      body.presentation-mode .code-card { font-size: clamp(0.84rem, 1.04vw, 0.98rem); line-height: 1.46; }
+      body.presentation-mode .lab-card h3 { font-size: 1.15rem; }
+      body.presentation-mode .lab-card p { font-size: clamp(1rem, 1.2vw, 1.15rem); }
+
+      @keyframes slide-rise {
+        from { opacity: 0; transform: translateY(16px) scale(0.985); }
+        to { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      @keyframes pill-glow {
+        0%, 100% { border-color: rgb(114 214 207 / 35%); box-shadow: none; }
+        50% { border-color: rgb(255 194 122 / 75%); box-shadow: 0 0 18px rgb(255 194 122 / 18%); }
+      }
+      @keyframes card-pop {
+        0% { opacity: 0.35; transform: translateY(12px) scale(0.95); }
+        60% { opacity: 1; transform: translateY(-9px) scale(1.06); }
+        100% { opacity: 1; transform: translateY(-6px) scale(1.04); }
+      }
+      @keyframes step-pop {
+        0% { opacity: 0.35; transform: translateX(-6px) scale(0.97); }
+        65% { opacity: 1; transform: translateX(11px) scale(1.035); }
+        100% { opacity: 1; transform: translateX(8px) scale(1.025); }
+      }
+      @keyframes card-sweep {
+        from { transform: translateX(-110%); }
+        to { transform: translateX(120%); }
+      }
+
+      /* === Cinematic Hero Title Slide === */
+      .title-slide.visual-slide.active { align-items: center; }
+      .title-slide .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        width: fit-content;
+        padding: 0.28rem 0.78rem;
+        border-radius: 999px;
+        border: 1px solid rgb(255 194 122 / 38%);
+        background: rgb(255 194 122 / 10%);
+      }
+      .title-slide .eyebrow::before {
+        content: "";
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 999px;
+        background: var(--cool);
+        box-shadow: 0 0 10px var(--cool);
+        animation: soft-blink 1.8s ease-in-out infinite;
+      }
+      .hero-illustration {
+        position: relative;
+        border-color: rgb(114 214 207 / 36%);
+        background:
+          radial-gradient(ellipse at 75% 20%, rgb(255 194 122 / 13%), transparent 52%),
+          radial-gradient(ellipse at 20% 85%, rgb(114 214 207 / 12%), transparent 52%),
+          linear-gradient(160deg, rgb(14 22 38 / 92%), rgb(10 16 28 / 96%));
+        box-shadow: 0 20px 55px rgb(0 0 0 / 38%), inset 0 1px 0 rgb(255 255 255 / 7%);
+      }
+      .title-slide.active .hero-node {
+        opacity: 0;
+        transform: translateX(18px);
+        animation: hero-node-in 0.52s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+      }
+      .title-slide.active .hero-node.n2 { animation-delay: 0.14s; }
+      .title-slide.active .hero-node.n3 { animation-delay: 0.26s; }
+      .title-slide.active .hero-node.n4 { animation-delay: 0.38s; }
+      .title-slide.active .hero-node.n5 { animation-delay: 0.5s; }
+      .hero-beacon { animation: hero-beacon-pulse 4.8s ease-in-out infinite; }
+      .hero-beacon.b2 { animation-delay: 1s; }
+      .hero-beacon.b3 { animation-delay: 2s; }
+      .hero-beacon.b4 { animation-delay: 3s; }
+      .hero-beacon.b5 { animation-delay: 4s; }
+      @keyframes hero-node-in {
+        from { opacity: 0; transform: translateX(18px); }
+        to { opacity: 1; transform: translateX(0); }
+      }
+      @keyframes hero-beacon-pulse {
+        0%, 16%, 100% { stroke-opacity: 0.45; }
+        6%, 12% { stroke-opacity: 1; }
+      }
+      .svg-scan { animation: soft-blink 2.2s ease-in-out infinite; }
+      .svg-pulse { transform-box: fill-box; transform-origin: center; animation: ring-pulse 2.6s ease-out infinite; }
+      @keyframes ring-pulse {
+        0% { transform: scale(0.92); opacity: 0.85; }
+        70% { transform: scale(1.2); opacity: 0.14; }
+        100% { transform: scale(1.28); opacity: 0; }
+      }
+      @keyframes soft-blink {
+        0%, 100% { opacity: 0.48; }
+        50% { opacity: 1; }
+      }
+
+      /* === 3Blue1Brown / Manim-Style Continuous SVG Choreography === */
+      .slide.active { animation: slide-stage-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+      @keyframes slide-stage-in {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      .slide.active .m-fade { opacity: 0; animation: manim-fade 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-pop { opacity: 0; transform-box: fill-box; transform-origin: center; animation: manim-pop 0.52s cubic-bezier(0.22, 1.35, 0.36, 1) forwards; }
+      .slide.active .m-grow { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); animation: manim-grow 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .m-draw { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: manim-draw 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .slide.active .d1 { animation-delay: 0.15s; }
+      .slide.active .d2 { animation-delay: 0.40s; }
+      .slide.active .d3 { animation-delay: 0.65s; }
+      .slide.active .d4 { animation-delay: 0.90s; }
+      .slide.active .d5 { animation-delay: 1.15s; }
+      .slide.active .d6 { animation-delay: 1.40s; }
+      @keyframes manim-fade {
+        from { opacity: 0; transform: translateY(8px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+      @keyframes manim-pop {
+        from { opacity: 0; transform: scale(0.84); }
+        to { opacity: 1; transform: scale(1); }
+      }
+      @keyframes manim-grow {
+        from { transform: scaleX(0); }
+        to { transform: scaleX(1); }
+      }
+      @keyframes manim-draw {
+        to { stroke-dashoffset: 0; }
+      }
+      .sandbox-box {
+        display: grid;
+        gap: 0.7rem;
+        padding: 0.95rem 1.05rem;
+        border-radius: 1rem;
+        border: 1px solid rgb(114 214 207 / 32%);
+        background: linear-gradient(160deg, rgb(14 24 40 / 94%), rgb(10 17 29 / 96%));
+        box-shadow: 0 14px 36px rgb(0 0 0 / 35%);
+      }
+      .demo-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+      .demo-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--cool); margin-right: 0.2rem; }
+      .demo-pill {
+        appearance: none; border: 1px solid #354760; background: #132033; color: #d7e3f3;
+        border-radius: 999px; padding: 0.3rem 0.72rem; font-size: 0.78rem; font-weight: 700;
+        cursor: pointer; transition: all 0.18s ease;
+      }
+      .demo-pill:hover { border-color: var(--accent); color: #fff; transform: translateY(-1px); }
+      .demo-pill.is-on { background: var(--accent); color: #0f172a; border-color: var(--accent); box-shadow: 0 0 14px rgb(255 194 122 / 35%); }
+      .prob-track { height: 20px; border-radius: 999px; background: #162235; border: 1px solid #2c3d55; overflow: hidden; }
+      .prob-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease, background 0.25s ease; }
+      .sandbox-readout {
+        padding: 0.52rem 0.78rem; border-radius: 10px;
+        background: rgb(114 214 207 / 10%); border: 1px solid rgb(114 214 207 / 32%);
+        color: #e6f7f6; font-size: 0.84rem; font-weight: 600;
+      }
+      .sandbox-readout.is-bad { background: rgb(255 125 125 / 12%); border-color: rgb(255 125 125 / 45%); color: #ffd8d8; }
+      .kv-stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .kv-stat { padding: 0.6rem 0.75rem; border-radius: 10px; background: #101b2c; border: 1px solid #293a52; }
+      .kv-stat small { display: block; color: #9fb0c8; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; }
+      .kv-stat strong { display: block; font-size: 1.35rem; color: #ffc27a; margin-top: 0.15rem; }
+
+      /* === Interactive Acronym Tooltips & Slide Glossary (G) === */
+      abbr.acr {
+        position: relative;
+        text-decoration: none;
+        border-bottom: 1.5px dotted rgb(114 214 207 / 72%);
+        cursor: help;
+        border-radius: 2px;
+      }
+      abbr.acr:hover, abbr.acr:focus-visible {
+        background: rgb(114 214 207 / 14%);
+        color: #ffffff;
+        outline: none;
+      }
+      abbr.acr::after {
+        content: attr(data-tip);
+        position: absolute;
+        left: 50%;
+        bottom: calc(100% + 8px);
+        transform: translateX(-50%) translateY(4px);
+        width: max-content;
+        max-width: min(300px, 72vw);
+        padding: 0.48rem 0.72rem;
+        border-radius: 0.6rem;
+        border: 1px solid var(--cool);
+        background: #0b1220;
+        color: #f1f5f9;
+        font-family: Inter, system-ui, sans-serif;
+        font-size: 0.78rem;
+        font-weight: 550;
+        line-height: 1.38;
+        text-align: left;
+        white-space: normal;
+        box-shadow: 0 12px 32px rgb(0 0 0 / 55%);
+        opacity: 0;
+        pointer-events: none;
+        z-index: 40;
+        transition: opacity 0.16s ease, transform 0.16s ease;
+      }
+      abbr.acr:hover::after, abbr.acr:focus-visible::after {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+      .glossary-list { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+      .glossary-list li {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.65rem;
+        align-items: baseline;
+        font-size: 0.86rem;
+        line-height: 1.45;
+        color: #d3dae5;
+      }
+      .glossary-list strong { color: var(--cool); font-size: 0.84rem; min-width: 56px; }
+      body.presentation-mode .glossary-drawer { display: none !important; }
+
+      /* === Creator-Only Controls (hidden for public viewers) === */
+      body:not(.creator-mode) .creator-only { display: none !important; }
+
+      /* === 1-Page Study Sheet View (L) === */
+      .study-sheet[hidden] { display: none; }
+      .study-sheet {
+        width: min(100% - 1.5rem, 1040px);
+        margin: 1.2rem auto 3rem;
+        display: grid;
+        gap: 1.4rem;
+      }
+      .study-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        padding: 1.15rem 1.4rem;
+        border: 1px solid var(--line);
+        border-radius: 1.1rem;
+        background: #151e2c;
+      }
+      .study-head h2 { margin: 0; font-size: clamp(1.3rem, 2.2vw, 1.85rem); }
+      .study-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+      .study-card {
+        display: grid;
+        gap: 0.9rem;
+        padding: 1.35rem 1.5rem;
+        border: 1px solid var(--line);
+        border-radius: 1.15rem;
+        background: #141d2b;
+      }
+      .study-card-head {
+        display: flex;
+        align-items: baseline;
+        gap: 0.7rem;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 0.55rem;
+      }
+      .study-num { color: var(--accent); font-size: 0.85rem; font-weight: 800; letter-spacing: 0.08em; }
+      .study-card-head h3 { margin: 0; font-size: 1.15rem; color: #f8fafc; }
+      .study-body .slide {
+        display: grid !important;
+        aspect-ratio: auto !important;
+        max-height: none !important;
+        min-height: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      .study-body .step-item { opacity: 1 !important; transform: none !important; filter: none !important; animation: none !important; }
+      .study-notes {
+        margin: 0;
+        padding: 0.85rem 1rem;
+        border-left: 3px solid var(--cool);
+        border-radius: 0.5rem;
+        background: rgb(27 47 60 / 35%);
+        color: #dbe4f0;
+        font-size: 0.95rem;
+        line-height: 1.62;
+      }
+
+      .study-head h2 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 1.95rem); line-height: 1.15; color: #f8fafc; }
+      .study-card-head h3 { margin: 0; font-size: 0.98rem; font-weight: 650; color: #cbd5e1; }
+      .study-body h1,
+      .study-body h2,
+      .study-body .cinematic-heading h1 {
+        font-size: clamp(1.22rem, 1.85vw, 1.52rem) !important;
+        line-height: 1.18 !important;
+        letter-spacing: -0.02em !important;
+        max-width: none !important;
+      }
+      .study-body .lede { font-size: 0.94rem !important; line-height: 1.48 !important; }
+      .study-body .eyebrow { font-size: 0.72rem !important; }
+      .study-body .slide.visual-slide { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 1.25rem; align-items: start; }
+      .study-body .slide:not(.visual-slide) { gap: 0.85rem; }
+      @media (max-width: 760px) {
+        .study-body .slide.visual-slide { grid-template-columns: 1fr; }
+      }
+
+      .deck { grid-template-columns: minmax(0, 1fr); }
+      .study-sheet, .study-card, .study-body, .study-head > div { min-width: 0; max-width: 100%; }
+      .study-body .slide { padding: 0.2rem 0.3rem !important; overflow: visible !important; min-width: 0; max-width: 100%; }
+      .study-body .code-card { max-width: 100%; overflow-x: auto; }
+      body.study-mode .stage,
+      body.study-mode .controls { display: none !important; }
+      @media print {
+        .topbar, .controls, .notes, .present-hud, .study-actions { display: none !important; }
+        body { background: #ffffff !important; color: #111827 !important; }
+        .study-sheet { width: 100%; margin: 0; }
+        .study-card { break-inside: avoid; border-color: #cbd5e1; background: #ffffff; color: #111827; }
+        .study-notes { background: #f8fafc; color: #1e293b; }
+      }
+
+      .practice-bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-top: 0.5rem;
+      }
+      .practice-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.42rem 0.85rem;
+        border: 1px solid var(--cool);
+        border-radius: 999px;
+        background: rgb(27 47 60 / 55%);
+        color: var(--cool);
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none;
+        transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+      }
+      .practice-pill:hover {
+        border-color: var(--accent);
+        background: rgb(255 194 122 / 14%);
+        color: var(--accent);
+      }
+          #notes-content { white-space: pre-line; line-height: 1.62; }
+    </style>
+  </head>
+  <body>
+    <div class="deck">
+      <header class="topbar">
+        <div>
+          <div class="brand-row">
+            <a class="nav-pill" href="./index.html">← All Topics</a>
+            <a class="nav-pill" href="../sandbox.html#llm">Sandbox</a>
+            <a class="nav-pill" href="../whiteboard.html">Whiteboard</a>
+            <span class="brand">Tech, one story at a time · AI Engineering</span>
+          </div>
+          <div class="deck-title">Context Windows, KV Cache &amp; LLM Unit Economics</div>
+          <div class="editor-status" id="editor-status" aria-live="polite">Ready · press N for spoken narration, V to present</div>
+        </div>
+        <div class="top-actions">
+          <button id="notes-toggle" type="button" aria-controls="speaker-notes" aria-expanded="false">Narration (N)</button>
+          <button id="glossary-toggle" type="button" aria-controls="glossary-drawer" aria-expanded="false">Glossary (G)</button>
+          <button id="study-toggle" type="button" aria-controls="study-sheet" aria-pressed="false">Study Sheet (L)</button>
+          <button id="step-focus-toggle" type="button" aria-pressed="true">Step Focus (S): On</button>
+          <button id="show-all-steps" type="button" aria-pressed="false">Reveal all (A)</button>
+          <button id="replay-toggle" type="button">Replay (R)</button>
+          <button id="fullscreen-toggle" type="button">Full screen (F)</button>
+          <button id="present-toggle" type="button" aria-pressed="false">Present (V)</button>
+          <button class="creator-only" id="edit-toggle" type="button" aria-pressed="false">Edit text</button>
+          <button class="creator-only" id="download-copy" type="button">Download copy</button>
+          <button class="creator-only" id="yt-toggle" type="button" aria-controls="yt-drawer" aria-expanded="false">YouTube (Y)</button>
+          <button id="share-deck" type="button">Share</button>
+          <button class="creator-only" id="reset-edits" type="button">Reset edits</button>
+        </div>
+      </header>
+
+      <main class="stage" id="stage" aria-live="polite" tabindex="-1">
+        <section class="slide active title-slide visual-slide" data-title="Embeddings, Vector Search & RAG Explained" data-notes="How can an AI answer questions about our private company PDFs without retraining the whole model? The answer is Embeddings, Vector Search, and RAG—let us unpack all three with simple pictures.">
+          <div class="slide-copy"><div class="eyebrow">PRIMER 05 · AI SEARCH</div><h1>Embeddings, <span class="accent">Vector Search &amp; RAG</span></h1><p class="lede">Turning text meaning into map coordinates, searching by similarity, and giving AI an open-book binder.</p></div>
+          <figure class="illustration"><svg viewBox="0 0 600 320" role="img" aria-hidden="true">
+            <rect class="svg-device" x="40" y="95" width="145" height="130" rx="14"/>
+            <text x="112" y="155" text-anchor="middle" fill="#f9fafb" font-size="14" font-weight="800">Company PDF</text>
+            <text x="112" y="178" text-anchor="middle" fill="#aab4c4" font-size="11.5">Split into chunks</text>
+            <path class="svg-wire svg-flow" d="M185 160 H245"/>
+            <rect class="svg-cool-box" x="245" y="95" width="145" height="130" rx="14"/>
+            <text x="317" y="155" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">Vector DB</text>
+            <text x="317" y="178" text-anchor="middle" fill="#aab4c4" font-size="11.5">Finds top matches</text>
+            <path class="svg-wire svg-flow cool" d="M390 160 H445"/>
+            <rect class="svg-chip" x="445" y="95" width="125" height="130" rx="14"/>
+            <text x="507" y="155" text-anchor="middle" fill="#ffc27a" font-size="14" font-weight="800">LLM + Answer</text>
+            <text x="507" y="178" text-anchor="middle" fill="#aab4c4" font-size="11.5">Grounded reply</text>
+          </svg></figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="The Problem: Models Have a Cutoff" data-notes="An LLM only knows what was in its public training data—it has never seen our internal HR handbook, yesterday's support tickets, or our private database. Fine-tuning is slow and expensive for fast-changing facts, so we need an open-book approach.">
+          <div class="slide-copy"><div class="eyebrow">Why Search Matters</div><h2>Models don't know <span class="accent">your private data</span></h2><p class="lede">Instead of memorizing every company doc in weights, look up the right page right when asked.</p>
+            <ul class="takeaway-list">
+              <li><strong>Closed-Book:</strong> Guessing from training memory leads to outdated or invented answers</li>
+              <li><strong>Open-Book (RAG):</strong> Fetch the exact policy page first, then summarize it cleanly</li>
+            </ul>
+          </div>
+          <figure class="illustration" aria-label="Open policy binder with highlighted answer representing open-book RAG">
+            <img src="../assets/rag-open-book.jpg" alt="Open policy binder with glowing tabs and highlighted page" style="width:100%;border-radius:12px;border:1px solid #39465a;"/>
+            <figcaption>Open-Book RAG lets the AI look up the exact page instead of guessing from memory.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Embeddings: Meaning as Map Coordinates" data-notes="How do we search by meaning instead of exact keywords? An embedding model turns any sentence into a list of numbers—like GPS coordinates on a giant map of meaning. Sentences with similar ideas, like cancel subscription and end membership, land right next to each other.">
+          <div class="slide-copy"><div class="eyebrow">Semantic Map</div><h2><span class="cool">Embeddings</span> place similar ideas close together</h2><p class="lede">Text becomes a coordinate vector so meaning distance replaces exact keyword matching.</p></div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>"cancel subscription"</strong><span>Lands near <code>"end membership"</code> on the map</span></div>
+            <div class="flow-step"><strong>"reset password"</strong><span>Lands in a completely different neighborhood</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Vector Databases & Chunks" data-notes="Because a 50-page PDF is too big for one coordinate, we slice documents into bite-sized passages called chunks, embed each chunk, and store them in a Vector Database. When a user asks a question, we embed the question and find the nearest chunk neighbors in milliseconds.">
+          <div class="slide-copy"><div class="eyebrow">Indexing</div><h2>Chunking + <span class="accent">Vector Search</span></h2><p class="lede">Split docs into focused chunks so search returns the exact paragraph, not a 50-page file.</p></div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Chunk</strong><span>Split PDFs into ~300-word passages</span></div>
+            <div class="flow-step"><strong>2. Embed &amp; Store</strong><span>Save each chunk's vector + source metadata in a Vector DB</span></div>
+            <div class="flow-step"><strong>3. Search</strong><span>Find the top 5 closest chunks to the user's question</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Hybrid Search: Keywords + Meaning" data-notes="Vector search is great at synonyms, but it can stumble on exact product codes like ERR_504. That is why production apps use Hybrid Search—combining classic keyword matching with vector meaning search so both exact codes and paraphrased questions win.">
+          <div class="slide-copy"><div class="eyebrow">Best of Both</div><h2><span class="cool">Hybrid Search</span> = Keywords + Vectors</h2><p class="lede">Pair exact word matching (BM25) with semantic vectors so neither codes nor concepts slip through.</p></div>
+          <div class="compare-grid">
+            <div class="compare-card highlight"><span class="compare-tag">Keywords (BM25)</span><h3>Exact Barcode Scanner</h3><p>Catches IDs, error codes, and exact names.</p></div>
+            <div class="compare-card cool-card"><span class="compare-tag">Vectors</span><h3>Meaning Librarian</h3><p>Catches synonyms and differently worded questions.</p></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="RAG: Retrieval-Augmented Generation" data-notes="Put it all together and we have RAG—Retrieval-Augmented Generation. Step 1: retrieve the top matching chunks from our database. Step 2: paste them into the LLM's prompt with instructions to answer ONLY from those chunks and cite the source.">
+          <div class="slide-copy"><div class="eyebrow">The Pattern</div><h2><span class="accent">RAG</span> in two simple steps</h2><p class="lede">Retrieve real evidence first, then generate a grounded answer with citations.</p></div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>1. Retrieve</strong><span>Search docs for the top 3–5 relevant chunks</span></div>
+            <div class="flow-step"><strong>2. Generate</strong><span>Pass chunks + question to the LLM and require citations</span></div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Ready for Embeddings & RAG!" data-notes="We now understand embeddings, vector databases, chunking, hybrid search, and RAG. In the final primer, we will look at how AI apps go beyond chat to use JSON, tools, agents, and automated tests.">
+          <div class="slide-copy"><div class="eyebrow">Primer 05 Complete</div><h2>Embeddings &amp; RAG <span class="cool">unlocked</span></h2><p class="lede">Next: Primer 06 — Structured JSON, Tools, Agents &amp; Evals.</p><div class="practice-bar"><a class="practice-pill" href="./06-json-tools-agents-and-evals.html">Final Primer: Tools &amp; Agents →</a><a class="practice-pill" href="../ai-engineer/index.html">AI Engineering Series →</a></div></div>
+          <div class="flow-vertical">
+            <div class="flow-step"><strong>Unlocks in AI Engineering</strong><span>Decks 12–16 (Embeddings, Vector DBs, Chunking, Hybrid RAG, Citations)</span></div>
+          </div>
+        </section>
+      </main>
+
+      <section class="study-sheet" id="study-sheet" hidden aria-label="Full deck study sheet">
+        <div class="study-head">
+          <div>
+            <div class="eyebrow">1-Page Study Sheet</div>
+            <h2 id="study-deck-title">Study Sheet</h2>
+          </div>
+          <div class="study-actions">
+            <button id="study-print" type="button">Print / Save PDF</button>
+            <button id="study-close" type="button">← Back to Slides (L)</button>
+          </div>
+        </div>
+        <div id="study-cards" style="display:grid;gap:1.25rem;"></div>
+      </section>
+
+      <footer class="controls">
+        <div class="progress-wrap">
+          <span id="counter">1 / 15</span>
+          <span class="step-pill" id="step-indicator" hidden>Step 1 / 1</span>
+          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+        </div>
+        <div class="top-actions">
+          <button id="previous" type="button" aria-label="Previous slide">← Back</button>
+          <button id="next" type="button" aria-label="Next slide">Next →</button>
+        </div>
+        <div class="hint">← → or Space step &amp; advance · 1–9 pop item · S step focus · A reveal all · V present · N notes</div>
+      </footer>
+    </div>
+    <div class="present-hud" id="present-hud" aria-hidden="true"></div>
+
+        <aside class="notes glossary-drawer" id="glossary-drawer" hidden aria-live="polite">
+      <h2>Terms on this slide</h2>
+      <ul class="glossary-list" id="glossary-list"></ul>
+    </aside>
+
+    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <h2>Spoken narration</h2>
+      <p id="notes-content"></p>
+    </aside>
+
+    <aside class="notes yt-drawer" id="yt-drawer" hidden aria-live="polite">
+      <div class="yt-drawer-head">
+        <h2>YouTube Title &amp; Description</h2>
+        <span class="yt-runtime" id="yt-runtime"></span>
+      </div>
+      <div class="yt-field-label">Video Title</div>
+      <div class="yt-title-row">
+        <span id="yt-title-text"></span>
+        <button class="yt-btn-sm" id="copy-yt-title" type="button">Copy Title</button>
+      </div>
+      <div class="yt-field-label">Description (with live chapters &amp; links)</div>
+      <pre class="yt-desc-pre" id="yt-desc-text"></pre>
+      <div class="yt-copy-bar">
+        <button class="yt-btn-sm" id="copy-yt-desc" type="button">Copy Description</button>
+      </div>
+    </aside>
+
+    <script>
+
+      function fallbackCopyText(t) {
+        const ta = document.createElement("textarea");
+        ta.value = t;
+        ta.setAttribute("readonly", "");
+        ta.style.cssText = "position:fixed;top:-9999px;left:-9999px;";
+        document.body.append(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch {}
+        ta.remove();
+      }
+      function copyTextSafe(t) {
+        if (navigator.clipboard && window.isSecureContext) {
+          return navigator.clipboard.writeText(t).catch(() => fallbackCopyText(t));
+        }
+        return fallbackCopyText(t);
+      }
+      const slides = [...document.querySelectorAll(".slide")];
+      const counter = document.querySelector("#counter");
+      const progress = document.querySelector("#progress");
+      const notes = document.querySelector("#speaker-notes");
+      const notesContent = document.querySelector("#notes-content");
+      const notesToggle = document.querySelector("#notes-toggle");
+      const presentToggle = document.querySelector("#present-toggle");
+      const stage = document.querySelector("#stage");
+      const editToggle = document.querySelector("#edit-toggle");
+      const editorStatus = document.querySelector("#editor-status");
+      const storageKey = "arpitha-aie-ep04-v1";
+      let current = 0;
+      let editMode = false;
+      let presentationMode = false;
+
+      const editableContainers = document.querySelectorAll([
+        ".deck-title",
+        ".slide .eyebrow",
+        ".slide h1",
+        ".slide h2",
+        ".slide h3",
+        ".slide p",
+        ".slide li",
+        ".slide .flow-step strong",
+        ".slide .flow-step span",
+      ].join(", "));
+
+      function markEditable(container) {
+        if (container.matches("span, strong")) {
+          container.dataset.editable = "true";
+          return;
+        }
+        for (const el of container.querySelectorAll(".accent, .cool")) el.dataset.editable = "true";
+        const textNodes = [...container.childNodes].filter(
+          (node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim(),
+        );
+        for (const textNode of textNodes) {
+          const field = document.createElement("span");
+          field.dataset.editable = "true";
+          field.textContent = textNode.textContent;
+          textNode.replaceWith(field);
+        }
+      }
+
+      editableContainers.forEach(markEditable);
+      const editableFields = [...document.querySelectorAll('[data-editable="true"]')];
+      const originalText = editableFields.map((field) => field.textContent);
+      const originalNotes = slides.map((slide) => slide.dataset.notes);
+
+      function setEditorStatus(message) { editorStatus.textContent = message; }
+
+      function saveEdits() {
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({
+            text: editableFields.map((f) => f.textContent),
+            notes: slides.map((s) => s.dataset.notes),
+          }));
+          setEditorStatus("Saved in this browser · download a copy to share");
+        } catch (error) {
+          setEditorStatus(`Couldn't save edits: ${error.message}`);
+        }
+      }
+
+      function loadEdits() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(storageKey) || "null");
+          if (!saved || typeof saved !== "object") return;
+          if (Array.isArray(saved.text)) {
+            saved.text.slice(0, editableFields.length).forEach((v, i) => {
+              if (typeof v === "string") editableFields[i].textContent = v;
+            });
+          }
+          if (Array.isArray(saved.notes)) {
+            saved.notes.slice(0, slides.length).forEach((v, i) => {
+              if (typeof v === "string") slides[i].dataset.notes = v;
+            });
+          }
+        } catch { /* ignore */ }
+      }
+
+      function setEditMode(enabled) {
+        editMode = enabled;
+        document.body.classList.toggle("edit-mode", enabled);
+        editableFields.forEach((f) => { f.contentEditable = String(enabled); f.spellcheck = enabled; });
+        notesContent.contentEditable = String(enabled);
+        notesContent.spellcheck = enabled;
+        editToggle.setAttribute("aria-pressed", String(enabled));
+        editToggle.textContent = enabled ? "Done editing" : "Edit text";
+        setEditorStatus(enabled ? "Editing · changes save automatically" : "Presenting · edits saved");
+      }
+
+      function setPresentationMode(enabled) {
+        presentationMode = enabled;
+        document.body.classList.toggle("presentation-mode", enabled);
+        presentToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) {
+          if (editMode) setEditMode(false);
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+          stage.focus({ preventScroll: true });
+        } else {
+          presentToggle.focus({ preventScroll: true });
+        }
+      }
+
+      function restartSlideAnimations(slide) {
+        if (!slide) return;
+        slide.classList.remove("active");
+        void slide.offsetWidth;
+        slide.classList.add("active");
+        slide.querySelectorAll("svg").forEach((svg) => {
+          if (typeof svg.setCurrentTime === "function") svg.setCurrentTime(0);
+        });
+      }
+
+      function showSlide(index) {
+        current = Math.max(0, Math.min(index, slides.length - 1));
+        slides.forEach((slide, slideIndex) => {
+          slide.classList.toggle("active", slideIndex === current);
+          slide.setAttribute("aria-hidden", String(slideIndex !== current));
+        });
+        const slide = slides[current];
+        restartSlideAnimations(slide);
+        counter.textContent = `${current + 1} / ${slides.length}`;
+        progress.value = current + 1;
+        progress.max = slides.length;
+        notesContent.textContent = slide.dataset.notes;
+        notesContent.contentEditable = String(editMode);
+        document.title = `${slide.dataset.title} | Foundations`;
+        document.querySelector("#previous").disabled = current === 0;
+        document.querySelector("#next").disabled = current === slides.length - 1;
+        history.replaceState(null, "", `#slide-${current + 1}`);
+      }
+
+      function toggleNotes() {
+        if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle.setAttribute("aria-expanded", "false"); }
+        if (presentationMode) return;
+        const open = notes.hidden;
+        notes.hidden = !open;
+        notesToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      function downloadCopy() {
+        const copy = document.documentElement.cloneNode(true);
+        copy.querySelectorAll('[contenteditable="true"]').forEach((f) => {
+          f.removeAttribute("contenteditable");
+          f.removeAttribute("spellcheck");
+        });
+        copy.querySelector("body").classList.remove("edit-mode");
+        copy.querySelector("#speaker-notes").hidden = true;
+        copy.querySelector("#notes-toggle").setAttribute("aria-expanded", "false");
+        const ytD = copy.querySelector("#yt-drawer"); const ytT = copy.querySelector("#yt-toggle"); if (ytD) ytD.hidden = true; if (ytT) ytT.setAttribute("aria-expanded", "false");
+        const blob = new Blob([`<!doctype html>\n${copy.outerHTML}`], { type: "text/html;charset=utf-8" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "04-context-windows-and-unit-economics-edited.html";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      }
+
+      function resetEdits() {
+        if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
+        editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
+        slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
+        notesContent.textContent = slides[current].dataset.notes;
+        localStorage.removeItem(storageKey);
+        setEditorStatus("Edits reset to original");
+      }
+
+      async function toggleFullscreen() {
+        if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+        else await document.exitFullscreen();
+      }
+
+      document.querySelector("#previous").addEventListener("click", () => showSlide(current - 1));
+      document.querySelector("#next").addEventListener("click", () => showSlide(current + 1));
+      notesToggle.addEventListener("click", toggleNotes);
+      document.querySelector("#replay-toggle").addEventListener("click", () => restartSlideAnimations(slides[current]));
+      document.querySelector("#fullscreen-toggle").addEventListener("click", toggleFullscreen);
+      presentToggle.addEventListener("click", () => setPresentationMode(!presentationMode));
+      editToggle.addEventListener("click", () => setEditMode(!editMode));
+      document.querySelector("#download-copy").addEventListener("click", downloadCopy);
+      document.querySelector("#reset-edits").addEventListener("click", resetEdits);
+      document.addEventListener("input", (event) => {
+        if (event.target === notesContent) slides[current].dataset.notes = notesContent.textContent;
+        if (event.target.closest('[data-editable="true"]') || event.target === notesContent) saveEdits();
+      });
+      loadEdits();
+
+      stage.addEventListener("click", (event) => {
+        if (!presentationMode || event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
+        showSlide(event.clientX < window.innerWidth / 2 ? current - 1 : current + 1);
+      });
+      document.addEventListener("fullscreenchange", () => {
+        if (!document.fullscreenElement && presentationMode) setPresentationMode(false);
+      });
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && presentationMode) {
+          event.preventDefault();
+          setPresentationMode(false);
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+          event.preventDefault();
+          showSlide(current + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          showSlide(current - 1);
+        } else if (event.key.toLowerCase() === "n") toggleNotes();
+        else if (event.key.toLowerCase() === "y") toggleYtDrawer();
+        else if (event.key.toLowerCase() === "r") restartSlideAnimations(slides[current]);
+        else if (event.key.toLowerCase() === "f") toggleFullscreen();
+        else if (event.key.toLowerCase() === "v") setPresentationMode(!presentationMode);
+        else if (event.key === "Home") showSlide(0);
+        else if (event.key === "End") showSlide(slides.length - 1);
+      });
+      const ytToggle = document.querySelector("#yt-toggle");
+      const ytDrawer = document.querySelector("#yt-drawer");
+      const ytTitleText = document.querySelector("#yt-title-text");
+      const ytDescText = document.querySelector("#yt-desc-text");
+      const ytRuntimeEl = document.querySelector("#yt-runtime");
+      const copyYtTitleBtn = document.querySelector("#copy-yt-title");
+      const copyYtDescBtn = document.querySelector("#copy-yt-desc");
+      const ytMeta = JSON.parse(document.querySelector("#yt-meta")?.textContent || "{}");
+
+      function fmtYtTime(sec) {
+        const s = Math.max(0, Math.round(sec));
+        return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+      }
+
+      function buildLiveYtDescription() {
+        const counts = slides.map((s) => (s.dataset.notes || "").trim().split(/\s+/).filter(Boolean).length);
+        const totalWords = counts.reduce((a, b) => a + b, 0);
+        const minsLow = Math.max(10, Math.round(totalWords / 140));
+        const minsHigh = Math.max(minsLow + 1, Math.round(totalWords / 120));
+        let elapsed = 0;
+        const chapters = slides.map((s, idx) => {
+          const ts = fmtYtTime(elapsed);
+          elapsed += (counts[idx] / 130) * 60;
+          return ts + " " + (s.dataset.title || "Slide " + (idx + 1));
+        });
+        if (ytRuntimeEl) {
+          ytRuntimeEl.textContent = "~" + minsLow + "-" + minsHigh + " min · " + totalWords.toLocaleString() + " words";
+        }
+        const topicHead = (ytMeta.ytTitle || document.title).split(":")[0];
+        const bullets = Array.isArray(ytMeta.bullets) ? ytMeta.bullets : [];
+        return [
+          "In this video, we go beyond buzzwords and break down " + topicHead + " using intuitive analogies, worked production code, real failure modes, a hands-on lab, and senior-interview Q&A.",
+          "",
+          "What you'll learn:",
+          ...bullets.map((b) => "• " + b),
+          "",
+          "Timestamps:",
+          ...chapters,
+          "",
+          "Interactive animated slides + worked code + hands-on lab:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/" + (ytMeta.deck || ""),
+          "",
+          "Explore all 28 standalone Foundations decks & interview prep:",
+          "https://arpithamurthy.github.io/video-slides/ai-engineer/",
+          "",
+          "#AIEngineering #LLM #SoftwareEngineering #MachineLearning #TechExplained",
+        ].join("\n");
+      }
+
+      function refreshYtDrawer() {
+        if (ytTitleText) ytTitleText.textContent = ytMeta.ytTitle || document.title;
+        if (ytDescText) ytDescText.textContent = buildLiveYtDescription();
+      }
+
+      function toggleYtDrawer() {
+        if (presentationMode || !ytDrawer) return;
+        const open = ytDrawer.hidden;
+        if (open) {
+          notes.hidden = true;
+          notesToggle.setAttribute("aria-expanded", "false");
+          refreshYtDrawer();
+        }
+        ytDrawer.hidden = !open;
+        ytToggle.setAttribute("aria-expanded", String(open));
+      }
+
+      if (ytToggle) ytToggle.addEventListener("click", toggleYtDrawer);
+      if (copyYtTitleBtn) copyYtTitleBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytTitleText.textContent);
+        copyYtTitleBtn.textContent = "Copied Title ✓";
+        setTimeout(() => { copyYtTitleBtn.textContent = "Copy Title"; }, 1400);
+      });
+      if (copyYtDescBtn) copyYtDescBtn.addEventListener("click", () => {
+        refreshYtDrawer();
+        copyTextSafe(ytDescText.textContent);
+        copyYtDescBtn.textContent = "Copied Description ✓";
+        setTimeout(() => { copyYtDescBtn.textContent = "Copy Description"; }, 1400);
+      });
+      refreshYtDrawer();
+
+
+
+      // === Speaker-Synced Step Focus & Code Line Highlight Engine ===
+      const stepFocusToggle = document.querySelector("#step-focus-toggle");
+      const showAllBtn = document.querySelector("#show-all-steps");
+      const stepIndicator = document.querySelector("#step-indicator");
+      const presentHud = document.querySelector("#present-hud");
+      let currentStep = -1;
+      let stepFocusEnabled = true;
+      let allRevealed = false;
+      let hudTimer = null;
+
+      function wrapCodeLines(pre) {
+        if (pre.dataset.linesWrapped) return;
+        pre.dataset.linesWrapped = "true";
+        const lines = [[]];
+        function walk(node, wrapperTag) {
+          if (node.nodeType === Node.TEXT_NODE) {
+            const parts = node.textContent.split("\n");
+            parts.forEach((part, idx) => {
+              if (idx > 0) lines.push([]);
+              if (part.length > 0) {
+                if (wrapperTag) {
+                  const span = wrapperTag.cloneNode(false);
+                  span.textContent = part;
+                  lines[lines.length - 1].push(span);
+                } else {
+                  lines[lines.length - 1].push(document.createTextNode(part));
+                }
+              }
+            });
+          } else if (node.nodeType === Node.ELEMENT_NODE) {
+            node.childNodes.forEach((child) => walk(child, node));
+          }
+        }
+        [...pre.childNodes].forEach((child) => walk(child, null));
+        pre.textContent = "";
+        lines.forEach((nodes, idx) => {
+          const lineEl = document.createElement("span");
+          lineEl.className = "code-line";
+          lineEl.dataset.line = String(idx + 1);
+          if (nodes.length === 0) lineEl.textContent = " ";
+          else nodes.forEach((n) => lineEl.append(n));
+          pre.append(lineEl);
+        });
+      }
+
+      document.querySelectorAll(".code-card").forEach(wrapCodeLines);
+
+      function getSlideStepItems(slide) {
+        if (!slide) return [];
+        const candidates = [
+          [...slide.querySelectorAll(".compare-grid .compare-card")],
+          [...slide.querySelectorAll(".flow-vertical .flow-step")],
+          [...slide.querySelectorAll(".lab-card p")],
+          [...slide.querySelectorAll(".takeaway-list li")],
+        ];
+        return candidates.find((list) => list.length >= 2) || [];
+      }
+
+      slides.forEach((slide) => {
+        getSlideStepItems(slide).forEach((item, idx) => {
+          item.classList.add("step-item");
+          item.dataset.stepIndex = String(idx);
+        });
+      });
+
+      function parseLineSpec(spec) {
+        const set = new Set();
+        if (!spec) return set;
+        spec.split(",").forEach((part) => {
+          const m = part.trim().match(/^(\d+)(?:-(\d+))?$/);
+          if (!m) return;
+          const start = Number(m[1]);
+          const end = m[2] ? Number(m[2]) : start;
+          for (let n = start; n <= end; n++) set.add(n);
+        });
+        return set;
+      }
+
+      function showPresentHud(text) {
+        if (!presentHud || !presentationMode) return;
+        presentHud.textContent = text;
+        presentHud.classList.add("is-visible");
+        clearTimeout(hudTimer);
+        hudTimer = setTimeout(() => presentHud.classList.remove("is-visible"), 1500);
+      }
+
+      function applyStepState() {
+        const _slideNow = slides[current];
+        const _itemsNow = getSlideStepItems(_slideNow);
+        if (currentStep >= _itemsNow.length) currentStep = _itemsNow.length - 1;
+        const hasActiveStep = stepFocusEnabled && !allRevealed && !editMode && _itemsNow.length > 0 && currentStep >= 0;
+        document.body.classList.toggle("step-focus-on", hasActiveStep);
+        if (stepFocusToggle) {
+          stepFocusToggle.setAttribute("aria-pressed", String(stepFocusEnabled));
+          stepFocusToggle.textContent = stepFocusEnabled ? "Step Focus (S): On" : "Step Focus (S): Off";
+        }
+        if (showAllBtn) {
+          showAllBtn.setAttribute("aria-pressed", String(allRevealed));
+          showAllBtn.textContent = allRevealed ? "Focus step (A)" : "Reveal all (A)";
+        }
+
+        const slide = slides[current];
+        const items = getSlideStepItems(slide);
+        if (items.length === 0) {
+          if (stepIndicator) stepIndicator.hidden = true;
+        } else {
+          items.forEach((item, idx) => {
+            item.classList.remove("step-active", "step-done", "step-upcoming");
+            if (!hasActiveStep) {
+              item.classList.add("step-done");
+            } else if (idx < currentStep) {
+              item.classList.add("step-done");
+            } else if (idx === currentStep) {
+              item.classList.add("step-active");
+            } else {
+              item.classList.add("step-upcoming");
+            }
+          });
+          if (stepIndicator) {
+            stepIndicator.hidden = false;
+            stepIndicator.textContent = hasActiveStep ? `Step ${currentStep + 1} / ${items.length}` : `All ${items.length}`;
+          }
+        }
+
+        const codeCard = slide?.querySelector(".code-card");
+        if (codeCard) {
+          const activeItem = hasActiveStep ? items[currentStep] : null;
+          const litLines = hasActiveStep && activeItem?.dataset.codeLines
+            ? parseLineSpec(activeItem.dataset.codeLines)
+            : null;
+          codeCard.querySelectorAll(".code-line").forEach((lineEl) => {
+            const lineNum = Number(lineEl.dataset.line);
+            const hasLit = litLines && litLines.size > 0;
+            lineEl.classList.toggle("is-lit", Boolean(hasLit && litLines.has(lineNum)));
+            lineEl.classList.toggle("is-dim", Boolean(hasLit && !litLines.has(lineNum)));
+          });
+        }
+
+        if (presentationMode) {
+          const hudStep = hasActiveStep ? ` · Step ${currentStep + 1}/${items.length}` : "";
+          showPresentHud(`Slide ${current + 1}/${slides.length}${hudStep}`);
+        }
+
+        const canPrevStep = hasActiveStep && currentStep >= 0;
+        const canNextStep = hasActiveStep && currentStep < items.length - 1;
+        const prevBtn = document.querySelector("#previous");
+        const nextBtn = document.querySelector("#next");
+        if (prevBtn) prevBtn.disabled = current === 0 && !canPrevStep;
+        if (nextBtn) nextBtn.disabled = current === slides.length - 1 && !canNextStep;
+      }
+
+      function setStep(idx) {
+        const items = getSlideStepItems(slides[current]);
+        if (items.length === 0) return;
+        allRevealed = false;
+        currentStep = currentStep === idx ? -1 : Math.max(0, Math.min(idx, items.length - 1));
+        applyStepState();
+      }
+
+      function nextStepOrSlide() {
+        const items = getSlideStepItems(slides[current]);
+        if (stepFocusEnabled && !allRevealed && items.length > 0 && currentStep >= 0 && currentStep < items.length - 1) {
+          currentStep += 1;
+          applyStepState();
+          return;
+        }
+        if (current < slides.length - 1) showSlide(current + 1);
+      }
+
+      function prevStepOrSlide() {
+        const items = getSlideStepItems(slides[current]);
+        if (stepFocusEnabled && !allRevealed && items.length > 0 && currentStep > 0) {
+          currentStep -= 1;
+          applyStepState();
+          return;
+        }
+        if (stepFocusEnabled && !allRevealed && items.length > 0 && currentStep === 0) {
+          currentStep = -1;
+          applyStepState();
+          return;
+        }
+        if (current > 0) showSlide(current - 1);
+      }
+
+      const _baseShowSlide = showSlide;
+      showSlide = function(index, startAtLastStep = false) {
+        _baseShowSlide(index);
+        const items = getSlideStepItems(slides[current]);
+        allRevealed = false;
+        currentStep = -1;
+        applyStepState();
+      };
+
+      const _baseSetEditMode = setEditMode;
+      setEditMode = function(enabled) {
+        _baseSetEditMode(enabled);
+        applyStepState();
+      };
+
+      const _baseSetPresentationMode = setPresentationMode;
+      setPresentationMode = function(enabled) {
+        _baseSetPresentationMode(enabled);
+        if (enabled) applyStepState();
+        else if (presentHud) presentHud.classList.remove("is-visible");
+      };
+
+      if (stepFocusToggle) stepFocusToggle.addEventListener("click", () => {
+        stepFocusEnabled = !stepFocusEnabled;
+        allRevealed = false;
+        applyStepState();
+      });
+      if (showAllBtn) showAllBtn.addEventListener("click", () => {
+        allRevealed = !allRevealed;
+        applyStepState();
+      });
+
+      const prevBtnEl = document.querySelector("#previous");
+      const nextBtnEl = document.querySelector("#next");
+      prevBtnEl.replaceWith(prevBtnEl.cloneNode(true));
+      nextBtnEl.replaceWith(nextBtnEl.cloneNode(true));
+      document.querySelector("#previous").addEventListener("click", prevStepOrSlide);
+      document.querySelector("#next").addEventListener("click", nextStepOrSlide);
+
+      const replayEl = document.querySelector("#replay-toggle");
+      replayEl.replaceWith(replayEl.cloneNode(true));
+      document.querySelector("#replay-toggle").addEventListener("click", () => {
+        allRevealed = false;
+        currentStep = -1;
+        restartSlideAnimations(slides[current]);
+        applyStepState();
+      });
+
+      stage.addEventListener("click", (event) => {
+        if (event.target.closest("button, input, select, textarea, a, .demo-bar, .sandbox-box")) return;
+        const clickedItem = event.target.closest(".step-item");
+        if (clickedItem && !editMode && slides[current].contains(clickedItem)) {
+          event.stopImmediatePropagation();
+          setStep(Number(clickedItem.dataset.stepIndex || 0));
+          return;
+        }
+        if (presentationMode) {
+          event.stopImmediatePropagation();
+          if (event.clientX < window.innerWidth / 2) prevStepOrSlide();
+          else nextStepOrSlide();
+        }
+      }, true);
+
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key === "PageDown" || (event.shiftKey && event.key === "ArrowRight")) {
+          event.preventDefault(); event.stopImmediatePropagation(); showSlide(current + 1);
+        } else if (event.key === "PageUp" || (event.shiftKey && event.key === "ArrowLeft")) {
+          event.preventDefault(); event.stopImmediatePropagation(); showSlide(current - 1);
+        } else if (event.key === "ArrowRight" || event.key === " ") {
+          event.preventDefault(); event.stopImmediatePropagation(); nextStepOrSlide();
+        } else if (event.key === "ArrowLeft") {
+          event.preventDefault(); event.stopImmediatePropagation(); prevStepOrSlide();
+        } else if (/^[1-9]$/.test(event.key)) {
+          const items = getSlideStepItems(slides[current]);
+          const idx = Number(event.key) - 1;
+          if (idx < items.length) { event.stopImmediatePropagation(); setStep(idx); }
+        } else if (event.key.toLowerCase() === "s") {
+          event.stopImmediatePropagation(); stepFocusEnabled = !stepFocusEnabled; allRevealed = false; applyStepState();
+        } else if (event.key.toLowerCase() === "a") {
+          event.stopImmediatePropagation(); allRevealed = !allRevealed; applyStepState();
+        } else if (event.key.toLowerCase() === "r") {
+          event.stopImmediatePropagation(); allRevealed = false; currentStep = -1; restartSlideAnimations(slides[current]); applyStepState();
+        }
+      }, true);
+
+
+      const shareDeckBtn = document.querySelector("#share-deck");
+      if (shareDeckBtn) {
+        shareDeckBtn.addEventListener("click", async () => {
+          const url = window.location.href;
+          if (navigator.share) {
+            try { await navigator.share({ title: document.title, url }); return; } catch {}
+          }
+          copyTextSafe(url);
+          shareDeckBtn.textContent = "Link Copied ✓";
+          setTimeout(() => { shareDeckBtn.textContent = "Share"; }, 1500);
+        });
+      }
+
+
+      // === Interactive Acronym Tooltips & Slide Glossary (G) ===
+      const ACRONYM_MAP = {
+        ACL: "Access Control List — like a hotel keycard that only unlocks your own room",
+        ACLs: "Access Control Lists — like hotel keycards limiting which docs each user can read",
+        HITL: "Human-in-the-Loop — like a two-key launch switch requiring human approval before action",
+        PII: "Personally Identifiable Information — sensitive IDs (emails, SSNs, cards) scrubbed like blacking out names",
+        JWT: "JSON Web Token — like a tamper-proof airport boarding pass carrying your identity",
+        RAG: "Retrieval-Augmented Generation — like taking an open-book exam instead of guessing from memory",
+        BPE: "Byte-Pair Encoding — like snapping words into common Lego subword bricks",
+        TTFT: "Time-to-First-Token — how fast the first word appears, like a waiter greeting you right away",
+        RRF: "Reciprocal Rank Fusion — merging two ranked lists (keyword + meaning) like combining two judges' scorecards",
+        BM25: "Best Matching 25 — classic exact-keyword search, like ctrl+F ranked by rarity",
+        HNSW: "Hierarchical Navigable Small World — like interstate highways zooming into local streets to find nearest vectors fast",
+        MCP: "Model Context Protocol — like USB-C for AI: one standard plug for tools and data",
+        LoRA: "Low-Rank Adaptation — like clipping sticky-note tune-ups onto a frozen engine instead of rebuilding it",
+        DPO: "Direct Preference Optimization — teaching by showing pairs: prefer this good reply over that bad one",
+        SSE: "Server-Sent Events — like a live stock ticker pushing words one by one to the browser",
+        CDC: "Change Data Capture — like a live security camera streaming every database row change",
+        MVCC: "Multi-Version Concurrency Control — like handing readers a snapshot photo so edits never block them",
+        LSM: "Log-Structured Merge-tree — like jotting fast notes on a scratchpad first and sorting them into folders later",
+        WAL: "Write-Ahead Log — like writing a receipt in ink before opening the cash register",
+        SLO: "Service Level Objective — internal reliability target (e.g., 99.9% under 500ms)",
+        SLA: "Service Level Agreement — formal uptime promise to customers with penalties if broken",
+        QPS: "Queries Per Second — traffic speed hitting your server, like cars per second on a highway",
+        DLQ: "Dead-Letter Queue — like the undeliverable-mail bin at the post office for failed jobs",
+        TTL: "Time-to-Live — like a milk expiration date after which cached data is refreshed",
+        OTel: "OpenTelemetry — universal flight-recorder standard for traces, metrics, and logs",
+        XSS: "Cross-Site Scripting — sneaking runnable script into a web page like hiding a command on a postcard",
+        KV: "Key-Value — pre-chopped attention ingredients cached on the GPU (or fast lookup table)",
+        LLM: "Large Language Model — a high-horsepower text engine predicting next tokens from context",
+        LLMs: "Large Language Models — probabilistic text engines predicting next tokens from context",
+        AGI: "Artificial General Intelligence — hypothetical human-level reasoning across any domain",
+        SFT: "Supervised Fine-Tuning — practicing on curated example Q&A pairs like flashcards",
+        RLHF: "Reinforcement Learning from Human Feedback — tuning model style using human thumbs-up/down",
+        CRAG: "Corrective RAG — grading retrieved docs like a teacher checking sources before writing",
+        VRAM: "Video RAM — ultra-fast GPU workbench memory holding model weights and KV cache"
+      };
+      const ACR_KEYS = Object.keys(ACRONYM_MAP).sort((a, b) => b.length - a.length);
+      const ACR_REGEX = new RegExp("\\b(" + ACR_KEYS.join("|") + ")\\b", "g");
+
+      function annotateAcronyms(slide) {
+        if (!slide || slide.dataset.acrAnnotated) return;
+        slide.dataset.acrAnnotated = "true";
+        const walker = document.createTreeWalker(slide, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            const p = node.parentElement;
+            if (!p || p.closest("code, pre, svg, h1, h2, abbr, button, a")) return NodeFilter.FILTER_REJECT;
+            return ACR_REGEX.test(node.textContent) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+          }
+        });
+        const nodes = [];
+        let cur;
+        while ((cur = walker.nextNode())) nodes.push(cur);
+        for (const textNode of nodes) {
+          ACR_REGEX.lastIndex = 0;
+          const text = textNode.textContent;
+          const frag = document.createDocumentFragment();
+          let last = 0;
+          let match;
+          while ((match = ACR_REGEX.exec(text)) !== null) {
+            if (match.index > last) frag.append(document.createTextNode(text.slice(last, match.index)));
+            const term = match[1];
+            const abbr = document.createElement("abbr");
+            abbr.className = "acr";
+            abbr.tabIndex = 0;
+            abbr.dataset.tip = ACRONYM_MAP[term];
+            abbr.textContent = term;
+            frag.append(abbr);
+            last = match.index + term.length;
+          }
+          if (last < text.length) frag.append(document.createTextNode(text.slice(last)));
+          textNode.replaceWith(frag);
+        }
+      }
+
+      slides.forEach(annotateAcronyms);
+
+      const glossaryToggle = document.querySelector("#glossary-toggle");
+      const glossaryDrawer = document.querySelector("#glossary-drawer");
+      const glossaryList = document.querySelector("#glossary-list");
+
+      function refreshGlossary() {
+        if (!glossaryList) return;
+        const slide = slides[current];
+        const text = (slide?.textContent || "") + " " + (slide?.dataset.notes || "");
+        const found = [];
+        const seen = new Set();
+        for (const key of ACR_KEYS) {
+          const base = key.replace(/s$/, "");
+          if (seen.has(base)) continue;
+          if (new RegExp("\\b" + key + "\\b").test(text)) {
+            seen.add(base);
+            found.push([key, ACRONYM_MAP[key]]);
+          }
+        }
+        glossaryList.innerHTML = found.length
+          ? found.map(([k, v]) => `<li><strong>${k}</strong><span>${v}</span></li>`).join("")
+          : "<li><strong>—</strong><span>No technical acronyms on this slide.</span></li>";
+      }
+
+      function toggleGlossary() {
+        if (presentationMode || !glossaryDrawer) return;
+        if (notes) { notes.hidden = true; notesToggle?.setAttribute("aria-expanded", "false"); }
+        if (typeof ytDrawer !== "undefined" && ytDrawer) { ytDrawer.hidden = true; ytToggle?.setAttribute("aria-expanded", "false"); }
+        const open = glossaryDrawer.hidden;
+        if (open) refreshGlossary();
+        glossaryDrawer.hidden = !open;
+        glossaryToggle?.setAttribute("aria-expanded", String(open));
+      }
+
+      if (glossaryToggle) glossaryToggle.addEventListener("click", toggleGlossary);
+      const _baseShowSlideForGlossary = showSlide;
+      showSlide = function(index, startAtLastStep = false) {
+        _baseShowSlideForGlossary(index, startAtLastStep);
+        if (glossaryDrawer && !glossaryDrawer.hidden) refreshGlossary();
+      };
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key.toLowerCase() === "g") toggleGlossary();
+      });
+
+
+      // === Creator-Only Mode (localhost / file:// / ?creator=1) ===
+      const creatorParams = new URLSearchParams(window.location.search);
+      if (creatorParams.get("creator") === "1") localStorage.setItem("arpitha-creator-mode", "1");
+      else if (creatorParams.get("creator") === "0") localStorage.removeItem("arpitha-creator-mode");
+      const isLocalCreator = location.hostname === "localhost" || location.hostname === "127.0.0.1" || location.protocol === "file:";
+      let creatorMode = creatorParams.get("creator") !== "0" && (isLocalCreator || localStorage.getItem("arpitha-creator-mode") === "1");
+      document.body.classList.toggle("creator-mode", creatorMode);
+      const _baseToggleYtDrawer = typeof toggleYtDrawer === "function" ? toggleYtDrawer : null;
+      if (_baseToggleYtDrawer) {
+        toggleYtDrawer = function() {
+          if (!creatorMode) return;
+          _baseToggleYtDrawer();
+        };
+      }
+
+
+      // === 1-Page Study Sheet View (L) ===
+      const studyToggle = document.querySelector("#study-toggle");
+      const studySheet = document.querySelector("#study-sheet");
+      const studyCards = document.querySelector("#study-cards");
+      const studyDeckTitle = document.querySelector("#study-deck-title");
+      const studyClose = document.querySelector("#study-close");
+      const studyPrint = document.querySelector("#study-print");
+      let studyMode = false;
+
+      function buildStudySheet() {
+        if (!studyCards || studyCards.dataset.built) return;
+        studyCards.dataset.built = "true";
+        if (studyDeckTitle) studyDeckTitle.textContent = document.querySelector(".deck-title")?.textContent || "Study Sheet";
+        const frag = document.createDocumentFragment();
+        const usedTerms = new Set();
+
+        slides.forEach((slide, idx) => {
+          const card = document.createElement("article");
+          card.className = "study-card";
+          const head = document.createElement("div");
+          head.className = "study-card-head";
+          head.innerHTML = `<span class="study-num">SLIDE ${String(idx + 1).padStart(2, "0")}</span><h3></h3>`;
+          head.querySelector("h3").textContent = slide.dataset.title || `Slide ${idx + 1}`;
+
+          const bodyWrap = document.createElement("div");
+          bodyWrap.className = "study-body";
+          const clone = slide.cloneNode(true);
+          clone.classList.remove("active");
+          clone.removeAttribute("aria-hidden");
+          clone.querySelectorAll(".step-item").forEach((el) => el.classList.remove("step-upcoming", "step-active", "step-done"));
+          bodyWrap.append(clone);
+
+          card.append(head, bodyWrap);
+          const noteText = (slide.dataset.notes || "").trim();
+          if (noteText) {
+            const p = document.createElement("p");
+            p.className = "study-notes";
+            p.textContent = noteText;
+            card.append(p);
+          }
+
+          const combined = (slide.textContent || "") + " " + noteText;
+          if (typeof ACR_KEYS !== "undefined") {
+            for (const key of ACR_KEYS) {
+              if (new RegExp("\\b" + key + "\\b").test(combined)) usedTerms.add(key);
+            }
+          }
+          frag.append(card);
+        });
+
+        if (usedTerms.size > 0 && typeof ACRONYM_MAP !== "undefined") {
+          const gCard = document.createElement("article");
+          gCard.className = "study-card";
+          gCard.innerHTML = `<div class="study-card-head"><span class="study-num">GLOSSARY</span><h3>Key Terms &amp; Acronyms</h3></div><ul class="glossary-list"></ul>`;
+          const ul = gCard.querySelector("ul");
+          const seen = new Set();
+          for (const key of ACR_KEYS) {
+            const base = key.replace(/s$/, "");
+            if (usedTerms.has(key) && !seen.has(base)) {
+              seen.add(base);
+              const li = document.createElement("li");
+              li.innerHTML = `<strong></strong><span></span>`;
+              li.querySelector("strong").textContent = key;
+              li.querySelector("span").textContent = ACRONYM_MAP[key];
+              ul.append(li);
+            }
+          }
+          frag.append(gCard);
+        }
+
+        studyCards.append(frag);
+      }
+
+      function setStudyMode(enabled) {
+        if (presentationMode && enabled) setPresentationMode(false);
+        studyMode = enabled;
+        if (enabled) buildStudySheet();
+        document.body.classList.toggle("study-mode", enabled);
+        if (studySheet) studySheet.hidden = !enabled;
+        if (studyToggle) studyToggle.setAttribute("aria-pressed", String(enabled));
+        if (enabled) window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      if (studyToggle) studyToggle.addEventListener("click", () => setStudyMode(!studyMode));
+      if (studyClose) studyClose.addEventListener("click", () => setStudyMode(false));
+      if (studyPrint) studyPrint.addEventListener("click", () => window.print());
+      document.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target.isContentEditable) return;
+        if (event.key.toLowerCase() === "l") setStudyMode(!studyMode);
+      });
+
+      const initialSlide = Number(location.hash.match(/^#slide-(\d+)$/)?.[1]) - 1;
+      showSlide(Number.isInteger(initialSlide) && initialSlide >= 0 ? initialSlide : 0);
+
+      // In-slide Interactive Sandboxes (KV VRAM Calculator, Monthly Bill Simulator, Prefix Cache Inspector)
+      (function initEp4Sandboxes() {
+        let curLen = 4;
+        let curUsers = 1;
+        function renderKV() {
+          const gb = +(curLen * 0.3125 * curUsers).toFixed(1);
+          const pct = Math.min(100, Math.round((gb / 80) * 100));
+          const gbEl = document.getElementById("kv-gb-val");
+          const stEl = document.getElementById("kv-gpu-status");
+          const barEl = document.getElementById("kv-bar-fill");
+          const readEl = document.getElementById("kv-readout");
+          if (gbEl) gbEl.textContent = `${gb} GiB`;
+          if (barEl) {
+            barEl.style.width = `${Math.max(3, pct)}%`;
+            barEl.style.background = gb > 80 ? "#ff7d7d" : gb > 35 ? "#ffc27a" : "#72d6cf";
+          }
+          if (stEl) {
+            if (gb > 80) { stEl.textContent = "OOM Crash 💥"; stEl.style.color = "#ff8e8e"; }
+            else if (gb > 35) { stEl.textContent = "Tight Fit ⚠️"; stEl.style.color = "#ffc27a"; }
+            else { stEl.textContent = "Fits Easily ✅"; stEl.style.color = "#72d6cf"; }
+          }
+          if (readEl) {
+            readEl.textContent = `70B model @ ${curLen}k × ${curUsers} user(s) = ${gb} GiB KV Cache (${gb > 80 ? "exceeds 80 GiB GPU!" : "fits inside 80 GiB GPU"})`;
+            readEl.classList.toggle("is-bad", gb > 80);
+          }
+        }
+        const kvLenBar = document.getElementById("kv-len-bar");
+        const kvUserBar = document.getElementById("kv-user-bar");
+        if (kvLenBar) {
+          kvLenBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-len]");
+            if (!btn) return;
+            e.stopPropagation();
+            curLen = Number(btn.dataset.len);
+            kvLenBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderKV();
+          });
+        }
+        if (kvUserBar) {
+          kvUserBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-users]");
+            if (!btn) return;
+            e.stopPropagation();
+            curUsers = Number(btn.dataset.users);
+            kvUserBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderKV();
+          });
+        }
+
+        let dailyK = 50;
+        let cacheOn = true;
+        function renderBill() {
+          const mult = dailyK / 50;
+          const outCost = Math.round(18000 * mult);
+          const freshInCost = Math.round(5625 * mult);
+          const prefixCost = Math.round((cacheOn ? 1125 : 11250) * mult);
+          const total = outCost + freshInCost + prefixCost;
+          const outPct = Math.round((outCost / total) * 100);
+          const totEl = document.getElementById("bill-total-val");
+          const outEl = document.getElementById("bill-out-val");
+          const readEl = document.getElementById("bill-readout");
+          if (totEl) totEl.textContent = `$${total.toLocaleString()} / mo`;
+          if (outEl) outEl.textContent = `$${outCost.toLocaleString()} (${outPct}%)`;
+          if (readEl) {
+            const uncached = Math.round(34875 * mult);
+            const saved = uncached - total;
+            readEl.textContent = cacheOn
+              ? `Prefix caching saves $${saved.toLocaleString()}/mo vs. uncached ($${uncached.toLocaleString()}/mo)!`
+              : `No prefix caching! Paying $${(11250 * mult).toLocaleString()}/mo just to re-read the same system prompt.`;
+            readEl.classList.toggle("is-bad", !cacheOn);
+          }
+        }
+        const billReqBar = document.getElementById("bill-req-bar");
+        const billCacheBar = document.getElementById("bill-cache-bar");
+        if (billReqBar) {
+          billReqBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-reqs]");
+            if (!btn) return;
+            e.stopPropagation();
+            dailyK = Number(btn.dataset.reqs);
+            billReqBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderBill();
+          });
+        }
+        if (billCacheBar) {
+          billCacheBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-cache]");
+            if (!btn) return;
+            e.stopPropagation();
+            cacheOn = btn.dataset.cache === "on";
+            billCacheBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            renderBill();
+          });
+        }
+
+        const prefixBar = document.getElementById("prefix-demo-bar");
+        if (prefixBar) {
+          prefixBar.addEventListener("click", (e) => {
+            const btn = e.target.closest("[data-layout]");
+            if (!btn) return;
+            e.stopPropagation();
+            const isFixed = btn.dataset.layout === "fixed";
+            prefixBar.querySelectorAll(".demo-pill").forEach((b) => b.classList.toggle("is-on", b === btn));
+            const codeEl = document.getElementById("prefix-code-view");
+            const readEl = document.getElementById("prefix-readout");
+            if (codeEl) {
+              codeEl.innerHTML = isFixed
+                ? `<span style="color:#72d6cf;">Line 1: System rules + 12 tool schemas... (FROZEN)</span><br><span style="color:#ffc27a;">Line 2: [2026-12-21 14:00:05] user_42</span><br><span style="color:#9fb0c8;">Line 3: User question</span>`
+                : `<span style="color:#ff9e9e;">Line 1: [2026-12-21 14:00:05] user_42</span><br><span style="color:#9fb0c8;">Line 2: System rules + 12 tool schemas...</span><br><span style="color:#9fb0c8;">Line 3: User question</span>`;
+            }
+            if (readEl) {
+              readEl.textContent = isFixed
+                ? "85% Cache Hit ✅ — Shared prefix reused across all users at 90% discount!"
+                : "0% Cache Hit ❌ — Token #1 changes every second, forcing full recompute!";
+              readEl.classList.toggle("is-bad", !isFixed);
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
