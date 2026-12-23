@@ -91,7 +91,7 @@
         position: absolute; min-width: 144px; max-width: 220px; padding: 0.55rem 0.75rem;
         border: 2px solid var(--cool); border-radius: 0.8rem; background: rgb(21 30 44 / 94%);
         box-shadow: 0 10px 26px rgb(0 0 0 / 35%); cursor: grab;
-        display: grid; gap: 0.16rem;
+        display: grid; gap: 0.16rem; touch-action: none; user-select: none; -webkit-user-select: none;
       }
       .wb-node:active { cursor: grabbing; }
       .wb-node.selected { border-color: var(--accent); box-shadow: 0 0 0 3px rgb(255 194 122 / 25%); }
@@ -104,11 +104,16 @@
       .wb-node-title { font-size: 0.85rem; font-weight: 750; outline: none; }
       .wb-node-sub { font-size: 0.72rem; color: var(--muted); outline: none; }
       .wb-del {
-        position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; border-radius: 999px;
-        border: 1px solid var(--rose); background: #1f1219; color: var(--rose);
-        font-size: 0.7rem; line-height: 1; display: none; align-items: center; justify-content: center; cursor: pointer;
+        position: absolute; top: -10px; right: -10px; width: 26px; height: 26px; border-radius: 999px;
+        border: 1.5px solid var(--rose); background: #1f1219; color: var(--rose);
+        font-size: 0.9rem; font-weight: 700; line-height: 1; display: none; align-items: center; justify-content: center; cursor: pointer;
+        touch-action: manipulation;
       }
       .wb-node:hover .wb-del, .wb-node.selected .wb-del { display: flex; }
+      @media (hover: none), (pointer: coarse) {
+        .wb-del { display: flex; }
+      }
+      #sketch-canvas { touch-action: none; }
 
       .board-hint {
         position: absolute; left: 12px; bottom: 12px; z-index: 4;
@@ -494,6 +499,9 @@
             <div class="wb-node-title">${escWb(n.title)}</div>
             <div class="wb-node-sub">${escWb(n.sub)}</div>
           `;
+          el.querySelector(".wb-del").addEventListener("pointerdown", (ev) => {
+            ev.stopPropagation();
+          });
           el.querySelector(".wb-del").addEventListener("click", (ev) => {
             ev.stopPropagation();
             nodes.splice(idx, 1);
@@ -529,8 +537,8 @@
             });
           });
 
-          el.addEventListener("mousedown", (ev) => {
-            if (ev.target.isContentEditable) return;
+          el.addEventListener("pointerdown", (ev) => {
+            if (ev.target.closest(".wb-del") || ev.target.isContentEditable) return;
             if (mode === "connect") {
               ev.stopPropagation();
               if (connectFromIdx === -1) { connectFromIdx = idx; renderBoard(); }
@@ -550,7 +558,10 @@
               const rect = boardWrap.getBoundingClientRect();
               dragOffX = ev.clientX - rect.left - n.x;
               dragOffY = ev.clientY - rect.top - n.y;
-              renderBoard();
+              el.classList.add("selected");
+              nodesLayer.querySelectorAll(".wb-node").forEach((nodeEl, nIdx) => {
+                if (nIdx !== idx) nodeEl.classList.remove("selected");
+              });
             }
           });
           nodesLayer.append(el);
@@ -558,7 +569,7 @@
         renderEdges();
       }
 
-      window.addEventListener("mousemove", (ev) => {
+      window.addEventListener("pointermove", (ev) => {
         if (dragIdx === -1) return;
         const rect = boardWrap.getBoundingClientRect();
         nodes[dragIdx].x = Math.max(8, Math.round((ev.clientX - rect.left - dragOffX) / 12) * 12);
@@ -568,9 +579,11 @@
         renderEdges();
       });
 
-      window.addEventListener("mouseup", () => {
+      function endDrag() {
         if (dragIdx !== -1) { dragIdx = -1; saveBoard(); }
-      });
+      }
+      window.addEventListener("pointerup", endDrag);
+      window.addEventListener("pointercancel", endDrag);
 
       function redrawSketch() {
         sketchCtx.clearRect(0, 0, sketchCanvas.width, sketchCanvas.height);
@@ -587,22 +600,24 @@
         }
       }
 
-      sketchCanvas.addEventListener("mousedown", (ev) => {
+      sketchCanvas.addEventListener("pointerdown", (ev) => {
         if (mode !== "pen") return;
         drawing = true;
         const rect = sketchCanvas.getBoundingClientRect();
         currentStroke = [[ev.clientX - rect.left, ev.clientY - rect.top]];
         sketchStrokes.push(currentStroke);
       });
-      sketchCanvas.addEventListener("mousemove", (ev) => {
+      window.addEventListener("pointermove", (ev) => {
         if (!drawing || !currentStroke) return;
         const rect = sketchCanvas.getBoundingClientRect();
         currentStroke.push([ev.clientX - rect.left, ev.clientY - rect.top]);
         redrawSketch();
       });
-      window.addEventListener("mouseup", () => {
+      function endSketch() {
         if (drawing) { drawing = false; currentStroke = null; saveBoard(); }
-      });
+      }
+      window.addEventListener("pointerup", endSketch);
+      window.addEventListener("pointercancel", endSketch);
 
       document.querySelectorAll("[data-add]").forEach((b) => {
         b.addEventListener("click", () => {

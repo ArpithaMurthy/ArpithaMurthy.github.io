@@ -445,10 +445,10 @@ function App() {
         <main id="top">
           <section className="hero section-grid" aria-labelledby="hero-title">
             <div className="hero-copy">
-              <p className="eyebrow">Open Systems &amp; AI Academy · Built for Visual Learners</p>
+              <p className="eyebrow">Open Engineering Studio · Built for Visual Learners</p>
               <h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1>
               <p className="hero-intro">
-                After years as a Senior Software Engineer at Microsoft, I’m sharing visual guides, live browser simulators, and practical mental models for distributed systems and AI—free to explore, break, and learn together.
+                I’ve been building software since 2016, including as a Senior Software Engineer at Microsoft, where we won a global Microsoft grand prize for building "Digital agent workers" with identity. Here, I share the visual mental models, failure modes, and interactive simulators I wish I’d had along the way—across software, systems, AI, and new areas I explore next.
               </p>
               <div className="hero-actions">
                 <a className="button button-primary" href={`${import.meta.env.BASE_URL}video-slides/`}>
@@ -470,11 +470,12 @@ function App() {
                   <li>Production-tested.</li>
                 </ul>
                 <div className="hero-quick-links">
-                  <a className="quick-pill" href={`${import.meta.env.BASE_URL}video-slides/system-design/`}>System Design (28) →</a>
-                  <a className="quick-pill" href={`${import.meta.env.BASE_URL}video-slides/ai-engineer/`}>AI Engineering (28) →</a>
+                  <a className="quick-pill" href={`${import.meta.env.BASE_URL}video-slides/foundations/`}>Foundations (Start Here) →</a>
+                  <a className="quick-pill" href={`${import.meta.env.BASE_URL}video-slides/system-design/`}>System Design →</a>
+                  <a className="quick-pill" href={`${import.meta.env.BASE_URL}video-slides/ai-engineer/`}>AI Engineering →</a>
                 </div>
                 <div className="hero-aside-meta">
-                  <span>56 Decks</span><span>·</span><span>835 Slides</span><span>·</span><span>6 Labs</span><span>·</span><span>167 Q&amp;As</span>
+                  <span>Visual Decks</span><span>·</span><span>Live Simulators</span><span>·</span><span>Interview Drills</span>
                 </div>
               </div>
             </div>
