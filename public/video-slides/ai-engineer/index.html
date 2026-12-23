@@ -331,6 +331,40 @@
         color: var(--accent);
       }
       .start-links a:hover { border-color: var(--accent); background: rgb(255 194 122 / 12%); }
+      .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; }
+      .watch-btn {
+        display: inline-flex; align-items: center; gap: 0.35rem;
+        padding: 0.38rem 0.78rem; border-radius: 999px;
+        border: 1px solid rgb(114 214 207 / 55%); background: rgb(114 214 207 / 12%);
+        color: var(--cool); font: inherit; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+        transition: background 150ms ease, transform 150ms ease;
+      }
+      .watch-btn:hover { background: rgb(114 214 207 / 22%); transform: translateY(-1px); }
+      .yt-modal[hidden] { display: none; }
+      .yt-modal {
+        position: fixed; inset: 0; z-index: 90;
+        display: grid; place-items: center; padding: 1.25rem;
+        background: rgb(5 9 18 / 86%); backdrop-filter: blur(8px);
+      }
+      .yt-modal-card {
+        width: min(980px, 100%); display: grid; gap: 0.85rem;
+        padding: 1.1rem; border-radius: 1.1rem;
+        border: 1px solid rgb(114 214 207 / 40%); background: #111827;
+        box-shadow: 0 28px 90px rgb(0 0 0 / 60%);
+      }
+      .yt-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem; flex-wrap: wrap; }
+      .yt-modal-title { margin: 0; font-size: 1.05rem; font-weight: 750; color: var(--ink); }
+      .yt-modal-actions { display: flex; align-items: center; gap: 0.55rem; }
+      .yt-modal-close {
+        border: 1px solid var(--line); border-radius: 999px; background: #1d293b;
+        color: var(--ink); padding: 0.4rem 0.85rem; font: inherit; font-size: 0.84rem; cursor: pointer;
+      }
+      .yt-modal-close:hover { border-color: var(--accent); }
+      .yt-frame-wrap {
+        position: relative; width: 100%; aspect-ratio: 16 / 9;
+        border-radius: 0.8rem; overflow: hidden; background: #000; border: 1px solid var(--line);
+      }
+      .yt-frame-wrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
     </style>
   </head>
   <body>
@@ -756,6 +790,66 @@
           } catch { /* ignore */ }
           renderState(state);
         });
+      });
+
+      // Paste your YouTube video URL or 11-char ID after uploading (e.g. "01": "https://youtu.be/dQw4w9WgXcQ")
+      const YOUTUBE_VIDEOS = {
+        "01": "", "02": "", "03": "", "04": "", "05": "", "06": "", "07": "",
+        "08": "", "09": "", "10": "", "11": "", "12": "", "13": "", "14": "",
+        "15": "", "16": "", "17": "", "18": "", "19": "", "20": "", "21": "",
+        "22": "", "23": "", "24": "", "25": "", "26": "", "27": "", "28": ""
+      };
+
+      function extractYtId(input) {
+        const v = String(input || "").trim();
+        if (!v) return "";
+        if (/^[a-zA-Z0-9_-]{11}$/.test(v)) return v;
+        const m = v.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/);
+        return m ? m[1] : "";
+      }
+
+      const ytModal = document.createElement("div");
+      ytModal.className = "yt-modal";
+      ytModal.hidden = true;
+      ytModal.innerHTML = `
+        <div class="yt-modal-card" role="dialog" aria-modal="true" aria-labelledby="yt-modal-title">
+          <div class="yt-modal-head">
+            <h3 class="yt-modal-title" id="yt-modal-title">Watch Video</h3>
+            <div class="yt-modal-actions">
+              <a class="open-link" id="yt-modal-deck" href="#">Open Interactive Deck →</a>
+              <button type="button" class="yt-modal-close" id="yt-modal-close">Close (Esc)</button>
+            </div>
+          </div>
+          <div class="yt-frame-wrap"><iframe id="yt-modal-iframe" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+        </div>`;
+      document.body.appendChild(ytModal);
+
+      function closeYtModal() {
+        ytModal.hidden = true;
+        document.getElementById("yt-modal-iframe").src = "";
+      }
+      document.getElementById("yt-modal-close").addEventListener("click", closeYtModal);
+      ytModal.addEventListener("click", (e) => { if (e.target === ytModal) closeYtModal(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !ytModal.hidden) closeYtModal(); });
+
+      document.querySelectorAll(".card[data-ep]").forEach((card) => {
+        const ep = card.dataset.ep;
+        const ytId = extractYtId(YOUTUBE_VIDEOS[ep]);
+        if (!ytId) return;
+        const foot = card.querySelector(".card-foot");
+        const deckHref = card.querySelector(".open-link")?.getAttribute("href") || "#";
+        const title = card.querySelector("h3")?.textContent || `Topic ${ep}`;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "watch-btn";
+        btn.textContent = "Watch Video ▶";
+        btn.addEventListener("click", () => {
+          document.getElementById("yt-modal-title").textContent = `Topic ${ep} · ${title}`;
+          document.getElementById("yt-modal-deck").href = deckHref;
+          document.getElementById("yt-modal-iframe").src = `https://www.youtube-nocookie.com/embed/${ytId}?autoplay=1&rel=0`;
+          ytModal.hidden = false;
+        });
+        foot.insertBefore(btn, foot.querySelector(".open-link"));
       });
     </script>
   </body>

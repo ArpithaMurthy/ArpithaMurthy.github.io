@@ -448,7 +448,7 @@ function App() {
               <p className="eyebrow">Open Systems &amp; AI Academy · Built for Visual Learners</p>
               <h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1>
               <p className="hero-intro">
-                I turn opaque distributed systems and AI engineering into animated slide decks, live browser simulators, and interview-ready mental models—free to watch, break, and practice.
+                After years as a Senior Software Engineer at Microsoft, I’m sharing visual guides, live browser simulators, and practical mental models for distributed systems and AI—free to explore, break, and learn together.
               </p>
               <div className="hero-actions">
                 <a className="button button-primary" href={`${import.meta.env.BASE_URL}video-slides/`}>
@@ -467,7 +467,7 @@ function App() {
                 <ul className="card-values">
                   <li>First principles.</li>
                   <li>Real code &amp; math.</li>
-                  <li>Zero fluff.</li>
+                  <li>Production-tested.</li>
                 </ul>
                 <div className="hero-quick-links">
                   <a className="quick-pill" href={`${import.meta.env.BASE_URL}video-slides/system-design/`}>System Design (28) →</a>
