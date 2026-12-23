@@ -25,53 +25,32 @@ const navItems = [
   { label: "About", id: "about" },
 ];
 
-const videoStories = [
-  {
-    title: "What Happens When You Tap Send?",
-    description: "Follow a simple “Hi” from your phone through software, hardware, and networks.",
-    file: "from-bits-to-processes-animation.html",
-  },
-  {
-    title: "How Does the Internet Find a Website?",
-    description: "See how DNS, routers, and your browser work together to find and load a page.",
-    file: "how-the-internet-finds-a-website-animation.html",
-  },
-  {
-    title: "What Happens When You Prompt an AI?",
-    description: "Follow a prompt as it becomes tokens, a prediction, and a response.",
-    file: "what-happens-when-you-prompt-ai-animation.html",
-  },
-  {
-    title: "What Is an AI Agent?",
-    description: "Explore how an AI agent uses a goal, tools, and feedback to take steps.",
-    file: "what-is-an-ai-agent-animation.html",
-  },
-  {
-    title: "Why AI Forgets — And How It Reads Your Files",
-    description: "Understand context limits, file search, and how retrieved information helps AI answer.",
-    file: "how-ai-reads-your-files-animation.html",
-  },
-];
-
 const masteryTracks = [
   {
-    tag: "SYSTEM DESIGN · 28 DECKS",
+    tag: "START HERE · FOUNDATIONS",
+    title: "Foundations First",
+    description: "Beginner-friendly visual primers covering hardware, HTTP & APIs, databases & caches, LLMs, RAG, tools & agents, and queues & security.",
+    href: "video-slides/foundations/",
+    cta: "Start with Foundations",
+  },
+  {
+    tag: "PLAYLIST · SYSTEM DESIGN",
     title: "System Design Mastery",
-    description: "420 animated slides covering scaling math, caching, B+Trees vs LSM, Raft consensus, Kafka/CDC, URL shortener, WhatsApp, Feed, Uber H3, and Payment Ledgers.",
+    description: "Animated decks covering scaling math, caching, B+Trees vs LSM, Raft consensus, Kafka/CDC, URL shortener, WhatsApp, Feed, Uber H3, and Payment Ledgers.",
     href: "video-slides/system-design/",
-    cta: "Open 28 decks",
+    cta: "Open series",
   },
   {
-    tag: "AI ENGINEERING · 28 DECKS",
+    tag: "PLAYLIST · AI ENGINEERING",
     title: "AI Engineering Mastery",
-    description: "415 animated slides covering transformers, KV cache VRAM, reasoning APIs, quantization, strict schemas, hybrid RAG + ACLs, ReAct agents, MCP, LoRA, security, and evals.",
+    description: "Animated decks covering transformers, KV cache VRAM, reasoning APIs, quantization, strict schemas, hybrid RAG + ACLs, ReAct agents, MCP, LoRA, security, and evals.",
     href: "video-slides/ai-engineer/",
-    cta: "Open 28 decks",
+    cta: "Open series",
   },
   {
-    tag: "INTERACTIVE SANDBOX · 6 LABS",
+    tag: "INTERACTIVE SANDBOX",
     title: "Systems & AI Web Sandbox",
-    description: "Turn up traffic to 100k QPS until the DB saturates, explore Consistent Hashing virtual nodes, break (N, W, R) Quorums, and tune LLM Softmax & Hybrid BM25+RRF live.",
+    description: "Explore traffic saturation, Consistent Hashing virtual nodes, (N, W, R) Quorums, and LLM Softmax & Hybrid BM25+RRF live in the browser.",
     href: "video-slides/sandbox.html",
     cta: "Launch simulator",
   },
@@ -83,9 +62,9 @@ const masteryTracks = [
     cta: "Open whiteboard",
   },
   {
-    tag: "167 SENIOR Q&As · 60S TIMER",
+    tag: "ACTIVE RECALL · 60S TIMER",
     title: "Interview Defense Drill",
-    description: "Test active recall with 167 real senior/staff interview questions, a 60-second spoken countdown timer, scratchpad, and mastery tracking.",
+    description: "Practice real senior/staff interview questions aloud with a 60-second countdown timer, scratchpad, and mastery tracking.",
     href: "video-slides/quiz.html",
     cta: "Start 60s drill",
   },
@@ -500,26 +479,6 @@ function App() {
                   <span className="studio-card-link">{item.cta} <ArrowUpRight size={15} aria-hidden="true" /></span>
                 </a>
               ))}
-            </div>
-          </section>
-
-          <section id="videos" className="video-stories section-rule" aria-labelledby="videos-title">
-            <div className="video-stories-content">
-              <div className="video-stories-intro">
-                <p className="history-kicker">Bite-sized visual explainers</p>
-                <h2 id="videos-title">Animated stories</h2>
-                <p>Short, story-first presentations explaining what happens behind everyday software, networks, and AI prompts.</p>
-              </div>
-              <div className="video-story-grid">
-                {videoStories.map((story, index) => (
-                  <a className="video-story-card" href={`${import.meta.env.BASE_URL}video-slides/${story.file}`} key={story.file}>
-                    <span className="video-story-number">STORY {String(index + 1).padStart(2, "0")}</span>
-                    <span className="video-story-title">{story.title}</span>
-                    <span className="video-story-description">{story.description}</span>
-                    <span className="video-story-link">Open presentation <ArrowUpRight size={16} aria-hidden="true" /></span>
-                  </a>
-                ))}
-              </div>
             </div>
           </section>
 
