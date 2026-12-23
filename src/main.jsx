@@ -448,7 +448,7 @@ function App() {
               <p className="eyebrow">Open Engineering Studio · Built for Visual Learners</p>
               <h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1>
               <p className="hero-intro">
-                I’ve been building software since 2016, including as a Senior Software Engineer at Microsoft, where we won a global Microsoft grand prize for building "Digital agent workers" with identity. Here, I share the visual mental models, failure modes, and interactive simulators I wish I’d had along the way—across software, systems, AI, and new areas I explore next.
+                I’ve been building software since 2016 (back when code was still typed by hand), including as a Senior Software Engineer at Microsoft—where we won a global Hackathon grand prize for building digital agent workers with identity. Here, I share the visual mental models, failure modes, and interactive simulators I wish I’d had along the way.
               </p>
               <div className="hero-actions">
                 <a className="button button-primary" href={`${import.meta.env.BASE_URL}video-slides/`}>
@@ -681,8 +681,8 @@ function App() {
             <div className="about-content">
               <h2 id="about-title">I’m interested in the space between <span>people, ideas,</span> and <span>technology.</span></h2>
               <div className="about-columns">
-                <p>I like working through unclear problems until I can explain them simply and build something useful from them. Perpetually learning how to do it better.</p>
-                <p>Outside work, I’m usually reading a book, listening to a podcast, watching a series, or spending time with family. I also tend to notice the small details that make products easier to use.</p>
+                <p>I like poking at messy, unclear problems until they finally click—and then turning that aha moment into something visual and useful. Perpetually learning how to do it better.ß</p>
+                <p>Outside work, I’m usually with family, deep in a book, podcast, or good series and quietly noticing the tiny UX details that make apps easier (or harder) to use.</p>
               </div>
             </div>
           </section>
