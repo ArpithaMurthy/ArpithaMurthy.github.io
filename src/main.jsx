@@ -7,10 +7,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Link2,
-  Moon,
   Search,
   Share2,
-  Sun,
 } from "lucide-react";
 import { createRoot } from "react-dom/client";
 import { marked } from "marked";
@@ -241,7 +239,6 @@ function ShareRail({ shareTitle, shareUrl }) {
 }
 
 function App() {
-  const [theme, setTheme] = useState(() => document.documentElement.dataset.theme || "light");
   const [articleSlug] = useState(getArticleSlug);
   const [articleContent, setArticleContent] = useState("");
   const [activeTab, setActiveTab] = useState(() => HASH_TO_TAB[window.location.hash] || "paths");
@@ -250,7 +247,6 @@ function App() {
   const [showCreatorTools, setShowCreatorTools] = useState(false);
 
   useCloudflareAnalytics(siteConfig.cloudflareAnalyticsToken);
-  useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
 
   useEffect(() => {
     function syncHashTab() {
@@ -375,16 +371,6 @@ function App() {
         <nav aria-label="Main navigation">
           {navItems.map((item) => <a key={item.id} href={`/#${item.id}`}>{item.label}</a>)}
         </nav>
-        <div className="header-actions">
-          <button
-            className="icon-button"
-            onClick={() => setTheme(theme === "light" ? "dark" : "light")}
-            aria-label="Toggle color theme"
-            title="Toggle color theme"
-          >
-            {theme === "light" ? <Moon size={18} /> : <Sun size={18} />}
-          </button>
-        </div>
       </header>
 
       <nav className="mobile-nav" aria-label="Quick section links">
