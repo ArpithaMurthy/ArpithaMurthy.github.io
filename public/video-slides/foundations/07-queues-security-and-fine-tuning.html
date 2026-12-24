@@ -868,8 +868,8 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Queues, Security & Training vs. Fine-Tuning" data-notes="In this final Foundations primer, we cover three concepts that show up everywhere in real systems and AI apps: background queues and retries, security like HTTPS, auth, and permissions, and the difference between training, fine-tuning, and running a model.">
-          <div class="slide-copy"><div class="eyebrow">PRIMER 07 · SCALE &amp; SAFETY</div><h1>Queues, <span class="accent">Security</span> &amp; Fine-Tuning</h1><p class="lede">Background jobs, HTTPS/auth/permissions, and training vs. fine-tuning vs. inference in plain English.</p></div>
+        <section class="slide active title-slide visual-slide" data-title="Queues, Security & Training vs. Fine-Tuning" data-notes="Before diving into large-scale system design or production AI, there are three final concepts that show up everywhere: background queues and retries, security like HTTPS and permissions, and the difference between training, fine-tuning, and running a model.">
+          <div class="slide-copy"><div class="eyebrow">FOUNDATIONS · SCALE &amp; SAFETY</div><h1>Queues, <span class="accent">Security</span> &amp; Fine-Tuning</h1><p class="lede">Background jobs, HTTPS/auth/permissions, and training vs. fine-tuning vs. inference in plain English.</p></div>
           <figure class="illustration"><svg viewBox="0 0 600 320" role="img" aria-hidden="true">
             <rect class="svg-cool-box" x="40" y="95" width="150" height="130" rx="14"/>
             <text x="115" y="155" text-anchor="middle" fill="#72d6cf" font-size="14" font-weight="800">Queues</text>
@@ -885,7 +885,7 @@
           </svg></figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Message Queues: Don't Make Users Wait" data-notes="Imagine ordering coffee at a busy shop. Instead of making you stand at the register until the beans are roasted and brewed, the cashier hands you a ticket and puts your order on a kitchen rail. A message queue—like Kafka or SQS—is that kitchen ticket rail: the API replies immediately and background workers process slow jobs safely.">
+        <section class="slide visual-slide" data-title="Message Queues: Don't Make Users Wait" data-notes="First, message queues. Imagine ordering coffee at a busy shop: instead of making you stand frozen at the register while beans are roasted and brewed, the cashier hands you a receipt and clips your order onto a kitchen ticket rail. A message queue—like Kafka or SQS—is that ticket rail, letting your API reply fast while background workers handle slow jobs.">
           <div class="slide-copy"><div class="eyebrow">Async Work</div><h2><span class="cool">Message queues</span> decouple fast APIs from slow jobs</h2><p class="lede">Reply to the user in milliseconds while background workers process emails, PDFs, or videos.</p></div>
           <div class="compare-grid">
             <div class="compare-card"><span class="compare-tag">Synchronous</span><h3>Wait at Register</h3><p>User stares at a spinner for 10 seconds until every step finishes.</p></div>
@@ -893,7 +893,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Rate Limits, Retries & Circuit Breakers" data-notes="What happens when a downstream API gets overloaded? First, a rate limiter acts like a highway ramp meter, capping requests per second. Second, retries wait a little longer each attempt with random jitter so workers don't slam the server together. Third, a circuit breaker trips open during outages to fail fast instead of hanging.">
+        <section class="slide visual-slide" data-title="Rate Limits, Retries & Circuit Breakers" data-notes="Next, what happens when a downstream service gets overloaded? A rate limiter caps incoming traffic before servers melt down. If a request fails temporarily, retries wait slightly longer each time—plus a little randomness called jitter—so workers don't slam the server together. And during full outages, a circuit breaker trips open to fail fast.">
           <div class="slide-copy"><div class="eyebrow">Resilience</div><h2><span class="accent">Rate limits</span>, jittered retries &amp; breakers</h2><p class="lede">Protect systems from traffic spikes and cascading outages.</p></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Rate Limiter</strong><span>Caps traffic before servers melt down</span></div>
@@ -902,7 +902,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="HTTPS / TLS & Authentication (JWT / OAuth)" data-notes="Before sending any password or prompt over the internet, HTTPS—using TLS encryption—locks the envelope so nobody on public Wi-Fi can read it. Then Authentication—often an API key or a signed JWT badge—proves who the caller is.">
+        <section class="slide visual-slide" data-title="HTTPS / TLS & Authentication (JWT / OAuth)" data-notes="On the security side, HTTPS—using TLS encryption—locks the envelope before any password or prompt travels across public Wi-Fi. Then authentication—like an API key or a signed JWT badge—proves to the backend exactly who the caller is on every single request.">
           <div class="slide-copy"><div class="eyebrow">Security Basics</div><h2><span class="cool">TLS</span> encrypts the pipe; <span class="accent">Auth</span> checks your badge</h2><p class="lede">Encryption stops eavesdropping; signed tokens prove identity on every request.</p></div>
           <div class="compare-grid">
             <div class="compare-card cool-card"><span class="compare-tag">TLS / HTTPS</span><h3>Locked Envelope</h3><p>Scrambles data in transit between client and server.</p></div>
@@ -910,7 +910,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Permissions (ACLs) & PII Privacy" data-notes="Knowing who the user is isn't enough—we also need Access Control Lists, or ACLs, to enforce what data they are allowed to see. In company AI search, Alice must never retrieve Bob's private HR docs. And PII—Personal Identifiable Information like emails and SSNs—should be scrubbed before logs or prompts leave our servers.">
+        <section class="slide visual-slide" data-title="Permissions (ACLs) & PII Privacy" data-notes="Knowing who the user is isn't enough—we also need Access Control Lists, or ACLs, to control what data they are allowed to see, so Alice never retrieves Bob's private files in company AI search. And PII scrubbing masks sensitive details like emails and Social Security numbers before prompts or logs leave your servers.">
           <div class="slide-copy"><div class="eyebrow">Access &amp; Privacy</div><h2><span class="accent">ACLs</span> isolate tenants; <span class="cool">PII scrubbing</span> protects users</h2><p class="lede">Filter search by user permissions before the AI ever sees the document.</p></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Tenant ACL Filter</strong><span>Only search documents where <code>team_id</code> matches the caller</span></div>
@@ -918,7 +918,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Pre-Training vs. Fine-Tuning vs. Inference" data-notes="People often mix up three completely different AI stages. Pre-training teaches a base model language from trillions of web words—costing millions of dollars. Fine-tuning—like LoRA—adjusts a small adapter on our examples to teach a specific style or format. Inference is simply running the finished model to answer a user's prompt.">
+        <section class="slide visual-slide" data-title="Pre-Training vs. Fine-Tuning vs. Inference" data-notes="Finally, people often confuse three AI stages. Pre-training teaches a base model language from trillions of web words, costing millions of dollars. Fine-tuning—like LoRA—trains a small adapter on your examples to teach a specific format or skill. Inference is simply running the finished model in your live app—which is all 90% of apps need.">
           <div class="slide-copy"><div class="eyebrow">AI Lifecycle</div><h2><span class="cool">Pre-Training</span> vs. <span class="accent">Fine-Tuning</span> vs. Inference</h2><p class="lede">90% of apps only need Inference + RAG; use Fine-Tuning only for consistent style or compact models.</p></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>1. Pre-Training</strong><span>Months on thousands of GPUs — learns general knowledge</span></div>
@@ -927,8 +927,8 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="You Are 100% Ready for Both Series!" data-notes="That wraps up all seven Foundations primers! You now have the complete hardware, networking, data, security, queue, and AI mental models to jump straight into either the 28-part System Design series or the 28-part AI Engineering series.">
-          <div class="slide-copy"><div class="eyebrow">All 7 Primers Complete</div><h2>Ready for <span class="accent">System Design</span> &amp; <span class="cool">AI Engineering</span></h2><p class="lede">Pick either 28-deck playlist below and dive in with zero jargon barriers.</p><div class="practice-bar"><a class="practice-pill" href="../ai-engineer/index.html">AI Engineering (28 Decks) →</a><a class="practice-pill" href="../system-design/index.html">System Design (28 Decks) →</a></div></div>
+        <section class="slide visual-slide" data-title="You Are 100% Ready for Both Series!" data-notes="You now have the complete foundation across hardware, networking, databases, LLMs, search, agents, queues, and security—giving you clear, practical mental models you can apply to any system design or AI engineering problem.">
+          <div class="slide-copy"><div class="eyebrow">Foundations Complete</div><h2>Ready for <span class="accent">System Design</span> &amp; <span class="cool">AI Engineering</span></h2><p class="lede">Pick either playlist below and dive in with zero jargon barriers.</p><div class="practice-bar"><a class="practice-pill" href="../ai-engineer/index.html">AI Engineering →</a><a class="practice-pill" href="../system-design/index.html">System Design →</a></div></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Unlocks Everything</strong><span>Queues &amp; Resilience (SD 14–17), Security &amp; ACLs (AI 16, 24–25), LoRA (AI 23)</span></div>
           </div>

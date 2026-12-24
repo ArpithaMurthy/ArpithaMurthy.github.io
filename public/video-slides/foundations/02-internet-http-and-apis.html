@@ -868,8 +868,8 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="How the Internet, HTTP & APIs Work" data-notes="Every AI app and backend system talks over the network using HTTP and APIs. If terms like DNS, JSON, 429 errors, or streaming feel fuzzy, this primer will make them click in a few minutes.">
-          <div class="slide-copy"><div class="eyebrow">PRIMER 02 · NETWORKING</div><h1>How the Internet, <span class="accent">HTTP &amp; APIs</span> Work</h1><p class="lede">DNS phonebooks, request/response envelopes, JSON data, status codes, and live streaming.</p></div>
+        <section class="slide active title-slide visual-slide" data-title="How the Internet, HTTP & APIs Work" data-notes="Every time you tap a link, send a chat message, or call an AI model, your app is talking to another computer over the internet. Terms like DNS, HTTP, JSON, 429 errors, and streaming can sound like alphabet soup, so let us trace one single request from start to finish in plain English.">
+          <div class="slide-copy"><div class="eyebrow">FOUNDATIONS · NETWORKING</div><h1>How the Internet, <span class="accent">HTTP &amp; APIs</span> Work</h1><p class="lede">DNS phonebooks, request/response envelopes, JSON data, status codes, and live streaming.</p></div>
           <figure class="illustration"><svg viewBox="0 0 600 320" role="img" aria-hidden="true">
             <rect class="svg-device" x="40" y="95" width="160" height="130" rx="14"/>
             <text x="120" y="155" text-anchor="middle" fill="#f9fafb" font-size="15" font-weight="800">Client App</text>
@@ -882,7 +882,7 @@
           </svg></figure>
         </section>
 
-        <section class="slide visual-slide" data-title="DNS: The Internet's Phonebook" data-notes="When we type a website name like api.openai.com, computers do not know where that name lives—they only route to numeric IP addresses. DNS is the internet's phonebook: our device asks a DNS server for the number behind the name, gets back an IP address, and connects.">
+        <section class="slide visual-slide" data-title="DNS: The Internet's Phonebook" data-notes="First, how does your phone find the right server? Computers do not navigate by website names like api.openai.com—they route packets using numeric IP addresses, like street coordinates. DNS is the internet's phonebook: your device asks a DNS server for the IP address behind that name, gets the number back in milliseconds, and opens a secure connection.">
           <div class="slide-copy"><div class="eyebrow">Step 1 · Lookup</div><h2><span class="accent">DNS</span> turns names into IP addresses</h2><p class="lede">Humans remember names; routers forward packets to numeric IP addresses.</p></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>1. Domain Name</strong><span><code>api.example.com</code> (human-friendly)</span></div>
@@ -891,7 +891,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="HTTP Request & Response" data-notes="Once connected, our app talks to the server using HTTP—think of it like mailing a structured order slip. Our request has a method like GET to read data or POST to send data, headers with our API key, and a body. The server sends back a status code and the answer.">
+        <section class="slide visual-slide" data-title="HTTP Request & Response" data-notes="Once connected, your app and the server speak HTTP—think of it like mailing a structured order envelope. Your request includes an action like GET to read data or POST to send data, headers carrying your API key badge, and a body with your question. The server processes it and mails back a status code and the answer.">
           <div class="slide-copy"><div class="eyebrow">Step 2 · The Wire</div><h2><span class="cool">HTTP</span> is a request-and-reply envelope</h2><p class="lede">Every API call sends a method + headers + body, and gets a status code + response back.</p></div>
           <div class="compare-grid">
             <div class="compare-card highlight"><span class="compare-tag">Request</span><h3>GET or POST</h3><p>Carries the URL path, auth headers (your API key), and JSON input.</p></div>
@@ -899,7 +899,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="JSON: The Universal Data Format" data-notes="Almost all modern APIs exchange data in JSON—a simple text format made of key-value pairs inside curly braces, like name colon Alice, or amount colon 42. Because Python, JavaScript, and AI models all read and write JSON easily, it is the glue of software.">
+        <section class="slide visual-slide" data-title="JSON: The Universal Data Format" data-notes="Inside that envelope, almost all modern APIs format data using JSON. JSON is just plain text made of labeled key-value pairs inside curly braces—for example, invoice_id is INV-104, total is 42.50, and paid is true. Because Python, JavaScript, and AI models all understand JSON, your backend code can read exact fields safely instead of guessing from a messy paragraph.">
           <div class="slide-copy"><div class="eyebrow">Data Format</div><h2><span class="accent">JSON</span>: labeled key-value boxes</h2><p class="lede">Clean text with keys and values so any backend language can parse it reliably.</p></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Valid JSON</strong><span><code>{"invoice_id": "INV-104", "total": 42.50, "paid": true}</code></span></div>
@@ -907,7 +907,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Status Codes Every Engineer Knows" data-notes="When an API replies, it stamps a 3-digit status code on top. 200 means success. Codes starting with 4—like 400 Bad Request, 401 Unauthorized, or 429 Too Many Requests—mean the caller needs to fix something or slow down. Codes starting with 5—like 500 or 502—mean the server had a hiccup.">
+        <section class="slide visual-slide" data-title="Status Codes Every Engineer Knows" data-notes="Every HTTP response stamps a 3-digit status code on top so your code knows what happened. 200 means everything succeeded. Codes starting with 4—like 400 Bad Request, 401 Wrong Key, or 429 Too Many Requests—mean the caller needs to fix the input or slow down. Codes starting with 5—like 500 or 502—mean the server itself stumbled.">
           <div class="slide-copy"><div class="eyebrow">Diagnostics</div><h2>Decoding <span class="cool">HTTP status codes</span></h2><p class="lede">2xx = success, 4xx = caller/rate issue, 5xx = server failure.</p></div>
           <div class="compare-grid">
             <div class="compare-card cool-card"><span class="compare-tag">200 OK</span><h3>Success</h3><p>Request succeeded cleanly.</p></div>
@@ -917,7 +917,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Normal HTTP vs. Streaming (SSE)" data-notes="Normally, an HTTP server finishes the whole job before sending a single byte back. With AI replies that take several seconds, waiting feels broken—so AI APIs use Server-Sent Events, or streaming, to push each word to our screen the moment it is ready.">
+        <section class="slide visual-slide" data-title="Normal HTTP vs. Streaming (SSE)" data-notes="Normally, an HTTP server waits until the entire job is finished before sending a single word back. With AI models that take eight seconds to write an essay, staring at a blank spinner feels broken. That is why AI APIs use Server-Sent Events—called streaming—to push each word to your screen the exact millisecond it is generated.">
           <div class="slide-copy"><div class="eyebrow">Live UX</div><h2>Blocking HTTP vs. <span class="accent">Streaming (SSE)</span></h2><p class="lede">Streaming sends tokens as they are generated so users see words immediately.</p></div>
           <div class="compare-grid">
             <div class="compare-card"><span class="compare-tag">Blocking</span><h3>Wait for Whole Essay</h3><p>Blank spinner for 8 seconds, then everything appears at once.</p></div>
@@ -925,8 +925,8 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Ready for Networking & APIs!" data-notes="Now we know how DNS finds servers, how HTTP carries JSON, what status codes mean, and how streaming keeps AI apps responsive. Next, let us look at how systems store and find data fast with databases, indexes, and caches.">
-          <div class="slide-copy"><div class="eyebrow">Primer 02 Complete</div><h2>Networking &amp; APIs <span class="cool">unlocked</span></h2><p class="lede">Next: Primer 03 — Databases, Indexes &amp; Caches.</p><div class="practice-bar"><a class="practice-pill" href="./03-databases-indexes-and-caches.html">Next Primer: Databases &amp; Caches →</a><a class="practice-pill" href="./index.html">All 6 Primers →</a></div></div>
+        <section class="slide visual-slide" data-title="Ready for Networking & APIs!" data-notes="That is the whole web and API loop in one picture: DNS translates names to IP addresses, HTTP carries structured envelopes, JSON keeps data machine-readable, status codes tell your app whether to succeed, fix, or retry, and streaming delivers words live so users never stare at a frozen screen.">
+          <div class="slide-copy"><div class="eyebrow">Foundations</div><h2>Networking &amp; APIs <span class="cool">unlocked</span></h2><p class="lede">Next: Databases, Indexes &amp; Caches.</p><div class="practice-bar"><a class="practice-pill" href="./03-databases-indexes-and-caches.html">Next: Databases &amp; Caches →</a><a class="practice-pill" href="./index.html">All Foundations →</a></div></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Unlocks in System Design</strong><span>DNS/TLS/HTTP3 (02), Load Balancers (03), Rate Limiting (16), Gateways (18)</span></div>
             <div class="flow-step"><strong>Unlocks in AI Engineering</strong><span>LLM APIs &amp; Streaming (06), Structured Outputs (11), MCP (20)</span></div>

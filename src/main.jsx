@@ -427,7 +427,7 @@ function App() {
               <p className="eyebrow">Open Engineering Studio · Built for Visual Learners</p>
               <h1 id="hero-title">Hello, I’m <em>Arpitha.</em></h1>
               <p className="hero-intro">
-                I’ve been building software since 2016 (back when code was still typed by hand), including as a Senior Software Engineer at Microsoft—where we won a global Hackathon grand prize for building digital agent workers with identity. Here, I share the visual mental models, failure modes, and interactive simulators I wish I’d had along the way.
+                I’ve been building software since 2016 (back when code was still typed by hand), including as a Senior Software Engineer at Microsoft where we won a global Hackathon grand prize for building digital agent workers with identity. Here, I share the visual mental models, failure modes, and interactive simulators.
               </p>
               <div className="hero-actions">
                 <a className="button button-primary" href={`${import.meta.env.BASE_URL}video-slides/`}>
@@ -445,8 +445,8 @@ function App() {
                 <p className="card-label">Open Engineering Studio</p>
                 <ul className="card-values">
                   <li>First principles.</li>
-                  <li>Real code &amp; math.</li>
-                  <li>Production-tested.</li>
+                  <li>Built to tinker.</li>
+                  <li>Driven by curiosity.</li>
                 </ul>
                 <div className="hero-quick-links">
                   <a className="quick-pill" href={`${import.meta.env.BASE_URL}video-slides/foundations/`}>Foundations (Start Here) →</a>
@@ -467,7 +467,7 @@ function App() {
                 <h2 id="studio-title">Systems &amp; AI, <span>Built to Practice</span></h2>
               </div>
               <p className="studio-sub">
-                Start with a full 28-deck video series, experiment in live traffic &amp; RAG simulators, or test yourself with a 45-minute mock interview whiteboard.
+                Start with a full video series, experiment in live traffic &amp; RAG simulators, or test yourself with a 45-minute mock interview whiteboard.
               </p>
             </div>
             <div className="studio-grid">
@@ -640,8 +640,8 @@ function App() {
             <div className="about-content">
               <h2 id="about-title">I’m interested in the space between <span>people, ideas,</span> and <span>technology.</span></h2>
               <div className="about-columns">
-                <p>I like poking at messy, unclear problems until they finally click—and then turning that aha moment into something visual and useful. Perpetually learning how to do it better.ß</p>
-                <p>Outside work, I’m usually with family, deep in a book, podcast, or good series and quietly noticing the tiny UX details that make apps easier (or harder) to use.</p>
+                <p>I like poking at messy, unclear problems until they finally click—and then turning that aha moment into something visual and useful. Perpetually learning how to do it better.</p>
+                <p>Outside work, I am usually with family, deep in a book, listening to a podcast, or watching a good series (debatable based on one's interests) and quietly noticing the tiny UX details that make apps easier (or harder) to use.</p>
               </div>
             </div>
           </section>

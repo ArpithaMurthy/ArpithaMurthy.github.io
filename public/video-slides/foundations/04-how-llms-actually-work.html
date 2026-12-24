@@ -868,8 +868,8 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="How Large Language Models Actually Work" data-notes="Before jumping into prompt engineering, KV caches, or sampling math, let us demystify what an LLM actually does in plain English—tokens, next-word prediction, context windows, temperature, and hallucinations.">
-          <div class="slide-copy"><div class="eyebrow">PRIMER 04 · AI CORE</div><h1>How <span class="accent">Large Language Models</span> Work</h1><p class="lede">Tokens, next-word prediction, the context prep table, temperature's wheel, and why models hallucinate.</p></div>
+        <section class="slide active title-slide visual-slide" data-title="How Large Language Models Actually Work" data-notes="Large Language Models—or LLMs—can feel like magic, yet the core engine inside them is surprisingly simple. Before diving into advanced AI engineering, let us unpack the five ideas behind every LLM: tokens, next-word prediction, context windows, temperature, and hallucinations.">
+          <div class="slide-copy"><div class="eyebrow">FOUNDATIONS · AI CORE</div><h1>How <span class="accent">Large Language Models</span> Work</h1><p class="lede">Tokens, next-word prediction, the context prep table, temperature's wheel, and why models hallucinate.</p></div>
           <figure class="illustration"><svg viewBox="0 0 600 320" role="img" aria-hidden="true">
             <rect class="svg-device" x="40" y="100" width="160" height="120" rx="14"/>
             <text x="120" y="155" text-anchor="middle" fill="#f9fafb" font-size="14" font-weight="800">"The sky is"</text>
@@ -885,7 +885,7 @@
           </svg></figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Tokens: Word-Pieces, Not Whole Words" data-notes="AI models do not read letters or whole words—they read tokens, which are common chunks of words, roughly three-quarters of a word each. Short words like cat are one token, while longer words like unbelievable split into three pieces. Both speed and API bills are measured in tokens.">
+        <section class="slide visual-slide" data-title="Tokens: Word-Pieces, Not Whole Words" data-notes="First, AI models do not read letters or whole words—they read tokens, which are common chunks of words, roughly three-quarters of a word each. Short words like 'cat' are one token, while longer words like 'unbelievable' split into three pieces: 'un', 'believ', and 'able.' Everything—speed, memory, and API bills—is measured in tokens.">
           <div class="slide-copy"><div class="eyebrow">Building Blocks</div><h2><span class="cool">Tokens</span> are the Lego bricks of AI text</h2><p class="lede">1 token ≈ ¾ of an English word. Every prompt and reply is split into token IDs.</p></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>"cat"</strong><span>1 token</span></div>
@@ -894,7 +894,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="One Token at a Time" data-notes="An LLM does not pull pre-written answers from a database. Instead, it predicts one token at a time: it reads our prompt, picks the next token, appends it to the end, and repeats the loop until it finishes the sentence.">
+        <section class="slide visual-slide" data-title="One Token at a Time" data-notes="Second, an LLM does not look up finished paragraphs in a database. Instead, it predicts just one token at a time: it reads your prompt, picks the next token, glues that token onto the end, and feeds the whole sentence right back into itself to pick the word after that—over and over until it finishes.">
           <div class="slide-copy"><div class="eyebrow">How It Writes</div><h2>Predicting <span class="accent">one next token</span> in a loop</h2><p class="lede">Each generated word gets fed right back in to predict the word after it.</p></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Pass 1</strong><span><code>"The capital of France is"</code> → picks <code>"Paris"</code></span></div>
@@ -902,7 +902,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Context Window: The Chef's Prep Table" data-notes="You will often hear about a model's context window—say 128k tokens. Picture it as a fixed-size chef's prep table: our instructions, chat history, pasted documents, and the model's reply all have to fit on that single table at once.">
+        <section class="slide visual-slide" data-title="Context Window: The Chef's Prep Table" data-notes="Third, every model has a finite working memory called its context window—for example, 128,000 tokens. Picture it as a chef's stainless-steel prep table: your instructions, chat history, pasted documents, and the model's reply all have to fit on that single table at once, or older context falls off.">
           <div class="slide-copy"><div class="eyebrow">Memory Limit</div><h2>The <span class="cool">context window</span> is a finite prep table</h2><p class="lede">Everything the model needs to see—plus its own reply—must fit inside this token limit.</p></div>
           <div class="compare-grid">
             <div class="compare-card cool-card"><span class="compare-tag">Fits on Table</span><h3>Rules + Docs + Reply</h3><p>System prompt + conversation + retrieved text + output tokens.</p></div>
@@ -910,7 +910,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Temperature: The Surprise Knob" data-notes="How does the model pick among possible next words? Imagine a spinning prize wheel where likely words get big slices and rare words get tiny slivers. Temperature is the surprise knob: at zero, it always picks the #1 slice; turn it up, and smaller slices get a chance to win.">
+        <section class="slide visual-slide" data-title="Temperature: The Surprise Knob" data-notes="Fourth, how does the model choose among possible next words? Imagine a spinning prize wheel where likely words get giant slices and weird words get tiny slivers. Temperature is the surprise knob: turn it down to zero and it always picks the #1 slice; turn it up and smaller slices get a chance to win, trading accuracy for creativity.">
           <div class="slide-copy"><div class="eyebrow">Creativity vs. Focus</div><h2><span class="accent">Temperature</span> dials surprise</h2><p class="lede">Low temperature = predictable and factual. High temperature = varied and creative.</p></div>
           <div class="compare-grid">
             <div class="compare-card cool-card"><span class="compare-tag">T = 0.0</span><h3>Deterministic Focus</h3><p>Always picks the top guess—best for data extraction and code.</p></div>
@@ -918,7 +918,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Why Models Hallucinate" data-notes="Why do LLMs sometimes invent fake facts with total confidence? Because they are trained to sound fluent, not to check a truth database—like a brilliant improv actor on stage without an encyclopedia. To stop hallucinations in real apps, we ground them with real documents and verify outputs in code.">
+        <section class="slide visual-slide" data-title="Why Models Hallucinate" data-notes="Finally, why do LLMs sometimes invent fake facts with total confidence? Because they are trained to sound smooth and plausible, not to check a truth table—like a brilliant improv actor on stage without an encyclopedia. To stop hallucinations in real apps, we give the model real source documents and verify its claims in code.">
           <div class="slide-copy"><div class="eyebrow">The Core Risk</div><h2><span class="accent">Fluency</span> is not <span class="cool">truth</span></h2><p class="lede">An LLM guesses plausible continuations—it doesn't know what it doesn't know.</p></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>What Fails</strong><span>Yelling "DO NOT HALLUCINATE!" in the prompt</span></div>
@@ -926,8 +926,8 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Ready for AI Engineering Core!" data-notes="We now understand tokens, next-word prediction, context windows, temperature, and hallucinations. Next, let us see how AI searches private company documents using embeddings and RAG.">
-          <div class="slide-copy"><div class="eyebrow">Primer 04 Complete</div><h2>LLM core concepts <span class="cool">unlocked</span></h2><p class="lede">Next: Primer 05 — Embeddings, Vector Search &amp; RAG.</p><div class="practice-bar"><a class="practice-pill" href="./05-embeddings-vectors-and-rag.html">Next Primer: Embeddings &amp; RAG →</a><a class="practice-pill" href="../ai-engineer/index.html">AI Engineering Series →</a></div></div>
+        <section class="slide visual-slide" data-title="Ready for AI Engineering Core!" data-notes="Putting it all together: LLMs read and write in word-piece tokens, generate one token at a time in a loop, fit everything onto one finite context prep table, spin a temperature-controlled wheel to pick words, and need real grounding plus code checks to stay truthful.">
+          <div class="slide-copy"><div class="eyebrow">Foundations</div><h2>LLM core concepts <span class="cool">unlocked</span></h2><p class="lede">Next: Embeddings, Vector Search &amp; RAG.</p><div class="practice-bar"><a class="practice-pill" href="./05-embeddings-vectors-and-rag.html">Next: Embeddings &amp; RAG →</a><a class="practice-pill" href="../ai-engineer/index.html">AI Engineering Series →</a></div></div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Unlocks in AI Engineering</strong><span>Decks 01–10 (Tokens, Decoding, Context Windows, Prompts)</span></div>
           </div>
