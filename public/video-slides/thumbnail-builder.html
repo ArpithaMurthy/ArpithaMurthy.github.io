@@ -282,6 +282,12 @@
               </select>
             </label>
           </div>
+          <label class="field">
+            Foundations (7)
+            <select id="fn-episode-select">
+              <option value="">Foundations topic...</option>
+            </select>
+          </label>
         </div>
 
         <div class="group">
@@ -362,6 +368,7 @@
               Overlay placement
               <select id="portrait-pos">
                 <option value="left-overlay">Left Overlay (Hero Style)</option>
+                <option value="bottom-left">Bottom-Left Corner (Borderless)</option>
                 <option value="right-overlay">Right Overlay (Borderless)</option>
                 <option value="bottom-right">Bottom-Right Corner (Borderless)</option>
                 <option value="off">Off (graphic only)</option>
@@ -487,6 +494,16 @@
           visualType: "tap-send",
           mockTitle: "How Computers Actually Work (No Jargon)",
         },
+      };
+
+      const FOUNDATIONS_EPISODE_PRESETS = {
+        "01": { showBadge: false, badgeText: "FOUNDATIONS", line1: "COMPUTERS", line2: "NO JARGON", subtitle: "CPU · GPU · RAM · Processes · Threads", accentColor: "#ffc27a", fontScale: 98, visualType: "tap-send", mockTitle: "How Computers, Memory & Processes Work (No Jargon)" },
+        "02": { showBadge: false, badgeText: "FOUNDATIONS", line1: "INTERNET &", line2: "APIs", subtitle: "DNS · HTTP · JSON · Status Codes · Streaming", accentColor: "#72d6cf", fontScale: 100, visualType: "dns-lookup", mockTitle: "How the Internet, HTTP & APIs Actually Work" },
+        "03": { showBadge: false, badgeText: "FOUNDATIONS", line1: "DATABASES", line2: "& CACHES", subtitle: "SQL vs NoSQL · Indexes · Redis · Shards", accentColor: "#ffc27a", fontScale: 98, visualType: "consistent-hash", mockTitle: "Databases, Indexes, Caches & Sharding Explained Simply" },
+        "04": { showBadge: false, badgeText: "FOUNDATIONS", line1: "HOW LLMs", line2: "WORK", subtitle: "Tokens · Context · Temperature · Grounding", accentColor: "#72d6cf", fontScale: 100, visualType: "ai-patterns", mockTitle: "How Large Language Models Actually Work (Tokens to Hallucinations)" },
+        "05": { showBadge: false, badgeText: "FOUNDATIONS", line1: "EMBEDDINGS", line2: "& RAG", subtitle: "Vectors · Cosine · Hybrid Search · Citations", accentColor: "#ffc27a", fontScale: 98, visualType: "rag-pipeline", mockTitle: "Embeddings, Vector Search & RAG Explained Visually" },
+        "06": { showBadge: false, badgeText: "FOUNDATIONS", line1: "JSON, TOOLS", line2: "& AGENTS", subtitle: "Schemas · Tool Calls · ReAct · Evals", accentColor: "#72d6cf", fontScale: 96, visualType: "agent-loop", mockTitle: "Structured JSON, Tool Calling, AI Agents & Evals" },
+        "07": { showBadge: false, badgeText: "FOUNDATIONS", line1: "QUEUES, AUTH", line2: "& LORA", subtitle: "Retries · Circuit Breakers · Security · LoRA", accentColor: "#ffc27a", fontScale: 94, visualType: "eval-ops", mockTitle: "Queues, Resilience, AI Security & Fine-Tuning Explained" },
       };
 
       const EPISODE_PRESETS = {
@@ -887,6 +904,7 @@
         feedTitlePreview: document.querySelector("#feed-title-preview"),
         episodeSelect: document.querySelector("#episode-select"),
         sdEpisodeSelect: document.querySelector("#sd-episode-select"),
+        fnEpisodeSelect: document.querySelector("#fn-episode-select"),
       };
 
       Object.entries(EPISODE_PRESETS).forEach(([ep, p]) => {
@@ -900,6 +918,12 @@
         opt.value = ep;
         opt.textContent = `${ep} · ${p.line1} ${p.line2}`;
         els.sdEpisodeSelect.append(opt);
+      });
+      Object.entries(FOUNDATIONS_EPISODE_PRESETS).forEach(([ep, p]) => {
+        const opt = document.createElement("option");
+        opt.value = ep;
+        opt.textContent = `${ep} · ${p.line1} ${p.line2}`;
+        els.fnEpisodeSelect.append(opt);
       });
 
       function roundRectPath(c, x, y, w, h, r) {
@@ -1556,16 +1580,17 @@
           c.shadowOffsetY = 4;
           c.drawImage(img, cx - dw / 2, 720 - dh, dw, dh);
           c.restore();
-        } else if (mode === "bottom-right") {
-          const cx = 1115;
-          const targetH = 420;
+        } else if (mode === "bottom-right" || mode === "bottom-left") {
+          const isLeft = mode === "bottom-left";
+          const cx = isLeft ? 185 : 1115;
+          const targetH = isLeft ? 290 : 420;
           const scale = targetH / img.height;
           const dw = img.width * scale;
           const dh = img.height * scale;
           c.save();
           c.shadowColor = "rgba(4, 9, 18, 0.62)";
           c.shadowBlur = 24;
-          c.shadowOffsetX = -6;
+          c.shadowOffsetX = isLeft ? 6 : -6;
           c.drawImage(img, cx - dw / 2, 720 - dh, dw, dh);
           c.restore();
         }
@@ -1676,6 +1701,7 @@
 
         const isLeftOverlay = Boolean(portraitImage && state.portraitPos === "left-overlay");
         const isRightOverlay = Boolean(portraitImage && state.portraitPos === "right-overlay");
+        const isBottomLeft = Boolean(portraitImage && state.portraitPos === "bottom-left");
 
         // Right-side diagram graphic (shown when not replaced by right-overlay hero cutout)
         if (!isRightOverlay && !isLeftOverlay) {
@@ -1697,12 +1723,13 @@
         // Typography layout adjusts automatically for Left Overlay (hero right-side stack) vs Left stack
         const textX = isLeftOverlay ? 560 : 78;
         const maxWidth = isLeftOverlay ? 648 : ((state.visualType === "none" && (!portraitImage || state.portraitPos === "off")) ? 1120 : 590);
-        let topY = isLeftOverlay ? 168 : 148;
+        let topY = isLeftOverlay ? 168 : (isBottomLeft ? 78 : 148);
         if (state.showBadge && state.badgeText.trim()) {
           targetCtx.save();
           targetCtx.font = "800 22px Inter, system-ui, sans-serif";
           const badgeW = Math.min(maxWidth, targetCtx.measureText(state.badgeText.toUpperCase()).width + 44);
-          roundRectPath(targetCtx, textX, isLeftOverlay ? 104 : 92, badgeW, 46, 23);
+          const badgeY = isLeftOverlay ? 104 : (isBottomLeft ? 60 : 92);
+          roundRectPath(targetCtx, textX, badgeY, badgeW, 46, 23);
           targetCtx.fillStyle = "rgba(255, 194, 122, 0.14)";
           targetCtx.fill();
           targetCtx.lineWidth = 2;
@@ -1712,9 +1739,9 @@
           targetCtx.fillStyle = state.accentColor;
           targetCtx.textAlign = "left";
           targetCtx.textBaseline = "middle";
-          targetCtx.fillText(state.badgeText.toUpperCase(), textX + 22, isLeftOverlay ? 128 : 116);
+          targetCtx.fillText(state.badgeText.toUpperCase(), textX + 22, badgeY + 24);
           targetCtx.restore();
-          topY = isLeftOverlay ? 196 : 190;
+          topY = isLeftOverlay ? 196 : (isBottomLeft ? 124 : 190);
         }
 
         const scale = Number(state.fontScale) / 100;
@@ -1825,11 +1852,13 @@
           if (!raw) return false;
           const parsed = JSON.parse(raw);
           if (parsed && parsed.state) {
-            const pTrack = typeof parsed.activePreset === "string" && parsed.activePreset.startsWith("sd-") ? "sd" : "ai";
-            const epKey = typeof parsed.activePreset === "string" && (parsed.activePreset.startsWith("ep-") || parsed.activePreset.startsWith("ai-") || parsed.activePreset.startsWith("sd-"))
+            const pTrack = typeof parsed.activePreset === "string" && parsed.activePreset.startsWith("sd-")
+              ? "sd"
+              : (typeof parsed.activePreset === "string" && parsed.activePreset.startsWith("fn-") ? "fn" : "ai");
+            const epKey = typeof parsed.activePreset === "string" && (parsed.activePreset.startsWith("ep-") || parsed.activePreset.startsWith("ai-") || parsed.activePreset.startsWith("sd-") || parsed.activePreset.startsWith("fn-"))
               ? parsed.activePreset.slice(3)
               : "";
-            const pDict = pTrack === "sd" ? SD_EPISODE_PRESETS : EPISODE_PRESETS;
+            const pDict = pTrack === "sd" ? SD_EPISODE_PRESETS : (pTrack === "fn" ? FOUNDATIONS_EPISODE_PRESETS : EPISODE_PRESETS);
             activePreset = PRESETS[parsed.activePreset]
               ? parsed.activePreset
               : (pDict[epKey] ? parsed.activePreset : "tap-send");
@@ -1857,6 +1886,7 @@
             }
             if (epKey && pDict[epKey]) {
               if (pTrack === "sd") els.sdEpisodeSelect.value = epKey;
+              else if (pTrack === "fn") els.fnEpisodeSelect.value = epKey;
               else els.episodeSelect.value = epKey;
             }
             updatePresetButtons();
@@ -1917,6 +1947,7 @@
           activePreset = btn.dataset.preset;
           els.episodeSelect.value = "";
           if (els.sdEpisodeSelect) els.sdEpisodeSelect.value = "";
+          if (els.fnEpisodeSelect) els.fnEpisodeSelect.value = "";
           state = { ...state, ...PRESETS[activePreset] };
           updatePresetButtons();
           syncInputs();
@@ -1926,15 +1957,21 @@
       });
 
       function applyEpisodePreset(ep, track = "ai") {
-        const dict = track === "sd" ? SD_EPISODE_PRESETS : EPISODE_PRESETS;
+        const dict = track === "sd" ? SD_EPISODE_PRESETS : (track === "fn" ? FOUNDATIONS_EPISODE_PRESETS : EPISODE_PRESETS);
         if (!dict[ep]) return;
         activePreset = `${track}-${ep}`;
         if (track === "sd") {
           els.sdEpisodeSelect.value = ep;
           els.episodeSelect.value = "";
+          els.fnEpisodeSelect.value = "";
+        } else if (track === "fn") {
+          els.fnEpisodeSelect.value = ep;
+          els.episodeSelect.value = "";
+          els.sdEpisodeSelect.value = "";
         } else {
           els.episodeSelect.value = ep;
           els.sdEpisodeSelect.value = "";
+          els.fnEpisodeSelect.value = "";
         }
         state = { ...state, ...dict[ep] };
         updatePresetButtons();
@@ -1948,6 +1985,9 @@
       });
       els.sdEpisodeSelect.addEventListener("change", () => {
         if (els.sdEpisodeSelect.value) applyEpisodePreset(els.sdEpisodeSelect.value, "sd");
+      });
+      els.fnEpisodeSelect.addEventListener("change", () => {
+        if (els.fnEpisodeSelect.value) applyEpisodePreset(els.fnEpisodeSelect.value, "fn");
       });
 
       const bindField = (el, key, prop = "value") => {
@@ -2034,9 +2074,11 @@
         const base = PRESETS[activePreset]
           || (activePreset.startsWith("sd-")
             ? SD_EPISODE_PRESETS[activePreset.slice(3)]
-            : ((activePreset.startsWith("ai-") || activePreset.startsWith("ep-"))
-              ? EPISODE_PRESETS[activePreset.slice(3)]
-              : null));
+            : (activePreset.startsWith("fn-")
+              ? FOUNDATIONS_EPISODE_PRESETS[activePreset.slice(3)]
+              : ((activePreset.startsWith("ai-") || activePreset.startsWith("ep-"))
+                ? EPISODE_PRESETS[activePreset.slice(3)]
+                : null)));
         state = { ...(base || PRESETS["tap-send"]), portraitPos: portraitImage ? state.portraitPos : "off", safeZones: true };
         syncInputs();
         drawAll();
