@@ -849,7 +849,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Networking: DNS, TLS 1.3 &amp; HTTP/3 QUIC" data-notes="Before a single line of your API handler ever executes, every request runs an invisible gauntlet: DNS lookup, BGP routing, TCP congestion slow start, TLS handshakes, and HTTP framing. Today we'll trace every millisecond on the wire—including why QUIC fuses transport and TLS 1.3 into one round trip, why TCP stalls HTTP/2 streams on packet drop, and where QUIC migration still faces network limits.">
+        <section class="slide active title-slide visual-slide" data-title="Networking: DNS, TLS 1.3 &amp; HTTP/3 QUIC" data-notes="Before a single line of your Application Programming Interface (API) handler ever executes, every request runs an invisible gauntlet: Domain Name System (DNS) lookup, Border Gateway Protocol (BGP) routing, Transmission Control Protocol (TCP) congestion slow start, Transport Layer Security (TLS) handshakes, and Hypertext Transfer Protocol (HTTP) framing. Today we'll trace every millisecond on the wire—including why QUIC fuses transport and TLS 1.3 into one round trip, why TCP stalls HTTP/2 streams on packet drop, and where QUIC migration still faces network limits.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Networking: <span class="accent">DNS, TLS 1.3</span> &amp; HTTP/3 QUIC</h1>
@@ -907,7 +907,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="The Six-Hour BGP &amp; DNS Vanishing Act" data-notes="On October 4, 2021, one backbone configuration mistake pulled Border Gateway Protocol routes for a major social platform off the global internet for hours. Even though its application servers were completely healthy inside their datacenters, its authoritative DNS nameservers disappeared too. Once resolver caches expired, billions of client lookups hit SERVFAIL, hammering global resolvers with retry floods while origin CPUs sat practically idle at zero percent. Healthy servers mean nothing if clients can't resolve your name or route a packet.">
+        <section class="slide cinematic-slide" data-title="The Six-Hour BGP &amp; DNS Vanishing Act" data-notes="On October 4, 2021, one backbone configuration mistake pulled Border Gateway Protocol routes for a major social platform off the global internet for hours. Even though its application servers were completely healthy inside their datacenters, its authoritative DNS nameservers disappeared too. Once resolver caches expired, billions of client lookups hit SERVFAIL, hammering global resolvers with retry floods while origin Central Processing Units (CPUs) sat practically idle at zero percent. Healthy servers mean nothing if clients can't resolve your name or route a packet.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real-World Outage</div>
             <h1>Healthy servers mean nothing if <span class="rose">DNS &amp; BGP</span> vanish.</h1>
@@ -953,7 +953,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Postal Directory, Vault &amp; Multi-Lane Ferry" data-notes="You can picture the entire network stack as sending sensitive cargo across a city.&#10;&#10;First, DNS is directory assistance: you ask a concierge for the street address of a storefront rather than memorizing coordinates, and you jot the address on a sticky note for one hour—that is your TTL.&#10;&#10;Second, TCP plus TLS 1.3 is a numbered armored truck: you verify the recipient is home, agree on a secret padlock key, and number every crate so none arrive scrambled.&#10;&#10;Finally, HTTP/2 over TCP puts every crate on a single-lane bridge—if crate two falls off, crates three and four wait behind the tow truck. HTTP/3 over QUIC splits cargo across independent ferry lanes so one delayed crate never stalls the others.">
+        <section class="slide visual-slide" data-title="Analogy: Postal Directory, Vault &amp; Multi-Lane Ferry" data-notes="You can picture the entire network stack as sending sensitive cargo across a city.&#10;&#10;First, DNS is directory assistance: you ask a concierge for the street address of a storefront rather than memorizing coordinates, and you jot the address on a sticky note for one hour—that is your Time-to-Live (TTL).&#10;&#10;Second, TCP plus TLS 1.3 is a numbered armored truck: you verify the recipient is home, agree on a secret padlock key, and number every crate so none arrive scrambled.&#10;&#10;Finally, HTTP/2 over TCP puts every crate on a single-lane bridge—if crate two falls off, crates three and four wait behind the tow truck. HTTP/3 over QUIC splits cargo across independent ferry lanes so one delayed crate never stalls the others.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Address lookup, <span class="accent">armored convoy</span>, and ferry lanes.</h2>
@@ -992,7 +992,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="How Recursive DNS Resolution Actually Works" data-notes="Notice what happens the moment you type an uncached hostname. Your OS checks local browser and stub caches first; on a miss, it calls a shared recursive resolver like your ISP or 1.1.1.1. If that regional cache is also cold, the resolver walks the DNS tree: Root servers point to dot-com Top-Level Domain servers, which point straight to the domain's Authoritative Nameserver for the final IP record and TTL. After that first lookup, cached answers let repeat visitors skip the long walk completely.">
+        <section class="slide visual-slide" data-title="How Recursive DNS Resolution Actually Works" data-notes="Notice what happens the moment you type an uncached hostname. Your Operating System (OS) checks local browser and stub caches first; on a miss, it calls a shared recursive resolver like your Internet Service Provider (ISP) or 1.1.1.1. If that regional cache is also cold, the resolver walks the DNS tree: Root servers point to dot-com Top-Level Domain servers, which point straight to the domain's Authoritative Nameserver for the final Internet Protocol (IP) record and TTL. After that first lookup, cached answers let repeat visitors skip the long walk completely.">
           <div class="slide-copy">
             <div class="eyebrow">Name Resolution</div>
             <h2>The 4-Hop <span class="accent">DNS Resolution</span> Chain</h2>
@@ -1049,7 +1049,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide" data-title="GeoDNS vs. BGP Anycast &amp; DNS TTL Traps" data-notes="At global scale, you steer traffic in two places—and both come with painful gotchas. GeoDNS picks a regional IP at lookup time using resolver or client-subnet signals, which gets sluggish if remote users rely on centralized resolvers or stubborn caches. BGP Anycast announces one shared IP from dozens of edges so routers pick paths via routing policy and network topology—not strictly shortest miles. And watch your DNS TTLs: five seconds hammers authoritative servers and gets clamped by ISPs anyway, while 24 hours pins users onto a dead region long after an outage.">
+        <section class="slide" data-title="GeoDNS vs. BGP Anycast &amp; DNS TTL Traps" data-notes="At global scale, you steer traffic in two places—and both come with painful gotchas. Geographic DNS (GeoDNS) picks a regional IP at lookup time using resolver or client-subnet signals, which gets sluggish if remote users rely on centralized resolvers or stubborn caches. BGP Anycast announces one shared IP from dozens of edges so routers pick paths via routing policy and network topology—not strictly shortest miles. And watch your DNS TTLs: five seconds hammers authoritative servers and gets clamped by ISPs anyway, while 24 hours pins users onto a dead region long after an outage.">
           <div class="eyebrow">Global Traffic Steering</div>
           <h2>GeoDNS vs. <span class="accent">BGP Anycast</span> &amp; TTL Traps</h2>
           <p class="lede">GeoDNS steers at name lookup time; BGP Anycast steers at packet routing time—and extreme DNS TTLs bite both sides.</p>
@@ -1102,7 +1102,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Worked Latency Math: Cold vs. Warm Connections" data-notes="Add up the wire math on a cold 60-millisecond origin link: 25 milliseconds for DNS, one 60-millisecond TCP handshake, two round trips totaling 120 milliseconds for TLS 1.2, and three slow-start round trips—180 milliseconds—to finish receiving our modeled 100-kilobyte payload. That hits 385 milliseconds total response delivery before adding server compute time! Now move that API behind a 12-millisecond edge PoP with QUIC: a fresh handshake plus a tiny reply lands around 24 milliseconds, and a warm reused stream delivers a small response in a single 12-millisecond round trip.">
+        <section class="slide visual-slide" data-title="Worked Latency Math: Cold vs. Warm Connections" data-notes="Add up the wire math on a cold 60-millisecond origin link: 25 milliseconds for DNS, one 60-millisecond TCP handshake, two round trips totaling 120 milliseconds for TLS 1.2, and three slow-start round trips—180 milliseconds—to finish receiving our modeled 100-kilobyte payload. That hits 385 milliseconds total response delivery before adding server compute time! Now move that API behind a 12-millisecond edge Point of Presence (PoP) with QUIC: a fresh handshake plus a tiny reply lands around 24 milliseconds, and a warm reused stream delivers a small response in a single 12-millisecond round trip.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Latency Math</div>
             <h2>Counting Every <span class="cool">Round-Trip Millisecond</span></h2>
@@ -1127,7 +1127,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide cinematic-slide" data-title="TLS 1.2 vs. TLS 1.3 vs. QUIC 1-RTT Handshakes" data-notes="Watch the difference on the wire between legacy TCP plus TLS 1.2 and modern QUIC with TLS 1.3. On the top track, TCP first burns one round trip on SYN and SYN-ACK before TLS even starts. Then TLS 1.2 burns two more round trips negotiating cipher suites, verifying certificates, and exchanging Diffie-Hellman keys—meaning three full round trips vanish before an HTTP GET leaves the browser. On the bottom track, QUIC builds TLS 1.3 right inside its very first UDP packet. ClientHello and cryptographic key shares ride together on flight one, and the server replies with ServerHello, certificate, and EncryptedExtensions immediately—cutting setup down to one round trip, or zero on resumption.">
+        <section class="slide cinematic-slide" data-title="TLS 1.2 vs. TLS 1.3 vs. QUIC 1-RTT Handshakes" data-notes="Watch the difference on the wire between legacy TCP plus TLS 1.2 and modern QUIC with TLS 1.3. On the top track, TCP first burns one round trip on SYN and SYN-ACK before TLS even starts. Then TLS 1.2 burns two more round trips negotiating cipher suites, verifying certificates, and exchanging Diffie-Hellman keys—meaning three full round trips vanish before an HTTP GET leaves the browser. On the bottom track, QUIC builds TLS 1.3 right inside its very first User Datagram Protocol (UDP) packet. ClientHello and cryptographic key shares ride together on flight one, and the server replies with ServerHello, certificate, and EncryptedExtensions immediately—cutting setup down to one round trip, or zero on resumption.">
           <div class="cinematic-heading">
             <div class="eyebrow">Handshake Evolution</div>
             <h1>QUIC fuses transport &amp; crypto into <span class="cool">1 single RTT.</span></h1>
@@ -1180,7 +1180,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="TLS 1.3 Security: Forward Secrecy &amp; 0-RTT Replay Risk" data-notes="Two cryptographic checks interviewers probe immediately on TLS 1.3.&#10;&#10;First: full 1-RTT ephemeral Diffie-Hellman key exchange guarantees forward secrecy—meaning even stolen server private keys tomorrow can't decrypt today's recorded traffic, though session resumption modes behave differently.&#10;&#10;Second: zero-RTT lets returning visitors piggyback encrypted HTTP data on packet one using a pre-shared ticket—but an attacker can replay that first packet! Checking 'is it GET' isn't enough if a GET mutates state: allow 0-RTT only on strictly replay-safe endpoints backed by server anti-replay windows, and never on checkout or payments.">
+        <section class="slide" data-title="TLS 1.3 Security: Forward Secrecy &amp; 0-RTT Replay Risk" data-notes="Two cryptographic checks interviewers probe immediately on TLS 1.3.&#10;&#10;First: full 1-Round-Trip Time (1-RTT) ephemeral Diffie-Hellman key exchange guarantees forward secrecy—meaning even stolen server private keys tomorrow can't decrypt today's recorded traffic, though session resumption modes behave differently.&#10;&#10;Second: zero-RTT lets returning visitors piggyback encrypted HTTP data on packet one using a pre-shared ticket—but an attacker can replay that first packet! Checking 'is it GET' isn't enough if a GET mutates state: allow 0-RTT only on strictly replay-safe endpoints backed by server anti-replay windows, and never on checkout or payments.">
           <div class="eyebrow">Cryptographic Tradeoffs</div>
           <h2>TLS 1.3: <span class="accent">1-RTT Security</span> vs. 0-RTT Replay Risk</h2>
           <p class="lede">TLS 1.3 supports forward-secret key exchange; 0-RTT requires careful replay-safe application design.</p>
@@ -1285,7 +1285,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Measure DNS, TCP, TLS &amp; QUIC Timing" data-notes="Notice what happens across your actual network path phase by phase. Run dig with plus-trace on api.github.com to walk Root, TLD, and Authoritative referrals live, then repeat it once to see resolver caching slash lookup time.&#10;&#10;Next, run curl with timing format flags across HTTP/2 and HTTP/3 to separate DNS lookup, TCP connect, TLS handshake, and Time-to-First-Byte cleanly—always keeping cache warmup and connection reuse consistent before judging one protocol faster than another.">
+        <section class="slide" data-title="Worked Walkthrough: Measure DNS, TCP, TLS &amp; QUIC Timing" data-notes="Notice what happens across your actual network path phase by phase. Run dig with plus-trace on api.github.com to walk Root, Top-Level Domain (TLD), and Authoritative referrals live, then repeat it once to see resolver caching slash lookup time.&#10;&#10;Next, run curl with timing format flags across HTTP/2 and HTTP/3 to separate DNS lookup, TCP connect, TLS handshake, and Time-to-First-Byte cleanly—always keeping cache warmup and connection reuse consistent before judging one protocol faster than another.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Inspect Wire Timings in 5 Minutes</span></h2>
           <div class="lab-card">
@@ -1319,7 +1319,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Networking and Application Latency" data-notes="Always profile the network path before rewriting application code: separate DNS cache misses, connection handshakes, slow-start ramp-up, and response transfer time cleanly. Keep DNS TTLs balanced, reuse warm edge connections, pair TLS 1.3 forward secrecy with replay-safe 0-RTT discipline, and deploy HTTP/3 QUIC where UDP path isolation and mobile migration shine. Next up: once traffic reaches your edge, how do L4 Direct Server Return and L7 Reverse Proxies keep clusters alive without dropping connections?">
+        <section class="slide visual-slide" data-title="Summary: Networking and Application Latency" data-notes="Always profile the network path before rewriting application code: separate DNS cache misses, connection handshakes, slow-start ramp-up, and response transfer time cleanly. Keep DNS TTLs balanced, reuse warm edge connections, pair TLS 1.3 forward secrecy with replay-safe 0-RTT discipline, and deploy HTTP/3 QUIC where UDP path isolation and mobile migration shine. Next up: once traffic reaches your edge, how do Layer 4 (L4) Direct Server Return and Layer 7 (L7) Reverse Proxies keep clusters alive without dropping connections?">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Understand the network path before <span class="accent">optimizing the application.</span></h2>
