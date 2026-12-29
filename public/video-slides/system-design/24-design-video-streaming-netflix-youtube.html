@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="The Premiere Surge &amp; Monolithic Encode Crash" data-notes="Look at how naive video platforms break on both ends. On the upload side, piping a 4-gigabyte 4K file through a stateless Application Programming Interface (API) server fills proxy disk buffers, times out at 60 seconds, and drops a creator's upload at 98%—and encoding that two-hour film on a single worker takes half a day! On the playback side, serving one fixed 1080p MP4 file from a central cloud region triggers two disasters during a hit show premiere: cellular viewers hit infinite buffering spinners, while Tier-1 internet transit links congest under tens of terabits per second of prime-time egress.">
+        <section class="slide cinematic-slide" data-title="The Premiere Surge &amp; Monolithic Encode Crash" data-notes="Let's look at how naive video platforms break on both ends. On the upload side, piping a 4-gigabyte 4K file through a stateless Application Programming Interface (API) server fills proxy disk buffers, times out at 60 seconds, and drops a creator's upload at 98%—and encoding that two-hour film on a single worker takes half a day! On the playback side, serving one fixed 1080p MP4 file from a central cloud region triggers two disasters during a hit show premiere: cellular viewers hit infinite buffering spinners, while Tier-1 internet transit links congest under tens of terabits per second of prime-time egress.">
           <div class="cinematic-heading">
             <div class="eyebrow">Why Naive Video Fails</div>
             <h1>Single-pipe uploads <span class="rose">timeout</span> and central cloud streaming <span class="rose">stalls</span>.</h1>
@@ -955,7 +963,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Modular Freight &amp; Neighborhood Pantries" data-notes="Imagine moving a two-hour cinema print across the country. Instead of loading one fragile 20-gigabyte uncut reel onto a single slow truck, you slice the film cleanly between scenes into numbered four-second boxes. If box 47 falls off in the rain, you only resend box 47. Inside the depot, twenty specialized crews open different scenes simultaneously—one crew prints compact flip-book editions for phones, another prints crisp 4K editions for theaters.&#10;&#10;Finally, overnight while the highways are empty at 3 AM, you stock tomorrow's hit movies inside neighborhood ISP pantries right down the street from viewers' homes.">
+        <section class="slide visual-slide" data-title="Analogy: Modular Freight &amp; Neighborhood Pantries" data-notes="Let's imagine moving a two-hour cinema print across the country. Instead of loading one fragile 20-gigabyte uncut reel onto a single slow truck, we slice the film cleanly between scenes into numbered four-second boxes. If box 47 falls off in the rain, we only resend box 47. Inside the depot, twenty specialized crews open different scenes simultaneously—one crew prints compact flip-book editions for phones, another prints crisp 4K editions for theaters.&#10;&#10;Finally, overnight while the highways are empty at 3 AM, we stock tomorrow's hit movies inside neighborhood ISP pantries right down the street from viewers' homes.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>4-second <span class="cool">scene boxes</span> &amp; overnight <span class="accent">local pantries</span>.</h2>
@@ -1004,7 +1012,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="Capacity Math: Upload Ingest vs. Streaming Egress" data-notes="Compare the asymmetric scale between video upload and playback. Suppose 500 million daily viewers watch an average of 30 minutes per day at an average adaptive bitrate of 3 megabits per second. That consumes 675 megabytes per viewer per day—a staggering 337 petabytes of daily video egress! At peak evening hours, global bandwidth easily exceeds 30 to 50 terabits per second, explaining why ISP co-located caches are mandatory. On the creator side, 5 million daily uploads averaging 500 megabytes raw generate 2.5 petabytes of daily raw ingest, expanding to roughly 4 petabytes per day once encoded into H.264 and AOMedia Video 1 (AV1) ladder renditions.">
+        <section class="slide visual-slide" data-title="Capacity Math: Upload Ingest vs. Streaming Egress" data-notes="Let's compare the asymmetric scale between video upload and playback. Suppose 500 million daily viewers watch an average of 30 minutes per day at an average adaptive bitrate of 3 megabits per second. That consumes 675 megabytes per viewer per day—a staggering 337 petabytes of daily video egress! At peak evening hours, global bandwidth easily exceeds 30 to 50 terabits per second, explaining why ISP co-located caches are mandatory. On the creator side, 5 million daily uploads averaging 500 megabytes raw generate 2.5 petabytes of daily raw ingest, expanding to roughly 4 petabytes per day once encoded into H.264 and AOMedia Video 1 (AV1) ladder renditions.">
           <div class="slide-copy">
             <div class="eyebrow">Step 2 · Capacity Estimation</div>
             <h2>Petabyte <span class="accent">Storage</span> &amp; Terabit <span class="cool">Egress</span> Math</h2>
@@ -1027,11 +1035,11 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Direct Resumable Upload: S3 Pre-Signed URLs + TUS" data-notes="Trace how a creator uploads a 4-gigabyte video reliably over spotty Wi-Fi without touching our API server data plane.&#10;&#10;Step one: the browser sends metadata only to POST /v1/videos/uploads, receiving a video_id and either S3 multipart pre-signed chunk URLs or a TUS resumable upload endpoint.&#10;&#10;Step two: the client slices the video into 8-megabyte chunks, computes a SHA-256 checksum for each chunk, and PUTs chunks directly to S3 edge acceleration in parallel. If Wi-Fi drops mid-upload, the client queries HEAD for the exact Upload-Offset committed so far and resumes cleanly without re-uploading finished bytes.">
+        <section class="slide visual-slide" data-title="Direct Resumable Upload: S3 Pre-Signed URLs + TUS" data-notes="Let's trace how a creator uploads a 4-gigabyte video reliably over spotty Wi-Fi without touching our API server data plane.&#10;&#10;Step one: the browser sends metadata only to POST /v1/videos/uploads, receiving a video_id and either S3 multipart pre-signed chunk URLs or a TUS resumable upload endpoint.&#10;&#10;Step two: the client slices the video into 8-megabyte chunks, computes a SHA-256 checksum for each chunk, and PUTs chunks directly to S3 edge acceleration in parallel. If Wi-Fi drops mid-upload, the client queries HEAD for the exact Upload-Offset committed so far and resumes cleanly without re-uploading finished bytes.">
           <div class="slide-copy">
             <div class="eyebrow">Ingest Plane · Resumable Uploads</div>
             <h2>Client-Direct <span class="cool">S3 Pre-Signed</span> + <span class="accent">TUS</span> Protocol</h2>
-            <p class="lede">Keep multi-gigabyte media bytes completely off your stateless API servers with chunked, checksummed, resumable transfers.</p>
+            <p class="lede">Keep multi-gigabyte media bytes completely off our stateless API servers with chunked, checksummed, resumable transfers.</p>
             <ul class="takeaway-list">
               <li><strong>Zero API Bottleneck:</strong> API issues short-lived S3 pre-signed chunk URLs; client uploads straight to S3.</li>
               <li><strong>TUS Resumability:</strong> <code>HEAD /uploads/{id}</code> returns exact <code>Upload-Offset</code> after any disconnect.</li>
@@ -1081,7 +1089,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="SHA-256 &amp; Perceptual Video Deduplication" data-notes="Before spinning up fifty Graphics Processing Unit (GPU) and CPU transcoding workers, always check whether our platform has already encoded this exact video!&#10;&#10;First, compute a fast exact SHA-256 hash of the uploaded raw object as chunks assemble in S3: if another creator re-uploaded the identical viral meme, game trailer, or raw stock clip, point the new video record to the existing transcoded manifest using reference counting and skip encoding completely—saving thousands of compute hours every single day.&#10;&#10;Second, run a lightweight perceptual fingerprint by sampling one-frame-per-second keyframes for 64-bit Perceptual Hash (pHash) and audio chromaprint landmarks to catch re-muxed, cropped, watermarked, or re-compressed duplicates for Content-ID copyright matching and trust-and-safety enforcement.">
+        <section class="slide visual-slide" data-title="SHA-256 &amp; Perceptual Video Deduplication" data-notes="Before spinning up fifty Graphics Processing Unit (GPU) and CPU transcoding workers, we always check whether our platform has already encoded this exact video!&#10;&#10;First, we compute a fast exact SHA-256 hash of the uploaded raw object as chunks assemble in S3: if another creator re-uploaded the identical viral meme, game trailer, or raw stock clip, we point the new video record to the existing transcoded manifest using reference counting and skip encoding completely—saving thousands of compute hours every single day.&#10;&#10;Second, we run a lightweight perceptual fingerprint by sampling one-frame-per-second keyframes for 64-bit Perceptual Hash (pHash) and audio chromaprint landmarks to catch re-muxed, cropped, watermarked, or re-compressed duplicates for Content-ID copyright matching and trust-and-safety enforcement.">
           <div class="slide-copy">
             <div class="eyebrow">Cost &amp; Copyright Gate</div>
             <h2>SHA-256 &amp; <span class="accent">Perceptual</span> Deduplication</h2>
@@ -1106,7 +1114,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="DAG Video Transcoding &amp; GOP Segment Splitting" data-notes="Now watch the DAG transcoding pipeline turn one raw 4K upload into dozens of playable formats in minutes instead of hours.&#10;&#10;First, the Inspector validates codec headers and splits the file into video and audio tracks.&#10;&#10;Next, the GOP Splitter cuts the video cleanly on Instantaneous Decoder Refresh (IDR) keyframe boundaries into aligned 4-second segments. Why must every bitrate share identical keyframe cuts? Because when a viewer's player jumps from 1080p to 720p mid-sentence, aligned Group-of-Pictures boundaries ensure the switch lands seamlessly on an independent frame with zero artifacts! Parallel workers then encode every 4-second chunk across 360p, 720p, 1080p, and 4K in H.264 and AV1 while extracting thumbnails.">
+        <section class="slide visual-slide" data-title="DAG Video Transcoding &amp; GOP Segment Splitting" data-notes="Now let's watch the DAG transcoding pipeline turn one raw 4K upload into dozens of playable formats in minutes instead of hours.&#10;&#10;First, the Inspector validates codec headers and splits the file into video and audio tracks.&#10;&#10;Next, the GOP Splitter cuts the video cleanly on Instantaneous Decoder Refresh (IDR) keyframe boundaries into aligned 4-second segments. Why must every bitrate share identical keyframe cuts? Because when a viewer's player jumps from 1080p to 720p mid-sentence, aligned Group-of-Pictures boundaries ensure the switch lands seamlessly on an independent frame with zero artifacts! Parallel workers then encode every 4-second chunk across 360p, 720p, 1080p, and 4K in H.264 and AV1 while extracting thumbnails.">
           <div class="slide-copy">
             <div class="eyebrow">Compute Plane · DAG Pipeline</div>
             <h2>Parallel <span class="accent">GOP-Aligned</span> DAG Transcoding</h2>
@@ -1165,7 +1173,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Adaptive Bitrate Streaming: HLS (.m3u8) &amp; DASH (.mpd)" data-notes="How does playback adapt smoothly when you walk from strong home Wi-Fi into a weak subway elevator? Adaptive Bitrate Streaming puts the intelligence inside the video player! When playback starts, the client fetches a tiny text master manifest—HLS .m3u8 for Apple/web or Moving Picture Experts Group (MPEG)-DASH .mpd—listing available bitrate ladders and 4-second chunk URLs. The player monitors two live signals every four seconds: recent chunk download throughput and local playback buffer depth. If your buffer drops below six seconds on weak Long-Term Evolution (LTE), the player requests the next 4-second segment from the 360p ladder; once throughput recovers, it steps smoothly back up to 1080p or 4K.">
+        <section class="slide visual-slide" data-title="Adaptive Bitrate Streaming: HLS (.m3u8) &amp; DASH (.mpd)" data-notes="How does playback adapt smoothly when we walk from strong home Wi-Fi into a weak subway elevator? Adaptive Bitrate Streaming puts the intelligence inside the video player! When playback starts, the client fetches a tiny text master manifest, HLS .m3u8 for Apple/web or Moving Picture Experts Group (MPEG)-DASH .mpd, listing available bitrate ladders and 4-second chunk URLs. The player monitors two live signals every four seconds: recent chunk download throughput and local playback buffer depth. If our buffer drops below six seconds on weak Long-Term Evolution (LTE), the player requests the next 4-second segment from the 360p ladder; once throughput recovers, it steps smoothly back up to 1080p or 4K.">
           <div class="slide-copy">
             <div class="eyebrow">Playback Plane · ABR</div>
             <h2>Adaptive Bitrate: <span class="cool">HLS <code>.m3u8</code></span> &amp; <span class="accent">DASH <code>.mpd</code></span></h2>
@@ -1262,7 +1270,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Metadata Schema &amp; Playback Control APIs" data-notes="Separate the lightweight metadata control plane cleanly from the heavy media bytes plane. Store video records, transcoding state transitions—INIT, UPLOADED, DEDUP_CHECK, TRANSCODING, READY, or BLOCKED—and individual rendition manifest pointers in a strongly consistent relational database like PostgreSQL or CockroachDB, because metadata volume for five million videos per day is tiny compared to petabytes of video frames. When a viewer taps Play, the Playback Service validates region licensing, parental restrictions, and Digital Rights Management (DRM) keys, selects the two or three nearest healthy ISP Open Connect or public CDN edge hosts based on real-time telemetry, and returns signed manifest URLs with short Time-to-Live (TTL) Hash-based Message Authentication Code (HMAC) tokens so hotlinking is impossible.">
+        <section class="slide visual-slide" data-title="Metadata Schema &amp; Playback Control APIs" data-notes="We separate the lightweight metadata control plane cleanly from the heavy media bytes plane. We store video records, transcoding state transitions, INIT, UPLOADED, DEDUP_CHECK, TRANSCODING, READY, or BLOCKED, and individual rendition manifest pointers in a strongly consistent relational database like PostgreSQL or CockroachDB, because metadata volume for five million videos per day is tiny compared to petabytes of video frames. When a viewer taps Play, the Playback Service validates region licensing, parental restrictions, and Digital Rights Management (DRM) keys, selects the two or three nearest healthy ISP Open Connect or public CDN edge hosts based on real-time telemetry, and returns signed manifest URLs with short Time-to-Live (TTL) Hash-based Message Authentication Code (HMAC) tokens so hotlinking is impossible.">
           <div class="slide-copy">
             <div class="eyebrow">Control Plane Schema &amp; API</div>
             <h2>Video Metadata Schema &amp; <span class="cool">Manifest API</span></h2>
@@ -1294,7 +1302,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide" data-title="Transcoding &amp; Streaming Bottlenecks Compared" data-notes="Every stage of a video pipeline hides subtle failure modes that senior engineers catch upfront.&#10;&#10;First, straggler GOP chunks: if 99 four-second segments finish encoding in 20 seconds while one complex action scene takes 5 minutes on an overloaded spot worker, publish fails to finish! Defend with speculative retry—re-dispatch slow segments after 95th-percentile (P95) encode time and take whichever worker finishes first.&#10;&#10;Second, audio-video drift: encode audio in constant frame-aligned chunks matching video GOP cuts.&#10;&#10;Third, live premiere thundering herds: push manifest hot keys behind multi-tier CDN shield Points of Presence (POPs) so 5 million viewers never stampede S3 origin.">
+        <section class="slide" data-title="Transcoding &amp; Streaming Bottlenecks Compared" data-notes="Every stage of a video pipeline hides subtle failure modes that senior engineers catch upfront.&#10;&#10;First, straggler GOP chunks: if 99 four-second segments finish encoding in 20 seconds while one complex action scene takes 5 minutes on an overloaded spot worker, publish fails to finish! We defend with speculative retry—re-dispatching slow segments after 95th-percentile (P95) encode time and taking whichever worker finishes first.&#10;&#10;Second, audio-video drift: we encode audio in constant frame-aligned chunks matching video GOP cuts.&#10;&#10;Third, live premiere thundering herds: we push manifest hot keys behind multi-tier CDN shield Points of Presence (POPs) so 5 million viewers never stampede S3 origin.">
           <div class="eyebrow">Step 4 · Bottlenecks &amp; Defenses</div>
           <h2>4 Video Pipeline Bottlenecks &amp; <span class="accent">Production Fixes</span></h2>
           <div class="compare-grid">
@@ -1334,7 +1342,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: FFmpeg GOP Split &amp; HLS ABR Stream" data-notes="Test the core video mechanics on your own laptop in ten minutes using FFmpeg. Take any 30-second MP4 clip and run FFmpeg with forced 4-second closed-GOP keyframes—using -force_key_frames expr:gte(t,n_forced*4)—to generate two aligned HLS renditions at 720p and 360p alongside a master.m3u8 playlist. Inspect the generated .m3u8 index in a text editor to verify matching segment durations, serve the folder with a local Python Hypertext Transfer Protocol (HTTP) server, open Chrome DevTools Network throttling, and watch the HLS video player switch cleanly from 720p down to 360p on Slow 3G without dropping a single frame or desyncing audio.">
+        <section class="slide" data-title="Worked Walkthrough: FFmpeg GOP Split &amp; HLS ABR Stream" data-notes="We can test the core video mechanics on our own laptops in ten minutes using FFmpeg. Let's take any 30-second MP4 clip and run FFmpeg with forced 4-second closed-GOP keyframes, using -force_key_frames expr:gte(t,n_forced*4), to generate two aligned HLS renditions at 720p and 360p alongside a master.m3u8 playlist. Then we can inspect the generated .m3u8 index in a text editor to verify matching segment durations, serve the folder with a local Python Hypertext Transfer Protocol (HTTP) server, open Chrome DevTools Network throttling, and watch the HLS video player switch cleanly from 720p down to 360p on Slow 3G without dropping a single frame or desyncing audio.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Build a 2-Rung HLS Stream with FFmpeg</span></h2>
           <div class="lab-card">
@@ -1345,7 +1353,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Video Platform Tradeoffs" data-notes="Three high-signal Staff interview questions on video streaming.&#10;&#10;First: why not encode every single uploaded video into AV1 and 4K immediately? Answer: most user-generated uploads get fewer than ten views; AV1 encoding burns 5x more compute than H.264, so encode baseline 360p/720p H.264 immediately for fast publish and trigger expensive 4K/AV1 passes lazily only after a video crosses a view-velocity threshold.&#10;&#10;Second: how does live streaming like Twitch or YouTube Live differ from Video on Demand (VoD)? Answer: you cannot wait to split a finished file—you ingest Real-Time Messaging Protocol (RTMP)/WebRTC-HTTP Ingestion Protocol (WHIP) streams in real time, flush tiny 1-to-2-second Low-Latency HLS/Common Media Application Format (CMAF) chunks continuously, and sacrifice per-pass compression efficiency for sub-3-second glass-to-glass latency.&#10;&#10;Third: why prefer pull-based HTTP segments over custom User Datagram Protocol (UDP) streaming protocols for VoD? Answer: HTTP chunks inherit standard CDNs, browser caching, firewalls, and stateless horizontal scaling effortlessly.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Video Platform Tradeoffs" data-notes="Here are three high-signal Staff interview questions on video streaming.&#10;&#10;First: why not encode every single uploaded video into AV1 and 4K immediately? Answer: most user-generated uploads get fewer than ten views; AV1 encoding burns 5x more compute than H.264, so we encode baseline 360p/720p H.264 immediately for fast publish and trigger expensive 4K/AV1 passes lazily only after a video crosses a view-velocity threshold.&#10;&#10;Second: how does live streaming like Twitch or YouTube Live differ from Video on Demand (VoD)? Answer: we cannot wait to split a finished file—we ingest Real-Time Messaging Protocol (RTMP)/WebRTC-HTTP Ingestion Protocol (WHIP) streams in real time, flush tiny 1-to-2-second Low-Latency HLS/Common Media Application Format (CMAF) chunks continuously, and sacrifice per-pass compression efficiency for sub-3-second glass-to-glass latency.&#10;&#10;Third: why prefer pull-based HTTP segments over custom User Datagram Protocol (UDP) streaming protocols for VoD? Answer: HTTP chunks inherit standard CDNs, browser caching, firewalls, and stateless horizontal scaling effortlessly.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1368,7 +1376,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Video Streaming Platform" data-notes="To wrap up our end-to-end video streaming design: keep multi-gigabyte uploads off stateless API servers using TUS and S3 pre-signed URLs; eliminate duplicate compute with SHA-256 and perceptual fingerprinting; shrink encoding turnaround from hours to minutes using 4-second GOP-aligned DAG workers; deliver smooth, stall-free playback via HLS and DASH Adaptive Bitrate Switching; and keep prime-time petabytes off backbone transit links using overnight pre-warmed ISP edge appliances. Whenever you are ready, press N to edit the narration script or Y to copy the YouTube chapters.">
+        <section class="slide visual-slide" data-title="Summary: Video Streaming Platform" data-notes="To wrap up our end-to-end video streaming design: we keep multi-gigabyte uploads off stateless API servers using TUS and S3 pre-signed URLs; we eliminate duplicate compute with SHA-256 and perceptual fingerprinting; we shrink encoding turnaround from hours to minutes using 4-second GOP-aligned DAG workers; we deliver smooth, stall-free playback via HLS and DASH Adaptive Bitrate Switching; and we keep prime-time petabytes off backbone transit links using overnight pre-warmed ISP edge appliances. Whenever we're ready, we can press N to edit the narration script or Y to copy the YouTube chapters.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Chunked <span class="cool">ingest</span>, parallel <span class="accent">DAGs</span>, local <span class="cool">ISP edges</span>.</h2>
@@ -1419,8 +1427,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1441,7 +1455,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"24-design-video-streaming-netflix-youtube.html","ytTitle":"Design a Video Streaming Platform like Netflix & YouTube (Upload, DAG Transcode & ABR)","bullets":["Client-direct chunked resumable uploads via S3 pre-signed URLs & TUS protocol","SHA-256 & perceptual video deduplication before expensive transcode compute","DAG transcoding pipeline: 4s GOP splitting + parallel H.264/AV1 & thumbnail workers","HLS (.m3u8) / DASH (.mpd) Adaptive Bitrate Streaming & ISP Open Connect night pre-warming"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"24-design-video-streaming-netflix-youtube.html","ytTitle":"How Video Streaming Platforms Like YouTube & Netflix Work","bullets":["Client-direct chunked resumable uploads via S3 pre-signed URLs & TUS protocol","SHA-256 & perceptual video deduplication before expensive transcode compute","DAG transcoding pipeline: 4s GOP splitting + parallel H.264/AV1 & thumbnail workers","HLS (.m3u8) / DASH (.mpd) Adaptive Bitrate Streaming & ISP Open Connect night pre-warming"]}</script>
 
     <script>
 
@@ -1466,6 +1480,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1617,7 +1661,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1715,7 +1759,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

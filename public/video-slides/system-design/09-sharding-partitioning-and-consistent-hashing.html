@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Sharding, Partitioning &amp; Consistent Hashing" data-notes="For three years your company scales smoothly by adding read replicas in front of one giant primary database. Then Black Friday arrives, writes surge to forty-five thousand inserts per second, the primary database disk saturates, and every checkout stalls because read replicas cannot absorb writes. Vertical hardware upgrades hit a wall, and adding more replicas only replicates the write bottleneck. In this video, you will learn how engineers break past single-node limits using vertical and horizontal partitioning, why naive modulo sharding triggers catastrophic rebalance storms, how consistent hashing and virtual nodes smooth cluster growth, how to split shards with zero downtime, and how key salting tames celebrity hot spots.">
+        <section class="slide active title-slide visual-slide" data-title="Sharding, Partitioning &amp; Consistent Hashing" data-notes="For three years our company scales smoothly by adding read replicas in front of one giant primary database. Then Black Friday arrives. Writes surge to forty-five thousand inserts per second, the primary database disk saturates, and every checkout stalls because read replicas cannot absorb writes. Vertical hardware upgrades hit a wall, and adding more replicas only replicates the write bottleneck. In this video, we will learn how engineers break past single-node limits using vertical and horizontal partitioning. We'll also see why naive modulo sharding triggers catastrophic rebalance storms, how consistent hashing and virtual nodes smooth cluster growth, how to split shards with zero downtime, and how key salting tames celebrity hot spots.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Sharding, Partitioning &amp; <span class="accent">Consistent Hashing</span></h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: The 14-Terabyte Primary Wall" data-notes="Consider a real-world failure pattern seen at fast-growing commerce and fintech companies. A single orders table grows to fourteen terabytes on one primary Postgres instance. Even after buying the largest cloud machine with ninety-six cores and local Non-Volatile Memory Express (NVMe) drives, index B-trees spill out of Random Access Memory (RAM), vacuum processes fight incoming writes for disk Input/Output (I/O), and replication lag to read followers climbs past forty seconds. Worse, when one bad query holds a row lock, connection pools back up across every microservice simultaneously. Read replicas scale reads, not writes. When write Queries Per Second (QPS) or working-set index size outgrows one machine, you must split the data itself.">
+        <section class="slide cinematic-slide" data-title="Outage Story: The 14-Terabyte Primary Wall" data-notes="Let's consider a real-world failure pattern seen at fast-growing commerce and fintech companies. A single orders table grows to fourteen terabytes on one primary Postgres instance. Even after buying the largest cloud machine with ninety-six cores and local Non-Volatile Memory Express (NVMe) drives, index B-trees spill out of Random Access Memory (RAM). Vacuum processes fight incoming writes for disk Input/Output (I/O), and replication lag to read followers climbs past forty seconds. Worse, when one bad query holds a row lock, connection pools back up across every microservice simultaneously. Read replicas scale reads, not writes. When write Queries Per Second (QPS) or working-set index size outgrows one machine, we need to split the data itself.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Story</div>
             <h1>Read replicas never fix a <span class="rose">saturated write primary.</span></h1>
@@ -954,11 +962,11 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Splitting a City Library" data-notes="Think about how a crowded city library solves long lines at one checkout desk. It has two completely different axes of splitting.&#10;&#10;First, vertical partitioning moves bulky media—movies, sheet music, and rare archives—into separate specialized buildings so the main desk stays small and fast.&#10;&#10;Second, horizontal partitioning—what engineers call sharding—keeps the exact same book schema in multiple neighborhood branches, splitting patrons alphabetically: A through M go to East Branch, N through Z go to West Branch. Now twice as many checkouts happen in parallel, and each branch fits its entire catalog index comfortably inside a small desk.">
+        <section class="slide visual-slide" data-title="Analogy: Splitting a City Library" data-notes="Let's think about how a crowded city library solves long lines at one checkout desk. It has two completely different axes of splitting.&#10;&#10;First, vertical partitioning moves bulky media, like movies, sheet music, and rare archives, into separate specialized buildings so the main desk stays small and fast.&#10;&#10;Second, horizontal partitioning, which engineers call sharding, keeps the exact same book schema in multiple neighborhood branches. Patrons split alphabetically: A through M go to East Branch, and N through Z go to West Branch. Now twice as many checkouts happen in parallel, and each branch fits its entire catalog index comfortably inside a small desk.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Split by <span class="accent">department</span> or split by <span class="cool">alphabet.</span></h2>
-            <p class="lede">When one library desk stalls, you either move heavy media into its own room or open identical branches for A–M and N–Z.</p>
+            <p class="lede">When one library desk stalls, we either move heavy media into its own room or open identical branches for A–M and N–Z.</p>
             <ul class="takeaway-list">
               <li><strong>Vertical Partitioning:</strong> Split columns or tables by feature (<code>users_auth</code> vs. <code>users_bio_blobs</code>).</li>
               <li><strong>Horizontal Sharding:</strong> Keep identical schema across N independent nodes, each holding a subset of rows.</li>
@@ -1013,7 +1021,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="Vertical Partitioning vs. Horizontal Sharding" data-notes="Before introducing distributed shard routing, always ask whether vertical partitioning buys you another two years cleanly. Moving an append-only audit log table or multi-megabyte JavaScript Object Notation (JSON) blobs out of your transactional Postgres server requires zero distributed transaction coordinators and preserves single-node Atomicity, Consistency, Isolation, and Durability (ACID) joins on core tables. Only reach for horizontal sharding when a single hot table itself—like orders, ledger entries, or messages—exceeds single-node write throughput or working-set RAM. Once a single table is sharded across machines, cross-shard foreign keys, multi-row joins, and global uniqueness stop being free.">
+        <section class="slide" data-title="Vertical Partitioning vs. Horizontal Sharding" data-notes="Before introducing distributed shard routing, let's always ask whether vertical partitioning buys us another two years cleanly. Moving an append-only audit log table or multi-megabyte JavaScript Object Notation (JSON) blobs out of our transactional Postgres server requires zero distributed transaction coordinators. It also preserves single-node Atomicity, Consistency, Isolation, and Durability (ACID) joins on core tables. We only need to reach for horizontal sharding when a single hot table itself, like orders, ledger entries, or messages, exceeds single-node write throughput or working-set RAM. Once a single table is sharded across machines, cross-shard foreign keys, multi-row joins, and global uniqueness stop being free.">
           <div class="eyebrow">Choosing the First Cut</div>
           <h2>Partition <span class="accent">Vertically</span> First, Shard <span class="cool">Horizontally</span> Last</h2>
           <p class="lede">Horizontal sharding removes single-node ceilings, but trades away effortless joins, foreign keys, and single-machine transactions.</p>
@@ -1037,7 +1045,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide cinematic-slide" data-title="Range vs. Hash mod-N vs. Directory Routing" data-notes="How does a router decide which shard owns a key? There are three classic strategies, and each hides a sharp trap. Range sharding groups contiguous keys—like timestamps or sequential IDs—which makes range scans fast, but creates the hot-today problem: every new signup or today's metric hammers the newest shard while old shards sit idle. Hash mod-N spreads writes evenly across N shards, yet changing N from four to five invalidates roughly eighty percent of key placements, triggering a rebalance tsunami. A directory lookup table maps any key to any shard flexibly, but adds an extra network hop and becomes a single point of failure unless heavily cached.">
+        <section class="slide cinematic-slide" data-title="Range vs. Hash mod-N vs. Directory Routing" data-notes="How does a router decide which shard owns a key? There are three classic strategies, and each hides a sharp trap. Range sharding groups contiguous keys, like timestamps or sequential IDs. That makes range scans fast, but it creates the hot-today problem: every new signup or today's metric hammers the newest shard while old shards sit idle. Hash mod-N spreads writes evenly across N shards, yet changing N from four to five invalidates roughly eighty percent of key placements, triggering a rebalance tsunami. A directory lookup table maps any key to any shard flexibly, but it adds an extra network hop and becomes a single point of failure unless heavily cached.">
           <div class="cinematic-heading">
             <div class="eyebrow">Routing Strategies</div>
             <h1>Three Naive Routers — and <span class="rose">How Each One Breaks</span></h1>
@@ -1095,7 +1103,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Why Modulo Hashing Triggers a Rebalance Tsunami" data-notes="Let's prove with tiny numbers why hash modulo N fails in elastic clusters. Suppose you store keys zero through nine across four shards using key modulo four. When traffic grows and you add a fifth shard—changing the formula to key modulo five—keys zero through three stay put, while keys four through nine, six out of ten, jump to different shards. Over the full modulo cycle of zero through nineteen and across ten billion real keys, sixteen out of twenty—eighty percent—suddenly map to the wrong shard, causing cache misses and terabytes of frantic network shuffling.">
+        <section class="slide visual-slide" data-title="Why Modulo Hashing Triggers a Rebalance Tsunami" data-notes="Let's prove with tiny numbers why hash modulo N fails in elastic clusters. Suppose we store keys zero through nine across four shards using key modulo four. When traffic grows, we add a fifth shard and change the formula to key modulo five. Keys zero through three stay put, while keys four through nine, six out of ten, jump to different shards. Over the full modulo cycle of zero through nineteen and across ten billion real keys, sixteen out of twenty, or eighty percent, suddenly map to the wrong shard. That triggers cache misses and terabytes of frantic network shuffling.">
           <div class="slide-copy">
             <div class="eyebrow">The Modulo Trap</div>
             <h2>Why Adding 1 Node Moves <span class="rose">80% of Keys</span></h2>
@@ -1125,10 +1133,10 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Consistent Hashing Ring: Minimal Key Movement" data-notes="Consistent hashing eliminates the modulo tsunami by placing both servers and keys onto the same circular number line—a hash ring from zero to two to the thirty-two minus one. To locate a key, hash the key onto the ring and walk clockwise until you hit the first server node. Look what happens when we insert a new node D between node A and node B. Only the keys sitting in the arc just before D now stop at D instead of continuing to B. Every other arc on the entire ring stays untouched! Adding one node to N nodes moves roughly one over N plus one of the data—the mathematical minimum.">
+        <section class="slide visual-slide" data-title="Consistent Hashing Ring: Minimal Key Movement" data-notes="Consistent hashing eliminates the modulo tsunami by placing both servers and keys onto the same circular number line, a hash ring from zero to two to the thirty-two minus one. To locate a key, we hash the key onto the ring and walk clockwise until we hit the first server node. Let's see what happens when we insert a new node D between node A and node B. Only the keys sitting in the arc just before D now stop at D instead of continuing to B. Every other arc on the entire ring stays untouched! Adding one node to N nodes moves roughly one over N plus one of the data, which is the mathematical minimum.">
           <div class="slide-copy">
             <div class="eyebrow">Ring Topology</div>
-            <h2>Consistent Hashing: <span class="cool">Walk Clockwise</span> to Your Shard</h2>
+            <h2>Consistent Hashing: <span class="cool">Walk Clockwise</span> to Our Shard</h2>
             <p class="lede">Map both shards and keys onto a <code>0 … 2³²−1</code> circle so adding a shard steals keys from only one neighbor.</p>
             <ul class="takeaway-list">
               <li><strong>Lookup rule:</strong> Hash <code>key</code> to an angle; walk clockwise to the first node.</li>
@@ -1177,7 +1185,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Virtual Nodes (Vnodes): Balancing the Ring" data-notes="Raw consistent hashing with only one token per physical server still suffers from two flaws.&#10;&#10;First, with three or four nodes, random hash positions often land unevenly, giving one server fifty percent of the ring and another just ten percent.&#10;&#10;Second, when one server dies, its entire arc dumps onto a single clockwise neighbor, risking a cascading overload. Virtual nodes (vnodes) fix both issues cleanly. Instead of placing Node A once on the ring, we hash labels A-0, A-1, up to A-199—giving every physical machine two hundred tiny slices interleaved evenly around the circle. Bigger machines simply get more vnodes, and a dead server's load scatters fairly across the entire fleet.">
+        <section class="slide visual-slide" data-title="Virtual Nodes (Vnodes): Balancing the Ring" data-notes="Raw consistent hashing with only one token per physical server still suffers from two flaws.&#10;&#10;First, with three or four nodes, random hash positions often land unevenly, giving one server fifty percent of the ring and another just ten percent.&#10;&#10;Second, when one server dies, its entire arc dumps onto a single clockwise neighbor, risking a cascading overload. Virtual nodes (vnodes) fix both issues cleanly. Instead of placing Node A once on the ring, we hash labels A-0, A-1, up to A-199. That gives every physical machine two hundred tiny slices interleaved evenly around the circle. Bigger machines simply get more vnodes, and a dead server's load scatters fairly across the entire fleet.">
           <div class="slide-copy">
             <div class="eyebrow">Production Refinement</div>
             <h2>Virtual Nodes Fix <span class="accent">Skew &amp; Cascade</span></h2>
@@ -1210,7 +1218,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="Zero-Downtime Shard Splitting: Dual-Write &amp; Backfill" data-notes="Eventually an existing shard fills its disk or Central Processing Unit (CPU) budget and must split into two shards without taking the site offline. Never lock the table and copy gigabytes synchronously. Instead, production teams run a five-step online split.&#10;&#10;First, provision the empty destination shards.&#10;&#10;Second, enable dual-writing in your router or Change Data Capture (CDC) stream so new mutations land on both the old shard and the target shards.&#10;&#10;Third, stream a consistent snapshot of historical rows to backfill the new shards using idempotent upserts.&#10;&#10;Fourth, turn on shadow reads to verify zero row checksum mismatches.&#10;&#10;Fifth, atomically flip the routing metadata to the new shards and drain the old one.">
+        <section class="slide" data-title="Zero-Downtime Shard Splitting: Dual-Write &amp; Backfill" data-notes="Eventually an existing shard fills its disk or Central Processing Unit (CPU) budget and must split into two shards without taking the site offline. We never want to lock the table and copy gigabytes synchronously. Instead, production teams run a five-step online split.&#10;&#10;First, we provision the empty destination shards.&#10;&#10;Second, we enable dual-writing in our router or Change Data Capture (CDC) stream so new mutations land on both the old shard and the target shards.&#10;&#10;Third, we stream a consistent snapshot of historical rows to backfill the new shards using idempotent upserts.&#10;&#10;Fourth, we turn on shadow reads to verify zero row checksum mismatches.&#10;&#10;Fifth, we atomically flip the routing metadata to the new shards and drain the old one.">
           <div class="eyebrow">Live Operations</div>
           <h2>Zero-Downtime Shard Splitting <span class="cool">(Dual-Write + Backfill)</span></h2>
           <p class="lede">Treat a live shard split like swapping an airplane engine mid-flight: mirror live writes first, copy history second, verify parity, then cut over.</p>
@@ -1224,7 +1232,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Cross-Shard Queries, Scatter-Gather &amp; Secondary Indexes" data-notes="The moment you shard by user ID, a harmless product question arrives: show me the top twenty orders containing Stock Keeping Unit (SKU) forty-two across all customers. Because SKU forty-two lives on every shard, the coordinator must scatter the query to all thirty-two shards in parallel, gather thirty-two sorted lists, and merge-sort them—paying 99th-percentile (P99) tail amplification across every shard on every page load. Production systems avoid runtime scatter-gather using two index patterns. A local secondary index keeps each shard indexing only its own rows, fast for writes but forcing fan-out on non-shard-key reads. A global secondary index maintains a separate sharded table keyed by SKU, updated asynchronously via CDC.">
+        <section class="slide visual-slide" data-title="Cross-Shard Queries, Scatter-Gather &amp; Secondary Indexes" data-notes="The moment we shard by user ID, a harmless product question arrives: show me the top twenty orders containing Stock Keeping Unit (SKU) forty-two across all customers. Because SKU forty-two lives on every shard, the coordinator must scatter the query to all thirty-two shards in parallel, gather thirty-two sorted lists, and merge-sort them. That pays 99th-percentile (P99) tail amplification across every shard on every page load. Production systems avoid runtime scatter-gather using two index patterns. A local secondary index keeps each shard indexing only its own rows, which is fast for writes but forces fan-out on non-shard-key reads. A global secondary index maintains a separate sharded table keyed by SKU, updated asynchronously via CDC.">
           <div class="slide-copy">
             <div class="eyebrow">The Hidden Cost of Sharding</div>
             <h2>Scatter-Gather &amp; <span class="accent">Secondary Indexes</span></h2>
@@ -1232,7 +1240,7 @@
             <ul class="takeaway-list">
               <li><strong>Local Secondary Index (LSI):</strong> Co-located per shard; fast writes, slow <code>O(K)</code> scatter-gather reads.</li>
               <li><strong>Global Secondary Index (GSI):</strong> Separate lookup table partitioned by the alternate key via async CDC.</li>
-              <li><strong>Rule of thumb:</strong> Design your shard key around the 95% hot read/write path.</li>
+              <li><strong>Rule of thumb:</strong> Design our shard key around the 95% hot read/write path.</li>
             </ul>
           </div>
           <pre class="code-card"><span class="c"># Query WITH shard key (user_id): O(1) direct hop</span>
@@ -1247,7 +1255,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Celebrity Key Salting: Breaking Hot-Spot Shards" data-notes="Even with perfect consistent hashing, one viral celebrity breaks uniformity overnight. When a pop star with two hundred million followers posts a photo or a sneaker drop sells one million units of one SKU, hashing by user ID or SKU ID sends one hundred percent of those writes straight to one unlucky shard—pegging its CPU at one hundred percent while ninety-nine other shards sit idle. The clean fix is key salting. Append a random suffix from zero to nine onto known hot keys—turning user ID 42 into 42 hash zero through 42 hash nine. Writes scatter evenly across ten shards, and readers simply fetch and merge those ten salted buckets.">
+        <section class="slide visual-slide" data-title="Celebrity Key Salting: Breaking Hot-Spot Shards" data-notes="Even with perfect consistent hashing, one viral celebrity breaks uniformity overnight. When a pop star with two hundred million followers posts a photo or a sneaker drop sells one million units of one SKU, hashing by user ID or SKU ID sends one hundred percent of those writes straight to one unlucky shard. That pegs its CPU at one hundred percent while ninety-nine other shards sit idle. The clean fix is key salting. We append a random suffix from zero to nine onto known hot keys, turning user ID 42 into 42 hash zero through 42 hash nine. Writes scatter evenly across ten shards, and readers simply fetch and merge those ten salted buckets.">
           <div class="slide-copy">
             <div class="eyebrow">Skew Defense</div>
             <h2>Celebrity Key Salting: <span class="cool">userId#0..9</span></h2>
@@ -1274,7 +1282,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="How Real Production Databases Partition Data" data-notes="Real storage engines blend these exact primitives differently depending on their workload. DynamoDB and Cassandra use hash partitioning with Murmur3 and virtual nodes so writes scale linearly across hundreds of nodes with zero hot ranges. Vitess lets MySQL scale horizontally by defining flexible Vindex functions that map tenant IDs to shards and handle live resharding transparently. CockroachDB and Spanner split tables into contiguous sixty-four-megabyte sorted ranges—allowing fast Structured Query Language (SQL) range scans while automatically splitting any hot range that exceeds a CPU or byte threshold.">
+        <section class="slide" data-title="How Real Production Databases Partition Data" data-notes="Real storage engines blend these exact primitives differently depending on their workload. DynamoDB and Cassandra use hash partitioning with Murmur3 and virtual nodes so writes scale linearly across hundreds of nodes with zero hot ranges. Vitess lets MySQL scale horizontally by defining flexible Vindex functions that map tenant IDs to shards and handle live resharding transparently. CockroachDB and Spanner split tables into contiguous sixty-four-megabyte sorted ranges. That allows fast Structured Query Language (SQL) range scans while automatically splitting any hot range that exceeds a CPU or byte threshold.">
           <div class="eyebrow">Production Case Studies</div>
           <h2>How Top Engines <span class="accent">Shard in Production</span></h2>
           <div class="compare-grid">
@@ -1297,7 +1305,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Design Sharding for a 500M-User Feed" data-notes="Let's lock these concepts into practice with a ten-minute architecture exercise. Suppose you are designing a global social media platform for five hundred million users generating twenty terabytes of posts per month, plus a small set of mega-celebrity accounts drawing fifty thousand concurrent likes per second. Choose your shard key, decide between range and hash partitioning, calculate how many shards you need if each NVMe node safely holds two terabytes and five thousand write QPS, and design a selective salting rule for viral post likes.">
+        <section class="slide" data-title="Worked Walkthrough: Design Sharding for a 500M-User Feed" data-notes="Let's lock these concepts into practice with a ten-minute architecture exercise. Suppose we are designing a global social media platform for five hundred million users generating twenty terabytes of posts per month, plus a small set of mega-celebrity accounts drawing fifty thousand concurrent likes per second. Let's choose our shard key, decide between range and hash partitioning, calculate how many shards we need if each NVMe node safely holds two terabytes and five thousand write QPS, and design a selective salting rule for viral post likes.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Shard a 500M-User Social Platform</span></h2>
           <div class="lab-card">
@@ -1308,7 +1316,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Sharding Traps" data-notes="Expect these three follow-up questions in senior system design interviews.&#10;&#10;First: why not shard on day one for future-proofing? Because sharding breaks multi-row joins, complicates schema migrations across dozens of primaries, and forces distributed transaction semantics; exhaust vertical scaling, indexes, and read replicas first.&#10;&#10;Second: how do you pick between author ID and post ID as a shard key? Always pick the key present in your highest-QPS queries—sharding by author ID co-locates all of one creator's posts on a single shard for instant profile feeds, whereas sharding by post ID forces scatter-gather for profile views.&#10;&#10;Third: when do you choose range over hash? Choose range for time-series analytics with bulk range scans; choose hash when write uniformity matters most.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Sharding Traps" data-notes="Here are three follow-up questions we can expect in senior system design interviews.&#10;&#10;First: why not shard on day one for future-proofing? Because sharding breaks multi-row joins, complicates schema migrations across dozens of primaries, and forces distributed transaction semantics. We want to exhaust vertical scaling, indexes, and read replicas first.&#10;&#10;Second: how do we pick between author ID and post ID as a shard key? We always pick the key present in our highest-QPS queries. Sharding by author ID co-locates all of one creator's posts on a single shard for instant profile feeds, whereas sharding by post ID forces scatter-gather for profile views.&#10;&#10;Third: when do we choose range over hash? We choose range for time-series analytics with bulk range scans, and we choose hash when write uniformity matters most.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1320,7 +1328,7 @@
             <div class="compare-card cool-card">
               <span class="compare-tag">Q2 · Key Selection</span>
               <h3>Shard by <code>author_id</code> or <code>post_id</code>?</h3>
-              <p>Shard by the predicate in your hottest read/write path. <code>author_id</code> makes profile feeds single-shard; <code>post_id</code> spreads writes evenly but fragments user timelines.</p>
+              <p>Shard by the predicate in our hottest read/write path. <code>author_id</code> makes profile feeds single-shard; <code>post_id</code> spreads writes evenly but fragments user timelines.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Q3 · Topology</span>
@@ -1331,7 +1339,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: The Sharding Decision Checklist" data-notes="You now have the complete mental model for database partitioning at scale: stay on one primary as long as vertical tuning and read replicas suffice, choose hash or range partitioning to match your hottest access pattern, wrap dynamic clusters in consistent hashing with virtual nodes to prevent modulo storms, split hot shards online via dual-write and backfill, and protect against viral skew with selective key salting. Next up, we tackle what happens when those shards lose network contact with one another—Consistency, Availability, and Partition Tolerance (CAP), Partition, Availability, Consistency; Else, Latency, Consistency (PACELC), and Dynamo quorums.">
+        <section class="slide visual-slide" data-title="Summary: The Sharding Decision Checklist" data-notes="We now have the complete mental model for database partitioning at scale. Stay on one primary as long as vertical tuning and read replicas suffice, and choose hash or range partitioning to match our hottest access pattern. Wrap dynamic clusters in consistent hashing with virtual nodes to prevent modulo storms. Then split hot shards online via dual-write and backfill, and protect against viral skew with selective key salting. Next up, we tackle what happens when those shards lose network contact with one another: Consistency, Availability, and Partition Tolerance (CAP), Partition, Availability, Consistency; Else, Latency, Consistency (PACELC), and Dynamo quorums.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Spread writes evenly, <span class="accent">move keys minimally.</span></h2>
@@ -1382,8 +1390,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1404,7 +1418,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"09-sharding-partitioning-and-consistent-hashing.html","ytTitle":"Sharding, Partitioning & Consistent Hashing: Scaling Stateful Databases","bullets":["Vertical vs horizontal partitioning & why single-node DBs hit IOPS walls","Range sharding (hot-today) vs Hash mod-N (rebalance tsunami) vs Directory routing","Consistent hashing rings & virtual nodes (vnodes) for smooth cluster scaling","Zero-downtime shard splitting (dual-write + backfill) & celebrity key salting"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"09-sharding-partitioning-and-consistent-hashing.html","ytTitle":"Database Sharding & Consistent Hashing Without Massive Reshuffling","bullets":["Vertical vs horizontal partitioning & why single-node DBs hit IOPS walls","Range sharding (hot-today) vs Hash mod-N (rebalance tsunami) vs Directory routing","Consistent hashing rings & virtual nodes (vnodes) for smooth cluster scaling","Zero-downtime shard splitting (dual-write + backfill) & celebrity key salting"]}</script>
 
     <script>
 
@@ -1429,6 +1443,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1580,7 +1624,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1678,7 +1722,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

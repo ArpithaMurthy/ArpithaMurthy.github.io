@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -866,11 +874,11 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="PII Redaction, Sandboxing & OWASP" data-notes="Suppose you need an outside translator to summarize a customer dossier—you wouldn&apos;t hand over unredacted passport and credit card numbers without blacking them out with a marker first. And you certainly wouldn&apos;t lend an intern the CEO&apos;s master keycard, or run volatile chemistry experiments on your kitchen table instead of inside a locked blast box. Yet that is exactly what happens when Artificial Intelligence (AI) assistants send raw customer records to external model Application Programming Interfaces (APIs), execute backend tools with global admin keys, or run model-generated code directly on your app server. Today we make AI data privacy and runtime isolation concrete: we build a Personally Identifiable Information (PII) scrubbing and local re-hydration pipeline, compare Zero Data Retention (ZDR) contracts against private Virtual Private Clouds (VPCs), solve the Confused Deputy problem with caller-scoped Open Authorization (OAuth), lock untrusted code inside blast-box sandboxes, and walk through the entire Open Worldwide Application Security Project (OWASP) Top 10 for Large Language Model (LLM) Applications.">
+        <section class="slide active title-slide visual-slide" data-title="PII Redaction, Sandboxing & OWASP" data-notes="Suppose we need an outside translator to summarize a customer dossier—we wouldn&apos;t hand over unredacted passport and credit card numbers without blacking them out with a marker first. And we certainly wouldn&apos;t lend an intern the CEO&apos;s master keycard, or run volatile chemistry experiments on our kitchen table instead of inside a locked blast box. Yet that is exactly what happens when Artificial Intelligence (AI) assistants send raw customer records to external model Application Programming Interfaces (APIs), execute backend tools with global admin keys, or run model-generated code directly on our app server. Today we make AI data privacy and runtime isolation concrete: we build a Personally Identifiable Information (PII) scrubbing and local re-hydration pipeline, compare Zero Data Retention (ZDR) contracts against private Virtual Private Clouds (VPCs), solve the Confused Deputy problem with caller-scoped Open Authorization (OAuth), lock untrusted code inside blast-box sandboxes, and walk through the entire Open Worldwide Application Security Project (OWASP) Top 10 for Large Language Model (LLM) Applications.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1>PII Redaction, <span class="accent">Tool Sandboxing</span> &amp; OWASP Top 10</h1>
-          <p class="lede">Minimize sensitive data before it leaves your VPC, isolate tool execution, and systematically test every OWASP LLM risk.</p>
+          <p class="lede">Minimize sensitive data before it leaves our VPC, isolate tool execution, and systematically test every OWASP LLM risk.</p>
           <div class="title-meta">
             <span>PII Scrubber</span><span>·</span><span>ZDR vs. VPC</span><span>·</span><span>Confused Deputy</span><span>·</span><span>MicroVM Sandboxes</span><span>·</span><span>OWASP LLM Top 10</span>
           </div>
@@ -930,10 +938,10 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Data Privacy & Minimization Pipeline" data-notes="Privacy engineering works just like blacking out passport and credit card numbers with a marker before sending a file to an outside translator. First comes data minimization: never pass an entire database row—billing address, date of birth, or Social Security Number (SSN)—into an LLM prompt when the model only needs order status and product name.&#10;&#10;Next, pass remaining free text through a PII scrubber combining regex patterns and Named Entity Recognition (NER) such as Microsoft Presidio to swap emails, phone numbers, and government IDs for deterministic placeholders like &lt;EMAIL_1&gt; and &lt;SSN_1&gt;. Keep that lookup sheet strictly in ephemeral server memory inside your VPC—never write raw PII to prompt logs or traces—and re-hydrate placeholders locally only if the authorized caller needs them.">
+        <section class="slide cinematic-slide" data-title="Data Privacy & Minimization Pipeline" data-notes="Privacy engineering works just like blacking out passport and credit card numbers with a marker before sending a file to an outside translator. First comes data minimization: we never want to pass an entire database row, billing address, date of birth, or Social Security Number (SSN), into an LLM prompt when the model only needs order status and product name.&#10;&#10;Next, we pass remaining free text through a PII scrubber combining regex patterns and Named Entity Recognition (NER) such as Microsoft Presidio to swap emails, phone numbers, and government IDs for deterministic placeholders like &lt;EMAIL_1&gt; and &lt;SSN_1&gt;. We keep that lookup sheet strictly in ephemeral server memory inside our VPC, never writing raw PII to prompt logs or traces, and re-hydrate placeholders locally only if the authorized caller needs them.">
           <div class="cinematic-heading">
             <div class="eyebrow">Privacy Architecture</div>
-            <h1>Strip columns first, <span class="accent">black out PII</span> before leaving your VPC.</h1>
+            <h1>Strip columns first, <span class="accent">black out PII</span> before leaving our VPC.</h1>
             <p class="lede">Like redacting passport and card numbers before sending a file to an outside translator, keep raw identifiers inside short-lived server memory.</p>
           </div>
           <figure class="cinematic-scene" aria-label="Pipeline dropping unnecessary DB columns, scrubbing PII to placeholders before API call, and re-hydrating locally">
@@ -980,11 +988,11 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked PII Redaction & Re-Hydration Code" data-notes="Scrub sensitive identifiers like emails, SSNs, and phone numbers into typed placeholders before calling the LLM or logging traces, then swap the real values back locally only for the authorized user.">
+        <section class="slide visual-slide" data-title="Worked PII Redaction & Re-Hydration Code" data-notes="Here we scrub sensitive identifiers like emails, SSNs, and phone numbers into typed placeholders before calling the LLM or logging traces, then swap the real values back locally only for the authorized user.">
           <div class="slide-copy">
             <div class="eyebrow">PII Redaction</div>
             <h2>Mask before inference, <span class="accent">re-hydrate</span> locally</h2>
-            <p class="lede">Placeholders keep grammar intact for the LLM while raw personal data never leaves your server.</p>
+            <p class="lede">Placeholders keep grammar intact for the LLM while raw personal data never leaves our server.</p>
           </div>
           <div class="sandbox-box" id="ep25-pii-box">
             <div class="demo-bar" id="ep25-pii-bar">
@@ -999,7 +1007,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="ZDR vs Standard API Logging vs Private VPC" data-notes="Where your tokens go matters as much as what is inside them. Standard commercial API endpoints often retain request logs for up to 30 days for abuse monitoring—even when model training is opted out by default on paid APIs. For regulated healthcare, finance, or enterprise contracts, negotiate a ZDR agreement so prompts and completions are processed purely in Random Access Memory (RAM) and never written to provider disk. Alternatively, invoke foundation models inside your own cloud perimeter via Amazon Web Services (AWS) Bedrock, Google Vertex AI, or Azure OpenAI private endpoints, or self-host open-weight models via vLLM inside an air-gapped VPC.">
+        <section class="slide visual-slide" data-title="ZDR vs Standard API Logging vs Private VPC" data-notes="Where our tokens go matters as much as what is inside them. Standard commercial API endpoints often retain request logs for up to 30 days for abuse monitoring—even when model training is opted out by default on paid APIs. For regulated healthcare, finance, or enterprise contracts, we negotiate a ZDR agreement so prompts and completions are processed purely in Random Access Memory (RAM) and never written to provider disk. Alternatively, we can invoke foundation models inside our own cloud perimeter via Amazon Web Services (AWS) Bedrock, Google Vertex AI, or Azure OpenAI private endpoints, or self-host open-weight models via vLLM inside an air-gapped VPC.">
           <div class="slide-copy">
             <div class="eyebrow">Deployment &amp; Compliance</div>
             <h2>ZDR agreements vs. <span class="accent">VPC &amp; local models</span></h2>
@@ -1019,17 +1027,17 @@
             <div class="compare-card cool-card">
               <span class="compare-tag">Cloud Perimeter</span>
               <h3>Private VPC Endpoints</h3>
-              <p>Bedrock, Vertex AI, or Azure private link keep traffic off public internet under your cloud IAM and KMS keys.</p>
+              <p>Bedrock, Vertex AI, or Azure private link keep traffic off public internet under our cloud IAM and KMS keys.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Maximum Control</span>
               <h3>Self-Hosted / Local</h3>
-              <p>Open weights via vLLM or Ollama inside your own cluster or air-gapped enclave—zero external network calls.</p>
+              <p>Open weights via vLLM or Ollama inside our own cluster or air-gapped enclave—zero external network calls.</p>
             </div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="The Confused Deputy Problem in Agents" data-notes="Now let&apos;s solve the number one identity bug in tool-using AI agents: the Confused Deputy problem. Imagine handing an intern the CEO&apos;s master keycard instead of a visitor&apos;s badge. If someone tricks the intern into opening the executive vault, the door swings right open because the lock checks the keycard, not the visitor! That is what happens when an AI agent backend uses a single global admin API key across all customers: when User A tricks the agent—via prompt injection or a clever query—into fetching User B&apos;s private invoice, the database complies. The fix is non-negotiable: pass the authenticated caller&apos;s own scoped OAuth token or tenant identity down into every tool and database query, so the tool cannot open any door the caller isn&apos;t authorized to enter.">
+        <section class="slide visual-slide" data-title="The Confused Deputy Problem in Agents" data-notes="Now let&apos;s solve the number one identity bug in tool-using AI agents: the Confused Deputy problem. Let&apos;s imagine handing an intern the CEO&apos;s master keycard instead of a visitor&apos;s badge. If someone tricks the intern into opening the executive vault, the door swings right open because the lock checks the keycard, not the visitor! That is what happens when an AI agent backend uses a single global admin API key across all customers: when User A tricks the agent, via prompt injection or a clever query, into fetching User B&apos;s private invoice, the database complies. The fix is non-negotiable: we pass the authenticated caller&apos;s own scoped OAuth token or tenant identity down into every tool and database query, so the tool cannot open any door the caller isn&apos;t authorized to enter.">
           <div class="slide-copy">
             <div class="eyebrow">Agent Identity</div>
             <h2>Solve the <span class="accent">Confused Deputy</span> problem</h2>
@@ -1074,11 +1082,11 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Least-Privilege DBs & Ephemeral Sandboxes" data-notes="When an AI agent writes Structured Query Language (SQL) queries or executes generated Python code, running it on your main application server is like doing untrusted chemistry experiments on an open desk—one bad reaction takes down the whole building. Sandboxing means moving every untrusted experiment inside a locked blast box with zero outside vents. For database access, issue read-only Postgres credentials scoped to safe views with Row-Level Security (RLS) enabled—never expose raw user tables or write roles to text-to-SQL agents. For code execution, isolate every run inside an ephemeral blast box with egress networking completely disabled: hardened Docker containers, Firecracker micro-Virtual Machines (microVMs) like E2B for true kernel isolation, or WebAssembly (Wasm) sandboxes that expose zero filesystem or socket syscalls by default.">
+        <section class="slide visual-slide" data-title="Least-Privilege DBs & Ephemeral Sandboxes" data-notes="When an AI agent writes Structured Query Language (SQL) queries or executes generated Python code, running it on our main application server is like doing untrusted chemistry experiments on an open desk—one bad reaction takes down the whole building. Sandboxing means moving every untrusted experiment inside a locked blast box with zero outside vents. For database access, we issue read-only Postgres credentials scoped to safe views with Row-Level Security (RLS) enabled, and never expose raw user tables or write roles to text-to-SQL agents. For code execution, we isolate every run inside an ephemeral blast box with egress networking completely disabled: hardened Docker containers, Firecracker micro-Virtual Machines (microVMs) like E2B for true kernel isolation, or WebAssembly (Wasm) sandboxes that expose zero filesystem or socket syscalls by default.">
           <div class="slide-copy">
             <div class="eyebrow">Runtime Isolation</div>
             <h2>Least-privilege DBs &amp; <span class="accent">ephemeral sandboxes</span></h2>
-            <p class="lede">Run untrusted LLM code inside a locked blast box—so even if an experiment blows up, nothing escapes to your server or network.</p>
+            <p class="lede">Run untrusted LLM code inside a locked blast box—so even if an experiment blows up, nothing escapes to our server or network.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card cool-card">
@@ -1104,7 +1112,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Safetensors vs. Pickle & Defense-in-Depth" data-notes="Defense-in-depth spans model weights, compute runtime, and database rows.&#10;&#10;First, never load untrusted PyTorch .bin or .pt checkpoints with pickle: Python&apos;s pickle protocol runs arbitrary opcodes like __reduce__ during deserialization, turning a Hugging Face weight download into instant remote code execution! Safetensors eliminates that vector by storing pure raw tensor buffers alongside a non-executable JavaScript Object Notation (JSON) header.&#10;&#10;Second, run agent-generated code inside egress-restricted microVMs—such as Firecracker or E2B—with outbound networking blocked—preventing Server-Side Request Forgery (SSRF) attacks against cloud metadata endpoints like 169.254.169.254 or lateral VPC probing.&#10;&#10;Third, pair read-only Postgres roles with RLS so even if text-to-SQL drops a WHERE filter, the database engine itself isolates tenant rows.">
+        <section class="slide visual-slide" data-title="Safetensors vs. Pickle & Defense-in-Depth" data-notes="Defense-in-depth spans model weights, compute runtime, and database rows.&#10;&#10;First, we never load untrusted PyTorch .bin or .pt checkpoints with pickle: Python&apos;s pickle protocol runs arbitrary opcodes like __reduce__ during deserialization, turning a Hugging Face weight download into instant remote code execution! Safetensors eliminates that vector by storing pure raw tensor buffers alongside a non-executable JavaScript Object Notation (JSON) header.&#10;&#10;Second, we run agent-generated code inside egress-restricted microVMs, such as Firecracker or E2B, with outbound networking blocked—preventing Server-Side Request Forgery (SSRF) attacks against cloud metadata endpoints like 169.254.169.254 or lateral VPC probing.&#10;&#10;Third, we pair read-only Postgres roles with RLS so even if text-to-SQL drops a WHERE filter, the database engine itself isolates tenant rows.">
           <div class="slide-copy">
             <div class="eyebrow">Defense-in-Depth</div>
             <h2><span class="accent">Safetensors</span> vs. Pickle, MicroVMs &amp; RLS</h2>
@@ -1129,11 +1137,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Moderation, Bias Audits & Abuse Isolation" data-notes="Security also covers platform safety, abuse isolation, and algorithmic fairness.&#10;&#10;First, run input and output moderation classifiers to block hate speech, self-harm, or Child Sexual Abuse Material (CSAM) before content is stored or displayed.&#10;&#10;Second, pass a salted Secure Hash Algorithm 256 (SHA-256) hash of each user ID in the API user field: this lets providers isolate abusive accounts without falsely throttling your entire company key, while keeping raw emails out of provider telemetry.&#10;&#10;Third, in high-stakes domains such as hiring, credit lending, or clinical triage, run structured fairness and disparate-impact audits across demographic test pairs—never deploy an uncalibrated LLM as an opaque gatekeeper.">
+        <section class="slide visual-slide" data-title="Moderation, Bias Audits & Abuse Isolation" data-notes="Security also covers platform safety, abuse isolation, and algorithmic fairness.&#10;&#10;First, we run input and output moderation classifiers to block hate speech, self-harm, or Child Sexual Abuse Material (CSAM) before content is stored or displayed.&#10;&#10;Second, we pass a salted Secure Hash Algorithm 256 (SHA-256) hash of each user ID in the API user field: this lets providers isolate abusive accounts without falsely throttling our entire company key, while keeping raw emails out of provider telemetry.&#10;&#10;Third, in high-stakes domains such as hiring, credit lending, or clinical triage, we run structured fairness and disparate-impact audits across demographic test pairs—and never deploy an uncalibrated LLM as an opaque gatekeeper.">
           <div class="slide-copy">
             <div class="eyebrow">Safety &amp; Governance</div>
             <h2>Moderation, <span class="accent">fairness audits</span> &amp; abuse isolation</h2>
-            <p class="lede">Protect users and prevent single-tenant abuse from knocking out your shared API quota.</p>
+            <p class="lede">Protect users and prevent single-tenant abuse from knocking out our shared API quota.</p>
           </div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>1. Input/Output Moderation</strong><span>Screen unsafe user prompts &amp; completions with fast safety classifiers</span></div>
@@ -1144,11 +1152,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Inputs & Data)" data-notes="The OWASP Top 10 for LLM Applications gives engineering teams a shared checklist for threat modeling. On the input and data side, LLM01 is Prompt Injection—both direct overrides and indirect poisoned documents. LLM02 is Sensitive Information Disclosure—leaking PII, API keys, or cross-tenant Retrieval-Augmented Generation (RAG) chunks. LLM03 is Supply Chain Vulnerabilities—compromised third-party Model Context Protocol (MCP) servers, malicious pickle checkpoints on Hugging Face—prefer safetensors!, or poisoned dependency packages. LLM04 is Data and Model Poisoning—corrupted fine-tuning datasets or backdoored knowledge bases.">
+        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Inputs & Data)" data-notes="The OWASP Top 10 for LLM Applications gives engineering teams a shared checklist for threat modeling. On the input and data side, LLM01 is Prompt Injection, both direct overrides and indirect poisoned documents. LLM02 is Sensitive Information Disclosure, leaking PII, API keys, or cross-tenant Retrieval-Augmented Generation (RAG) chunks. LLM03 is Supply Chain Vulnerabilities, compromised third-party Model Context Protocol (MCP) servers, malicious pickle checkpoints on Hugging Face, so we prefer safetensors!, or poisoned dependency packages. LLM04 is Data and Model Poisoning, corrupted fine-tuning datasets or backdoored knowledge bases.">
           <div class="slide-copy">
             <div class="eyebrow">OWASP LLM Top 10 (1/2)</div>
             <h2>Inputs, data &amp; <span class="accent">supply chain</span> risks</h2>
-            <p class="lede">LLM01–LLM04 target what enters your model, what leaves in context, and the artifacts you depend on.</p>
+            <p class="lede">LLM01–LLM04 target what enters our model, what leaves in context, and the artifacts we depend on.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -1174,11 +1182,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Outputs & Agency)" data-notes="Now look at the output and execution side of the OWASP Top 10. LLM05 is Improper Output Handling—passing raw LLM output directly into innerHTML, eval(), shell commands, or raw SQL, enabling Cross-Site Scripting (XSS), SQL Injection (SQLi), and SSRF. LLM06 is Excessive Agency—giving an agent unnecessary write/delete tools, broad permissions, or autonomous action without human confirmation. LLM07 is System Prompt Leakage, and LLM08 covers Vector and Embedding Weaknesses like cross-tenant retrieval leaks.&#10;&#10;Finally, LLM09 is Misinformation—addressed by RAG citations and evals—and LLM10 is Unbounded Consumption—denial-of-wallet attacks triggering infinite tool loops or massive token generations.">
+        <section class="slide visual-slide" data-title="OWASP Top 10 for LLM Apps (Outputs & Agency)" data-notes="Now let&apos;s look at the output and execution side of the OWASP Top 10. LLM05 is Improper Output Handling, passing raw LLM output directly into innerHTML, eval(), shell commands, or raw SQL, enabling Cross-Site Scripting (XSS), SQL Injection (SQLi), and SSRF. LLM06 is Excessive Agency, giving an agent unnecessary write/delete tools, broad permissions, or autonomous action without human confirmation. LLM07 is System Prompt Leakage, and LLM08 covers Vector and Embedding Weaknesses like cross-tenant retrieval leaks.&#10;&#10;Finally, LLM09 is Misinformation, addressed by RAG citations and evals, and LLM10 is Unbounded Consumption, denial-of-wallet attacks triggering infinite tool loops or massive token generations.">
           <div class="slide-copy">
             <div class="eyebrow">OWASP LLM Top 10 (2/2)</div>
             <h2>Improper output, <span class="accent">agency</span> &amp; DoS</h2>
-            <p class="lede">LLM05–LLM10 govern how raw model outputs reach browsers, databases, tools, and your billing ledger.</p>
+            <p class="lede">LLM05–LLM10 govern how raw model outputs reach browsers, databases, tools, and our billing ledger.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -1204,7 +1212,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Read-Only Tool Allowlist & Budget Caps" data-notes="Never rely on the AI to police its own permissions. Inside our backend dispatcher, we enforce three hard rules in code: a strict allowlist of permitted tools, the caller's own OAuth scopes so they only see their own tenant data, and a hard step counter that stops runaway loops—blocking Excessive Agency and Unbounded Consumption deterministically.">
+        <section class="slide visual-slide" data-title="Worked Code: Read-Only Tool Allowlist & Budget Caps" data-notes="We never want to rely on the AI to police its own permissions. Inside our backend dispatcher, we enforce three hard rules in code: a strict allowlist of permitted tools, the caller's own OAuth scopes so they only see their own tenant data, and a hard step counter that stops runaway loops—blocking Excessive Agency and Unbounded Consumption deterministically.">
           <div class="slide-copy">
             <div class="eyebrow">Least Privilege</div>
             <h2>Enforce <span class="accent">tool allowlists</span> &amp; step budgets</h2>
@@ -1221,7 +1229,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Pre-Ship Security & Compliance Checklist" data-notes="Before any AI feature moves from staging to production, walk through this five-point security gate.&#10;&#10;First, confirm data minimization: drop unnecessary columns before constructing prompts.&#10;&#10;Second, verify PII scrubbing runs on both outbound API payloads and internal trace logs.&#10;&#10;Third, confirm ZDR or VPC-isolated endpoints are active for regulated workloads.&#10;&#10;Fourth, audit every tool to ensure caller-scoped OAuth tokens and blocked-egress sandboxes are enforced.&#10;&#10;Fifth, run automated OWASP regression checks in Continuous Integration (CI) on every Pull Request (PR).">
+        <section class="slide visual-slide" data-title="Pre-Ship Security & Compliance Checklist" data-notes="Before any AI feature moves from staging to production, let&apos;s walk through this five-point security gate.&#10;&#10;First, we confirm data minimization by dropping unnecessary columns before constructing prompts.&#10;&#10;Second, we verify PII scrubbing runs on both outbound API payloads and internal trace logs.&#10;&#10;Third, we confirm ZDR or VPC-isolated endpoints are active for regulated workloads.&#10;&#10;Fourth, we audit every tool to ensure caller-scoped OAuth tokens and blocked-egress sandboxes are enforced.&#10;&#10;Fifth, we run automated OWASP regression checks in Continuous Integration (CI) on every Pull Request (PR).">
           <div class="slide-copy">
             <div class="eyebrow">Production Gate</div>
             <h2>5-point <span class="accent">security sign-off</span> before launch</h2>
@@ -1236,7 +1244,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Check: OWASP Top-5 Defense Controls" data-notes="Verify all key OWASP LLM defenses step by step: PII scrubbing blocks leaks, allowlists stop excessive agency, sanitizers block XSS, and step budgets cap runaway costs.">
+        <section class="slide visual-slide" data-title="Live Check: OWASP Top-5 Defense Controls" data-notes="Let&apos;s verify all key OWASP LLM defenses step by step: PII scrubbing blocks leaks, allowlists stop excessive agency, sanitizers block XSS, and step budgets cap runaway costs.">
           <div class="slide-copy">
             <div class="eyebrow">OWASP Suite</div>
             <h2>Verify <span class="accent">PII &amp; OWASP controls</span> on screen</h2>
@@ -1253,7 +1261,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Privacy, Agents & Compliance" data-notes="Senior security interviews focus on multi-tenant blast radius and compliance audits.&#10;&#10;Question 1: Explain the Confused Deputy attack in multi-tenant RAG/Agents and how you stop it. A Confused Deputy happens when an agent holds a global admin API key or queries an unfiltered vector index: a prompt injection or clever query from Tenant A tricks the agent into reading or mutating Tenant B&apos;s data because the backend validates the agent&apos;s master key instead of the caller&apos;s identity. You stop it by propagating caller-scoped OAuth/JSON Web Token (JWT) tokens down into every tool call, filtering vector and Best Matching 25 (BM25) retrieval pre-query by verified tenant_id, and enforcing Postgres RLS.&#10;&#10;Question 2: How do you log AI traces for debugging without violating General Data Protection Regulation (GDPR) or System and Organization Controls 2 (SOC2)? Scrub raw PII with regex plus NER before trace spans leave RAM, use salted hashes (sha256(salt + user_id)) to correlate user sessions, enforce ZDR or private VPC retention, log document IDs instead of raw sensitive payloads where needed, and apply strict Time-to-Live (TTL) deletion policies.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Privacy, Agents & Compliance" data-notes="Senior security interviews focus on multi-tenant blast radius and compliance audits.&#10;&#10;Question 1: Explain the Confused Deputy attack in multi-tenant RAG/Agents and how we stop it. A Confused Deputy happens when an agent holds a global admin API key or queries an unfiltered vector index: a prompt injection or clever query from Tenant A tricks the agent into reading or mutating Tenant B&apos;s data because the backend validates the agent&apos;s master key instead of the caller&apos;s identity. We stop it by propagating caller-scoped OAuth/JSON Web Token (JWT) tokens down into every tool call, filtering vector and Best Matching 25 (BM25) retrieval pre-query by verified tenant_id, and enforcing Postgres RLS.&#10;&#10;Question 2: How do we log AI traces for debugging without violating General Data Protection Regulation (GDPR) or System and Organization Controls 2 (SOC2)? We scrub raw PII with regex plus NER before trace spans leave RAM, use salted hashes (sha256(salt + user_id)) to correlate user sessions, enforce ZDR or private VPC retention, log document IDs instead of raw sensitive payloads where needed, and apply strict Time-to-Live (TTL) deletion policies.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>Multi-tenant <span class="accent">security &amp; compliance</span> Q&amp;A</h2>
@@ -1267,18 +1275,18 @@
           <div class="compare-grid">
             <div class="compare-card highlight">
               <span class="compare-tag">Q1 · Confused Deputy</span>
-              <h3>Explain the Confused Deputy attack in multi-tenant RAG/Agents and how you stop it.</h3>
+              <h3>Explain the Confused Deputy attack in multi-tenant RAG/Agents and how we stop it.</h3>
               <p><strong>Answer:</strong> An agent using a shared admin key or unfiltered index gets tricked by prompt injection into accessing Tenant B&apos;s records on Tenant A&apos;s behalf. <strong>Stop it:</strong> propagate caller-scoped OAuth/JWT tokens to every tool, apply pre-query <code>tenant_id</code> ACL filters in RAG, and enforce read-only Postgres RLS.</p>
             </div>
             <div class="compare-card cool-card">
               <span class="compare-tag">Q2 · GDPR / SOC2</span>
-              <h3>How do you log AI traces for debugging without violating GDPR/SOC2?</h3>
+              <h3>How do we log AI traces for debugging without violating GDPR/SOC2?</h3>
               <p><strong>Answer:</strong> Run regex + NER (<code>scrub_pii()</code>) before spans leave server RAM; log salted IDs (<code>sha256(salt + user_id)</code>) for correlation, store chunk IDs instead of sensitive payloads when restricted, enforce ZDR/VPC storage, and set automated TTL retention for right-to-erasure.</p>
             </div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s recap. Protect user privacy by blacking out sensitive data before prompts leave your VPC or enter trace logs—column minimization plus deterministic PII scrubbing, backed by ZDR contracts or private VPC hosting. Prevent Confused Deputy exploits by passing caller-scoped OAuth tokens instead of the CEO&apos;s master key, isolate Database (DB) reads via views and RLS, and execute untrusted code inside locked blast-box microVMs or Wasm sandboxes.&#10;&#10;Finally, use the OWASP Top 10 for LLMs as your recurring threat-modeling checklist. Once your system is secure, the next discipline is measuring it systematically with golden evaluation sets and deterministic code graders.">
+        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s recap. We protect user privacy by blacking out sensitive data before prompts leave our VPC or enter trace logs—column minimization plus deterministic PII scrubbing, backed by ZDR contracts or private VPC hosting. We prevent Confused Deputy exploits by passing caller-scoped OAuth tokens instead of the CEO&apos;s master key, isolate Database (DB) reads via views and RLS, and execute untrusted code inside locked blast-box microVMs or Wasm sandboxes.&#10;&#10;Finally, we can use the OWASP Top 10 for LLMs as our recurring threat-modeling checklist. Once our system is secure, the next discipline is measuring it systematically with golden evaluation sets and deterministic code graders.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Data &amp; tools secured. <span class="accent">Ready to measure.</span></h2>
@@ -1329,8 +1337,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1351,7 +1365,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"25-pii-sandboxing-and-owasp.html","ytTitle":"AI Security in Production: PII Redaction, Tool Sandboxing & OWASP LLM Top 10","bullets":["PII masking & local rehydration before APIs & logs","Zero Data Retention (ZDR) & data minimization","Confused Deputy defense & microVM/Docker sandboxes","OWASP Top 10 for LLM Apps + automated CI red-teaming","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"25-pii-sandboxing-and-owasp.html","ytTitle":"Securing AI Apps in Production: PII, Sandboxes, and Real Threats","bullets":["PII masking & local rehydration before APIs & logs","Zero Data Retention (ZDR) & data minimization","Confused Deputy defense & microVM/Docker sandboxes","OWASP Top 10 for LLM Apps + automated CI red-teaming","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1376,6 +1390,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1519,7 +1563,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1559,7 +1603,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

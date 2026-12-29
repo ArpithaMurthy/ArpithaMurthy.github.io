@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -866,7 +874,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Hybrid Search (BM25 + RRF) & Reranking" data-notes="Paste exact error code ERR_504 into pure vector search—and watch it return irrelevant fluff. Here is the quick context behind how Artificial Intelligence (AI) search works: in Retrieval-Augmented Generation (RAG), documents are split into bite-sized text passages called chunks, and an embedding model turns each chunk into a numeric coordinate on a map of meaning so similar concepts sit close together. Finding the right chunks is half the battle, yet basic vector search still breaks on vague follow-ups, exact error codes, and noisy Top-50 ties. In this standalone deep dive, we fix all three: translating vague follow-ups with Query Rewriting, pairing a barcode scanner and a semantic librarian via Hybrid Best Matching 25 (BM25) + Dense Reciprocal Rank Fusion (RRF)—with worked math and Postgres Structured Query Language (SQL), and hiring a careful specialist via Cross-Encoder reranking to cut prompt tokens by 90 percent.">
+        <section class="slide active title-slide visual-slide" data-title="Hybrid Search (BM25 + RRF) & Reranking" data-notes="If we paste exact error code ERR_504 into pure vector search, we'll watch it return irrelevant fluff. Here is the quick context behind how Artificial Intelligence (AI) search works: in Retrieval-Augmented Generation (RAG), documents are split into bite-sized text passages called chunks, and an embedding model turns each chunk into a numeric coordinate on a map of meaning so similar concepts sit close together. Finding the right chunks is half the battle, yet basic vector search still breaks on vague follow-ups, exact error codes, and noisy Top-50 ties. In this standalone deep dive, we fix all three: translating vague follow-ups with Query Rewriting, pairing a barcode scanner and a semantic librarian via Hybrid Best Matching 25 (BM25) + Dense Reciprocal Rank Fusion (RRF)—with worked math and Postgres Structured Query Language (SQL), and hiring a careful specialist via Cross-Encoder reranking to cut prompt tokens by 90 percent.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1><span class="accent">Hybrid Search</span> (BM25 + RRF) &amp; Reranking</h1>
@@ -930,7 +938,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Why Raw Multi-Turn Follow-Ups Break Retrieval" data-notes="Look at what happens in a real multi-turn chat. Turn 1: the user asks 'Tell me about your Enterprise Single Sign-On (SSO) plan.' Turn 2: the user mutters 'What about it?' or 'Does it support Okta?' If you search that raw fragment directly, the retriever has zero clue what 'it' refers to—matching random Okta troubleshooting docs across every product tier! Contextual Query Rewriting works like a sharp interpreter translating a vague 'What about it?' follow-up into a crystal-clear standalone question: 'Enterprise SSO plan Okta Security Assertion Markup Language (SAML) integration support'. Suddenly both dense embeddings and BM25 know exactly what to retrieve.">
+        <section class="slide cinematic-slide" data-title="Why Raw Multi-Turn Follow-Ups Break Retrieval" data-notes="Let's look at what happens in a real multi-turn chat. Turn 1: the user asks 'Tell me about your Enterprise Single Sign-On (SSO) plan.' Turn 2: the user mutters 'What about it?' or 'Does it support Okta?' If we search that raw fragment directly, the retriever has zero clue what 'it' refers to—matching random Okta troubleshooting docs across every product tier! Contextual Query Rewriting works like a sharp interpreter translating a vague 'What about it?' follow-up into a crystal-clear standalone question: 'Enterprise SSO plan Okta Security Assertion Markup Language (SAML) integration support'. Suddenly both dense embeddings and BM25 know exactly what to retrieve.">
           <div class="cinematic-heading">
             <div class="eyebrow">Online Pipeline Step 1</div>
             <h1>Raw follow-ups break search. <span class="accent">Rewrite into standalone queries.</span></h1>
@@ -976,7 +984,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Query Decomposition, Auto-Filters & HyDE" data-notes="Beyond pronoun rewriting, three more query transforms solve tough retrieval patterns. Query Decomposition breaks a compound question like 'Compare Acme's Q4 System and Organization Controls 2 (SOC2) audit status with Beta Corp's Service-Level Agreement (SLA)' into two parallel sub-queries so neither half crowds out the other. Auto-Metadata Filtering uses structured output to pull explicit constraints—like year >= 2025 or region = 'EU'—into database WHERE clauses instead of relying on vector similarity for dates.&#10;&#10;Finally, HyDE—Hypothetical Document Embeddings—asks a tiny Large Language Model (LLM) to draft a 3-sentence hypothetical answer and embeds THAT answer instead of the short question—bridging vocabulary gaps when queries use casual phrasing while docs use formal terminology.">
+        <section class="slide visual-slide" data-title="Query Decomposition, Auto-Filters & HyDE" data-notes="Beyond pronoun rewriting, three more query transforms solve tough retrieval patterns. Query Decomposition breaks a compound question like 'Compare Acme's Q4 System and Organization Controls 2 (SOC2) audit status with Beta Corp's Service-Level Agreement (SLA)' into two parallel sub-queries so neither half crowds out the other. Auto-Metadata Filtering uses structured output to pull explicit constraints, like year >= 2025 or region = 'EU', into database WHERE clauses instead of relying on vector similarity for dates.&#10;&#10;Finally, HyDE, Hypothetical Document Embeddings, asks a tiny Large Language Model (LLM) to draft a 3-sentence hypothetical answer and embeds THAT answer instead of the short question—bridging vocabulary gaps when queries use casual phrasing while docs use formal terminology.">
           <div class="slide-copy">
             <div class="eyebrow">Query Toolkit</div>
             <h2>Decomposition, <span class="accent">Auto-Filters</span> &amp; HyDE</h2>
@@ -1001,7 +1009,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Why Pure Vectors Miss Exact SKUs & Error Codes -> Hybrid Search" data-notes="Even with a great query rewriter, pure dense vector search has an Achilles heel: exact identifiers. Think of Hybrid Search as pairing a semantic librarian with a literal barcode scanner. Suppose a developer searches for ERR_504_GATEWAY, part number XJ-904-B, or function name verify_webhook_sig. The semantic librarian—dense Hierarchical Navigable Small World (HNSW)—understands broad ideas and synonyms, yet blurs exact codes—landing ERR_504 right next to ERR_502!&#10;&#10;Meanwhile, the literal barcode scanner—sparse BM25 or Postgres tsvector—locks onto rare exact tokens via inverse document frequency, even though it misses synonyms. Hybrid Search runs both in parallel and merges their ranked lists.">
+        <section class="slide visual-slide" data-title="Why Pure Vectors Miss Exact SKUs & Error Codes -> Hybrid Search" data-notes="Even with a great query rewriter, pure dense vector search has an Achilles heel: exact identifiers. We can think of Hybrid Search as pairing a semantic librarian with a literal barcode scanner. Suppose a developer searches for ERR_504_GATEWAY, part number XJ-904-B, or function name verify_webhook_sig. The semantic librarian, dense Hierarchical Navigable Small World (HNSW), understands broad ideas and synonyms, yet blurs exact codes—landing ERR_504 right next to ERR_502!&#10;&#10;Meanwhile, the literal barcode scanner, sparse BM25 or Postgres tsvector, locks onto rare exact tokens via inverse document frequency, even though it misses synonyms. Hybrid Search runs both in parallel and merges their ranked lists.">
           <div class="slide-copy">
             <div class="eyebrow">Hybrid Retrieval</div>
             <h2>Why vectors miss <span class="accent">ERR_504</span> &amp; SKUs</h2>
@@ -1045,7 +1053,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="BM25 vs SPLADE, RRF Intuition & Reranker Tradeoffs" data-notes="Let's unpack what actually happens inside sparse retrieval, score fusion, and reranking. Classic BM25 scores lexical overlap using three pieces: inverse document frequency so rare terms like ERR_504 dominate, term-frequency saturation tuned by k1—around 1.2 to 2.0—so repeating a word 50 times doesn't give 50x the score, and document length normalization tuned by b—around 0.75—so verbose pages don't bully short answers. Learned sparse models like Sparse Lexical and Expansion (SPLADE) go a step further by predicting sparse vocabulary expansion weights—learning that 'car' also activates 'vehicle' inside an inverted index.&#10;&#10;Next, why does RRF use 1 over k plus rank with k=60? Because BM25 scores are unbounded while cosine lives in [-1, 1]; rank-based fusion ignores raw score scales and lets dual-list consensus win cleanly.&#10;&#10;Finally, Cross-Encoders cost ~100ms on 50 pairs and cover 95% of needs, whereas LLM listwise reranking pays off only when complex multi-constraint reasoning justifies ~500ms+ latency.">
+        <section class="slide visual-slide" data-title="BM25 vs SPLADE, RRF Intuition & Reranker Tradeoffs" data-notes="Let's unpack what actually happens inside sparse retrieval, score fusion, and reranking. Classic BM25 scores lexical overlap using three pieces: inverse document frequency so rare terms like ERR_504 dominate, term-frequency saturation tuned by k1, around 1.2 to 2.0, so repeating a word 50 times doesn't give 50x the score, and document length normalization tuned by b, around 0.75, so verbose pages don't bully short answers. Learned sparse models like Sparse Lexical and Expansion (SPLADE) go a step further by predicting sparse vocabulary expansion weights—learning that 'car' also activates 'vehicle' inside an inverted index.&#10;&#10;Next, why does RRF use 1 over k plus rank with k=60? Because BM25 scores are unbounded while cosine lives in [-1, 1]; rank-based fusion ignores raw score scales and lets dual-list consensus win cleanly.&#10;&#10;Finally, Cross-Encoders cost ~100ms on 50 pairs and cover 95% of needs, whereas LLM listwise reranking pays off only when complex multi-constraint reasoning justifies ~500ms+ latency.">
           <div class="slide-copy">
             <div class="eyebrow">Retrieval Mechanics</div>
             <h2>BM25 vs. <span class="accent">SPLADE</span> &amp; RRF intuition</h2>
@@ -1075,7 +1083,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Reciprocal Rank Fusion (RRF) Formula & Math" data-notes="Why can't you just add raw keyword and vector scores together? It's like adding one judge's 0-to-1 score to another judge's 0-to-40 score! Reciprocal Rank Fusion converts both into 1st, 2nd, and 3rd-place votes. Notice how Chunk C—ranked #2 in Vector and #1 in Keyword—beats Chunk A which only ranked #1 in Vector!">
+        <section class="slide visual-slide" data-title="Worked Reciprocal Rank Fusion (RRF) Formula & Math" data-notes="Why can't we just add raw keyword and vector scores together? It's like adding one judge's 0-to-1 score to another judge's 0-to-40 score! Reciprocal Rank Fusion converts both into 1st, 2nd, and 3rd-place votes. Let's notice how Chunk C, ranked #2 in Vector and #1 in Keyword, beats Chunk A which only ranked #1 in Vector!">
           <div class="slide-copy">
             <div class="eyebrow">Rank Voting</div>
             <h2>Reciprocal Rank Fusion <span class="accent">(RRF)</span></h2>
@@ -1095,7 +1103,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Postgres pgvector + tsvector Hybrid RRF SQL" data-notes="You don't even need a separate search cluster to run hybrid search—Postgres does both vector and keyword search together in one transaction, filtering by tenant inside both lists before fusing the top 50 candidates.">
+        <section class="slide visual-slide" data-title="Worked Postgres pgvector + tsvector Hybrid RRF SQL" data-notes="We don't even need a separate search cluster to run hybrid search—Postgres does both vector and keyword search together in one transaction, filtering by tenant inside both lists before fusing the top 50 candidates.">
           <div class="slide-copy">
             <div class="eyebrow">Single-DB Hybrid</div>
             <h2>Run Vector + Keyword <span class="accent">in one database</span></h2>
@@ -1111,7 +1119,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Bi-Encoder Top-50 Recall vs Cross-Encoder Reranking Top-5" data-notes="Hybrid RRF gives you fantastic Top-50 recall—meaning the true answer is almost certainly somewhere inside those 50 candidates—but the exact best chunk might sit at rank #14 instead of rank #1! Think of Two-Stage Ranking like a fast receptionist paired with a careful specialist. Stage 1—your Bi-Encoder plus BM25—is the fast receptionist who pulls the 50 most likely folders off the archive shelf in 15 milliseconds without reading every page side by side. Stage 2—a Cross-Encoder Reranker like Cohere Rerank 3.5 or Beijing Academy of Artificial Intelligence (BAAI) bge-reranker-v2-m3—is the careful specialist who lays—query, chunk_i—side by side in one Transformer pass, letting every query word attend to every document word to hand you the true Top 5.">
+        <section class="slide visual-slide" data-title="Bi-Encoder Top-50 Recall vs Cross-Encoder Reranking Top-5" data-notes="Hybrid RRF gives us fantastic Top-50 recall, meaning the true answer is almost certainly somewhere inside those 50 candidates, but the exact best chunk might sit at rank #14 instead of rank #1! We can think of Two-Stage Ranking like a fast receptionist paired with a careful specialist. Stage 1, our Bi-Encoder plus BM25, is the fast receptionist who pulls the 50 most likely folders off the archive shelf in 15 milliseconds without reading every page side by side. Stage 2, a Cross-Encoder Reranker like Cohere Rerank 3.5 or Beijing Academy of Artificial Intelligence (BAAI) bge-reranker-v2-m3, is the careful specialist who lays, query, chunk_i, side by side in one Transformer pass, letting every query word attend to every document word to hand us the true Top 5.">
           <div class="slide-copy">
             <div class="eyebrow">Two-Stage Ranking</div>
             <h2>Bi-Encoder recall → <span class="accent">Cross-Encoder</span> precision</h2>
@@ -1150,7 +1158,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Latency, Accuracy & Token Savings of Reranking" data-notes="Some engineers worry that adding a reranker adds latency. In reality, reranking makes your end-to-end system FASTER and CHEAPER! Think about the math: passing 50 noisy chunks—roughly 20,000 input tokens—into a frontier LLM bloats time-to-first-token by 800 milliseconds, increases distraction errors—'lost in the middle', and costs 10x more per query. Spending 90 milliseconds in a reranker trims those 50 candidates down to the 5 sharpest chunks—about 2,000 tokens—saving 90 percent of LLM input tokens, shrinking total answer latency, AND giving you a calibrated 0-to-1 relevance score for abstention thresholds!">
+        <section class="slide visual-slide" data-title="Latency, Accuracy & Token Savings of Reranking" data-notes="Some engineers worry that adding a reranker adds latency. In reality, reranking makes our end-to-end system FASTER and CHEAPER! Let's look at the math: passing 50 noisy chunks, roughly 20,000 input tokens, into a frontier LLM bloats time-to-first-token by 800 milliseconds, increases distraction errors—'lost in the middle', and costs 10x more per query. Spending 90 milliseconds in a reranker trims those 50 candidates down to the 5 sharpest chunks, about 2,000 tokens, saving 90 percent of LLM input tokens, shrinking total answer latency, AND giving us a calibrated 0-to-1 relevance score for abstention thresholds!">
           <div class="slide-copy">
             <div class="eyebrow">System Economics</div>
             <h2>Why reranking <span class="accent">saves</span> time &amp; money</h2>
@@ -1170,12 +1178,12 @@
             <div class="compare-card cool-card">
               <span class="compare-tag">Bonus Signal</span>
               <h3>Calibrated Floor</h3>
-              <p>Unlike raw RRF scores, cross-encoder scores near <code>0.05</code> tell you cleanly when nothing in the corpus matches.</p>
+              <p>Unlike raw RRF scores, cross-encoder scores near <code>0.05</code> tell we cleanly when nothing in the corpus matches.</p>
             </div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="End-to-End Online Retrieval Pipeline" data-notes="Put all five steps together and you have a battle-tested online retrieval pipeline that stays under 300 to 450 milliseconds before streaming begins.&#10;&#10;Step 1: rewrite multi-turn follow-ups and extract metadata filters.&#10;&#10;Step 2: run Dense HNSW search and Sparse BM25 search concurrently inside the same tenant/Access Control List (ACL) boundary.&#10;&#10;Step 3: merge both Top-50 lists using Reciprocal Rank Fusion.&#10;&#10;Step 4: pass the Top-50 fused texts through your Cross-Encoder reranker and keep Top-5 above your confidence floor.&#10;&#10;Step 5: expand any matched child chunks to their deduplicated Parent sections for the LLM.">
+        <section class="slide visual-slide" data-title="End-to-End Online Retrieval Pipeline" data-notes="When we put all five steps together, we have a battle-tested online retrieval pipeline that stays under 300 to 450 milliseconds before streaming begins.&#10;&#10;Step 1: rewrite multi-turn follow-ups and extract metadata filters.&#10;&#10;Step 2: run Dense HNSW search and Sparse BM25 search concurrently inside the same tenant/Access Control List (ACL) boundary.&#10;&#10;Step 3: merge both Top-50 lists using Reciprocal Rank Fusion.&#10;&#10;Step 4: pass the Top-50 fused texts through our Cross-Encoder reranker and keep Top-5 above our confidence floor.&#10;&#10;Step 5: expand any matched child chunks to their deduplicated Parent sections for the LLM.">
           <div class="slide-copy">
             <div class="eyebrow">Full Online Flow</div>
             <h2>The 5-step <span class="accent">retrieval pipeline</span></h2>
@@ -1190,17 +1198,17 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="4 Retrieval Tuning Traps to Avoid" data-notes="Watch out for four subtle retrieval traps when tuning hybrid search.&#10;&#10;First, Over-Rewriting Codes: never let your query rewriter paraphrase exact identifiers like ERR_504 into generic phrases like 'timeout error', or you break the exact BM25 match you needed.&#10;&#10;Second, Bare Rerank Inputs: never feed orphan child snippets to the cross-encoder without their [Doc > Section] contextual prefix, because stripped headers degrade reranker scores.&#10;&#10;Third, Duplicate Parents: if three matched child chunks come from the same section, they eat three of your five LLM slots—always deduplicate by parent_id before assembling the prompt.&#10;&#10;Fourth, Missing Confidence Floor: never force Top-5 chunks into the prompt when the highest rerank score is near zero like 0.04, or you invite confident hallucination.">
+        <section class="slide visual-slide" data-title="4 Retrieval Tuning Traps to Avoid" data-notes="Let's watch out for four subtle retrieval traps when tuning hybrid search.&#10;&#10;First, Over-Rewriting Codes: we should never let our query rewriter paraphrase exact identifiers like ERR_504 into generic phrases like 'timeout error', or we break the exact BM25 match we needed.&#10;&#10;Second, Bare Rerank Inputs: we never want to feed orphan child snippets to the cross-encoder without their [Doc > Section] contextual prefix, because stripped headers degrade reranker scores.&#10;&#10;Third, Duplicate Parents: if three matched child chunks come from the same section, they eat three of our five LLM slots—so let's always deduplicate by parent_id before assembling the prompt.&#10;&#10;Fourth, Missing Confidence Floor: let's never force Top-5 chunks into the prompt when the highest rerank score is near zero like 0.04, or we invite confident hallucination.">
           <div class="slide-copy">
             <div class="eyebrow">Tuning Traps</div>
             <h2>4 hybrid search <span class="accent">failure modes</span></h2>
-            <p class="lede">Small pipeline details—like stripping breadcrumbs before reranking—silently erase your precision gains.</p>
+            <p class="lede">Small pipeline details—like stripping breadcrumbs before reranking—silently erase our precision gains.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card">
               <span class="compare-tag">Trap 1</span>
               <h3>Over-Rewriting Codes</h3>
-              <p>Rewriter paraphrases <code>ERR_504</code> into <code>"timeout error"</code>, breaking the exact BM25 match you needed.</p>
+              <p>Rewriter paraphrases <code>ERR_504</code> into <code>"timeout error"</code>, breaking the exact BM25 match we needed.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Trap 2</span>
@@ -1210,7 +1218,7 @@
             <div class="compare-card">
               <span class="compare-tag">Trap 3</span>
               <h3>Duplicate Parents</h3>
-              <p>Three matched children from one section eat 3 of your 5 LLM slots—deduplicate by <code>parent_id</code> first!</p>
+              <p>Three matched children from one section eat 3 of our 5 LLM slots—deduplicate by <code>parent_id</code> first!</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Trap 4</span>
@@ -1220,7 +1228,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Benchmark: Hybrid RRF + Reranker Recall Jump" data-notes="See the Top-5 recall jump across 20 real queries step by step: Dense-only gets 68%, adding BM25 via RRF jumps to 84%, and adding a Cross-Encoder reranker hits 94% while shrinking prompt tokens!">
+        <section class="slide visual-slide" data-title="Live Benchmark: Hybrid RRF + Reranker Recall Jump" data-notes="Let's see the Top-5 recall jump across 20 real queries step by step: Dense-only gets 68%, adding BM25 via RRF jumps to 84%, and adding a Cross-Encoder reranker hits 94% while shrinking prompt tokens!">
           <div class="slide-copy">
             <div class="eyebrow">Recall Jump</div>
             <h2>Measure the <span class="accent">Top-5 recall jump</span></h2>
@@ -1241,7 +1249,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Hybrid Search & Reranking" data-notes="Let's walk through three high-signal senior interview questions on hybrid retrieval and reranking.&#10;&#10;First: why does dense vector search miss exact error codes? Subword tokenizers split rare codes like ERR_504_GATEWAY into generic pieces, and embeddings cluster similar error passages together—making ERR_504 look almost identical to ERR_502 or 500. BM25 keyword search locks onto that exact rare token immediately.&#10;&#10;Second: what is the difference between a Bi-Encoder and a Cross-Encoder? A Bi-Encoder embeds the query and every document separately in advance, enabling ~15-millisecond search over millions of vectors—but with no word-by-word comparison. A Cross-Encoder reads the query and each candidate document together through full attention, taking ~90 milliseconds on 50 candidates for much sharper accuracy.&#10;&#10;Third: why does Reciprocal Rank Fusion beat simply adding raw scores? BM25 and cosine scores live on completely different scales, whereas merging by rank position works reliably without per-query weight tuning.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Hybrid Search & Reranking" data-notes="Let's walk through three high-signal senior interview questions on hybrid retrieval and reranking.&#10;&#10;First: why does dense vector search miss exact error codes? Subword tokenizers split rare codes like ERR_504_GATEWAY into generic pieces, and embeddings cluster similar error passages together—making ERR_504 look almost identical to ERR_502 or 500. BM25 keyword search locks onto that exact rare token immediately.&#10;&#10;Second: what is the difference between a Bi-Encoder and a Cross-Encoder? A Bi-Encoder embeds the query and every document separately in advance, enabling ~15-millisecond search over millions of vectors, but with no word-by-word comparison. A Cross-Encoder reads the query and each candidate document together through full attention, taking ~90 milliseconds on 50 candidates for much sharper accuracy.&#10;&#10;Third: why does Reciprocal Rank Fusion beat simply adding raw scores? BM25 and cosine scores live on completely different scales, whereas merging by rank position works reliably without per-query weight tuning.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions <span class="accent">interviewers</span> ask</h2>
@@ -1267,11 +1275,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Real user conversations rely on pronouns and follow-ups, so translate vague 'What about it?' prompts with a fast Query Rewriter before searching. Pair a semantic librarian—Dense HNSW—with a literal barcode scanner—Sparse BM25—via Reciprocal Rank Fusion so synonyms and exact error codes both surface in Top-50. Then let your Cross-Encoder specialist read those 50 candidates side by side to promote the true Top-5—simultaneously boosting accuracy and cutting LLM prompt tokens by 90 percent. Ready to lock down trust?&#10;&#10;Next, explore RAG Citations, Permissions &amp; Debugging.">
+        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Real user conversations rely on pronouns and follow-ups, so we translate vague 'What about it?' prompts with a fast Query Rewriter before searching. We pair a semantic librarian, Dense HNSW, with a literal barcode scanner, Sparse BM25, via Reciprocal Rank Fusion so synonyms and exact error codes both surface in Top-50. Then we let our Cross-Encoder specialist read those 50 candidates side by side to promote the true Top-5—simultaneously boosting accuracy and cutting LLM prompt tokens by 90 percent. Ready to lock down trust?&#10;&#10;Next, let's explore RAG Citations, Permissions &amp; Debugging.">
           <div class="slide-copy">
             <div class="eyebrow">Summary &amp; Key Takeaways</div>
             <h2>Retrieval sharp. <span class="accent">Ready for Trust &amp; Debugging.</span></h2>
-            <p class="lede">You now know query rewriting, HyDE/auto-filters, BM25 + Dense RRF fusion in SQL, and Cross-Encoder reranking.</p>
+            <p class="lede">We now know query rewriting, HyDE/auto-filters, BM25 + Dense RRF fusion in SQL, and Cross-Encoder reranking.</p>
             <p class="closing-note">Up next to explore: RAG Citations, Permissions &amp; Debugging.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#llm">Practice in Web Sandbox →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a></div>
           </div>
@@ -1318,8 +1326,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1340,7 +1354,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"15-rag-hybrid-search-and-reranking.html","ytTitle":"Production RAG Search: Query Rewriting, Hybrid BM25 + RRF & Cross-Encoder Rerank","bullets":["Contextual query rewriting & HyDE","Why vectors miss exact error codes (BM25 rescue)","Worked Reciprocal Rank Fusion math + pgvector SQL","Two-stage Bi-Encoder Top-50 → Cross-Encoder Top-5","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"15-rag-hybrid-search-and-reranking.html","ytTitle":"Fixing Bad RAG Results with Hybrid Search and Reranking","bullets":["Contextual query rewriting & HyDE","Why vectors miss exact error codes (BM25 rescue)","Worked Reciprocal Rank Fusion math + pgvector SQL","Two-stage Bi-Encoder Top-50 → Cross-Encoder Top-5","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1365,6 +1379,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1508,7 +1552,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1548,7 +1592,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

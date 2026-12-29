@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Queues, Kafka &amp; Event Logs" data-notes="During a massive Black Friday checkout surge, one malformed order payload lands inside a task queue. Every worker that picks up the message crashes before acknowledging it, the visibility timer expires thirty seconds later, and the broker faithfully hands the exact same toxic message to the next healthy worker until the entire consumer fleet goes down. In this video, we unpack why smart-broker push queues behave completely differently from dumb-broker pull event logs like Kafka, how sequential disk Input/Output (I/O) and Linux sendfile zero-copy reach millions of messages per second, how consumer groups rebalance partitions, and how idempotency plus Dead Letter Queues give you effectively-once processing.">
+        <section class="slide active title-slide visual-slide" data-title="Queues, Kafka &amp; Event Logs" data-notes="During a massive Black Friday checkout surge, one malformed order payload lands inside a task queue. Every worker that picks up the message crashes before acknowledging it, the visibility timer expires thirty seconds later, and the broker faithfully hands the exact same toxic message to the next healthy worker until the entire consumer fleet goes down. In this video, we unpack why smart-broker push queues behave completely differently from dumb-broker pull event logs like Kafka, how sequential disk Input/Output (I/O) and Linux sendfile zero-copy reach millions of messages per second, how consumer groups rebalance partitions, and how idempotency plus Dead Letter Queues give us effectively-once processing.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Queues, <span class="accent">Kafka</span> &amp; Event Logs</h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: The Poison Pill Retry Loop" data-notes="Picture a real incident that hits teams running RabbitMQ or Simple Queue Service (SQS) without a Dead Letter Queue. A third-party webhook sends an order missing a currency field. Worker one pulls the message, fails to parse it, and throws an unhandled exception before sending an acknowledgment (ACK). Thirty seconds later, the visibility timeout expires, so the broker assumes Worker one died and redelivers that exact same poison pill to Worker two. Worker two crashes too, then Worker three, while thousands of legitimate orders pile up behind the thrashing retry loop. Within five minutes, broker memory hits its high-watermark alarm, Central Processing Unit (CPU) spikes across every consumer pod, and checkout publishers block at the edge.">
+        <section class="slide cinematic-slide" data-title="Outage Story: The Poison Pill Retry Loop" data-notes="Let's picture a real incident that hits teams running RabbitMQ or Simple Queue Service (SQS) without a Dead Letter Queue. A third-party webhook sends an order missing a currency field. Worker one pulls the message, fails to parse it, and throws an unhandled exception before sending an acknowledgment (ACK). Thirty seconds later, the visibility timeout expires, so the broker assumes Worker one died and redelivers that exact same poison pill to Worker two. Worker two crashes too, then Worker three, while thousands of legitimate orders pile up behind the thrashing retry loop. Within five minutes, broker memory hits its high-watermark alarm, Central Processing Unit (CPU) spikes across every consumer pod, and checkout publishers block at the edge.">
           <div class="cinematic-heading">
             <div class="eyebrow">Production Outage</div>
             <h1>One <span class="rose">poison pill message</span> can crash an entire worker fleet.</h1>
@@ -957,7 +965,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Kitchen Ticket Rail vs. Newspaper Archive" data-notes="To keep traditional queues and event logs straight in your head, compare a restaurant kitchen ticket rail with a newspaper printing press. On a kitchen ticket rail—just like RabbitMQ or SQS—the expeditor hands a ticket to one line cook. Once that cook finishes and tears the ticket off the spike, it is gone forever; another station never sees it. A Kafka event log works like a numbered newspaper archive. Every event gets printed sequentially into an immutable issue number. Accounting, Fraud, and Analytics can each subscribe independently, track their own page bookmark, and rewind back to Tuesday morning whenever they need to rebuild state.">
+        <section class="slide visual-slide" data-title="Analogy: Kitchen Ticket Rail vs. Newspaper Archive" data-notes="To keep traditional queues and event logs straight in our heads, let's compare a restaurant kitchen ticket rail with a newspaper printing press. On a kitchen ticket rail, just like RabbitMQ or SQS, the expeditor hands a ticket to one line cook. Once that cook finishes and tears the ticket off the spike, it is gone forever; another station never sees it. A Kafka event log works like a numbered newspaper archive. Every event gets printed sequentially into an immutable issue number. Accounting, Fraud, and Analytics can each subscribe independently, track their own page bookmark, and rewind back to Tuesday morning whenever they need to rebuild state.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Kitchen Ticket Rail vs. <span class="cool">Newspaper Archive</span></h2>
@@ -1018,7 +1026,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="Smart-Broker Push Queues vs. Dumb-Broker Pull Logs" data-notes="Traditional message brokers like RabbitMQ act as smart brokers: they track per-message routing rules, monitor individual consumer acknowledgments, push frames over Advanced Message Queuing Protocol (AMQP), and immediately reclaim messages when a worker drops or times out. That gives you flexible per-message retry delays and priority queues, at the cost of heavy broker bookkeeping and memory pressure when queues grow deep. Kafka flips the philosophy to a dumb broker and smart consumer: brokers simply append bytes to immutable disk partitions and serve batched pull fetches by integer offset, letting consumers control their own backpressure and batch sizes.">
+        <section class="slide" data-title="Smart-Broker Push Queues vs. Dumb-Broker Pull Logs" data-notes="Traditional message brokers like RabbitMQ act as smart brokers: they track per-message routing rules, monitor individual consumer acknowledgments, push frames over Advanced Message Queuing Protocol (AMQP), and immediately reclaim messages when a worker drops or times out. That gives us flexible per-message retry delays and priority queues, at the cost of heavy broker bookkeeping and memory pressure when queues grow deep. Kafka flips the philosophy to a dumb broker and smart consumer: brokers simply append bytes to immutable disk partitions and serve batched pull fetches by integer offset, letting consumers control their own backpressure and batch sizes.">
           <div class="eyebrow">Architectural Split</div>
           <h2>Smart-Broker <span class="accent">Push</span> vs. Dumb-Broker <span class="cool">Pull</span></h2>
           <div class="compare-grid">
@@ -1041,7 +1049,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="SQS Visibility Timeouts &amp; Heartbeats" data-notes="Zoom in on how smart-broker queues like Amazon Web Services (AWS) SQS prevent two workers from processing the same job at once without locking the whole queue. When Consumer A calls ReceiveMessage, SQS does not delete the message. Instead, it flips a hidden visibility timer—say thirty seconds—hiding the message from every other consumer. If Consumer A finishes in four seconds and calls DeleteMessage, the job disappears permanently. If Consumer A crashes or takes forty seconds without calling ChangeMessageVisibility to extend its heartbeat, SQS assumes A died and makes the message visible again for Consumer B.">
+        <section class="slide visual-slide" data-title="SQS Visibility Timeouts &amp; Heartbeats" data-notes="Let's zoom in on how smart-broker queues like Amazon Web Services (AWS) SQS prevent two workers from processing the same job at once without locking the whole queue. When Consumer A calls ReceiveMessage, SQS does not delete the message. Instead, it flips a hidden visibility timer, say thirty seconds, hiding the message from every other consumer. If Consumer A finishes in four seconds and calls DeleteMessage, the job disappears permanently. If Consumer A crashes or takes forty seconds without calling ChangeMessageVisibility to extend its heartbeat, SQS assumes A died and makes the message visible again for Consumer B.">
           <div class="slide-copy">
             <div class="eyebrow">Push / Lease Mechanics</div>
             <h2>SQS <span class="accent">Visibility Timeouts</span> &amp; Heartbeats</h2>
@@ -1117,7 +1125,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Partitions, Keys &amp; Throughput Math" data-notes="Inside Kafka, a topic is split into multiple append-only partitions distributed across brokers. Why split into partitions? Because a single log file lives on one machine and limits throughput to one disk and one consumer thread. When producers publish events, they hash a partition key—such as customer_id or order_id—using MurmurHash2 modulo the partition count. That guarantees every event for the same customer lands in the same partition in strict chronological order, while distributing millions of customers across many brokers. Watch the math: if one consumer thread processes 2,000 messages per second and you need 60,000 messages per second at peak, you need at least 30 partitions.">
+        <section class="slide visual-slide" data-title="Partitions, Keys &amp; Throughput Math" data-notes="Inside Kafka, a topic is split into multiple append-only partitions distributed across brokers. Why split into partitions? Because a single log file lives on one machine and limits throughput to one disk and one consumer thread. When producers publish events, they hash a partition key, such as customer_id or order_id, using MurmurHash2 modulo the partition count. That guarantees every event for the same customer lands in the same partition in strict chronological order, while distributing millions of customers across many brokers. Let's look at the math: if one consumer thread processes 2,000 messages per second and we need 60,000 messages per second at peak, we need at least 30 partitions.">
           <div class="slide-copy">
             <div class="eyebrow">Horizontal Scaling</div>
             <h2>Partitions, <span class="accent">Key Hashing</span> &amp; Capacity Math</h2>
@@ -1142,7 +1150,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Consumer Groups &amp; Rebalance Pauses" data-notes="Notice the iron rule of Kafka consumer groups: within one consumer group, each partition is assigned to at most one consumer instance at any moment. If a topic has four partitions and your group has four instances, each worker owns one partition cleanly. Add a fifth worker and it sits idle as a hot spare. Now Notice what happens when a pod scales up, crashes, or stalls past max.poll.interval.ms: the Group Coordinator triggers a rebalance. Under classic Eager Rebalancing, every consumer stops reading all partitions while ownership shuffles—creating a stop-the-world lag spike. Cooperative Sticky Rebalancing moves only the partitions that actually changed.">
+        <section class="slide visual-slide" data-title="Consumer Groups &amp; Rebalance Pauses" data-notes="Let's note the iron rule of Kafka consumer groups: within one consumer group, each partition is assigned to at most one consumer instance at any moment. If a topic has four partitions and our group has four instances, each worker owns one partition cleanly. If we add a fifth worker, it sits idle as a hot spare. Now let's watch what happens when a pod scales up, crashes, or stalls past max.poll.interval.ms: the Group Coordinator triggers a rebalance. Under classic Eager Rebalancing, every consumer stops reading all partitions while ownership shuffles—creating a stop-the-world lag spike. Cooperative Sticky Rebalancing moves only the partitions that actually changed.">
           <div class="slide-copy">
             <div class="eyebrow">Parallel Consumption</div>
             <h2>Consumer Groups &amp; <span class="rose">Rebalance Storms</span></h2>
@@ -1199,7 +1207,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="Delivery Guarantees: Effectively-Once Semantics" data-notes="Every interview eventually hits delivery semantics. At-most-once means committing your consumer offset before processing the message—fast for disposable metrics, but any crash loses data forever. At-least-once means processing first and committing the offset afterward—safe against data loss, yet a crash right after writing to your database and before committing the offset replays the message on restart. True end-to-end exactly-once across external databases is a myth across network boundaries unless you combine at-least-once delivery with an idempotent consumer. Deduplicate by event_id inside the target database transaction to get effectively-once outcomes.">
+        <section class="slide" data-title="Delivery Guarantees: Effectively-Once Semantics" data-notes="Every interview eventually hits delivery semantics. At-most-once means committing our consumer offset before processing the message, fast for disposable metrics, but any crash loses data forever. At-least-once means processing first and committing the offset afterward, safe against data loss, yet a crash right after writing to our database and before committing the offset replays the message on restart. True end-to-end exactly-once across external databases is a myth across network boundaries unless we combine at-least-once delivery with an idempotent consumer. When we deduplicate by event_id inside the target database transaction, we get effectively-once outcomes.">
           <div class="eyebrow">Correctness Semantics</div>
           <h2>At-Least-Once + <span class="cool">Idempotency</span> = Effectively-Once</h2>
           <div class="compare-grid">
@@ -1222,7 +1230,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Worked Idempotent Consumer Pattern" data-notes="Look how clean effectively-once looks in application code. On the producer side, enable idempotence and acks equals all so broker retries never write duplicate records into the partition. On the consumer side, disable auto-commit offsets so Kafka does not advance your bookmark behind your back on a timer. Wrap your business update and an insert into a processed_events table inside a single local Postgres transaction. If Kafka delivers event 991 twice after a pod crash, the unique primary key constraint catches the duplicate cleanly and you commit the offset without double-charging.">
+        <section class="slide visual-slide" data-title="Worked Idempotent Consumer Pattern" data-notes="Let's see how clean effectively-once looks in application code. On the producer side, we enable idempotence and acks equals all so broker retries never write duplicate records into the partition. On the consumer side, we disable auto-commit offsets so Kafka does not advance our bookmark behind our back on a timer. We wrap our business update and an insert into a processed_events table inside a single local Postgres transaction. If Kafka delivers event 991 twice after a pod crash, the unique primary key constraint catches the duplicate cleanly and we commit the offset without double-charging.">
           <div class="slide-copy">
             <div class="eyebrow">Safe Consumption</div>
             <h2>Disable Auto-Commit &amp; <span class="accent">Deduplicate in DB</span></h2>
@@ -1246,7 +1254,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide" data-title="Poison Pills, Retry Topics &amp; Dead Letter Queues" data-notes="Remember our Black Friday outage from slide two? Here is the production fix. Never block a Kafka partition by retrying a failing message in a tight loop for thirty minutes, because every healthy message behind it in that partition waits behind the blocked offset! Instead, distinguish transient errors—like a 503 database blip—from permanent errors like malformed JavaScript Object Notation (JSON). Retry transient failures using non-blocking exponential backoff topics—say, a 1-minute retry topic and a 10-minute retry topic. After three failed attempts, route the poison pill into a Dead Letter Queue topic, commit the main offset, and page engineering.">
+        <section class="slide" data-title="Poison Pills, Retry Topics &amp; Dead Letter Queues" data-notes="Recall our Black Friday outage from slide two? Here is the production fix. We never want to block a Kafka partition by retrying a failing message in a tight loop for thirty minutes, because every healthy message behind it in that partition waits behind the blocked offset! Instead, we distinguish transient errors, like a 503 database blip, from permanent errors like malformed JavaScript Object Notation (JSON). We retry transient failures using non-blocking exponential backoff topics—say, a 1-minute retry topic and a 10-minute retry topic. After three failed attempts, we route the poison pill into a Dead Letter Queue topic, commit the main offset, and page engineering.">
           <div class="eyebrow">Resilience Pattern</div>
           <h2>Isolate Poison Pills with <span class="rose">Retry Tiers &amp; DLQ</span></h2>
           <div class="flow-vertical">
@@ -1258,11 +1266,11 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide visual-slide" data-title="Backpressure &amp; Consumer Lag Monitoring" data-notes="How do you know a Kafka pipeline is healthy before users complain? Track consumer lag: the difference between the partition's latest high-watermark offset and your consumer group's committed offset. During normal hours, lag stays near zero. During a traffic spike, Kafka absorbs millions of queued events safely on disk while lag rises and falls cleanly as autoscaling adds workers up to your partition count. If lag climbs monotonically without recovering, check three culprits: slow synchronous external Application Programming Interface (API) calls inside the poll loop, missing database indexes on your consumer writes, or a garbage collection (GC)-induced rebalance loop. Pairing lag alerts with Dead Letter Queue metrics catches silent backlog stalls minutes before Service-Level Agreement (SLA) breaches.">
+        <section class="slide visual-slide" data-title="Backpressure &amp; Consumer Lag Monitoring" data-notes="How do we know a Kafka pipeline is healthy before users complain? We track consumer lag: the difference between the partition's latest high-watermark offset and our consumer group's committed offset. During normal hours, lag stays near zero. During a traffic spike, Kafka absorbs millions of queued events safely on disk while lag rises and falls cleanly as autoscaling adds workers up to our partition count. If lag climbs monotonically without recovering, we check three culprits: slow synchronous external Application Programming Interface (API) calls inside the poll loop, missing database indexes on our consumer writes, or a garbage collection (GC)-induced rebalance loop. Pairing lag alerts with Dead Letter Queue metrics catches silent backlog stalls minutes before Service-Level Agreement (SLA) breaches.">
           <div class="slide-copy">
             <div class="eyebrow">Observability</div>
             <h2>Watch <span class="cool">Consumer Lag</span> Before Traffic Spikes</h2>
-            <p class="lede">Lag equals high-watermark minus committed offset—your earliest leading indicator of downstream saturation.</p>
+            <p class="lede">Lag equals high-watermark minus committed offset—our earliest leading indicator of downstream saturation.</p>
             <ul class="takeaway-list">
               <li><strong>Healthy Spike:</strong> Lag climbs during a burst, then drains back to zero once autoscaled consumers catch up.</li>
               <li><strong>Saturation Warning:</strong> Lag grows linearly when consumer throughput falls below producer ingress rate.</li>
@@ -1300,7 +1308,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Replayable Log &amp; Poison-Pill DLQ" data-notes="Put these mechanics into practice with a fifteen-minute local Kafka or Redpanda drill. Spin up a single-broker Redpanda container, create a topic named orders with four partitions, and run two Python consumers inside the same group. Produce 1,000 keyed events and verify that events sharing a customer ID always land on the exact same partition.&#10;&#10;Next, inject a malformed JSON string into partition two. Observe how naive exception handling stalls partition two, then refactor your consumer to catch schema errors, forward failed payloads to orders.dlq with error headers, and verify valid traffic resumes immediately.">
+        <section class="slide" data-title="Worked Walkthrough: Replayable Log &amp; Poison-Pill DLQ" data-notes="Let's put these mechanics into practice with a fifteen-minute local Kafka or Redpanda drill. We can spin up a single-broker Redpanda container, create a topic named orders with four partitions, and run two Python consumers inside the same group. Let's produce 1,000 keyed events and verify that events sharing a customer ID always land on the exact same partition.&#10;&#10;Next, we inject a malformed JSON string into partition two. We can observe how naive exception handling stalls partition two, then refactor our consumer to catch schema errors, forward failed payloads to orders.dlq with error headers, and verify valid traffic resumes immediately.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Test Partitions, Rebalance &amp; DLQ</span></h2>
           <div class="lab-card">
@@ -1312,7 +1320,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Queues &amp; Kafka" data-notes="Three classic interview questions that trip up candidates who only memorize buzzwords. Question one: when should you choose SQS or RabbitMQ over Kafka? Answer: choose a task queue when you need per-message priority routing, arbitrary individual retry delays, millions of dynamic queues, or simple worker autoscaling without worrying about fixed partition counts. Question two: why can't you just add 100 consumers to a 10-partition Kafka topic to speed up processing? Answer: within one consumer group, each partition maps to at most one consumer, so 90 pods sit idle—you must either increase partition count or decouple slow work into async worker pools. Question three: how do you safely increase partitions later? Answer: create a new topic and dual-migrate, because changing partition count alters hash modulo routing and breaks per-key ordering.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Queues &amp; Kafka" data-notes="Three classic interview questions that trip up candidates who only memorize buzzwords. Question one: when should we choose SQS or RabbitMQ over Kafka? Answer: we choose a task queue when we need per-message priority routing, arbitrary individual retry delays, millions of dynamic queues, or simple worker autoscaling without worrying about fixed partition counts. Question two: why can't we just add 100 consumers to a 10-partition Kafka topic to speed up processing? Answer: within one consumer group, each partition maps to at most one consumer, so 90 pods sit idle—we must either increase partition count or decouple slow work into async worker pools. Question three: how do we safely increase partitions later? Answer: we create a new topic and dual-migrate, because changing partition count alters hash modulo routing and breaks per-key ordering.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1335,7 +1343,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Designing Durable Event Pipelines" data-notes="Let us lock in the four pillars of messaging at scale. Use smart-broker push queues like SQS or RabbitMQ for independent work items needing flexible per-message retry timers, and choose dumb-broker partitioned logs like Kafka for high-throughput event streams, strict per-key ordering, and multi-consumer replay. Lean on sequential disk I/O and Linux sendfile zero-copy to keep brokers fast, bound your poll times so consumer groups avoid rebalance storms, and always combine at-least-once delivery with idempotent consumers and Dead Letter Queues so a single poison pill never brings down production. Press N to edit narration or Y to copy the YouTube chapter description.">
+        <section class="slide visual-slide" data-title="Summary: Designing Durable Event Pipelines" data-notes="Let us lock in the four pillars of messaging at scale. We use smart-broker push queues like SQS or RabbitMQ for independent work items needing flexible per-message retry timers, and we choose dumb-broker partitioned logs like Kafka for high-throughput event streams, strict per-key ordering, and multi-consumer replay. We lean on sequential disk I/O and Linux sendfile zero-copy to keep brokers fast, bound our poll times so consumer groups avoid rebalance storms, and always combine at-least-once delivery with idempotent consumers and Dead Letter Queues so a single poison pill never brings down production. We can press N to edit narration or Y to copy the YouTube chapter description.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Smart queues for tasks, <span class="accent">append-only logs for streams.</span></h2>
@@ -1386,8 +1394,14 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1408,7 +1422,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"14-queues-kafka-and-event-logs.html","ytTitle":"Queues, Kafka & Event Logs: Push vs Pull, Zero-Copy & Poison Pills","bullets":["Smart-broker push queues (RabbitMQ/SQS visibility timeouts) vs dumb-broker pull logs (Kafka)","How sequential disk I/O and Linux sendfile() zero-copy scale Kafka throughput","Consumer groups, partition-to-consumer mapping & cooperative rebalance pauses","At-least-once + idempotent consumers = effectively-once, plus Retry Tiers & Dead Letter Queues"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"14-queues-kafka-and-event-logs.html","ytTitle":"How Kafka Works Under the Hood (Event Logs vs. Traditional Queues)","bullets":["Smart-broker push queues (RabbitMQ/SQS visibility timeouts) vs dumb-broker pull logs (Kafka)","How sequential disk I/O and Linux sendfile() zero-copy scale Kafka throughput","Consumer groups, partition-to-consumer mapping & cooperative rebalance pauses","At-least-once + idempotent consumers = effectively-once, plus Retry Tiers & Dead Letter Queues"]}</script>
 
     <script>
 
@@ -1433,6 +1447,36 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1584,7 +1628,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1682,7 +1726,7 @@ msg = sqs.receive_message(QueueUrl=URL, VisibilityTimeout=<span class="v">30</sp
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

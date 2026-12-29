@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -871,7 +879,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="LLM APIs, Streaming &amp; Resilience" data-notes="Your three-line Artificial Intelligence (AI) Software Development Kit (SDK) call worked on your laptop—then crashed at 10 AM under real traffic. Five minutes after launch, real users stare at a blank spinner for ten seconds and close the tab; then a handful of long document prompts trip Hypertext Transfer Protocol (HTTP) 429 rate limits even though you're barely sending ten requests a minute; and your naive retry loop slams the gateway so hard it takes down your own workers. That happens because clean SDK wrappers hide a raw HTTP wire contract with strict role rules, finite token buckets, and silent truncation traps. Today, we pop the hood on the Large Language Model (LLM) wire: how Server-Sent Events (SSE) streaming turns waiting for a printed book into watching a live ticker, why request and token limits work like two separate highway toll booths, and how jittered backoff and circuit breakers survive real outages. Quick grounding if you're new: prompts and replies are measured in tokens—roughly three-quarters of a word each, and the Application Programming Interface (API) is stateless—your backend resends the conversation array every call.">
+        <section class="slide active title-slide visual-slide" data-title="LLM APIs, Streaming &amp; Resilience" data-notes="A three-line SDK call works great on your laptop. Then real users show up: people stare at a blank spinner for ten seconds and leave, a handful of long document prompts trigger 429 rate limits even at low traffic, and a simple retry loop slams the server hard enough to knock over your own workers. The problem is that clean SDK wrappers hide a raw HTTP contract with strict role rules, token-based rate limits, and silent cutoffs. In this deck, we're going to open up that wire layer so every part makes sense on its own—no extra docs needed.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1>LLM APIs, Messages, <span class="accent">Streaming (SSE)</span> &amp; Resilience</h1>
@@ -928,7 +936,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="The Complete LLM HTTP Request & Response Lifecycle" data-notes="Every stateless LLM inference call follows the exact HTTP lifecycle shown here. Your backend sends a POST request over Transport Layer Security (TLS) carrying auth headers, a pinned model ID, the full ordered conversation history of message roles, max_tokens or max_completion_tokens, and an explicit network timeout. The provider gateway authenticates your key and checks both Requests-Per-Minute and Tokens-Per-Minute token buckets before scheduling Graphics Processing Unit (GPU) inference. Then the engine streams back Server-Sent Event chunks—or a single JavaScript Object Notation (JSON) object—ending with finish_reason and a usage telemetry block. Because the chat completions API is stateless, your backend owns storing conversation turns and re-sending context cleanly. Treating this as an explicit wire contract makes timeouts, retries, and cost attribution straightforward.">
+        <section class="slide cinematic-slide" data-title="The Complete LLM HTTP Request & Response Lifecycle" data-notes="Every Large Language Model (LLM) call is just a stateless HTTP POST request over HTTPS. Think of it like mailing the full story so far on every turn: the server doesn't remember your previous messages, so our backend sends the model name, the full message array, token caps, and a timeout every single time. First, the provider's gateway checks your API key and two rate-limit buckets. Then the model reads the prompt tokens, generates reply tokens—either streamed piece by piece or as one JSON object—and finishes with two crucial fields: finish_reason and usage.">
           <div class="cinematic-heading">
             <div class="eyebrow">Wire Protocol</div>
             <h1>Stateless HTTP in, <span class="accent">SSE chunks &amp; telemetry</span> out.</h1>
@@ -945,7 +953,7 @@
               <circle class="svg-packet cool" r="6"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M745 230 H235"/></circle>
 
               <rect class="svg-device" x="30" y="65" width="205" height="215" rx="14"/>
-              <text x="132" y="98" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">YOUR BACKEND</text>
+              <text x="132" y="98" text-anchor="middle" fill="#ffc27a" font-size="13" font-weight="800">APP BACKEND</text>
               <text x="132" y="128" text-anchor="middle" fill="#f9fafb" font-size="11.5">POST /v1/chat/completions</text>
               <text x="132" y="156" text-anchor="middle" fill="#72d6cf" font-size="11">messages[] + tools[]</text>
               <text x="132" y="182" text-anchor="middle" fill="#d7e1ed" font-size="11">max_tokens + timeout</text>
@@ -969,7 +977,34 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Message Roles & Essential Request Parameters" data-notes="Inside the messages array, four distinct roles establish trust and conversation structure. The developer or system role sits at the top of the trust hierarchy, defining rules, persona, and output contracts. The user role holds untrusted end-user input or retrieved context. The assistant role holds prior model turns, including requested tool_calls. And the tool role carries deterministic return payloads matched by tool_call_id back to the model. Alongside messages, always configure max_tokens—or max_completion_tokens—to bound runaway output, an HTTP client timeout so stalled upstream sockets fail cleanly, and capture the returned usage block for cost accounting.">
+        <section class="slide visual-slide" data-title="Real HTTP Request &amp; Response JSON" data-notes="Here's what actually goes over the wire—nothing magical about it. On the left is our POST body: a pinned model name, the messages array carrying each role and content, a max_completion_tokens cap so a runaway reply can't blow up our bill, and stream_options if we're streaming and still want token counts. On the right is the JSON response: choices[0] holds the reply text and finish_reason, while usage tells us the exact input and output tokens we just paid for. Quick reminder on tokens: one token is roughly three-quarters of a word in English.">
+          <div class="slide-copy">
+            <div class="eyebrow">On The Wire · Concrete Example</div>
+            <h2>What a real <span class="accent">LLM JSON call</span> looks like</h2>
+            <p class="lede">Every SDK helper compiles down to a plain JSON POST request and a JSON response carrying <code>finish_reason</code> and <code>usage</code>.</p>
+          </div>
+          <div class="compare-grid" style="grid-template-columns: 1fr;">
+            <pre class="code-card"><span class="c">// POST /v1/chat/completions  (Request)</span>
+{
+  <span class="k">"model"</span>: <span class="v">"gpt-4o-2024-11-20"</span>,
+  <span class="k">"max_completion_tokens"</span>: <span class="v">300</span>,
+  <span class="k">"messages"</span>: [
+    { <span class="k">"role"</span>: <span class="v">"developer"</span>, <span class="k">"content"</span>: <span class="v">"Answer in 1 sentence."</span> },
+    { <span class="k">"role"</span>: <span class="v">"user"</span>,      <span class="k">"content"</span>: <span class="v">"Can I refund order #42?"</span> }
+  ]
+}</pre>
+            <pre class="code-card"><span class="c">// 200 OK  (Non-streaming Response)</span>
+{
+  <span class="k">"choices"</span>: [{
+    <span class="k">"message"</span>: { <span class="k">"role"</span>: <span class="v">"assistant"</span>, <span class="k">"content"</span>: <span class="v">"Yes, order #42 is eligible."</span> },
+    <span class="k">"finish_reason"</span>: <span class="v">"stop"</span>
+  }],
+  <span class="k">"usage"</span>: { <span class="k">"prompt_tokens"</span>: <span class="v">28</span>, <span class="k">"completion_tokens"</span>: <span class="v">7</span> }
+}</pre>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Message Roles & Essential Request Parameters" data-notes="Inside that messages array, the four roles aren't just labels—they're trust levels. Developer or system sits at the top for rules and output format, and we should never paste raw user input into it. User holds untrusted input, uploads, and retrieved documents. Assistant stores previous replies (including any tool calls the model asked for), and tool returns the real output of those functions, linked back by tool_call_id. Pair those roles with a max_completion_tokens cap and an HTTP timeout so no single call can hang forever or drain your budget.">
           <div class="slide-copy">
             <div class="eyebrow">Request Anatomy</div>
             <h2>Message roles &amp; <span class="accent">guardrail parameters</span></h2>
@@ -999,7 +1034,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Always Inspect finish_reason Before Using Output" data-notes="One of the easiest bugs to ship is reading choices[0].message.content without checking finish_reason. Only stop means the model naturally completed its response. If finish_reason is length, the output hit max_tokens mid-sentence or mid-JSON—silent truncation! Never feed a length-truncated string into a database or partial User Interface (UI) without flagging it or retrying with a higher cap. When finish_reason is tool_calls, the text content is often null and your code must execute the requested functions and append tool messages.&#10;&#10;Finally, content_filter means a safety policy halted generation mid-stream, so your app should return a graceful fallback message.">
+        <section class="slide visual-slide" data-title="Always Inspect finish_reason Before Using Output" data-notes="One of the easiest bugs to ship is grabbing choices[0].message.content without checking finish_reason first. Only 'stop' means the model finished normally. If it says 'length', the reply got cut off mid-sentence or mid-JSON when it hit your token cap. Saving that half-baked text into a database is silent corruption. If it says 'tool_calls', the text field is usually empty because the model is waiting for your code to run a function and send back the result. And 'content_filter' means a safety policy stopped the reply mid-way, so show a clean fallback message instead of crashing.">
           <div class="slide-copy">
             <div class="eyebrow">Response Validation</div>
             <h2>Never trust output without <span class="accent">finish_reason</span></h2>
@@ -1013,11 +1048,38 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Streaming via Server-Sent Events (SSE)" data-notes="Because generating 500 tokens can take 5 to 12 seconds, waiting for the whole answer makes apps feel frozen. Watch the difference step by step between Blocking HTTP and Live SSE Streaming—words appear instantly on a ticker tape under 400ms!">
+        <section class="slide visual-slide" data-title="Real SSE Streaming Wire Format" data-notes="So what does streaming actually look like over HTTP? The server sends Content-Type: text/event-stream, which is Server-Sent Events (SSE). Instead of one big JSON blob, it pushes small text frames that start with 'data: ' and end with a blank line. Each frame holds just the next tiny slice of text inside choices[0].delta.content. Two gotchas to know: first, set stream_options.include_usage to true in your request if you still want the final token bill, because many APIs omit usage on streams by default. Second, the stream closes with a literal 'data: [DONE]' line.">
+          <div class="slide-copy">
+            <div class="eyebrow">SSE Wire Format</div>
+            <h2>What an <span class="accent">SSE stream</span> actually sends</h2>
+            <p class="lede">Plain HTTP text frames separated by blank lines—each carrying a small <code>delta</code> chunk until <code>[DONE]</code>.</p>
+            <ul class="takeaway-list">
+              <li><strong><code>text/event-stream</code>:</strong> Keeps one HTTP response open as tokens arrive.</li>
+              <li><strong><code>delta.content</code>:</strong> Just the new piece of text, not the whole reply repeated.</li>
+              <li><strong><code>include_usage: true</code>:</strong> Ask for the final token-count chunk explicitly.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="c">// Response header:</span>
+<span class="k">Content-Type:</span> <span class="v">text/event-stream</span>
+
+<span class="c">// Chunk 1</span>
+<span class="k">data:</span> {"choices":[{"delta":{"content":<span class="v">"Refund "</span>},"finish_reason":null}]}
+
+<span class="c">// Chunk 2</span>
+<span class="k">data:</span> {"choices":[{"delta":{"content":<span class="v">"approved."</span>},"finish_reason":<span class="v">"stop"</span>}]}
+
+<span class="c">// Final usage chunk (with stream_options.include_usage: true)</span>
+<span class="k">data:</span> {"choices":[],"usage":{"prompt_tokens":<span class="v">28</span>,"completion_tokens":<span class="v">3</span>}}
+
+<span class="c">// End marker</span>
+<span class="k">data:</span> <span class="v">[DONE]</span></pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Streaming via Server-Sent Events (SSE)" data-notes="Now let's feel the difference this makes for a user. Generating 500 tokens can take 5 to 12 seconds. Blocking HTTP waits until every single word is done, which feels broken. With SSE streaming, the first word shows up in a few hundred milliseconds, so the app feels instant even when total generation time is the same.">
           <div class="slide-copy">
             <div class="eyebrow">Live Streaming Sandbox</div>
             <h2>Watch <span class="accent">SSE streaming</span> beat blocking HTTP</h2>
-            <p class="lede">Blocking HTTP waits until the entire book is printed; streaming types each word live onto your screen.</p>
+            <p class="lede">Blocking HTTP waits until the entire book is printed; streaming types each word live onto our screen.</p>
             <ul class="takeaway-list">
               <li><strong>Chunks (deltas):</strong> Small pieces arrive every few milliseconds.</li>
               <li><strong>Usage summary:</strong> Final chunk reports exact token count for billing.</li>
@@ -1035,7 +1097,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Client: Streaming + AbortController Stop Button" data-notes="When a user clicks Stop mid-reply, simply hiding text on the frontend wastes money if the AI server keeps generating. Notice what happens when we hit Stop mid-sentence—the server connection closes and freezes our token bill immediately!">
+        <section class="slide visual-slide" data-title="Worked Client: Streaming + AbortController Stop Button" data-notes="Here's a sneaky billing bug: when a user clicks Stop, hiding the text in the browser doesn't stop the model from generating tokens on the server. Try hitting Stop mid-sentence here. By passing an abort signal through to the upstream fetch call, the connection closes immediately and our token bill stops right where the user cancelled.">
           <div class="slide-copy">
             <div class="eyebrow">Live Stop Button</div>
             <h2>Wire <span class="accent">Stop</span> to freeze billing immediately</h2>
@@ -1055,7 +1117,34 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Streaming Structured JSON vs. Buffering Side Effects" data-notes="Should you stream everything directly to your UI and database? Not blindly! In production, structured streaming splits into two distinct patterns. For read-only progressive UI cards—like streaming a title, summary bullets, and tags—you can use an incremental partial-JSON parser such as Rust-backed jiter—or partial-json in TypeScript—to close open quotes and brackets on every SSE delta so cards populate live. By contrast, for tool arguments, Structured Query Language (SQL) queries, or payment/database mutations, you must NEVER act on partial deltas: buffer every tool_calls fragment until finish_reason is stop or tool_calls, validate the complete object with Pydantic or Zod, and only then execute side effects.">
+        <section class="slide visual-slide" data-title="Timeouts &amp; AbortController in 12 Lines" data-notes="In code, cancellation and idle timeouts use the exact same browser and Node primitive: AbortController. You create a controller, pass its signal into fetch, and reset an 8-second timer every time a chunk arrives. Notice why we use an idle timeout instead of one giant 30-second timeout: a legitimately long answer can take 45 seconds as long as chunks keep flowing, whereas a silent 8-second gap means the stream is stuck. And in the catch block, we check if the error is an AbortError so user cancellations don't page our on-call alerts as server crashes.">
+          <div class="slide-copy">
+            <div class="eyebrow">Cancellation &amp; Timeouts</div>
+            <h2><code>AbortController</code> + <span class="accent">per-chunk idle timer</span></h2>
+            <p class="lede">Reset an 8-second timer on every chunk so long healthy answers succeed while silent hangs fail fast.</p>
+            <ul class="takeaway-list">
+              <li><strong>Idle timeout vs. total timeout:</strong> Measure gaps between chunks, not total reply length.</li>
+              <li><strong><code>AbortError</code>:</strong> Log user stops as normal exits, not 500 errors.</li>
+            </ul>
+          </div>
+          <pre class="code-card"><span class="k">const</span> ac = <span class="k">new</span> <span class="v">AbortController</span>();
+stopBtn.onclick = () =&gt; ac.<span class="v">abort</span>(<span class="v">"user_stop"</span>);
+
+<span class="k">let</span> timer = setTimeout(() =&gt; ac.<span class="v">abort</span>(<span class="v">"idle_timeout"</span>), <span class="v">8000</span>);
+<span class="k">try</span> {
+  <span class="k">const</span> res = <span class="k">await</span> fetch(url, { method: <span class="v">"POST"</span>, body, signal: ac.signal });
+  <span class="k">for await</span> (<span class="k">const</span> chunk <span class="k">of</span> parseSSE(res.body)) {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; ac.<span class="v">abort</span>(<span class="v">"idle_timeout"</span>), <span class="v">8000</span>);
+    render(chunk);
+  }
+} <span class="k">catch</span> (err) {
+  <span class="k">if</span> (ac.signal.reason === <span class="v">"user_stop"</span>) <span class="k">return</span>; <span class="c">// clean cancel, not a bug</span>
+  <span class="k">throw</span> err;
+} <span class="k">finally</span> { clearTimeout(timer); }</pre>
+        </section>
+
+        <section class="slide visual-slide" data-title="Streaming Structured JSON vs. Buffering Side Effects" data-notes="Now a common question: if streaming feels so great, should we stream structured JSON directly into our app? Split it into two cases. For read-only UI cards—like showing a title and bullet points as they type—an incremental parser like jiter safely closes open quotes and brackets on each chunk so the card fills in live. For anything with side effects—tool calls, SQL queries, refunds, or database writes—never act on a half-finished stream. Buffer every chunk until finish_reason completes, validate the full JSON against Pydantic or Zod, and only then run the action.">
           <div class="slide-copy">
             <div class="eyebrow">Stream vs. Buffer</div>
             <h2>Partial JSON UI vs. <span class="accent">buffered side effects</span></h2>
@@ -1075,7 +1164,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Incremental JSON (jiter) vs. Tool Buffering" data-notes="Watch how smart apps stream UI smoothly while keeping real actions safe across Chunk 1, Chunk 2, and the Final Chunk. Your UI card updates live as words arrive, while the actual Refund Tool stays locked until the full JSON arrives and finish_reason says tool_calls!">
+        <section class="slide visual-slide" data-title="Worked Code: Incremental JSON (jiter) vs. Tool Buffering" data-notes="Click through Chunk 1, Chunk 2, and Chunk 3 here to see both tracks side by side. The UI card updates smoothly as partial text arrives, while the refund tool stays locked until Chunk 3 lands with finish_reason set to tool_calls and the full JSON passes validation.">
           <div class="slide-copy">
             <div class="eyebrow">Live Stream Safety</div>
             <h2>Stream UI live, <span class="accent">wait before acting</span></h2>
@@ -1096,7 +1185,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Rate Limits: RPM vs. TPM & Token Bucket Exhaustion" data-notes="Why do teams hit HTTP 429 rate limits when they are only sending ten requests per minute? Because LLM gateways run two separate toll booths side by side: Requests Per Minute counts how many cars pull through per minute, while Tokens Per Minute counts how many total passengers ride inside those cars! If your Requests Per Minute (RPM) quota is 500 cars/min and your Tokens Per Minute (TPM) quota is 200,000 passengers/min, firing ten 25,000-token Retrieval-Augmented Generation (RAG) prompts in sixty seconds is like rolling ten packed tour buses up to the plaza: the car booth is 98% empty, yet 250,000 passengers immediately overflow the TPM booth and trip HTTP 429s. Worse, max_tokens reserves worst-case passenger seats upfront on many gateways. Always size concurrency and prompt budgets against TPM—not just request counts.">
+        <section class="slide visual-slide" data-title="Rate Limits: RPM vs. TPM & Token Bucket Exhaustion" data-notes="Here's why apps hit HTTP 429 rate limits even when traffic looks tiny. Providers check two separate buckets on every request: Requests Per Minute (RPM) counts how many calls arrive, and Tokens Per Minute (TPM) counts how many tokens are inside them. Suppose your limit is 500 RPM and 200,000 TPM. Sending just ten 25,000-token RAG prompts uses only 2% of your request limit, yet burns 250,000 tokens and immediately triggers 429s. On top of that, many gateways reserve max_completion_tokens upfront before the model finishes—so setting an unnecessarily huge token cap drains TPM even faster.">
           <div class="slide-copy">
             <div class="eyebrow">Rate-Limit Mechanics</div>
             <h2>RPM vs. TPM: <span class="accent">giant RAG prompts</span> drain TPM fast</h2>
@@ -1128,7 +1217,28 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Exponential Backoff, Full Jitter & Retry-After" data-notes="When a 429 rate limit hits, never make 500 callers wait the exact same 1 second—they will all retry together and crash the server again! Compare Fixed 1s Retry versus Full Random Jitter step by step to see how spreading retries out keeps traffic smooth.">
+        <section class="slide visual-slide" data-title="Backoff Math: Retry-After + Full Jitter" data-notes="When a 429 comes back, here's the exact retry math to use. First rule: if the response includes a Retry-After header, always wait at least that long instead of guessing. When there isn't one, compute an exponential cap—base times two to the power of the attempt number, capped at a max like 16 seconds—and then pick a random number between zero and that cap. That random pick is called full jitter. On attempt zero you wait somewhere between 0 and 1 second; by attempt three, somewhere between 0 and 8 seconds. That keeps retries both patient and spread out.">
+          <div class="slide-copy">
+            <div class="eyebrow">Exact Retry Formula</div>
+            <h2><code>Retry-After</code> first, then <span class="accent">full jitter</span></h2>
+            <p class="lede">Don&apos;t guess a sleep time when the server tells you one. Otherwise, pick a random delay inside a doubling ceiling.</p>
+          </div>
+          <div class="compare-grid" style="grid-template-columns: 1fr;">
+            <pre class="code-card"><span class="k">function</span> retryDelayMs(attempt, retryAfterHeader) {
+  <span class="k">if</span> (retryAfterHeader) <span class="k">return</span> Number(retryAfterHeader) * <span class="v">1000</span>;
+  <span class="k">const</span> capMs = Math.min(<span class="v">16000</span>, <span class="v">1000</span> * (<span class="v">2</span> ** attempt));
+  <span class="k">return</span> Math.random() * capMs; <span class="c">// full jitter: uniform(0, capMs)</span>
+}</pre>
+            <div class="flow-vertical">
+              <div class="flow-step"><strong>Attempt 0</strong><span>0 – 1s random wait</span></div>
+              <div class="flow-step"><strong>Attempt 1</strong><span>0 – 2s random wait</span></div>
+              <div class="flow-step"><strong>Attempt 2</strong><span>0 – 4s random wait</span></div>
+              <div class="flow-step"><strong>Attempt 3</strong><span>0 – 8s random wait (cap at 16s)</span></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="slide visual-slide" data-title="Exponential Backoff, Full Jitter & Retry-After" data-notes="Toggle between Fixed 1.0s and Full Jitter here to see why randomness matters so much. Without jitter, five callers rejected together all wake up at the exact same instant and create a second spike—the thundering herd. With full jitter, they spread across the window and recovery stays smooth.">
           <div class="slide-copy">
             <div class="eyebrow">Live Retry Sandbox</div>
             <h2>Break the <span class="accent">thundering herd</span> with jitter</h2>
@@ -1149,7 +1259,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="4xx Bugs vs. 429/5xx + Circuit Breakers" data-notes="Retrying the wrong status code makes outages worse. Client errors like 400 Bad Request, 401 Unauthorized, 403 Forbidden, 404 Model Not Found, and 422 Schema Validation Error are deterministic bugs—retrying them three times only triples latency and burns quota. Fail fast and alert on 4xx—except 408 timeout and 429 rate limit. Conversely, 429 and 500/502/503/504 are transient server conditions safe to retry. During prolonged provider outages, wrap calls in a Circuit Breaker: after N consecutive failures, trip the circuit Open for 30 seconds and route immediately to a secondary provider or fallback model rather than queuing doomed requests.">
+        <section class="slide visual-slide" data-title="4xx Bugs vs. 429/5xx + Circuit Breakers" data-notes="Not every error should be retried. Client errors like 400, 401, 403, 404, and 422 are bugs in your request—a bad key, malformed JSON, or unknown model name. Retrying them three times just triples your latency for no reason; fail fast and log them. Save retries for transient errors: 408 timeouts, 429 rate limits, and 5xx server faults. And when a provider goes down for minutes instead of seconds, retries alone still pile up work—that's where a circuit breaker comes in.">
           <div class="slide-copy">
             <div class="eyebrow">Fault Isolation</div>
             <h2>Fail fast on 4xx bugs. <span class="accent">Circuit-break</span> 5xx outages.</h2>
@@ -1174,7 +1284,55 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Pattern: Resilient Streaming Wrapper" data-notes="What happens when a stream fails? Test both cases right here: if the primary model fails BEFORE sending the first word, safely switch to your backup model. If it stalls MID-SENTENCE after words are already here, stop cleanly instead of stitching two different answers together!">
+        <section class="slide visual-slide" data-title="Circuit Breaker State Machine" data-notes="Here's how a circuit breaker actually works in three states. In Closed, everything is healthy and requests go straight to your primary model. If it fails, say, five times in a row, the breaker trips Open for a 30-second cooldown: new requests skip the broken provider immediately and route straight to your backup model instead of waiting on timeouts. Once the cooldown expires, it moves to Half-Open and lets just one test request through. If that succeeds, it closes again and normal traffic resumes. If it fails, it trips right back to Open.">
+          <div class="slide-copy">
+            <div class="eyebrow">Circuit Breaker Internals</div>
+            <h2>Stop hammering a <span class="accent">down provider</span></h2>
+            <p class="lede">Three states turn slow hanging outages into fast, clean failover—and automatically detect when the primary recovers.</p>
+          </div>
+          <figure class="illustration" aria-label="Circuit breaker state machine showing Closed, Open, and Half-Open transitions">
+            <svg viewBox="0 0 680 300" role="img" aria-hidden="true">
+              <defs>
+                <marker id="cb-arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#ffc27a"/>
+                </marker>
+                <marker id="cb-arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M 0 1 L 10 5 L 0 9 z" fill="#72d6cf"/>
+                </marker>
+              </defs>
+
+              <rect class="svg-cool-box" x="28" y="88" width="175" height="108" rx="16"/>
+              <text x="115" y="128" text-anchor="middle" fill="#72d6cf" font-size="16" font-weight="800">CLOSED</text>
+              <text x="115" y="152" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Normal traffic to</text>
+              <text x="115" y="170" text-anchor="middle" fill="#d7e1ed" font-size="11.5">primary model</text>
+
+              <rect class="svg-chip" x="253" y="88" width="175" height="108" rx="16"/>
+              <text x="340" y="128" text-anchor="middle" fill="#ffc27a" font-size="16" font-weight="800">OPEN</text>
+              <text x="340" y="152" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Fail fast → route</text>
+              <text x="340" y="170" text-anchor="middle" fill="#d7e1ed" font-size="11.5">to backup (30s)</text>
+
+              <rect class="svg-device" x="478" y="88" width="175" height="108" rx="16"/>
+              <text x="565" y="128" text-anchor="middle" fill="#fff1d7" font-size="16" font-weight="800">HALF-OPEN</text>
+              <text x="565" y="152" text-anchor="middle" fill="#d7e1ed" font-size="11.5">Allow 1 probe</text>
+              <text x="565" y="170" text-anchor="middle" fill="#d7e1ed" font-size="11.5">request through</text>
+
+              <path d="M203 142 H247" stroke="#ffc27a" stroke-width="2.4" fill="none" marker-end="url(#cb-arrow-amber)"/>
+              <text x="225" y="128" text-anchor="middle" fill="#ffc27a" font-size="10.5" font-weight="700">N fails</text>
+
+              <path d="M428 142 H472" stroke="#ffc27a" stroke-width="2.4" fill="none" marker-end="url(#cb-arrow-amber)"/>
+              <text x="450" y="128" text-anchor="middle" fill="#ffc27a" font-size="10.5" font-weight="700">30s</text>
+
+              <path d="M565 196 V246 H115 V202" stroke="#72d6cf" stroke-width="2.2" fill="none" marker-end="url(#cb-arrow-teal)"/>
+              <text x="340" y="236" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="700">Probe succeeds → Close circuit</text>
+
+              <path d="M565 88 V44 H340 V82" stroke="#ffc27a" stroke-width="2.2" stroke-dasharray="6 5" fill="none" marker-end="url(#cb-arrow-amber)"/>
+              <text x="452" y="34" text-anchor="middle" fill="#ffc27a" font-size="11" font-weight="700">Probe fails → Re-open for 30s</text>
+            </svg>
+            <figcaption>Once Open, callers skip doomed timeouts and switch straight to the fallback provider until a single probe succeeds.</figcaption>
+          </figure>
+        </section>
+
+        <section class="slide visual-slide" data-title="Worked Pattern: Resilient Streaming Wrapper" data-notes="Streaming adds one more rule: when is it safe to switch to a backup model? If the primary fails before sending word 1, nobody has seen anything yet, so we silently fail over to the backup. If it stalls mid-sentence after words are already on screen, don't start over from scratch and blend two answers together—keep the partial text and either let the user retry or continue cleanly from that prefix.">
           <div class="slide-copy">
             <div class="eyebrow">Stream Recovery</div>
             <h2>When to <span class="accent">switch models</span> vs. stop</h2>
@@ -1190,7 +1348,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Sandbox: Chaos-Test Your AI Client" data-notes="Let's see how a resilient client handles three real API faults without crashing the app. First, on a 429 Rate Limit, it reads the Retry-After header, adds random jitter so workers don't collide, and succeeds on retry. Second, on a 15-second silent hang, the timeout fires cleanly and routes to a backup model. Third, on a 400 Bad Prompt, it never wastes retries—it logs the bug and fails fast immediately.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Chaos-Test Your AI Client" data-notes="Click through each fault here to see all three policies working together: a 429 honors Retry-After with jitter and succeeds; a 15-second hang gets killed by the idle timer and routed to the backup; and a 400 bad prompt fails fast immediately without wasting retries.">
           <div class="slide-copy">
             <div class="eyebrow">Live Chaos Switchboard</div>
             <h2>Chaos-test <span class="accent">API failures</span> on screen</h2>
@@ -1211,7 +1369,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&amp;A: Streaming, Rate Limits &amp; Resilience" data-notes="Let's rehearse three classic senior interview questions on LLM APIs and resilience.&#10;&#10;Question 1: Why do big RAG prompts hit 429 rate limits even at low requests per second? Gateways enforce two separate buckets: Requests Per Minute and Tokens Per Minute. Ten large 25k-token RAG prompts barely touch your request limit, yet instantly drain a 200k Tokens-Per-Minute bucket.&#10;&#10;Question 2: Why is random jitter required in exponential backoff? Without jitter, failed workers all sleep the exact same 1, 2, and 4 second intervals and wake up together in a synchronized wave that knocks the gateway right back down. Random jitter spreads retries smoothly across the window.&#10;&#10;Question 3: How do you avoid double-charging when a stream drops mid-reply? Only auto-retry before token 1 arrives. Once partial text reaches the user, resume from that partial text instead of restarting from scratch, and guard any tool or billing writes with idempotency keys.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&amp;A: Streaming, Rate Limits &amp; Resilience" data-notes="Here are the three wire-level questions that show up most often in interviews. First: why do big RAG prompts hit 429s at low request volume? Because RPM and TPM are separate buckets, and big prompts plus max_completion_tokens reservations drain TPM fast. Second: why add random jitter to exponential backoff? Because identical sleep timers synchronize every failed worker into a second spike, while full jitter spreads them evenly across the window. Third: how do you avoid double-charging when a stream drops mid-reply? Only auto-retry before token 1; after that, keep or resume from the partial output and protect any tool or billing writes with idempotency keys.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 wire questions <span class="accent">interviewers love</span></h2>
@@ -1230,17 +1388,17 @@
             </div>
             <div class="compare-card">
               <span class="compare-tag">Q3 · Mid-Stream Drops</span>
-              <h3>How do you avoid double-charging if a stream drops at token 90?</h3>
+              <h3>How do we avoid double-charging if a stream drops at token 90?</h3>
               <p>Only auto-retry before token 1 arrives. After token 90, resume via prefix continuation (or surface partial text), log partial tokens, and guard downstream tool/billing mutations with idempotency keys.</p>
             </div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary &amp; Next Steps" data-notes="Let's wrap up the key takeaways. Production LLM reliability lives at the HTTP wire layer: separate trust via message roles, always check finish_reason so truncated JSON never leaks downstream, and stream prose via SSE or incremental JSON parsers like jiter for UI cards while strictly buffering tool arguments until schema validation passes. Wire AbortController to stop billing when users cancel, budget against both RPM and TPM toll booths, avoid mid-stream double-charging via pre-token-1 retries and idempotency keys, and pair jittered Retry-After backoff with circuit breakers. Ready to look beyond closed cloud APIs? Explore our standalone deep dive on Open-Weight Models, Hugging Face, Safetensors, and Quantization Video RAM (VRAM) Math.">
+        <section class="slide visual-slide" data-title="Summary &amp; Next Steps" data-notes="Everything we covered fits into four habits: inspect every wire frame (finish_reason, usage, and [DONE]); stream read-only UI cards while buffering tool arguments until validated; retry only 408, 429, and 5xx using Retry-After plus full jitter; and wrap streams with per-chunk idle timeouts, a circuit breaker, and pre-token-1 failover. Up next, if you want to look beyond closed cloud APIs, we'll explore open-weight models, Hugging Face, and quantization.">
           <div class="slide-copy">
             <div class="eyebrow">Summary</div>
             <h2>Resilient wire mastered. <span class="accent">Zero silent hangs.</span></h2>
-            <p class="lede">Your API layer now handles SSE streaming, incremental JSON UIs, cancellation, TPM limits, and failover cleanly.</p>
+            <p class="lede">Our API layer now handles SSE streaming, incremental JSON UIs, cancellation, TPM limits, and failover cleanly.</p>
             <p class="closing-note">Curious about running models yourself? Explore our standalone deep dive on Open-Weight Models, Hugging Face, Safetensors &amp; Quantization VRAM Math.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#llm">Practice in Web Sandbox →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a></div>
           </div>
@@ -1269,9 +1427,9 @@
 
       <footer class="controls">
         <div class="progress-wrap">
-          <span id="counter">1 / 15</span>
+          <span id="counter">1 / 20</span>
           <span class="step-pill" id="step-indicator" hidden>Step 1 / 1</span>
-          <progress id="progress" value="1" max="15" aria-label="Slide progress"></progress>
+          <progress id="progress" value="1" max="20" aria-label="Slide progress"></progress>
         </div>
         <div class="top-actions">
           <button id="previous" type="button" aria-label="Previous slide">← Back</button>
@@ -1287,8 +1445,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1309,7 +1473,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"06-llm-apis-streaming-and-resilience.html","ytTitle":"Production LLM APIs: SSE Streaming, Rate Limits (429), Retries & Fallbacks","bullets":["Message roles & catching silent finish_reason='length'","Server-Sent Events (SSE) with AbortController","RPM vs. TPM token buckets & Retry-After jitter","Circuit breakers & non-AI graceful fallbacks","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"06-llm-apis-streaming-and-resilience.html","ytTitle":"Making LLM APIs Survive Rate Limits, Timeouts, and Streaming","bullets":["Message roles & catching silent finish_reason='length'","Server-Sent Events (SSE) with AbortController","RPM vs. TPM token buckets & Retry-After jitter","Circuit breakers & non-AI graceful fallbacks","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1334,6 +1498,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1477,7 +1671,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1517,7 +1711,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

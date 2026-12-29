@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -923,7 +931,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Why 3 Manual Prompts Always Fails" data-notes="Testing a Large Language Model (LLM) manually with three friendly prompts is like checking brake pads once in your driveway instead of running a 30-scenario crash-test track before every car release. It fails for three structural reasons.&#10;&#10;First, LLM outputs are non-deterministic—a prompt that works once at temperature 0.7 may fail one in five times in production.&#10;&#10;Second, prompt whack-a-mole: you edit wording to fix Bug A, and without a regression suite you silently break Cases B, C, and D that used to pass.&#10;&#10;Third, silent provider drift: unpinned aliases, updated system weights, or changed chunk sizes quietly degrade accuracy or latency while everything looks green. An automated eval harness runs the entire crash-test track on every change and catches regressions before users ever see them.">
+        <section class="slide cinematic-slide" data-title="Why 3 Manual Prompts Always Fails" data-notes="Testing a Large Language Model (LLM) manually with three friendly prompts is like checking brake pads once in our driveway instead of running a 30-scenario crash-test track before every car release. It fails for three structural reasons.&#10;&#10;First, LLM outputs are non-deterministic—a prompt that works once at temperature 0.7 may fail one in five times in production.&#10;&#10;Second, prompt whack-a-mole: we edit wording to fix Bug A, and without a regression suite we silently break Cases B, C, and D that used to pass.&#10;&#10;Third, silent provider drift: unpinned aliases, updated system weights, or changed chunk sizes quietly degrade accuracy or latency while everything looks green. An automated eval harness runs the entire crash-test track on every change and catches regressions before users ever see them.">
           <div class="cinematic-heading">
             <div class="eyebrow">Why Evals Matter</div>
             <h1>Driveway checks fail; run a <span class="accent">crash-test track</span> on every change.</h1>
@@ -975,7 +983,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="The 4-Bucket Golden Eval Dataset" data-notes="A great golden eval set isn&apos;t 100 easy examples—it mirrors the messy distribution of real traffic. Split your dataset into four explicit buckets. Put 50% in Ordinary Happy-Path cases representing core user tasks. Put 20% in Ambiguous or Underspecified queries where the assistant should ask a clarifying question rather than guessing blindly. Put 15% in Missing-Evidence Abstention cases where the answer is NOT in the retrieved docs, testing that the model cleanly says &quot;I don&apos;t know&quot; instead of hallucinating. Put the final 15% in Adversarial and Edge cases: empty strings, huge payloads, indirect prompt injections, and multi-language inputs.">
+        <section class="slide visual-slide" data-title="The 4-Bucket Golden Eval Dataset" data-notes="A great golden eval set isn&apos;t 100 easy examples, it mirrors the messy distribution of real traffic. We can split our dataset into four explicit buckets: 50% in Ordinary Happy-Path cases representing core user tasks, 20% in Ambiguous or Underspecified queries where the assistant should ask a clarifying question rather than guessing blindly, 15% in Missing-Evidence Abstention cases where the answer is NOT in the retrieved docs, testing that the model cleanly says &quot;I don&apos;t know&quot; instead of hallucinating, and the final 15% in Adversarial and Edge cases: empty strings, huge payloads, indirect prompt injections, and multi-language inputs.">
           <div class="slide-copy">
             <div class="eyebrow">Dataset Design</div>
             <h2>The <span class="accent">4-bucket</span> golden eval mix</h2>
@@ -1017,7 +1025,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Baselines & Held-Out Test Splits" data-notes="Two scientific habits separate rigorous AI engineers from prompt tinkerers.&#10;&#10;First, always build a simple non-AI baseline—a regex rule, a lookup table, or Best Matching 25 (BM25) keyword search—and run it on the exact same eval dataset. If BM25 or 10 lines of regex hits 86% accuracy at 3 milliseconds and zero Application Programming Interface (API) cost, you have a crisp benchmark your LLM pipeline must beat decisively to justify its latency and spend.&#10;&#10;Second, split your data into a Dev set for prompt iteration and an untouched Held-Out Test set. If you tune your prompt over and over on every test case, you overfit to those exact phrasing quirks and fool yourself about production accuracy.">
+        <section class="slide visual-slide" data-title="Baselines & Held-Out Test Splits" data-notes="Two scientific habits separate rigorous AI engineers from prompt tinkerers.&#10;&#10;First, we always build a simple non-AI baseline, a regex rule, a lookup table, or Best Matching 25 (BM25) keyword search, and run it on the exact same eval dataset. If BM25 or 10 lines of regex hits 86% accuracy at 3 milliseconds and zero Application Programming Interface (API) cost, we have a crisp benchmark our LLM pipeline must beat decisively to justify its latency and spend.&#10;&#10;Second, we split our data into a Dev set for prompt iteration and an untouched Held-Out Test set. If we tune our prompt over and over on every test case, we overfit to those exact phrasing quirks and fool ourselves about production accuracy.">
           <div class="slide-copy">
             <div class="eyebrow">Experimental Hygiene</div>
             <h2>Non-AI baselines &amp; <span class="accent">held-out splits</span></h2>
@@ -1027,7 +1035,7 @@
             <div class="compare-card cool-card">
               <span class="compare-tag">Benchmark First</span>
               <h3>Simple Non-AI Baseline</h3>
-              <p>Score regex rules, decision trees, or BM25 keyword search on the golden set first. Know your 0-LLM floor.</p>
+              <p>Score regex rules, decision trees, or BM25 keyword search on the golden set first. Know our 0-LLM floor.</p>
             </div>
             <div class="compare-card highlight">
               <span class="compare-tag">Prevent Overfitting</span>
@@ -1042,7 +1050,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Tier 1 Deterministic Code Graders" data-notes="Before calling another LLM to judge quality, exhaust everything deterministic code can grade in microseconds for zero cost. Tier 1 graders check four pillars: First, structural contract via Pydantic or JavaScript Object Notation (JSON) Schema—libraries that validate typed JSON shapes—did the model emit valid types and required fields?&#10;&#10;Second, exact or enum match—did ticket triage pick the right team, or did the agent choose the expected tool name?&#10;&#10;Third, regex and lexical constraints—did it avoid forbidden disclaimers, cite valid [doc_12] IDs, or emit abstain=true when evidence is absent?&#10;&#10;Fourth, execution checks and budgets—does generated Structured Query Language (SQL) execute cleanly on SQLite, do unit tests pass, and did it stay within latency and cost limits?">
+        <section class="slide visual-slide" data-title="Tier 1 Deterministic Code Graders" data-notes="Before calling another LLM to judge quality, we should exhaust everything deterministic code can grade in microseconds for zero cost. Tier 1 graders check four pillars: First, structural contract via Pydantic or JavaScript Object Notation (JSON) Schema, libraries that validate typed JSON shapes, did the model emit valid types and required fields?&#10;&#10;Second, exact or enum match, did ticket triage pick the right team, or did the agent choose the expected tool name?&#10;&#10;Third, regex and lexical constraints, did it avoid forbidden disclaimers, cite valid [doc_12] IDs, or emit abstain=true when evidence is absent?&#10;&#10;Fourth, execution checks and budgets, does generated Structured Query Language (SQL) execute cleanly on SQLite, do unit tests pass, and did it stay within latency and cost limits?">
           <div class="slide-copy">
             <div class="eyebrow">Tier 1 Graders</div>
             <h2>Grade with <span class="accent">deterministic code</span> first</h2>
@@ -1072,7 +1080,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python Eval Runner (30 Cases)" data-notes="Automated evals turn prompt changes into measurable engineering: run 30 golden cases on every pull request, track pass rate and 95th Percentile (P95) latency, and block merges automatically whenever quality drops.">
+        <section class="slide visual-slide" data-title="Worked Python Eval Runner (30 Cases)" data-notes="Automated evals turn prompt changes into measurable engineering: we run 30 golden cases on every pull request, track pass rate and 95th Percentile (P95) latency, and block merges automatically whenever quality drops.">
           <div class="slide-copy">
             <div class="eyebrow">Automated Gate</div>
             <h2>30-case <span class="accent">CI eval gate</span> with diffs</h2>
@@ -1092,7 +1100,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Separating Retrieval Evals from Generation Evals" data-notes="One of the biggest debugging mistakes in Retrieval-Augmented Generation (RAG—searching documents first and passing them to an LLM to answer) is evaluating only the final essay. Think of separating retrieval from generation evals like checking whether the librarian pulled the right book off the shelf before grading the essay someone wrote from it! If your assistant gives wrong answers 30% of the time, is the LLM hallucinating, or did the search layer hand it the wrong book? Grade the retriever purely on retrieved document IDs using Precision@K, Recall@K, and MRR. Once Recall@5 is high—say above 90%—you can feed gold or retrieved chunks to the generator and grade faithfulness and schema compliance separately.">
+        <section class="slide visual-slide" data-title="Separating Retrieval Evals from Generation Evals" data-notes="One of the biggest debugging mistakes in Retrieval-Augmented Generation (RAG—searching documents first and passing them to an LLM to answer) is evaluating only the final essay. We can think of separating retrieval from generation evals like checking whether the librarian pulled the right book off the shelf before grading the essay someone wrote from it! If our assistant gives wrong answers 30% of the time, is the LLM hallucinating, or did the search layer hand it the wrong book? We grade the retriever purely on retrieved document IDs using Precision@K, Recall@K, and MRR. Once Recall@5 is high, say above 90%, we can feed gold or retrieved chunks to the generator and grade faithfulness and schema compliance separately.">
           <div class="slide-copy">
             <div class="eyebrow">RAG Diagnostics</div>
             <h2>Evaluate <span class="accent">Retrieval</span> separately from <span class="cool">Generation</span></h2>
@@ -1107,7 +1115,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Numeric Example: Precision@K, Recall@K & MRR" data-notes="Let&apos;s work through exact numbers so Precision@K, Recall@K, and MRR are crystal clear. Suppose for Query 1, our ground-truth golden set says three documents are relevant: D2, D5, and D9. Our hybrid retriever returns five ranked results: D1, D2, D7, D5, D8. Scanning the top 5, we found 2 relevant hits—D2 at rank 2 and D5 at rank 4—while D9 was missed. Precision@5 is 2 hits divided by 5 retrieved, or 0.40. Recall@5 is 2 hits divided by 3 total relevant docs, or 0.67. The first relevant document appeared at rank 2, so its Reciprocal Rank is 1 divided by 2, or 0.50. Averaging Reciprocal Rank across three queries—say 1.0, 0.50, and 0.25—gives an MRR of 0.583.">
+        <section class="slide visual-slide" data-title="Worked Numeric Example: Precision@K, Recall@K & MRR" data-notes="Let&apos;s work through exact numbers so Precision@K, Recall@K, and MRR are crystal clear. Suppose for Query 1, our ground-truth golden set says three documents are relevant: D2, D5, and D9. Our hybrid retriever returns five ranked results: D1, D2, D7, D5, D8. Scanning the top 5, we found 2 relevant hits, D2 at rank 2 and D5 at rank 4, while D9 was missed. Precision@5 is 2 hits divided by 5 retrieved, or 0.40. Recall@5 is 2 hits divided by 3 total relevant docs, or 0.67. The first relevant document appeared at rank 2, so its Reciprocal Rank is 1 divided by 2, or 0.50. Averaging Reciprocal Rank across three queries, say 1.0, 0.50, and 0.25, gives an MRR of 0.583.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Retrieval Math</div>
             <h2>Precision@5, <span class="accent">Recall@5</span> &amp; MRR by hand</h2>
@@ -1159,7 +1167,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Python Retrieval Metrics Helper" data-notes="Compare chunk sizes and search settings objectively in seconds—without spending a cent on generation tokens—by measuring Recall@5 and MRR.">
+        <section class="slide visual-slide" data-title="Python Retrieval Metrics Helper" data-notes="We can compare chunk sizes and search settings objectively in seconds, without spending a cent on generation tokens, by measuring Recall@5 and MRR.">
           <div class="slide-copy">
             <div class="eyebrow">Retrieval Benchmark</div>
             <h2>Fast <span class="accent">Recall@5 &amp; MRR</span> comparison</h2>
@@ -1179,7 +1187,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Running Evals in CI on Every PR" data-notes="Evals only protect your product if they run automatically where changes happen: inside CI on every Pull Request (PR) touching prompts, chunking scripts, retrieval weights, or pinned model IDs. A GitHub Actions job runs your deterministic code graders and retrieval suite, compares pass rate, Recall@5, and P95 latency against the main branch baseline, posts a crisp diff table directly on the PR, and blocks merging if any regression breaches your threshold.">
+        <section class="slide visual-slide" data-title="Running Evals in CI on Every PR" data-notes="Evals only protect our product if they run automatically where changes happen: inside CI on every Pull Request (PR) touching prompts, chunking scripts, retrieval weights, or pinned model IDs. A GitHub Actions job runs our deterministic code graders and retrieval suite, compares pass rate, Recall@5, and P95 latency against the main branch baseline, posts a crisp diff table directly on the PR, and blocks merging if any regression breaches our threshold.">
           <div class="slide-copy">
             <div class="eyebrow">CI Automation</div>
             <h2>Gate every prompt &amp; <span class="accent">RAG pull request</span></h2>
@@ -1194,7 +1202,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Common Eval Pitfalls to Avoid" data-notes="Watch out for four subtle eval traps that invalidate results.&#10;&#10;First, data leakage: copying few-shot examples from your prompt straight into your golden test set guarantees inflated fake scores.&#10;&#10;Second, unseeded high-temperature variance: always run CI evals at temperature 0 with pinned model snapshots, or average across 3 runs when measuring noisy reasoning models.&#10;&#10;Third, testing only happy paths while ignoring missing-evidence abstention—a model that guesses confidently on every question will score great on happy paths and fail catastrophically in production.&#10;&#10;Fourth, ignoring cost and latency regressions when a prompt change doubles input tokens.">
+        <section class="slide visual-slide" data-title="Common Eval Pitfalls to Avoid" data-notes="Let&apos;s watch out for four subtle eval traps that invalidate results.&#10;&#10;First, data leakage: copying few-shot examples from our prompt straight into our golden test set guarantees inflated fake scores.&#10;&#10;Second, unseeded high-temperature variance: we should always run CI evals at temperature 0 with pinned model snapshots, or average across 3 runs when measuring noisy reasoning models.&#10;&#10;Third, testing only happy paths while ignoring missing-evidence abstention—a model that guesses confidently on every question will score great on happy paths and fail catastrophically in production.&#10;&#10;Fourth, ignoring cost and latency regressions when a prompt change doubles input tokens.">
           <div class="slide-copy">
             <div class="eyebrow">Pitfalls</div>
             <h2>4 evaluation traps that <span class="accent">mislead teams</span></h2>
@@ -1204,7 +1212,7 @@
             <div class="compare-card">
               <span class="compare-tag">Trap 1</span>
               <h3>Prompt-Test Leakage</h3>
-              <p>Copying few-shot examples from your system prompt into the golden test set creates artificial 100% pass rates.</p>
+              <p>Copying few-shot examples from our system prompt into the golden test set creates artificial 100% pass rates.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Trap 2</span>
@@ -1214,7 +1222,7 @@
             <div class="compare-card highlight">
               <span class="compare-tag">Trap 3</span>
               <h3>Zero Abstention Cases</h3>
-              <p>Testing only answerable questions hides hallucinations when users ask about topics missing from your docs.</p>
+              <p>Testing only answerable questions hides hallucinations when users ask about topics missing from our docs.</p>
             </div>
             <div class="compare-card cool-card">
               <span class="compare-tag">Trap 4</span>
@@ -1224,7 +1232,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Statistical Confidence & pass@k vs. pass^k" data-notes="Two statistical pitfalls trip up teams evaluating non-deterministic agents.&#10;&#10;First, small-sample noise: on 30 cases, flipping a single question shifts pass rate by 3.3 percentage points, and a 95% confidence interval spans roughly plus or minus 15 points! A &apos;+2% improvement&apos; on 30 cases is pure noise—scale critical suites to 100+ cases and use a paired McNemar&apos;s test—or bootstrap confidence intervals—comparing per-case wins and losses between Model A and Model B.&#10;&#10;Second, distinguish pass@k from pass^k for multi-step agents. pass@k measures capability: the probability at least 1 of k independent attempts succeeds—useful when a human or test suite picks the best code patch. pass^k measures reliability: the probability all k attempts succeed—p to the k—an agent with 85% single-run accuracy drops to 0.85^5 = 44% under pass^5!">
+        <section class="slide visual-slide" data-title="Statistical Confidence & pass@k vs. pass^k" data-notes="Two statistical pitfalls trip up teams evaluating non-deterministic agents.&#10;&#10;First, small-sample noise: on 30 cases, flipping a single question shifts pass rate by 3.3 percentage points, and a 95% confidence interval spans roughly plus or minus 15 points! A &apos;+2% improvement&apos; on 30 cases is pure noise, we should scale critical suites to 100+ cases and use a paired McNemar&apos;s test, or bootstrap confidence intervals, comparing per-case wins and losses between Model A and Model B.&#10;&#10;Second, we need to distinguish pass@k from pass^k for multi-step agents. pass@k measures capability: the probability at least 1 of k independent attempts succeeds, useful when a human or test suite picks the best code patch. pass^k measures reliability: the probability all k attempts succeed, p to the k, an agent with 85% single-run accuracy drops to 0.85^5 = 44% under pass^5!">
           <div class="slide-copy">
             <div class="eyebrow">Statistical Rigor</div>
             <h2>Confidence intervals &amp; <span class="accent">pass@k</span> vs. <span class="cool">pass^k</span></h2>
@@ -1249,7 +1257,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Eval: 20-Case Golden Set Breakdown" data-notes="Never ship an AI feature after testing only easy happy-path prompts. Our balanced 20-case golden set tests four real-world buckets before every release: 10 ordinary questions that must match expected JSON, 4 ambiguous queries where the AI should ask for clarification instead of guessing, 3 missing-evidence questions where it must safely abstain, and 3 adversarial prompt-injection traps.">
+        <section class="slide visual-slide" data-title="Live Eval: 20-Case Golden Set Breakdown" data-notes="We never want to ship an AI feature after testing only easy happy-path prompts. Our balanced 20-case golden set tests four real-world buckets before every release: 10 ordinary questions that must match expected JSON, 4 ambiguous queries where the AI should ask for clarification instead of guessing, 3 missing-evidence questions where it must safely abstain, and 3 adversarial prompt-injection traps.">
           <div class="slide-copy">
             <div class="eyebrow">Golden Eval Set</div>
             <h2>Inspect a <span class="accent">4-bucket golden set</span></h2>
@@ -1267,11 +1275,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Retrieval vs. Generation Evals" data-notes="In senior AI engineering interviews, RAG evaluation questions test whether you diagnose systems methodically rather than tweaking prompts blindly.&#10;&#10;Question 1: Why evaluate Retrieval Recall@K separately from Generation instead of only end-to-end accuracy? Because if the retriever fails to pull the evidence chunk into top-K context, even a frontier LLM must either abstain or hallucinate—editing the system prompt cannot fix a missing document! Grading retrieval chunk IDs independently isolates chunking, embedding, and reranking bugs in seconds at zero LLM cost, while running generation against oracle gold chunks gives an upper bound on synthesis quality.&#10;&#10;Question 2: When does Recall@K matter more than Precision@K or MRR? Optimize Recall@K first to ensure required evidence enters the context window at all; once Recall@K is high, optimize MRR and Precision@K so reranking puts the best chunk at rank 1 or 2 and trims noisy distractors.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Retrieval vs. Generation Evals" data-notes="In senior AI engineering interviews, RAG evaluation questions test whether we diagnose systems methodically rather than tweaking prompts blindly.&#10;&#10;Question 1: Why evaluate Retrieval Recall@K separately from Generation instead of only end-to-end accuracy? Because if the retriever fails to pull the evidence chunk into top-K context, even a frontier LLM must either abstain or hallucinate—editing the system prompt cannot fix a missing document! Grading retrieval chunk IDs independently isolates chunking, embedding, and reranking bugs in seconds at zero LLM cost, while running generation against oracle gold chunks gives an upper bound on synthesis quality.&#10;&#10;Question 2: When does Recall@K matter more than Precision@K or MRR? We optimize Recall@K first to ensure required evidence enters the context window at all; once Recall@K is high, we optimize MRR and Precision@K so reranking puts the best chunk at rank 1 or 2 and trims noisy distractors.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>Separating <span class="accent">Retrieval</span> from <span class="cool">Generation</span> evals</h2>
-            <p class="lede">Show interviewers how you pinpoint whether a bad RAG answer came from search or synthesis.</p>
+            <p class="lede">Show interviewers how we pinpoint whether a bad RAG answer came from search or synthesis.</p>
             <ul class="takeaway-list">
               <li>Grade chunk IDs independently before paying for generation tokens</li>
               <li>Use oracle gold-chunk runs to isolate pure LLM faithfulness</li>
@@ -1286,18 +1294,18 @@
             </div>
             <div class="compare-card cool-card">
               <span class="compare-tag">Q2 · Metric Tradeoffs</span>
-              <h3>When do you prioritize Recall@K vs. Precision@K &amp; MRR?</h3>
+              <h3>When do we prioritize Recall@K vs. Precision@K &amp; MRR?</h3>
               <p><strong>Answer:</strong> Maximize <code>Recall@K</code> first so necessary evidence enters context (e.g. top-20 hybrid search). Then optimize <code>MRR</code> and <code>Precision@K</code> via cross-encoder reranking so top-5 chunks sit near rank 1 without context bloat or distractor noise.</p>
             </div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s recap. Replace manual driveway spot checks with a 4-bucket crash-test track—50% ordinary, 20% ambiguous, 15% abstention, 15% adversarial/edge—plus a held-out split and a simple non-AI baseline. Exhaust Tier 1 deterministic code graders—Pydantic validation, enums, regex, SQL execution, and latency/cost budgets—before spending a cent on LLM judges. Always check the librarian before grading the essay by evaluating retrieval independently with Precision@K, Recall@K, and MRR. From here, you can layer on semantic LLM-as-a-Judge rubrics and distributed trace waterfalls to catch subtle faithfulness issues in production.">
+        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s recap. We replace manual driveway spot checks with a 4-bucket crash-test track, 50% ordinary, 20% ambiguous, 15% abstention, 15% adversarial/edge, plus a held-out split and a simple non-AI baseline. We exhaust Tier 1 deterministic code graders, Pydantic validation, enums, regex, SQL execution, and latency/cost budgets, before spending a cent on LLM judges, and we always check the librarian before grading the essay by evaluating retrieval independently with Precision@K, Recall@K, and MRR. From here, we can layer on semantic LLM-as-a-Judge rubrics and distributed trace waterfalls to catch subtle faithfulness issues in production.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Deterministic evals running. <span class="accent">Ship with proof.</span></h2>
-            <p class="lede">You now have objective metrics for both retrieval coverage and deterministic output contracts in CI.</p>
-            <p class="closing-note">Keep leveling up your eval stack: layer calibrated LLM-as-a-Judge rubrics and trace spans on top of these Tier 1 gates.</p>
+            <p class="lede">We now have objective metrics for both retrieval coverage and deterministic output contracts in CI.</p>
+            <p class="closing-note">Keep leveling up our eval stack: layer calibrated LLM-as-a-Judge rubrics and trace spans on top of these Tier 1 gates.</p>
             <div class="practice-bar"><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../whiteboard.html">Whiteboard →</a></div>
           </div>
           <div class="flow-vertical">
@@ -1343,8 +1351,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1365,7 +1379,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"26-eval-datasets-and-deterministic-graders.html","ytTitle":"Stop Vibes Testing: Build Golden AI Eval Sets & Retrieval Metrics (Recall@K, MRR)","bullets":["4-bucket golden dataset + non-AI baseline","Worked Python eval runner with P95 & pass-rate diffs","Separating retrieval evals from generation evals","Worked Precision@5, Recall@5 & MRR calculations","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"26-eval-datasets-and-deterministic-graders.html","ytTitle":"How to Test AI Apps Without Guessing (Evals & Golden Sets)","bullets":["4-bucket golden dataset + non-AI baseline","Worked Python eval runner with P95 & pass-rate diffs","Separating retrieval evals from generation evals","Worked Precision@5, Recall@5 & MRR calculations","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1390,6 +1404,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1533,7 +1577,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1573,7 +1617,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

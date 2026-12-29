@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Transactional Outbox, CDC &amp; Schema Evolution" data-notes="Every backend engineer eventually writes these two innocent lines: save the new order to Postgres, then publish an OrderCreated event to Kafka. It passes every unit test—until a network timeout, pod restart, or Kafka leader election hits right between those two calls. Suddenly you have paid orders that never ship, or warehouse shipments for orders that rolled back. In this video, we dismantle the dual-write trap, build the Transactional Outbox pattern step by step, compare relay polling with log-based Change Data Capture using Debezium and the Postgres Write-Ahead Log (WAL), wire up an idempotent inbox table, and enforce safe Avro and Protobuf schema evolution.">
+        <section class="slide active title-slide visual-slide" data-title="Transactional Outbox, CDC &amp; Schema Evolution" data-notes="Every backend engineer eventually writes these two innocent lines: save the new order to Postgres, then publish an OrderCreated event to Kafka. It passes every unit test—until a network timeout, pod restart, or Kafka leader election hits right between those two calls. Suddenly we have paid orders that never ship, or warehouse shipments for orders that rolled back. In this video, we dismantle the dual-write trap, build the Transactional Outbox pattern step by step, compare relay polling with log-based Change Data Capture using Debezium and the Postgres Write-Ahead Log (WAL), wire up an idempotent inbox table, and enforce safe Avro and Protobuf schema evolution.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Transactional <span class="accent">Outbox</span>, CDC &amp; Schema Registry</h1>
@@ -907,11 +915,11 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Phantom Orders &amp; Ghost Events" data-notes="Consider what happens in production when an Application Programming Interface (API) pod performs two separate network writes without a shared transaction. In scenario A, the pod commits the order row to Postgres, then attempts to publish OrderCreated to Kafka right as a broker restarts or the pod gets Out-of-Memory (OOM)-killed. The customer sees a receipt, their card is charged, and the warehouse never receives an event—a silent black hole that support only catches days later. Flip the order in scenario B: publish to Kafka first, then try saving to Postgres. If Postgres rejects a foreign-key constraint or rolls back on deadlock, fulfillment ships a box for an order that does not exist anywhere in your database—a ghost event.">
+        <section class="slide cinematic-slide" data-title="Outage Story: Phantom Orders &amp; Ghost Events" data-notes="Let's consider what happens in production when an Application Programming Interface (API) pod performs two separate network writes without a shared transaction. In scenario A, the pod commits the order row to Postgres, then attempts to publish OrderCreated to Kafka right as a broker restarts or the pod gets Out-of-Memory (OOM)-killed. The customer sees a receipt, their card is charged, and the warehouse never receives an event, a silent black hole that support only catches days later. Now let's flip the order in scenario B: publish to Kafka first, then try saving to Postgres. If Postgres rejects a foreign-key constraint or rolls back on deadlock, fulfillment ships a box for an order that does not exist anywhere in our database, a ghost event.">
           <div class="cinematic-heading">
             <div class="eyebrow">Production Outage</div>
             <h1>Two separate writes create <span class="rose">phantom orders</span> or <span class="rose">ghost events.</span></h1>
-            <p class="lede">Postgres and Kafka do not share a transaction boundary—any crash or timeout between them permanently splits your truth.</p>
+            <p class="lede">Postgres and Kafka do not share a transaction boundary—any crash or timeout between them permanently splits our truth.</p>
           </div>
           <figure class="cinematic-scene" aria-label="Dual writes fail whenever one transport succeeds and the other crashes, rolls back, or times out.">
             <svg viewBox="0 0 920 300" role="img" aria-label="Dual-write failure showing Postgres commit succeeding while Kafka publish crashes, and the reverse ghost-event failure">
@@ -954,7 +962,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: The Carbon-Copy Ledger &amp; Locked Outbox" data-notes="Imagine a bank teller before computers. Instead of writing a deposit into the customer ledger and then walking across the street to hand a memo to the clearinghouse—where they might drop the memo in the rain—the teller stamps one carbon-copy page inside their own desk ledger. The top sheet stays in the ledger, and the carbon sheet drops straight into a locked outbox tray on their desk in the exact same pen stroke. Even if the teller goes home sick, a dedicated mail courier empties that locked outbox tray reliably later. That single pen stroke is your local database Atomicity, Consistency, Isolation, Durability (ACID) transaction.">
+        <section class="slide visual-slide" data-title="Analogy: The Carbon-Copy Ledger &amp; Locked Outbox" data-notes="Let's imagine a bank teller before computers. Instead of writing a deposit into the customer ledger and then walking across the street to hand a memo to the clearinghouse, where they might drop the memo in the rain, the teller stamps one carbon-copy page inside their own desk ledger. The top sheet stays in the ledger, and the carbon sheet drops straight into a locked outbox tray on their desk in the exact same pen stroke. Even if the teller goes home sick, a dedicated mail courier empties that locked outbox tray reliably later. That single pen stroke is our local database Atomicity, Consistency, Isolation, Durability (ACID) transaction.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>One pen stroke into a <span class="accent">carbon-copy outbox</span>.</h2>
@@ -1007,7 +1015,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="The Transactional Outbox SQL Schema" data-notes="Here is the exact Structured Query Language (SQL) pattern you can drop into Postgres, MySQL, or any ACID relational store today. Open a transaction with BEGIN, insert your new domain record into the orders table, and in the very same transaction insert a JavaScript Object Notation (JSON) or Protobuf row into the outbox table—including a unique event Universally Unique Identifier (UUID), aggregate_id for Kafka partition routing, event_type, and payload—then COMMIT. Never call Kafka inside that transaction! Because both inserts live in the same database write-ahead log commit, if anything fails, neither row exists. If it commits, the event is durably persisted on disk and your Hypertext Transfer Protocol (HTTP) API returns 201 Created immediately without waiting on broker round trips.">
+        <section class="slide visual-slide" data-title="The Transactional Outbox SQL Schema" data-notes="Here is the exact Structured Query Language (SQL) pattern we can drop into Postgres, MySQL, or any ACID relational store today. We open a transaction with BEGIN, insert our new domain record into the orders table, and in the very same transaction insert a JavaScript Object Notation (JSON) or Protobuf row into the outbox table, including a unique event Universally Unique Identifier (UUID), aggregate_id for Kafka partition routing, event_type, and payload, then COMMIT. We never call Kafka inside that transaction! Because both inserts live in the same database write-ahead log commit, if anything fails, neither row exists. If it commits, the event is durably persisted on disk and our Hypertext Transfer Protocol (HTTP) API returns 201 Created immediately without waiting on broker round trips.">
           <div class="slide-copy">
             <div class="eyebrow">Core Pattern</div>
             <h2>One Atomic <span class="cool">BEGIN ... COMMIT</span></h2>
@@ -1015,7 +1023,7 @@
             <ul class="takeaway-list">
               <li><code>aggregate_id</code> becomes the Kafka message key so all events for one order stay strictly ordered.</li>
               <li><code>event_id</code> (UUID) travels in headers for downstream inbox deduplication.</li>
-              <li>Keep HTTP latency tight: zero broker round trips inside your database lock window.</li>
+              <li>Keep HTTP latency tight: zero broker round trips inside our database lock window.</li>
             </ul>
           </div>
           <pre class="code-card"><span class="k">BEGIN</span>;
@@ -1034,7 +1042,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide" data-title="Relay Polling vs. Log-Based Change Data Capture (CDC)" data-notes="Once rows sit inside your outbox table, how do they reach Kafka? Option one is Polling Publisher: a background worker wakes up every 500 milliseconds, selects unpublished rows ordered by sequence ID using SKIP LOCKED, sends them to Kafka, and marks them published or deletes them. Polling is dead simple on day one, yet under high write throughput, polling hammers Postgres indexes and introduces tail lag. Option two is Log-based Change Data Capture (CDC) using Debezium. Instead of running SQL SELECT queries against live tables, Debezium attaches as a Postgres logical replication slot, tails the Write-Ahead Log sequentially as events commit, and streams them into Kafka in milliseconds.">
+        <section class="slide" data-title="Relay Polling vs. Log-Based Change Data Capture (CDC)" data-notes="Once rows sit inside our outbox table, how do they reach Kafka? Option one is Polling Publisher: a background worker wakes up every 500 milliseconds, selects unpublished rows ordered by sequence ID using SKIP LOCKED, sends them to Kafka, and marks them published or deletes them. Polling is dead simple on day one, yet under high write throughput, polling hammers Postgres indexes and introduces tail lag. Option two is Log-based Change Data Capture (CDC) using Debezium. Instead of running SQL SELECT queries against live tables, Debezium attaches as a Postgres logical replication slot, tails the Write-Ahead Log sequentially as events commit, and streams them into Kafka in milliseconds.">
           <div class="eyebrow">Relay Mechanics</div>
           <h2><span class="accent">Polling Publisher</span> vs. <span class="cool">Log-Based CDC</span></h2>
           <div class="compare-grid">
@@ -1051,17 +1059,17 @@
             <div class="compare-card highlight">
               <span class="compare-tag">WAL Bloat Guard</span>
               <h3>Delete-After-Commit Trick</h3>
-              <p>With CDC, you can immediately <code>DELETE</code> the outbox row inside or right after emit—Debezium still sees the <code>INSERT</code> in the WAL stream while the table stays tiny!</p>
+              <p>With CDC, we can immediately <code>DELETE</code> the outbox row inside or right after emit—Debezium still sees the <code>INSERT</code> in the WAL stream while the table stays tiny!</p>
             </div>
           </div>
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Inside Debezium &amp; Postgres WAL Logical Replication" data-notes="Notice what happens inside Postgres when Debezium reads the Write-Ahead Log. Every time a transaction commits, Postgres appends the physical changes to its sequential WAL segment files. A logical decoding plugin—pgoutput—translates those low-level binary pages into clean row-change records and streams them over a replication slot to Debezium. Debezium extracts the outbox payload, routes it to the target Kafka topic using aggregate_id as the partition key, and advances its Log Sequence Number (LSN) checkpoint. Watch one operational hazard: if Debezium crashes for days while holding an inactive replication slot, Postgres refuses to recycle old WAL files and your primary disk can fill up!">
+        <section class="slide visual-slide" data-title="Inside Debezium &amp; Postgres WAL Logical Replication" data-notes="Let's notice what happens inside Postgres when Debezium reads the Write-Ahead Log. Every time a transaction commits, Postgres appends the physical changes to its sequential WAL segment files. A logical decoding plugin, pgoutput, translates those low-level binary pages into clean row-change records and streams them over a replication slot to Debezium. Debezium extracts the outbox payload, routes it to the target Kafka topic using aggregate_id as the partition key, and advances its Log Sequence Number (LSN) checkpoint. We also need to watch one operational hazard: if Debezium crashes for days while holding an inactive replication slot, Postgres refuses to recycle old WAL files and our primary disk can fill up!">
           <div class="slide-copy">
             <div class="eyebrow">Under the Hood</div>
             <h2>How <span class="cool">Debezium</span> Streams the Postgres WAL</h2>
-            <p class="lede">Logical replication turns Postgres commit logs into ordered Kafka events without querying your live tables.</p>
+            <p class="lede">Logical replication turns Postgres commit logs into ordered Kafka events without querying our live tables.</p>
             <ul class="takeaway-list">
               <li><strong>LSN Bookmark:</strong> Debezium persists the last Kafka-ACKed Log Sequence Number (<code>LSN</code>) in Kafka Connect offsets.</li>
               <li><strong>Outbox Event Router:</strong> Single SMT transform unwraps <code>outbox</code> rows into clean domain topics (<code>orders.events</code>).</li>
@@ -1106,7 +1114,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="The Idempotent Inbox Deduplication Table" data-notes="Notice something crucial: both polling publishers and Debezium CDC deliver at-least-once, not strict exactly-once. If Debezium writes OrderConfirmed to Kafka and crashes milliseconds before recording its new LSN offset, on restart it replays that exact event again. Therefore, every downstream service must pair the Transactional Outbox with the Transactional Inbox pattern. When the Inventory service consumes an event, it inserts event_id into an inbox table with a primary key constraint inside the same database transaction that deducts stock. If the row already exists, Postgres raises a conflict or returns zero inserted rows, and Inventory skips the duplicate cleanly before committing its Kafka offset.">
+        <section class="slide visual-slide" data-title="The Idempotent Inbox Deduplication Table" data-notes="Let's notice something crucial: both polling publishers and Debezium CDC deliver at-least-once, not strict exactly-once. If Debezium writes OrderConfirmed to Kafka and crashes milliseconds before recording its new LSN offset, on restart it replays that exact event again. Therefore, every downstream service must pair the Transactional Outbox with the Transactional Inbox pattern. When the Inventory service consumes an event, it inserts event_id into an inbox table with a primary key constraint inside the same database transaction that deducts stock. If the row already exists, Postgres raises a conflict or returns zero inserted rows, and Inventory skips the duplicate cleanly before committing its Kafka offset.">
           <div class="slide-copy">
             <div class="eyebrow">Receiver Symmetry</div>
             <h2>The <span class="accent">Idempotent Inbox</span> Pattern</h2>
@@ -1132,7 +1140,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Event Ordering, CDC Snapshots &amp; Tombstones" data-notes="Teams often hit two subtle ordering traps with CDC.&#10;&#10;Trap one: bootstrapping a brand-new topic from an existing ten-million-row Postgres table. Debezium performs an initial consistent snapshot using a repeatable-read transaction, records the exact WAL position, emits snapshot rows, and seamlessly switches to live WAL streaming without missing or duplicating rows.&#10;&#10;Trap two: event ordering across tables. Never publish orders and line_items to different topics if a consumer expects both together—use one aggregate outbox payload keyed by order_id so every transition for an order lands sequentially in the exact same Kafka partition.">
+        <section class="slide visual-slide" data-title="Event Ordering, CDC Snapshots &amp; Tombstones" data-notes="Teams often hit two subtle ordering traps with CDC.&#10;&#10;Trap one: bootstrapping a brand-new topic from an existing ten-million-row Postgres table. Debezium performs an initial consistent snapshot using a repeatable-read transaction, records the exact WAL position, emits snapshot rows, and seamlessly switches to live WAL streaming without missing or duplicating rows.&#10;&#10;Trap two: event ordering across tables. We never want to publish orders and line_items to different topics if a consumer expects both together—instead, we use one aggregate outbox payload keyed by order_id so every transition for an order lands sequentially in the exact same Kafka partition.">
           <div class="slide-copy">
             <div class="eyebrow">Ordering &amp; Bootstrap</div>
             <h2>Consistent <span class="cool">Snapshots</span> &amp; Aggregate Keys</h2>
@@ -1200,7 +1208,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Worked Avro / Protobuf Wire Format &amp; Safe Evolution" data-notes="Look at what actually travels on the wire when you pair Kafka with a Schema Registry. Byte zero is a 0x00 magic byte and bytes one through four hold the integer schema ID—say, schema ID 42. For Avro, that five-byte prefix is followed directly by the binary Avro payload; for Protobuf, the wire format adds a variable-length message index array right after the schema ID—a single 0x00 byte for the first top-level message—followed by tightly packed binary Protobuf bytes without repeated JSON key strings. That alone cuts payload size by 50 to 70 percent! When you need a breaking change—like splitting a string price into integer cents plus currency—never mutate field 3 in place. Add field 4 and 5 with defaults, dual-write during migration, drain old consumers, and then deprecate.">
+        <section class="slide visual-slide" data-title="Worked Avro / Protobuf Wire Format &amp; Safe Evolution" data-notes="Let's look at what actually travels on the wire when we pair Kafka with a Schema Registry. Byte zero is a 0x00 magic byte and bytes one through four hold the integer schema ID—say, schema ID 42. For Avro, that five-byte prefix is followed directly by the binary Avro payload; for Protobuf, the wire format adds a variable-length message index array right after the schema ID, a single 0x00 byte for the first top-level message, followed by tightly packed binary Protobuf bytes without repeated JSON key strings. That alone cuts payload size by 50 to 70 percent! When we need a breaking change, like splitting a string price into integer cents plus currency, we never mutate field 3 in place. We add fields 4 and 5 with defaults, dual-write during migration, drain old consumers, and then deprecate.">
           <div class="slide-copy">
             <div class="eyebrow">Wire Contract</div>
             <h2>4-Byte <span class="cool">Schema ID</span> &amp; Zero-Downtime Edits</h2>
@@ -1225,7 +1233,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide" data-title="Outbox Sizing, Partitioning &amp; Pruning Math" data-notes="What happens when an outbox table receives five thousand inserts per second? At one kilobyte per row, that equals five megabytes per second—over 430 gigabytes per day if you never clean it up! Never run unindexed DELETE FROM outbox WHERE published = true on a billion-row table, because Postgres Multi-Version Concurrency Control (MVCC) leaves dead tuples behind and vacuum falls behind. Instead, choose one of two clean lifecycles: with Debezium CDC, delete the row immediately or emit and partition by day so dropping yesterday's partition is an instant metadata operation with zero vacuum overhead.">
+        <section class="slide" data-title="Outbox Sizing, Partitioning &amp; Pruning Math" data-notes="What happens when an outbox table receives five thousand inserts per second? At one kilobyte per row, that equals five megabytes per second—over 430 gigabytes per day if we never clean it up! We never want to run an unindexed DELETE FROM outbox WHERE published = true on a billion-row table, because Postgres Multi-Version Concurrency Control (MVCC) leaves dead tuples behind and vacuum falls behind. Instead, we can choose one of two clean lifecycles: with Debezium CDC, we delete the row immediately or emit and partition by day so dropping yesterday's partition is an instant metadata operation with zero vacuum overhead.">
           <div class="eyebrow">Operations &amp; Pruning</div>
           <h2>Keep Outbox Tables Tiny: <span class="accent">Avoid MVCC Bloat</span></h2>
           <div class="flow-vertical">
@@ -1237,7 +1245,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide visual-slide" data-title="End-to-End Outbox + CDC + Inbox Architecture" data-notes="Zoom out and trace the complete end-to-end guarantee across two microservices. Order Service receives checkout, validates inventory, and writes both the orders row and the outbox row inside one Postgres ACID transaction—returning 201 Created to the shopper immediately. Debezium reads the committed WAL entry via logical replication, validates the event against the Schema Registry, and pushes it to Kafka partitioned by order_id. Inventory Service pulls the batch, inserts event_id into its local inbox_events table inside its own ACID transaction, updates stock once, and commits its Kafka offset.">
+        <section class="slide visual-slide" data-title="End-to-End Outbox + CDC + Inbox Architecture" data-notes="Let's zoom out and trace the complete end-to-end guarantee across two microservices. Order Service receives checkout, validates inventory, and writes both the orders row and the outbox row inside one Postgres ACID transaction—returning 201 Created to the shopper immediately. Debezium reads the committed WAL entry via logical replication, validates the event against the Schema Registry, and pushes it to Kafka partitioned by order_id. Inventory Service pulls the batch, inserts event_id into its local inbox_events table inside its own ACID transaction, updates stock once, and commits its Kafka offset.">
           <div class="slide-copy">
             <div class="eyebrow">Full Pipeline</div>
             <h2>End-to-End <span class="cool">Outbox + CDC + Inbox</span></h2>
@@ -1293,7 +1301,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Outbox Relay &amp; Replay Proof" data-notes="Verify this architecture yourself in fifteen minutes with Postgres and Python or Docker. Create an orders table and an outbox table in Postgres. Run a script that inserts fifty orders with matching outbox rows inside single transactions, and intentionally kill your Kafka broker midway through publishing. Watch the orders stay safe in Postgres, restart Kafka, let your relay or Debezium catch up, and deliberately replay the same batch twice against a consumer armed with an inbox_events primary key. Confirm that Inventory stock reflects exactly fifty deductions—zero missing orders and zero double-counts.">
+        <section class="slide" data-title="Worked Walkthrough: Outbox Relay &amp; Replay Proof" data-notes="We can verify this architecture ourselves in fifteen minutes with Postgres and Python or Docker. Let's create an orders table and an outbox table in Postgres, run a script that inserts fifty orders with matching outbox rows inside single transactions, and intentionally kill our Kafka broker midway through publishing. We watch the orders stay safe in Postgres, restart Kafka, let our relay or Debezium catch up, and deliberately replay the same batch twice against a consumer armed with an inbox_events primary key. We can confirm that Inventory stock reflects exactly fifty deductions—zero missing orders and zero double-counts.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Prove Zero Lost or Double Events</span></h2>
           <div class="lab-card">
@@ -1305,7 +1313,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Outbox, CDC &amp; Schemas" data-notes="Three rapid-fire interview questions on reliable event publishing. Question one: why not just use a database trigger or listen-notify instead of an outbox table? Answer: LISTEN/NOTIFY is fire-and-forget in memory—if the listener disconnects for two seconds, notifications vanish permanently, whereas an outbox table is durable on disk. Question two: if you delete outbox rows immediately after inserting inside the same transaction, how does Debezium still publish them? Answer: Postgres writes both the INSERT and DELETE records into the WAL, and Debezium ignores tombstones for the outbox table while still publishing the INSERT event. Question three: why use a Schema Registry instead of flexible JSON? Answer: silent producer renames break downstream consumers in production—a registry enforces backward/forward compatibility in Continuous Integration (CI) and shrinks wire size with 4-byte IDs.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Outbox, CDC &amp; Schemas" data-notes="Three rapid-fire interview questions on reliable event publishing. Question one: why not just use a database trigger or listen-notify instead of an outbox table? Answer: LISTEN/NOTIFY is fire-and-forget in memory, if the listener disconnects for two seconds, notifications vanish permanently, whereas an outbox table is durable on disk. Question two: if we delete outbox rows immediately after inserting inside the same transaction, how does Debezium still publish them? Answer: Postgres writes both the INSERT and DELETE records into the WAL, and Debezium ignores tombstones for the outbox table while still publishing the INSERT event. Question three: why use a Schema Registry instead of flexible JSON? Answer: silent producer renames break downstream consumers in production, a registry enforces backward/forward compatibility in Continuous Integration (CI) and shrinks wire size with 4-byte IDs.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1328,11 +1336,11 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Reliable Event-Driven Architecture" data-notes="Whenever an action must update a database and notify another service, never rely on two separate network calls. Commit your domain row and your outbox row together inside a single local ACID transaction, stream changes out via polling or log-based Debezium CDC while capping WAL replication lag, enforce backwards-and-forwards compatible Avro or Protobuf contracts via a Schema Registry, and protect every consumer with an atomic inbox deduplication table. That four-part loop turns messy distributed state into rock-solid, crash-proof pipelines. Press N to tailor the narration script or Y to grab your YouTube chapters.">
+        <section class="slide visual-slide" data-title="Summary: Reliable Event-Driven Architecture" data-notes="Whenever an action must update a database and notify another service, we never want to rely on two separate network calls. We commit our domain row and our outbox row together inside a single local ACID transaction, stream changes out via polling or log-based Debezium CDC while capping WAL replication lag, enforce backwards-and-forwards compatible Avro or Protobuf contracts via a Schema Registry, and protect every consumer with an atomic inbox deduplication table. That four-part loop turns messy distributed state into rock-solid, crash-proof pipelines. We can press N to tailor the narration script or Y to grab our YouTube chapters.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Never dual-write; <span class="accent">commit once, stream safely.</span></h2>
-            <p class="lede">Transactional Outbox, WAL-based CDC, Schema Registry, and Inbox deduplication give you bulletproof service decoupling.</p>
+            <p class="lede">Transactional Outbox, WAL-based CDC, Schema Registry, and Inbox deduplication give we bulletproof service decoupling.</p>
             <p class="closing-note">Next topic: Rate Limiting &amp; Backpressure — token buckets, Redis Lua limits, Little's Law, and adaptive load shedding.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#scale">Practice in Scale Sandbox →</a><a class="practice-pill" href="../whiteboard.html">45m Whiteboard →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a></div>
           </div>
@@ -1379,8 +1387,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1401,7 +1415,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"15-transactional-outbox-and-cdc.html","ytTitle":"Transactional Outbox, Debezium CDC & Schema Registry: Killing the Dual-Write Trap","bullets":["The Dual-Write Trap between Postgres and Kafka (phantom orders & ghost events)","Atomic Transactional Outbox SQL pattern + relay polling vs Debezium WAL CDC","Consistent snapshot handoff, aggregate partitioning & MVCC bloat prevention","Idempotent Inbox deduplication tables + Avro/Protobuf Schema Registry compatibility"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"15-transactional-outbox-and-cdc.html","ytTitle":"Solving the Dual-Write Problem with the Outbox Pattern and CDC","bullets":["The Dual-Write Trap between Postgres and Kafka (phantom orders & ghost events)","Atomic Transactional Outbox SQL pattern + relay polling vs Debezium WAL CDC","Consistent snapshot handoff, aggregate partitioning & MVCC bloat prevention","Idempotent Inbox deduplication tables + Avro/Protobuf Schema Registry compatibility"]}</script>
 
     <script>
 
@@ -1426,6 +1440,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1577,7 +1621,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1675,7 +1719,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -959,7 +967,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Sorted Binder vs. Sticky-Note Desk Pad" data-notes="Picture two ways to file incoming customer receipts all day long. Approach one is a neatly alphabetized three-ring binder—a B+Tree. Whenever someone asks for receipt M-402, you flip right to tab M in two seconds. The catch? Every new receipt forces you to open the exact tab, squeeze a page in, and sometimes split an overflowing plastic sleeve into two sleeves. Approach two is an LSM Tree: you keep a fast desk pad right beside your keyboard and jot every incoming receipt onto the next blank line sequentially. Every hour, you alphabetize that pad into a neat sealed envelope on your shelf. An assistant periodically merges small envelopes into bigger sorted binders overnight. Writes never wait for binder surgery!">
+        <section class="slide visual-slide" data-title="Analogy: Sorted Binder vs. Sticky-Note Desk Pad" data-notes="Let's picture two ways to file incoming customer receipts all day long. Approach one is a neatly alphabetized three-ring binder—a B+Tree. Whenever someone asks for receipt M-402, we flip right to tab M in two seconds. The catch? Every new receipt forces us to open the exact tab, squeeze a page in, and sometimes split an overflowing plastic sleeve into two sleeves. Approach two is an LSM Tree: we keep a fast desk pad right beside our keyboard and jot every incoming receipt onto the next blank line sequentially. Every hour, we alphabetize that pad into a neat sealed envelope on our shelf. An assistant periodically merges small envelopes into bigger sorted binders overnight. Writes never wait for binder surgery!">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Sorted <span class="accent">Ring Binder</span> vs. <span class="cool">Desk Pad + Clerk</span></h2>
@@ -1033,7 +1041,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="B+Tree Page Split &amp; WAL Crash Recovery" data-notes="Notice what happens during a single B+Tree insert that triggers a split.&#10;&#10;First, the engine writes the intent record sequentially to the Write-Ahead Log and fsyncs on commit. In the RAM buffer pool, it locates the target 16-kilobyte leaf page, sees zero free bytes left in the slotted array, allocates a fresh page, moves half the keys to the right sibling, updates sibling leaf pointers so range scans keep gliding sequentially, and inserts the split key into the parent branch page. If the power cord yanks out halfway through flushing those two pages to disk, recovery replays the sequential WAL on restart and brings the tree back to an exact, uncorrupted state.">
+        <section class="slide visual-slide" data-title="B+Tree Page Split &amp; WAL Crash Recovery" data-notes="Let's notice what happens during a single B+Tree insert that triggers a split.&#10;&#10;First, the engine writes the intent record sequentially to the Write-Ahead Log and fsyncs on commit. In the RAM buffer pool, it locates the target 16-kilobyte leaf page, sees zero free bytes left in the slotted array, allocates a fresh page, moves half the keys to the right sibling, updates sibling leaf pointers so range scans keep gliding sequentially, and inserts the split key into the parent branch page. If the power cord yanks out halfway through flushing those two pages to disk, recovery replays the sequential WAL on restart and brings the tree back to an exact, uncorrupted state.">
           <div class="slide-copy">
             <div class="eyebrow">B+Tree Write Path</div>
             <h2>Why <span class="accent">WAL + Page Splits</span> Guarantee Crash Safety</h2>
@@ -1079,7 +1087,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide cinematic-slide" data-title="How Log-Structured Merge (LSM) Trees Work" data-notes="Now watch an LSM Tree—like RocksDB, Pebble, or Cassandra—handle that exact same torrent of writes. Zero random page reads. Zero in-place edits. An incoming write appends sequentially to an on-disk WAL for durability and drops straight into an in-memory sorted structure called a MemTable—typically a lock-free SkipList. Once the MemTable reaches 64 megabytes, it freezes cleanly into an immutable MemTable and flushes sequentially to disk as a sorted, immutable Level-0 (L0) SSTable file. Deletes simply write a small tombstone marker, never seeking old files. In the background, compaction threads merge overlapping SSTables down into larger sorted levels Level-1 (L1), L2, and L3, discarding overwritten versions and tombstones.">
+        <section class="slide cinematic-slide" data-title="How Log-Structured Merge (LSM) Trees Work" data-notes="Now let's watch an LSM Tree, like RocksDB, Pebble, or Cassandra, handle that exact same torrent of writes. Zero random page reads. Zero in-place edits. An incoming write appends sequentially to an on-disk WAL for durability and drops straight into an in-memory sorted structure called a MemTable—typically a lock-free SkipList. Once the MemTable reaches 64 megabytes, it freezes cleanly into an immutable MemTable and flushes sequentially to disk as a sorted, immutable Level-0 (L0) SSTable file. Deletes simply write a small tombstone marker, never seeking old files. In the background, compaction threads merge overlapping SSTables down into larger sorted levels Level-1 (L1), L2, and L3, discarding overwritten versions and tombstones.">
           <div class="cinematic-heading">
             <div class="eyebrow">LSM Write &amp; Compaction Pipeline</div>
             <h1>Convert random writes into <span class="cool">100% sequential flushes.</span></h1>
@@ -1138,7 +1146,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide" data-title="Compaction Strategies: Leveled vs. Size-Tiered vs. Time-Window" data-notes="Compaction policy determines how fast your LSM database writes, reads, and eats disk space. Size-Tiered Compaction, default in classic Cassandra, waits until four similarly sized SSTables accumulate and merges them into one larger file. It keeps write amplification low—around four to ten times—yet demands up to fifty percent free disk headroom during massive merges and increases read amplification. Leveled Compaction, default in RocksDB, Pebble, and CockroachDB, enforces non-overlapping key ranges per level growing by a factor of ten. That caps space overhead at roughly ten percent and bounds point-read checks, at the cost of higher write amplification. For metrics and logs, Time-Window Compaction groups SSTables strictly by day or hour so expired partitions delete whole files in O(1) without touching disk!">
+        <section class="slide" data-title="Compaction Strategies: Leveled vs. Size-Tiered vs. Time-Window" data-notes="Compaction policy determines how fast our LSM database writes, reads, and eats disk space. Size-Tiered Compaction, default in classic Cassandra, waits until four similarly sized SSTables accumulate and merges them into one larger file. It keeps write amplification low, around four to ten times, yet demands up to fifty percent free disk headroom during massive merges and increases read amplification. Leveled Compaction, default in RocksDB, Pebble, and CockroachDB, enforces non-overlapping key ranges per level growing by a factor of ten. That caps space overhead at roughly ten percent and bounds point-read checks, at the cost of higher write amplification. For metrics and logs, Time-Window Compaction groups SSTables strictly by day or hour so expired partitions delete whole files in O(1) without touching disk!">
           <div class="eyebrow">Compaction Tuning</div>
           <h2>Leveled vs. Size-Tiered vs. <span class="cool">Time-Window</span> Compaction</h2>
           <div class="compare-grid">
@@ -1161,7 +1169,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="How Per-SSTable Bloom Filters &amp; Fence Pointers Save Reads" data-notes="An understandable objection to LSM trees is read speed: if a key might live in the MemTable, any of four L0 SSTables, or L1 through L4, doesn't a single GET read eight files from disk? No—thanks to two tiny in-memory metadata structures attached to every SSTable.&#10;&#10;First, a per-SSTable Bloom filter using just ten bits per key—about 1.2 bytes—answers 'is this key definitely absent?' with a ninety-nine percent rejection rate in RAM. You touch NVMe only on the one file holding the key plus rare one-percent false positives.&#10;&#10;Second, sparse fence pointers map key ranges to exact 4-kilobyte blocks inside an SSTable, so the single file lookup needs just one NVMe page read!">
+        <section class="slide visual-slide" data-title="How Per-SSTable Bloom Filters &amp; Fence Pointers Save Reads" data-notes="An understandable objection to LSM trees is read speed: if a key might live in the MemTable, any of four L0 SSTables, or L1 through L4, doesn't a single GET read eight files from disk? No—thanks to two tiny in-memory metadata structures attached to every SSTable.&#10;&#10;First, a per-SSTable Bloom filter using just ten bits per key, about 1.2 bytes, answers 'is this key definitely absent?' with a ninety-nine percent rejection rate in RAM. We touch NVMe only on the one file holding the key plus rare one-percent false positives.&#10;&#10;Second, sparse fence pointers map key ranges to exact 4-kilobyte blocks inside an SSTable, so the single file lookup needs just one NVMe page read!">
           <div class="slide-copy">
             <div class="eyebrow">Fast LSM Reads</div>
             <h2>Why LSM Reads Don't Scan Every File: <span class="accent">Bloom + Fence</span></h2>
@@ -1186,11 +1194,11 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="RUM Conjecture: Read, Write &amp; Space Amplification Math" data-notes="Storage researchers formalize the B+Tree versus LSM tradeoff as the Read, Update, and Memory (RUM) Conjecture: you can optimize at most two of Read Amplification, Write Amplification, and Space Amplification, never all three at once. Let us run exact numbers. In a B+Tree, updating a single 100-byte row inside a 16-kilobyte page flushes 16,384 bytes—164 times write amplification before counting WAL writes—and fragmented leaf pages sit around sixty-seven percent full, giving 1.5 times space amplification, yet point reads take just one leaf NVMe read. In a Leveled LSM tree with a ten-times level ratio across four levels, each byte gets rewritten during compaction roughly thirty times total—dramatically beating random page flushes—while space overhead stays near 1.11 times, and reads check L0 plus Bloom filters.">
+        <section class="slide visual-slide" data-title="RUM Conjecture: Read, Write &amp; Space Amplification Math" data-notes="Storage researchers formalize the B+Tree versus LSM tradeoff as the Read, Update, and Memory (RUM) Conjecture: we can optimize at most two of Read Amplification, Write Amplification, and Space Amplification, never all three at once. Let us run exact numbers. In a B+Tree, updating a single 100-byte row inside a 16-kilobyte page flushes 16,384 bytes, 164 times write amplification before counting WAL writes, and fragmented leaf pages sit around sixty-seven percent full, giving 1.5 times space amplification, yet point reads take just one leaf NVMe read. In a Leveled LSM tree with a ten-times level ratio across four levels, each byte gets rewritten during compaction roughly thirty times total, dramatically beating random page flushes, while space overhead stays near 1.11 times, and reads check L0 plus Bloom filters.">
           <div class="slide-copy">
             <div class="eyebrow">The RUM Conjecture</div>
             <h2>Exact <span class="accent">Read · Write · Space</span> Amplification Math</h2>
-            <p class="lede">Every storage engine trades Read, Write, and Space overhead—compute them before choosing your database.</p>
+            <p class="lede">Every storage engine trades Read, Write, and Space overhead—compute them before choosing our database.</p>
             <ul class="takeaway-list">
               <li><strong>Write Amp (WA):</strong> Bytes written to SSD ÷ logical bytes updated by app.</li>
               <li><strong>Read Amp (RA):</strong> SSD bytes read ÷ logical bytes returned to caller.</li>
@@ -1233,7 +1241,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Fixing B+Tree Write Cliffs: UUIDv7 &amp; Partitioning" data-notes="Does choosing Postgres or MySQL mean you are doomed to random UUID write cliffs? Not at all—if you align key order with B+Tree physics. Switching primary keys from random UUIDv4 to time-ordered UUIDv7 or Snowflake IDs places the high-order forty-eight bits as a millisecond timestamp followed by random bits. Now every concurrent insert lands sequentially on the rightmost leaf page of your B+Tree, keeping the hot edge pinned in RAM, driving leaf fill factor above ninety percent, and cutting page splits and WAL full-page writes dramatically. Pair UUIDv7 with monthly range partitioning so old partitions stay frozen and drop cleanly via DROP TABLE instead of vacuuming billions of rows.">
+        <section class="slide visual-slide" data-title="Fixing B+Tree Write Cliffs: UUIDv7 &amp; Partitioning" data-notes="Does choosing Postgres or MySQL mean we are doomed to random UUID write cliffs? Not at all—if we align key order with B+Tree physics. Switching primary keys from random UUIDv4 to time-ordered UUIDv7 or Snowflake IDs places the high-order forty-eight bits as a millisecond timestamp followed by random bits. Now every concurrent insert lands sequentially on the rightmost leaf page of our B+Tree, keeping the hot edge pinned in RAM, driving leaf fill factor above ninety percent, and cutting page splits and WAL full-page writes dramatically. Pairing UUIDv7 with monthly range partitioning keeps old partitions frozen so they drop cleanly via DROP TABLE instead of vacuuming billions of rows.">
           <div class="slide-copy">
             <div class="eyebrow">Practical Fix</div>
             <h2>Why <span class="cool">UUIDv7 / ULID</span> Rescues B+Tree Write Throughput</h2>
@@ -1256,7 +1264,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Defending LSM Write Stalls &amp; NVMe Wear" data-notes="LSM trees have their own operational trap: write stalls. If incoming writes fill MemTables faster than background compaction threads can drain Level-0 SSTables into Level-1, L0 accumulates dozens of overlapping files, tanking read latency. To protect itself, RocksDB throttles or completely halts incoming writes once L0 hits a high-water count. Prevent production stalls with four practical levers: dedicate enough compaction Central Processing Unit (CPU) threads, rate-limit compaction bandwidth so foreground reads don't starve, place the WAL on a separate NVMe or tune group commit, and monitor L0 file count and pending compaction bytes well before stalls trigger.">
+        <section class="slide" data-title="Defending LSM Write Stalls &amp; NVMe Wear" data-notes="LSM trees have their own operational trap: write stalls. If incoming writes fill MemTables faster than background compaction threads can drain Level-0 SSTables into Level-1, L0 accumulates dozens of overlapping files, tanking read latency. To protect itself, RocksDB throttles or completely halts incoming writes once L0 hits a high-water count. We can prevent production stalls with four practical levers: dedicate enough compaction Central Processing Unit (CPU) threads, rate-limit compaction bandwidth so foreground reads don't starve, place the WAL on a separate NVMe or tune group commit, and monitor L0 file count and pending compaction bytes well before stalls trigger.">
           <div class="eyebrow">Operations Playbook</div>
           <h2>Preventing <span class="rose">LSM Write Stalls</span> in Production</h2>
           <div class="flow-vertical">
@@ -1268,7 +1276,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Choose &amp; Size Two Storage Engines" data-notes="Apply the RUM framework in a ten-minute engineering drill across two real workloads. Workload A is a fleet telemetry collector ingesting 80,000 events per second at 200 bytes per event, retaining ninety days with rare point lookups by device ID and timestamp. Workload B is a global banking ledger running 5,000 Atomicity, Consistency, Isolation, and Durability (ACID) transactions per second with frequent multi-column secondary index lookups and heavy range queries over account statements. Decide which workload gets an LSM tree versus a B+Tree, compute the ninety-day raw dataset size for Workload A, calculate the Bloom filter RAM needed for two billion telemetry keys at ten bits per key, and explain how Time-Window Compaction eliminates delete amplification at day ninety-one.">
+        <section class="slide" data-title="Worked Walkthrough: Choose &amp; Size Two Storage Engines" data-notes="Let's apply the RUM framework in a ten-minute engineering drill across two real workloads. Workload A is a fleet telemetry collector ingesting 80,000 events per second at 200 bytes per event, retaining ninety days with rare point lookups by device ID and timestamp. Workload B is a global banking ledger running 5,000 Atomicity, Consistency, Isolation, and Durability (ACID) transactions per second with frequent multi-column secondary index lookups and heavy range queries over account statements. Let's decide which workload gets an LSM tree versus a B+Tree, compute the ninety-day raw dataset size for Workload A, calculate the Bloom filter RAM needed for two billion telemetry keys at ten bits per key, and explain how Time-Window Compaction eliminates delete amplification at day ninety-one.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Pick &amp; Size Storage Engines</span></h2>
           <div class="lab-card">
@@ -1280,7 +1288,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Storage Internals" data-notes="Prepare crisp sixty-second answers for these three storage-engine questions.&#10;&#10;First: why do B+Trees often beat LSM trees on unpredictable range scans? Answer: in a B+Tree, a range lives contiguously along linked leaf pages with zero duplicate versions, whereas an LSM range scan must merge-sort iterators across the MemTable, every L0 file, and multiple levels—though prefix blooms and range tombstones narrow the gap.&#10;&#10;Second: why can deleting millions of rows in Cassandra or RocksDB actually increase disk usage temporarily? Answer: LSM deletes append tombstone markers rather than erasing old SSTables; space reclaims only after compaction merges down to the bottom level, and too many uncompacted tombstones wreck range scan speed!&#10;&#10;Third: why did teams deploy MyRocks—MySQL backed by RocksDB—for huge Solid State Drive (SSD) fleets? Answer: cutting space amplification by roughly two-times and eliminating random 16 KB page rewrites halved both SSD drive count and flash wear.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Storage Internals" data-notes="Let's prepare crisp sixty-second answers for these three storage-engine questions.&#10;&#10;First: why do B+Trees often beat LSM trees on unpredictable range scans? Answer: in a B+Tree, a range lives contiguously along linked leaf pages with zero duplicate versions, whereas an LSM range scan must merge-sort iterators across the MemTable, every L0 file, and multiple levels—though prefix blooms and range tombstones narrow the gap.&#10;&#10;Second: why can deleting millions of rows in Cassandra or RocksDB actually increase disk usage temporarily? Answer: LSM deletes append tombstone markers rather than erasing old SSTables; space reclaims only after compaction merges down to the bottom level, and too many uncompacted tombstones wreck range scan speed!&#10;&#10;Third: why did teams deploy MyRocks, MySQL backed by RocksDB, for huge Solid State Drive (SSD) fleets? Answer: cutting space amplification by roughly two-times and eliminating random 16 KB page rewrites halved both SSD drive count and flash wear.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1303,10 +1311,10 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Match Engine Physics to Workload" data-notes="Everything inside storage-engine design boils down to four clear rules.&#10;&#10;First, respect the hardware block boundary: B+Trees read and rewrite 4-to-16-kilobyte pages in place, making them unbeatable for cached point reads and clean range scans, yet vulnerable to random key fragmentation.&#10;&#10;Second, LSM trees turn random mutations into sequential MemTable flushes and background SSTable merges, crushing write-heavy ingestion and saving SSD endurance.&#10;&#10;Third, use Bloom filters, sparse fences, and Leveled or Time-Window compaction to tame read and space amplification.&#10;&#10;Fourth, if you use a B+Tree at scale, prefer time-ordered keys like UUIDv7 to keep your writes hitting the rightmost hot leaf page.">
+        <section class="slide visual-slide" data-title="Summary: Match Engine Physics to Workload" data-notes="Everything inside storage-engine design boils down to four clear rules.&#10;&#10;First, we respect the hardware block boundary: B+Trees read and rewrite 4-to-16-kilobyte pages in place, making them unbeatable for cached point reads and clean range scans, yet vulnerable to random key fragmentation.&#10;&#10;Second, LSM trees turn random mutations into sequential MemTable flushes and background SSTable merges, crushing write-heavy ingestion and saving SSD endurance.&#10;&#10;Third, we use Bloom filters, sparse fences, and Leveled or Time-Window compaction to tame read and space amplification.&#10;&#10;Fourth, when we use a B+Tree at scale, we prefer time-ordered keys like UUIDv7 to keep our writes hitting the rightmost hot leaf page.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
-            <h2>Match <span class="accent">engine physics</span> to your read:write ratio.</h2>
+            <h2>Match <span class="accent">engine physics</span> to our read:write ratio.</h2>
             <p class="lede">Neither B+Trees nor LSM Trees win universally—let RUM amplification, key order, and SSD wear guide the choice.</p>
             <p class="closing-note">Next up: Transactions, ACID &amp; MVCC (how Postgres avoids read locks) and Replication Lag &amp; Failover.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#scale">Practice in Scale Sandbox →</a><a class="practice-pill" href="../whiteboard.html">45m Whiteboard →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a></div>
@@ -1354,8 +1362,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1376,7 +1390,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"06-storage-engines-btree-vs-lsm.html","ytTitle":"Storage Engines Explained: B+Trees vs LSM Trees, SSTables & Amplification Math","bullets":["Page-oriented B+Trees (4-16 KB pages, splits, WAL recovery) vs UUIDv4 write cliffs","LSM Trees (WAL + SkipList MemTable + Immutable SSTables + Leveled/STCS/TWCS Compaction)","Per-SSTable Bloom filters & sparse fence pointer sizing math","RUM Conjecture math (Read/Write/Space Amplification) & Postgres Heap+TOAST vs RocksDB"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"06-storage-engines-btree-vs-lsm.html","ytTitle":"B+Trees vs. LSM Trees: How Databases Actually Store Your Data","bullets":["Page-oriented B+Trees (4-16 KB pages, splits, WAL recovery) vs UUIDv4 write cliffs","LSM Trees (WAL + SkipList MemTable + Immutable SSTables + Leveled/STCS/TWCS Compaction)","Per-SSTable Bloom filters & sparse fence pointer sizing math","RUM Conjecture math (Read/Write/Space Amplification) & Postgres Heap+TOAST vs RocksDB"]}</script>
 
     <script>
 
@@ -1401,6 +1415,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1552,7 +1596,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1650,7 +1694,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

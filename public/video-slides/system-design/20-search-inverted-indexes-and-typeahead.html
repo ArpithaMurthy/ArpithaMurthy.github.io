@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Search, Inverted Indexes &amp; Typeahead" data-notes="Type two letters into a search bar and within twenty milliseconds you see ranked autocomplete suggestions, typo tolerance, and relevance-scored results pulled from tens of millions of documents. Yet try running a wildcard Structured Query Language (SQL) query on a relational database and your server freezes at one hundred percent disk utilization. In this deep dive, we unpack how production search engines and typeahead systems achieve sub-fifty-millisecond speed: why SQL LIKE queries bypass B-tree indexes, how tokenization and stemming build Inverted Indexes with Skip Pointers and Roaring Bitmaps, how Best Matching 25 (BM25) beats naive Term Frequency-Inverse Document Frequency (TF-IDF) with term saturation and length normalization, how Lucene immutable segments deliver near-real-time updates every second, and how precomputed Top-K Tries power instant autocomplete at scale.">
+        <section class="slide active title-slide visual-slide" data-title="Search, Inverted Indexes &amp; Typeahead" data-notes="When we type two letters into a search bar, within twenty milliseconds we see ranked autocomplete suggestions, typo tolerance, and relevance-scored results pulled from tens of millions of documents. Yet if we try running a wildcard Structured Query Language (SQL) query on a relational database, our server freezes at one hundred percent disk utilization. In this deep dive, we unpack how production search engines and typeahead systems achieve sub-fifty-millisecond speed: why SQL LIKE queries bypass B-tree indexes, how tokenization and stemming build Inverted Indexes with Skip Pointers and Roaring Bitmaps, how Best Matching 25 (BM25) beats naive Term Frequency-Inverse Document Frequency (TF-IDF) with term saturation and length normalization, how Lucene immutable segments deliver near-real-time updates every second, and how precomputed Top-K Tries power instant autocomplete at scale.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Search, <span class="accent">Inverted Indexes</span> &amp; Typeahead</h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: The SQL LIKE '%term%' Table Scan" data-notes="Consider a real outage that hits growing marketplaces every holiday season. A store catalog grows to forty million product descriptions stored in Postgres. Everything feels crisp on a standard B-tree index until an engineer wires up the header search box using WHERE title ILIKE '%wireless%'. Because of that leading wildcard percent sign, a sorted B-tree cannot jump to any starting prefix—every single query degrades into a sequential full-table scan across gigabytes of rows! When ten thousand shoppers search concurrently on Black Friday, disk Input/Output Operations Per Second (IOPS) pins at 100%, query latency jumps past twelve seconds, and connection pools starve checkout completely.">
+        <section class="slide cinematic-slide" data-title="Outage Story: The SQL LIKE '%term%' Table Scan" data-notes="Let's consider a real outage that hits growing marketplaces every holiday season. A store catalog grows to forty million product descriptions stored in Postgres. Everything feels crisp on a standard B-tree index until an engineer wires up the header search box using WHERE title ILIKE '%wireless%'. Because of that leading wildcard percent sign, a sorted B-tree cannot jump to any starting prefix—every single query degrades into a sequential full-table scan across gigabytes of rows! When ten thousand shoppers search concurrently on Black Friday, disk Input/Output Operations Per Second (IOPS) pins at 100%, query latency jumps past twelve seconds, and connection pools starve checkout completely.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Anatomy</div>
             <h1>A leading wildcard <code>LIKE '%term%'</code> <span class="rose">scans every row on disk.</span></h1>
@@ -947,7 +955,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: The Index at the Back of a Textbook" data-notes="Imagine someone hands you a one-thousand-page distributed systems textbook and asks you to list every page discussing Quorum. Without an index, you have to scan all one thousand pages from cover to cover. Instead, you flip straight to the back of the book, look up 'Quorum' alphabetically in an instant, and immediately see the sorted page list: pages 42, 119, 284, and 511. Want pages covering both Quorum AND Paxos? Just compare two tiny sorted lists side by side. That exact back-of-the-book lookup table is an Inverted Index.">
+        <section class="slide visual-slide" data-title="Analogy: The Index at the Back of a Textbook" data-notes="Let's imagine someone hands us a one-thousand-page distributed systems textbook and asks us to list every page discussing Quorum. Without an index, we have to scan all one thousand pages from cover to cover. Instead, we flip straight to the back of the book, look up 'Quorum' alphabetically in an instant, and immediately see the sorted page list: pages 42, 119, 284, and 511. Need pages covering both Quorum AND Paxos? We just compare two tiny sorted lists side by side. That exact back-of-the-book lookup table is an Inverted Index.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Flip to the <span class="accent">Back-of-Book Index</span></h2>
@@ -1039,7 +1047,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Posting List Intersection: Skip Pointers &amp; Roaring Bitmaps" data-notes="Suppose someone searches for 'kubernetes'—which appears in four million documents—combined with 'ebpf'—which appears in only three hundred documents. Merging two sorted posting lists one element at a time would step through millions of Kubernetes IDs uselessly. Instead, Lucene accelerates sorted intersections in two ways.&#10;&#10;First, Skip Pointers embedded every few blocks let the smaller list gallop forward over huge chunks of the four-million-entry list in O(sqrt(N)) or logarithmic jumps.&#10;&#10;Second, Roaring Bitmaps partition the 32-bit DocID space into 65,536-ID chunks: sparse chunks store a compact 16-bit sorted array, while dense chunks use an 8 KB bitset—enabling lightning-fast Single Instruction, Multiple Data (SIMD) bitwise AND intersections.">
+        <section class="slide visual-slide" data-title="Posting List Intersection: Skip Pointers &amp; Roaring Bitmaps" data-notes="Suppose someone searches for 'kubernetes', which appears in four million documents, combined with 'ebpf', which appears in only three hundred documents. Merging two sorted posting lists one element at a time would step through millions of Kubernetes IDs uselessly. Instead, Lucene accelerates sorted intersections in two ways.&#10;&#10;First, Skip Pointers embedded every few blocks let the smaller list gallop forward over huge chunks of the four-million-entry list in O(sqrt(N)) or logarithmic jumps.&#10;&#10;Second, Roaring Bitmaps partition the 32-bit DocID space into 65,536-ID chunks: sparse chunks store a compact 16-bit sorted array, while dense chunks use an 8 KB bitset—enabling lightning-fast Single Instruction, Multiple Data (SIMD) bitwise AND intersections.">
           <div class="slide-copy">
             <div class="eyebrow">Sub-Millisecond Intersections</div>
             <h2><span class="accent">Skip Pointers</span> &amp; <span class="cool">Roaring Bitmaps</span></h2>
@@ -1084,7 +1092,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Relevance Ranking: TF-IDF vs. BM25 Math" data-notes="Finding matching documents is only half of search—ranking the best ten first is what makes results feel smart. Classic TF-IDF scores terms higher when they appear often in a document—Term Frequency—and rarely across the whole corpus—Inverse Document Frequency. Yet raw TF-IDF has two big flaws: keyword spam repeating 'laptop' fifty times scales linearly toward infinity, and verbose five-thousand-word articles naturally overpower crisp product titles. BM25 fixes both using two tuned constants.&#10;&#10;First, k1—typically 1.2—applies diminishing-returns saturation so repeating a word five versus fifty times barely changes score.&#10;&#10;Second, b—typically 0.75—penalizes documents longer than the corpus average length.">
+        <section class="slide visual-slide" data-title="Relevance Ranking: TF-IDF vs. BM25 Math" data-notes="Finding matching documents is only half of search, ranking the best ten first is what makes results feel smart. Classic TF-IDF scores terms higher when they appear often in a document, Term Frequency, and rarely across the whole corpus. Inverse Document Frequency. Yet raw TF-IDF has two big flaws: keyword spam repeating 'laptop' fifty times scales linearly toward infinity, and verbose five-thousand-word articles naturally overpower crisp product titles. BM25 fixes both using two tuned constants.&#10;&#10;First, k1, typically 1.2, applies diminishing-returns saturation so repeating a word five versus fifty times barely changes score.&#10;&#10;Second, b, typically 0.75, penalizes documents longer than the corpus average length.">
           <div class="slide-copy">
             <div class="eyebrow">Relevance Scoring</div>
             <h2>Why <span class="accent">BM25</span> Beats Naive TF-IDF</h2>
@@ -1151,7 +1159,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide" data-title="Distributed Search: Scatter-Gather Query Execution" data-notes="When an index grows past one node's RAM and NVMe budget, partition it across N primary shards by document ID hash. A user query lands on any stateless Coordinator node, which executes a three-step Scatter-Gather flow.&#10;&#10;First, the Query Step fans out the search to one replica of every shard in parallel; each shard computes local BM25 scores and returns only its top K compact pairs of DocID and score—say ten IDs rather than full JavaScript Object Notation (JSON) blobs.&#10;&#10;Second, the Merge Step merges those N lists into the global top ten with a priority queue.&#10;&#10;Third, the Fetch Step asks only the winning shards for the actual stored document payloads.">
+        <section class="slide" data-title="Distributed Search: Scatter-Gather Query Execution" data-notes="When an index grows past one node's RAM and NVMe budget, we partition it across N primary shards by document ID hash. A user query lands on any stateless Coordinator node, which executes a three-step Scatter-Gather flow.&#10;&#10;First, the Query Step fans out the search to one replica of every shard in parallel; each shard computes local BM25 scores and returns only its top K compact pairs of DocID and score—say ten IDs rather than full JavaScript Object Notation (JSON) blobs.&#10;&#10;Second, the Merge Step merges those N lists into the global top ten with a priority queue.&#10;&#10;Third, the Fetch Step asks only the winning shards for the actual stored document payloads.">
           <div class="eyebrow">Cluster Scaling</div>
           <h2>Three-Step <span class="accent">Scatter-Gather</span> Across Shards</h2>
           <div class="compare-grid">
@@ -1174,7 +1182,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Typeahead Autocomplete: Precomputed Top-K Trie" data-notes="Now switch gears from full-text search to Autocomplete Typeahead, which must respond within ten to twenty milliseconds on every single keystroke. Storing queries inside a standard prefix Trie lets you walk down characters 'a' then 'p' in two hops—but if millions of queries start with 'ap', walking the entire subtree on every keystroke to sort popular completions would take hundreds of milliseconds! The classic scale optimization is storing a precomputed Top-K list—such as the top ten ranked suggestions—directly inside every Trie node! Now looking up 'ap' takes exactly two pointer hops in O(prefix length) constant time, zero subtree traversal required.">
+        <section class="slide visual-slide" data-title="Typeahead Autocomplete: Precomputed Top-K Trie" data-notes="Now let's switch gears from full-text search to Autocomplete Typeahead, which must respond within ten to twenty milliseconds on every single keystroke. Storing queries inside a standard prefix Trie lets us walk down characters 'a' then 'p' in two hops—but if millions of queries start with 'ap', walking the entire subtree on every keystroke to sort popular completions would take hundreds of milliseconds! The classic scale optimization is storing a precomputed Top-K list, such as the top ten ranked suggestions, directly inside every Trie node! Now looking up 'ap' takes exactly two pointer hops in O(prefix length) constant time, zero subtree traversal required.">
           <div class="slide-copy">
             <div class="eyebrow">Instant Autocomplete</div>
             <h2>The <span class="cool">Precomputed Top-K Trie</span></h2>
@@ -1217,7 +1225,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Async Click-Log Aggregation &amp; Zero-Downtime Trie Swap" data-notes="Where do those Top-K popularity weights come from, and how do you update the Trie without locking live readers? Never increment Trie node counters synchronously during keystrokes—that creates write contention on hot nodes like 'a' or 's'. Instead, stream completed search selections asynchronously into Kafka. Every fifteen minutes or hourly, a Flink or Spark aggregator computes exponentially decayed query frequencies, filters out unsafe terms, and compiles a brand-new immutable Trie snapshot in object storage. Edge typeahead servers download the new snapshot in the background and perform an atomic in-memory pointer swap with zero downtime.">
+        <section class="slide visual-slide" data-title="Async Click-Log Aggregation &amp; Zero-Downtime Trie Swap" data-notes="Where do those Top-K popularity weights come from, and how do we update the Trie without locking live readers? We should never increment Trie node counters synchronously during keystrokes—that creates write contention on hot nodes like 'a' or 's'. Instead, stream completed search selections asynchronously into Kafka. Every fifteen minutes or hourly, a Flink or Spark aggregator computes exponentially decayed query frequencies, filters out unsafe terms, and compiles a brand-new immutable Trie snapshot in object storage. Edge typeahead servers download the new snapshot in the background and perform an atomic in-memory pointer swap with zero downtime.">
           <div class="slide-copy">
             <div class="eyebrow">Offline + Streaming Pipeline</div>
             <h2>Async <span class="accent">Click Aggregation</span> &amp; Atomic Trie Swaps</h2>
@@ -1264,7 +1272,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Code: Top-K Trie Lookup &amp; Client Debounce" data-notes="Look how clean the typeahead server and client optimization work together. On the client side, adding a 150-millisecond debounce timer plus skipping queries shorter than two characters—or filtering locally when typing extends a small result set—slashes peak Queries Per Second (QPS) by sixty to seventy-five percent without hurting perceived speed. On the server side, each Trie node stores a pre-sorted top_k array so lookup walks character by character in microseconds and immediately returns the precomputed slice with zero sorting at request time.">
+        <section class="slide visual-slide" data-title="Code: Top-K Trie Lookup &amp; Client Debounce" data-notes="Let's look at how cleanly the typeahead server and client optimization work together. On the client side, adding a 150-millisecond debounce timer plus skipping queries shorter than two characters, or filtering locally when typing extends a small result set, slashes peak Queries Per Second (QPS) by sixty to seventy-five percent without hurting perceived speed. On the server side, each Trie node stores a pre-sorted top_k array so lookup walks character by character in microseconds and immediately returns the precomputed slice with zero sorting at request time.">
           <div class="slide-copy">
             <div class="eyebrow">Code &amp; Edge Optimization</div>
             <h2>Lock-Free <span class="cool">Trie Read</span> + <span class="accent">150ms Debounce</span></h2>
@@ -1289,7 +1297,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Search Quality: Typos, Synonyms &amp; Edge N-Grams" data-notes="Real users misspell words constantly—typing 'iphne' or 'kubernets'—and use regional synonyms like 'sneakers' instead of 'trainers'. Production search engines handle four quality enhancements without breaking sub-50ms Service Level Agreements (SLAs).&#10;&#10;First, fuzzy matching uses Levenshtein automata of edit distance one or two directly against the FST term dictionary—fast because FSTs prune mismatched prefixes immediately.&#10;&#10;Second, synonym dictionaries expand domain terms at query time so you do not have to reindex millions of documents when adding new synonyms.&#10;&#10;Third, edge N-grams index partial prefixes inside Lucene when users need multi-word substring matches.&#10;&#10;Fourth, personal or trending signals re-rank the top one hundred BM25 candidates.">
+        <section class="slide" data-title="Search Quality: Typos, Synonyms &amp; Edge N-Grams" data-notes="Real users misspell words constantly, typing 'iphne' or 'kubernets', and use regional synonyms like 'sneakers' instead of 'trainers'. Production search engines handle four quality enhancements without breaking sub-50ms Service Level Agreements (SLAs).&#10;&#10;First, fuzzy matching uses Levenshtein automata of edit distance one or two directly against the FST term dictionary—fast because FSTs prune mismatched prefixes immediately.&#10;&#10;Second, synonym dictionaries expand domain terms at query time so we do not have to reindex millions of documents when adding new synonyms.&#10;&#10;Third, edge N-grams index partial prefixes inside Lucene when users need multi-word substring matches.&#10;&#10;Fourth, personal or trending signals re-rank the top one hundred BM25 candidates.">
           <div class="eyebrow">Production Search Craft</div>
           <h2>Typos, Synonyms &amp; <span class="accent">Two-Stage Ranking</span></h2>
           <div class="flow-vertical">
@@ -1301,7 +1309,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Size Search &amp; Typeahead" data-notes="Bring all the math together in a ten-minute architecture drill. Suppose you are building search and typeahead for a catalog of 50 million documents averaging 200 unique terms per document, plus 500 million daily typeahead sessions averaging 6 keystrokes each.&#10;&#10;First, estimate raw posting-list entries and compressed disk footprint assuming roughly four bytes per delta-encoded posting entry.&#10;&#10;Second, calculate peak typeahead QPS before and after applying a 150-millisecond debounce plus Content Delivery Network (CDN) caching of 1–2 letter prefixes.&#10;&#10;Third, estimate the RAM footprint of a Top-10 Trie covering 15 million unique queries.">
+        <section class="slide" data-title="Worked Walkthrough: Size Search &amp; Typeahead" data-notes="Let's bring all the math together in a ten-minute architecture drill. Suppose we are building search and typeahead for a catalog of 50 million documents averaging 200 unique terms per document, plus 500 million daily typeahead sessions averaging 6 keystrokes each.&#10;&#10;First, let's estimate raw posting-list entries and compressed disk footprint assuming roughly four bytes per delta-encoded posting entry.&#10;&#10;Second, let's calculate peak typeahead QPS before and after applying a 150-millisecond debounce plus Content Delivery Network (CDN) caching of 1–2 letter prefixes.&#10;&#10;Third, let's estimate the RAM footprint of a Top-10 Trie covering 15 million unique queries.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Size 50M-Doc Search &amp; Typeahead</span></h2>
           <div class="lab-card">
@@ -1312,7 +1320,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Search &amp; Typeahead" data-notes="Three penetrating questions interviewers love to ask on search and typeahead architectures.&#10;&#10;First: why does Lucene write immutable segments instead of updating a B-tree in place? Answer: inverted indexes update hundreds of scattered posting lists per document; immutable segments turn random disk writes into sequential appends, eliminate read locks, and let the OS page cache serve segments straight from RAM.&#10;&#10;Second: what happens to BM25 Inverse Document Frequency (IDF) scores across distributed shards? Answer: if a small shard happens to hold rare terms more often, local shard IDF diverges slightly; for balanced random sharding it converges naturally, or you can request global term frequencies in an extra pre-pass when exact scoring matters.&#10;&#10;Third: how do you ban an offensive trending query from autocomplete instantaneously? Answer: pair the hourly Trie rebuild with a tiny hot-reloaded Redis/in-memory denylist filter applied on read in microseconds.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Search &amp; Typeahead" data-notes="Three penetrating questions interviewers love to ask on search and typeahead architectures.&#10;&#10;First: why does Lucene write immutable segments instead of updating a B-tree in place? Answer: inverted indexes update hundreds of scattered posting lists per document; immutable segments turn random disk writes into sequential appends, eliminate read locks, and let the OS page cache serve segments straight from RAM.&#10;&#10;Second: what happens to BM25 Inverse Document Frequency (IDF) scores across distributed shards? Answer: if a small shard happens to hold rare terms more often, local shard IDF diverges slightly; for balanced random sharding it converges naturally, or we can request global term frequencies in an extra pre-pass when exact scoring matters.&#10;&#10;Third: how do we ban an offensive trending query from autocomplete instantaneously? Answer: pair the hourly Trie rebuild with a tiny hot-reloaded Redis/in-memory denylist filter applied on read in microseconds.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1335,7 +1343,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Sub-50ms Search &amp; Typeahead" data-notes="You now know every core building block powering world-class search and autocomplete: never torture a relational B-tree with leading-wildcard LIKE queries; normalize text once into an Inverted Index backed by Skip Pointers and Roaring Bitmaps; rank results with BM25 term saturation and length normalization; index writes into immutable Lucene segments refreshed every second inside OS page cache; and serve instant autocomplete from a lock-free Top-K Trie refreshed asynchronously via Kafka click-log pipelines. Press N to adapt these speaker notes, or jump back to the curriculum index to practice another architecture topic.">
+        <section class="slide visual-slide" data-title="Summary: Sub-50ms Search &amp; Typeahead" data-notes="We now know every core building block powering world-class search and autocomplete: we never torture a relational B-tree with leading-wildcard LIKE queries; we normalize text once into an Inverted Index backed by Skip Pointers and Roaring Bitmaps; we rank results with BM25 term saturation and length normalization; we index writes into immutable Lucene segments refreshed every second inside OS page cache; and we serve instant autocomplete from a lock-free Top-K Trie refreshed asynchronously via Kafka click-log pipelines. We can press N to adapt these speaker notes, or jump back to the curriculum index to practice another architecture topic.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Invert the index, <span class="accent">saturate with BM25,</span> precompute Top-K.</h2>
@@ -1386,8 +1394,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1408,7 +1422,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"20-search-inverted-indexes-and-typeahead.html","ytTitle":"Search Engines, Inverted Indexes, BM25 & Typeahead Autocomplete","bullets":["Why SQL LIKE '%term%' triggers full table scans vs Inverted Indexes","Skip Pointers & Roaring Bitmaps for fast sorted posting list intersection","TF-IDF vs BM25 relevance scoring (k1 saturation & b length normalization)","Lucene immutable segments (1s NRT refresh) & Precomputed Top-K Typeahead Tries"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"20-search-inverted-indexes-and-typeahead.html","ytTitle":"How Search Engines & Autocomplete Work Under the Hood","bullets":["Why SQL LIKE '%term%' triggers full table scans vs Inverted Indexes","Skip Pointers & Roaring Bitmaps for fast sorted posting list intersection","TF-IDF vs BM25 relevance scoring (k1 saturation & b length normalization)","Lucene immutable segments (1s NRT refresh) & Precomputed Top-K Typeahead Tries"]}</script>
 
     <script>
 
@@ -1433,6 +1447,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1584,7 +1628,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1682,7 +1726,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

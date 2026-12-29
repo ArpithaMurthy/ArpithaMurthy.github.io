@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -866,7 +874,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="LLM-as-a-Judge & Observability" data-notes="Asking a Large Language Model (LLM) judge to &apos;rate 1 to 10 on vibes&apos; guarantees noisy, unusable eval metrics. Every ref will give a different number. Instead, you train a referee with a crisp yes-or-no checklist: Was the player offside? Did the ball cross the line? And when a flight lands late or hits turbulence, investigators don&apos;t guess—they open the aircraft flight recorder to inspect every millisecond from runway to landing. Those two ideas are the heart of Artificial Intelligence (AI) quality and observability: Tier 2 LLM-as-a-Judge evaluators—trained with binary PASS/FAIL checklists on top of fast code checks—and distributed trace waterfalls. Today we design reasoning-first judge schemas with Pydantic, eliminate position, verbosity, and self-preference biases, calibrate judges against 50 human labels using Precision, Recall, and Cohen&apos;s Kappa, instrument Personally Identifiable Information (PII)-safe hierarchical spans in Langfuse or LangSmith, and close the Trace-to-Eval flywheel.">
+        <section class="slide active title-slide visual-slide" data-title="LLM-as-a-Judge & Observability" data-notes="Asking a Large Language Model (LLM) judge to &apos;rate 1 to 10 on vibes&apos; guarantees noisy, unusable eval metrics. Every ref will give a different number. Instead, we train a referee with a crisp yes-or-no checklist: Was the player offside? Did the ball cross the line? And when a flight lands late or hits turbulence, investigators don&apos;t guess—they open the aircraft flight recorder to inspect every millisecond from runway to landing. Those two ideas are the heart of Artificial Intelligence (AI) quality and observability: Tier 2 LLM-as-a-Judge evaluators, trained with binary PASS/FAIL checklists on top of fast code checks, and distributed trace waterfalls. Today we design reasoning-first judge schemas with Pydantic, eliminate position, verbosity, and self-preference biases, calibrate judges against 50 human labels using Precision, Recall, and Cohen&apos;s Kappa, instrument Personally Identifiable Information (PII)-safe hierarchical spans in Langfuse or LangSmith, and close the Trace-to-Eval flywheel.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1>LLM-as-a-Judge, <span class="accent">Observability</span> &amp; Tracing</h1>
@@ -930,7 +938,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="When Deterministic Graders Aren't Enough" data-notes="Why do we need Tier 2 semantic grading on top of fast Tier 1 code checks? Imagine your Expense &amp; Invoice Audit Agent—a search-plus-LLM pipeline—emits perfectly valid Pydantic JavaScript Object Notation (JSON) with two citations, zero forbidden regex strings, and 900ms latency—yet subtly invents a $600 hotel cap when the retrieved policy chunk clearly said $300. Regex and schema checks cannot read meaning across two sentences. Tier 2 LLM-as-a-Judge evaluates four semantic qualities: faithfulness—are all claims grounded in retrieved chunks?, completeness—did it answer every part of the question?, tone/policy adherence, and helpfulness.">
+        <section class="slide visual-slide" data-title="When Deterministic Graders Aren't Enough" data-notes="Why do we need Tier 2 semantic grading on top of fast Tier 1 code checks? Imagine our Expense &amp; Invoice Audit Agent, a search-plus-LLM pipeline, emits perfectly valid Pydantic JavaScript Object Notation (JSON) with two citations, zero forbidden regex strings, and 900ms latency—yet subtly invents a $600 hotel cap when the retrieved policy chunk clearly said $300. Regex and schema checks cannot read meaning across two sentences. Tier 2 LLM-as-a-Judge evaluates four semantic qualities: faithfulness, are all claims grounded in retrieved chunks?, completeness, did it answer every part of the question?, tone/policy adherence, and helpfulness.">
           <div class="slide-copy">
             <div class="eyebrow">Tier 2 Semantic Evals</div>
             <h2>When code graders <span class="accent">aren&apos;t enough</span></h2>
@@ -960,7 +968,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Designing Reliable LLM-as-a-Judge Prompts" data-notes="Most Do-It-Yourself (DIY) judges fail because engineers ask for a 1-to-10 score on vibes. Train your judge like a sports referee with a binary PASS/FAIL checklist—and extract unsupported claims BEFORE the verdict!">
+        <section class="slide visual-slide" data-title="Designing Reliable LLM-as-a-Judge Prompts" data-notes="Most Do-It-Yourself (DIY) judges fail because engineers ask for a 1-to-10 score on vibes. Let&apos;s train our judge like a sports referee with a binary PASS/FAIL checklist—and extract unsupported claims BEFORE the verdict!">
           <div class="slide-copy">
             <div class="eyebrow">Judge Design</div>
             <h2>Binary rubrics &amp; <span class="accent">evidence-first</span> verdicts</h2>
@@ -976,7 +984,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="3 Judge Failure Modes & Fixes" data-notes="LLM judges have three well-documented cognitive biases that will corrupt your metrics if left unchecked.&#10;&#10;First, Position Bias: in A/B comparisons, judges systematically favor whichever candidate appears first. Fix it by running every pair twice with A and B swapped and only counting wins when both orders agree.&#10;&#10;Second, Verbosity Bias: judges mistake long, bulleted fluff for high quality. Fix it by instructing the rubric to penalize unsupported padding and testing length-controlled pairs.&#10;&#10;Third, Self-Preference Bias: a model favors outputs written in its own style. Fix it by using an independent or stronger cross-family judge model.">
+        <section class="slide visual-slide" data-title="3 Judge Failure Modes & Fixes" data-notes="LLM judges have three well-documented cognitive biases that will corrupt our metrics if left unchecked.&#10;&#10;First, Position Bias: in A/B comparisons, judges systematically favor whichever candidate appears first. Fix it by running every pair twice with A and B swapped and only counting wins when both orders agree.&#10;&#10;Second, Verbosity Bias: judges mistake long, bulleted fluff for high quality. Fix it by instructing the rubric to penalize unsupported padding and testing length-controlled pairs.&#10;&#10;Third, Self-Preference Bias: a model favors outputs written in its own style. Fix it by using an independent or stronger cross-family judge model.">
           <div class="slide-copy">
             <div class="eyebrow">Bias Mitigation</div>
             <h2>Fix the 3 classic <span class="accent">LLM judge biases</span></h2>
@@ -1001,7 +1009,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Calibrating Your Judge Against Human Labels" data-notes="Never trust an LLM judge on faith—calibrate it like any classifier before putting it in Continuous Integration (CI). Pull 50 representative traces and have domain engineers label them PASS or FAIL independently using your written rubric. Run your judge prompt on those 50 cases and build a 2x2 confusion matrix. Compute Precision, Recall, and Cohen&apos;s Kappa—a chance-corrected agreement score. Aim for Cohen&apos;s Kappa of 0.80 or higher; if your judge disagrees frequently with humans, inspect the false positives and tighten your rubric wording until they align.">
+        <section class="slide visual-slide" data-title="Calibrating Your Judge Against Human Labels" data-notes="We should never trust an LLM judge on faith, let&apos;s calibrate it like any classifier before putting it in Continuous Integration (CI). We can pull 50 representative traces and have domain engineers label them PASS or FAIL independently using our written rubric, then run our judge prompt on those 50 cases and build a 2x2 confusion matrix. From there, we compute Precision, Recall, and Cohen&apos;s Kappa, a chance-corrected agreement score. We aim for Cohen&apos;s Kappa of 0.80 or higher; if our judge disagrees frequently with humans, we inspect the false positives and tighten our rubric wording until they align.">
           <div class="slide-copy">
             <div class="eyebrow">Judge Calibration</div>
             <h2>Validate against <span class="accent">50 human labels</span></h2>
@@ -1044,7 +1052,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Distributed Observability: Hierarchical Trace Spans" data-notes="When an AI request fails or takes four seconds in production, console print statements won&apos;t tell you where the time or error came from. You need distributed tracing that acts like an aircraft flight recorder, capturing every hop from runway takeoff to landing. One root trace_id breaks each request into hierarchical child spans: query rewriting, hybrid vector plus Best Matching 25 (BM25) retrieval, cross-encoder reranking, LLM generation including Time-to-First-Token (TTFT), tool execution, and Pydantic validation. Seeing a waterfall timeline lets you tell instantly whether turbulence hit inside Postgres or inside a tool call—and lets you inspect the exact retrieved chunks behind a hallucination.">
+        <section class="slide cinematic-slide" data-title="Distributed Observability: Hierarchical Trace Spans" data-notes="When an AI request fails or takes four seconds in production, console print statements won&apos;t tell us where the time or error came from. We need distributed tracing that acts like an aircraft flight recorder, capturing every hop from runway takeoff to landing. One root trace_id breaks each request into hierarchical child spans: query rewriting, hybrid vector plus Best Matching 25 (BM25) retrieval, cross-encoder reranking, LLM generation including Time-to-First-Token (TTFT), tool execution, and Pydantic validation. Seeing a waterfall timeline lets us tell instantly whether turbulence hit inside Postgres or inside a tool call—and lets us inspect the exact retrieved chunks behind a hallucination.">
           <div class="cinematic-heading">
             <div class="eyebrow">Observability</div>
             <h1>Trace every hop like an <span class="accent">aircraft flight recorder</span>.</h1>
@@ -1089,7 +1097,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Observability & Eval Tool Ecosystem" data-notes="You don&apos;t have to build trace dashboards from scratch—mature OpenTelemetry-compatible platforms fit right into this stack. Langfuse is open-source and self-hostable via Docker, offering hierarchical spans, prompt version management, and dataset curation. LangSmith offers managed tracing, interactive prompt playgrounds, and online evaluators. DeepEval brings pytest-style Retrieval-Augmented Generation (RAG) assertions like faithfulness and answer relevancy into CI. Braintrust excels at side-by-side experiment diffs and CI regression scoring. Pick whichever matches your hosting compliance—and keep your instrumentation OpenTelemetry-friendly so you aren&apos;t locked in.">
+        <section class="slide visual-slide" data-title="Observability & Eval Tool Ecosystem" data-notes="We don&apos;t have to build trace dashboards from scratch—mature OpenTelemetry-compatible platforms fit right into this stack. Langfuse is open-source and self-hostable via Docker, offering hierarchical spans, prompt version management, and dataset curation. LangSmith offers managed tracing, interactive prompt playgrounds, and online evaluators. DeepEval brings pytest-style Retrieval-Augmented Generation (RAG) assertions like faithfulness and answer relevancy into CI. Braintrust excels at side-by-side experiment diffs and CI regression scoring. We can pick whichever matches our hosting compliance, and keep our instrumentation OpenTelemetry-friendly so we aren&apos;t locked in.">
           <div class="slide-copy">
             <div class="eyebrow">Tool Ecosystem</div>
             <h2>Observability &amp; <span class="accent">eval platforms</span></h2>
@@ -1119,7 +1127,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="What to Log & What to Redact" data-notes="Log prompt_version, model_snapshot, cached_tokens, latency, and cost on every trace—while running a PII scrubber so raw emails and Social Security Numbers (SSNs) never leave your server.">
+        <section class="slide visual-slide" data-title="What to Log & What to Redact" data-notes="Let&apos;s log prompt_version, model_snapshot, cached_tokens, latency, and cost on every trace—while running a PII scrubber so raw emails and Social Security Numbers (SSNs) never leave our server.">
           <div class="slide-copy">
             <div class="eyebrow">Telemetry Hygiene</div>
             <h2>What to log—and <span class="accent">what to redact</span></h2>
@@ -1135,7 +1143,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="OTel GenAI Conventions & Pairwise Judge Code" data-notes="When comparing two prompt candidates A and B, always run the judge twice—A, B—and swapped—B, A. If the judge flips its pick based on order alone, mark it as a TIE so position bias never rigs your winner.">
+        <section class="slide visual-slide" data-title="OTel GenAI Conventions & Pairwise Judge Code" data-notes="When comparing two prompt candidates A and B, we should always run the judge twice, A, B, and swapped—B, A. If the judge flips its pick based on order alone, we mark it as a TIE so position bias never rigs our winner.">
           <div class="slide-copy">
             <div class="eyebrow">Debiased Judging</div>
             <h2>Cancel A/B <span class="accent">position bias</span> with swap-order</h2>
@@ -1151,11 +1159,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Closing the Trace to Eval Flywheel" data-notes="Observability and evaluations are not separate silos—together they form a continuous improvement flywheel. Every week, filter production traces by thumbs-down ratings, high human edit distance, tool errors, or async judge failures. Curate the real bugs into anonymized cases and append them straight into your golden.jsonl eval suite. Fix the root cause—whether chunking, reranking, or prompt phrasing—verify all existing and new cases pass in CI, and ship. Over six months, this flywheel turns your golden eval set into an unbeatable moat.">
+        <section class="slide visual-slide" data-title="Closing the Trace to Eval Flywheel" data-notes="Observability and evaluations are not separate silos—together they form a continuous improvement flywheel. Every week, we filter production traces by thumbs-down ratings, high human edit distance, tool errors, or async judge failures, curate the real bugs into anonymized cases, and append them straight into our golden.jsonl eval suite. Then we fix the root cause, whether chunking, reranking, or prompt phrasing, verify all existing and new cases pass in CI, and ship. Over six months, this flywheel turns our golden eval set into an unbeatable moat.">
           <div class="slide-copy">
             <div class="eyebrow">Continuous Quality</div>
             <h2>The <span class="accent">Trace → Eval</span> Flywheel</h2>
-            <p class="lede">Every production thumbs-down or human edit becomes a permanent test case so you never fix the same bug twice.</p>
+            <p class="lede">Every production thumbs-down or human edit becomes a permanent test case so we never fix the same bug twice.</p>
           </div>
           <figure class="illustration" aria-label="Circular flywheel from production traces and user feedback to curated failure review, golden eval set, fix, and CI deploy">
             <svg viewBox="0 0 680 315" role="img" aria-hidden="true">
@@ -1184,7 +1192,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Offline CI Evals vs Online Production Scoring" data-notes="Should you run your LLM-as-a-Judge synchronously on every live user request? Almost never! Running a second LLM before replying doubles latency and costs. Instead, run full LLM-as-a-Judge suites offline in CI before deploy and on nightly batches. In live production, run fast deterministic checks synchronously—Pydantic schemas, Markdown sanitizers, citation ID checks—and sample 5% to 10% of traces asynchronously in a background worker to monitor live faithfulness trends without hurting TTFT.">
+        <section class="slide visual-slide" data-title="Offline CI Evals vs Online Production Scoring" data-notes="Should we run our LLM-as-a-Judge synchronously on every live user request? Almost never! Running a second LLM before replying doubles latency and costs. Instead, run full LLM-as-a-Judge suites offline in CI before deploy and on nightly batches. In live production, run fast deterministic checks synchronously, Pydantic schemas, Markdown sanitizers, citation ID checks, and sample 5% to 10% of traces asynchronously in a background worker to monitor live faithfulness trends without hurting TTFT.">
           <div class="slide-copy">
             <div class="eyebrow">Execution Modes</div>
             <h2>Offline CI vs. <span class="accent">async online</span> monitoring</h2>
@@ -1198,11 +1206,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Debugging a Bad Answer Using Trace Spans" data-notes="Here is how hierarchical traces save hours of guesswork during an incident. A customer reports the assistant hallucinated a 60-day warranty. Instead of immediately editing the system prompt, open the trace waterfall. Check the hybrid_retrieve span: did the 30-day warranty chunk appear in the top 20 candidates? Yes, at rank 6. Next check cross_rerank: the reranker dropped it to rank 8, outside your top-5 context window! Now you know the real fix is tuning top_k or reranker weights—something prompt editing could never solve.">
+        <section class="slide visual-slide" data-title="Debugging a Bad Answer Using Trace Spans" data-notes="Here is how hierarchical traces save hours of guesswork during an incident. A customer reports the assistant hallucinated a 60-day warranty. Instead of immediately editing the system prompt, let&apos;s open the trace waterfall. We check the hybrid_retrieve span: did the 30-day warranty chunk appear in the top 20 candidates? Yes, at rank 6. Next we check cross_rerank: the reranker dropped it to rank 8, outside our top-5 context window! Now we know the real fix is tuning top_k or reranker weights—something prompt editing could never solve.">
           <div class="slide-copy">
             <div class="eyebrow">Incident Walkthrough</div>
             <h2>Debug hallucinations via <span class="accent">span inspection</span></h2>
-            <p class="lede">Inspect intermediate spans before touching your prompt—half of &quot;LLM hallucinations&quot; are retrieval or rerank bugs.</p>
+            <p class="lede">Inspect intermediate spans before touching our prompt—half of &quot;LLM hallucinations&quot; are retrieval or rerank bugs.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card">
@@ -1228,7 +1236,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Flywheel: Trace Spans to Golden Evals" data-notes="See how observability and judging form a continuous quality flywheel: spot a failing trace span, calibrate your binary judge against 20 human labels, and promote bad traces into permanent CI regression tests.">
+        <section class="slide visual-slide" data-title="Live Flywheel: Trace Spans to Golden Evals" data-notes="Let&apos;s see how observability and judging form a continuous quality flywheel: we spot a failing trace span, calibrate our binary judge against 20 human labels, and promote bad traces into permanent CI regression tests.">
           <div class="slide-copy">
             <div class="eyebrow">Quality Flywheel</div>
             <h2>Turn production traces into <span class="accent">golden evals</span></h2>
@@ -1245,11 +1253,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: LLM Judges & Tracing" data-notes="In senior AI engineering interviews, evaluation and observability questions probe rigor and incident debugging discipline.&#10;&#10;Question 1: How do you validate that your LLM judge isn&apos;t grading on vibes? Replace open-ended 1-to-10 scores with binary PASS/FAIL or 3-point anchored rubrics, force the judge to emit unsupported_claims and reasoning BEFORE the verdict in Pydantic, calibrate against 50+ human-labeled examples using a 2x2 confusion matrix targeting Cohen&apos;s Kappa >= 0.80, swap A/B candidate order to cancel position bias, and use a strong cross-family model to avoid self-preference.&#10;&#10;Question 2: Walk through diagnosing a production hallucination spike using trace spans. First group failing traces by prompt_version and model_snapshot to rule out a bad rollout or drift. Then inspect the hybrid_retrieve and cross_rerank spans before touching prompts—verify whether the ground-truth doc was missed or truncated by top_k. If retrieval succeeded, inspect the assembled context and llm_generate span, fix the offending stage, and add the scrubbed trace to your golden CI dataset.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: LLM Judges & Tracing" data-notes="In senior AI engineering interviews, evaluation and observability questions probe rigor and incident debugging discipline.&#10;&#10;Question 1: How do we validate that our LLM judge isn&apos;t grading on vibes? Replace open-ended 1-to-10 scores with binary PASS/FAIL or 3-point anchored rubrics, force the judge to emit unsupported_claims and reasoning BEFORE the verdict in Pydantic, calibrate against 50+ human-labeled examples using a 2x2 confusion matrix targeting Cohen&apos;s Kappa >= 0.80, swap A/B candidate order to cancel position bias, and use a strong cross-family model to avoid self-preference.&#10;&#10;Question 2: Walk through diagnosing a production hallucination spike using trace spans. First group failing traces by prompt_version and model_snapshot to rule out a bad rollout or drift. Then inspect the hybrid_retrieve and cross_rerank spans before touching prompts—verify whether the ground-truth doc was missed or truncated by top_k. If retrieval succeeded, inspect the assembled context and llm_generate span, fix the offending stage, and add the scrubbed trace to our golden CI dataset.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>Calibrating <span class="accent">judges</span> &amp; debugging <span class="cool">traces</span></h2>
-            <p class="lede">Prove your semantic evaluators are scientifically calibrated and walk through systematic span-level incident triage.</p>
+            <p class="lede">Prove our semantic evaluators are scientifically calibrated and walk through systematic span-level incident triage.</p>
             <ul class="takeaway-list">
               <li>Anchor rubrics + calibrate against human labels (<code>κ ≥ 0.80</code>)</li>
               <li>Inspect retrieval &amp; rerank spans before editing prompts</li>
@@ -1259,7 +1267,7 @@
           <div class="compare-grid">
             <div class="compare-card highlight">
               <span class="compare-tag">Q1 · Judge Validation</span>
-              <h3>How do you validate that your LLM judge isn&apos;t grading on vibes?</h3>
+              <h3>How do we validate that our LLM judge isn&apos;t grading on vibes?</h3>
               <p><strong>Answer:</strong> Use binary/3-point anchored rubrics with reasoning-before-verdict Pydantic schemas. Calibrate against 50+ human labels via a 2×2 matrix targeting <strong>Cohen&apos;s κ ≥ 0.80</strong>, audit false positives, swap A/B order for position bias, and run a cross-family judge.</p>
             </div>
             <div class="compare-card cool-card">
@@ -1270,7 +1278,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s review what we built. Reserve LLM-as-a-Judge for semantic qualities code cannot measure, training your judge like a referee with crisp binary or 3-point checklists and written reasoning before verdict. Guard against position, verbosity, and self-preference biases, and calibrate every judge against human labels until Cohen&apos;s Kappa exceeds 0.80. Instrument every pipeline step like a flight recorder with hierarchical spans logging prompt version, model snapshot, TTFT, and cost—with PII scrubbed—and feed production thumbs-down traces straight back into your golden eval suite. With visibility and grading in place, the final piece of production readiness is optimizing unit economics, caching, tail latency, and rollout safety.">
+        <section class="slide visual-slide" data-title="Summary & Next Steps" data-notes="Let&apos;s review what we built. We reserve LLM-as-a-Judge for semantic qualities code cannot measure, training our judge like a referee with crisp binary or 3-point checklists and written reasoning before verdict. Guard against position, verbosity, and self-preference biases, and calibrate every judge against human labels until Cohen&apos;s Kappa exceeds 0.80. We instrument every pipeline step like a flight recorder with hierarchical spans logging prompt version, model snapshot, TTFT, and cost, with PII scrubbed, and feed production thumbs-down traces straight back into our golden eval suite. With visibility and grading in place, the final piece of production readiness is optimizing unit economics, caching, tail latency, and rollout safety.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Visibility &amp; semantic grading <span class="accent">in place.</span></h2>
@@ -1321,8 +1329,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1343,7 +1357,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"27-llm-as-judge-and-observability.html","ytTitle":"LLM-as-a-Judge & AI Tracing (Langfuse / LangSmith): Debug Any Failure","bullets":["Binary & 3-point rubrics with reasoning before score","Fixing position, verbosity & self-preference bias","50-sample human calibration (Cohen's κ = 0.80)","PII-scrubbed tracing waterfalls & Trace → Eval flywheel","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"27-llm-as-judge-and-observability.html","ytTitle":"Using LLM-as-a-Judge and Tracing to Catch Silent Failures","bullets":["Binary & 3-point rubrics with reasoning before score","Fixing position, verbosity & self-preference bias","50-sample human calibration (Cohen's κ = 0.80)","PII-scrubbed tracing waterfalls & Trace → Eval flywheel","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1368,6 +1382,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1511,7 +1555,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1551,7 +1595,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

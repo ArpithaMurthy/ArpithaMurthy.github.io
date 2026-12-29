@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Real-Time Chat at 500M DAU" data-notes="Messaging looks effortless: tap send, see two grey checkmarks turn blue, and watch a typing indicator blink in real time. Under the hood at five hundred million daily active users, you are running one of the hardest distributed systems on Earth—holding two hundred million persistent stateful sockets open simultaneously, routing twenty billion daily messages without scrambling reply order, and delivering encrypted photos without melting your chat servers. Today we design a production chat system end-to-end: separating stateless Hypertext Transfer Protocol (HTTP) services from stateful WebSocket gateways, ordering chats with per-conversation Snowflake and Hybrid Logical Clock (HLC) sequences, scaling small versus large groups, taming presence heartbeat storms, and applying Signal-style end-to-end encryption.">
+        <section class="slide active title-slide visual-slide" data-title="Real-Time Chat at 500M DAU" data-notes="Messaging looks effortless: tap send, see two grey checkmarks turn blue, and watch a typing indicator blink in real time. Under the hood at five hundred million daily active users, we are running one of the hardest distributed systems on Earth—holding two hundred million persistent stateful sockets open simultaneously, routing twenty billion daily messages without scrambling reply order, and delivering encrypted photos without melting our chat servers. Today we design a production chat system end-to-end: separating stateless Hypertext Transfer Protocol (HTTP) services from stateful WebSocket gateways, ordering chats with per-conversation Snowflake and Hybrid Logical Clock (HLC) sequences, scaling small versus large groups, taming presence heartbeat storms, and applying Signal-style end-to-end encryption.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Design a <span class="accent">Real-Time Chat</span> System (500M DAU)</h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="The Reconnection Storm &amp; Presence Flood Story" data-notes="Picture what happens during a global messaging reconnection storm. In major real-world outages—like when Border Gateway Protocol (BGP) route withdrawals severed whole regions from messaging gateways—tens of millions of phones lose their persistent Transmission Control Protocol (TCP) socket in the exact same second. Every mobile client immediately wakes up and tries to re-open a Transport Layer Security (TLS) WebSocket, re-authenticate, fetch missed messages, and broadcast an online presence status to hundreds of contacts simultaneously. Without jittered exponential backoff on phones and strict separation between socket reconnects and presence broadcasts, the authentication database and presence bus collapse in seconds, trapping millions of users in an endless retry loop.">
+        <section class="slide cinematic-slide" data-title="The Reconnection Storm &amp; Presence Flood Story" data-notes="Let's picture what happens during a global messaging reconnection storm. In major real-world outages, like when Border Gateway Protocol (BGP) route withdrawals severed whole regions from messaging gateways, tens of millions of phones lose their persistent Transmission Control Protocol (TCP) socket in the exact same second. Every mobile client immediately wakes up and tries to re-open a Transport Layer Security (TLS) WebSocket, re-authenticate, fetch missed messages, and broadcast an online presence status to hundreds of contacts simultaneously. Without jittered exponential backoff on phones and strict separation between socket reconnects and presence broadcasts, the authentication database and presence bus collapse in seconds, trapping millions of users in an endless retry loop.">
           <div class="cinematic-heading">
             <div class="eyebrow">Why Chat Systems Collapse</div>
             <h1>100M phones <span class="rose">reconnecting at once</span> create a thundering herd.</h1>
@@ -956,7 +964,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Hotel Front Desk vs. Switchboard Towers" data-notes="Think of a chat architecture like a massive international hotel and switchboard. Checking in at the front desk, updating your profile photo, or fetching your contact list works like standard stateless HTTP: any clerk behind the counter can serve you and forget you immediately. Real-time messaging is completely different—once checked in, you keep an open walkie-talkie channel connected to one specific radio tower. Because your phone stays pinned to Gateway Tower 42, the hotel switchboard stores one tiny sticky note in Redis: User Alice equals Tower 42. When Bob on Tower 7 sends Alice a message, Tower 7 checks Redis, forwards the packet straight to Tower 42, and Alice hears the chime in milliseconds.">
+        <section class="slide visual-slide" data-title="Analogy: Hotel Front Desk vs. Switchboard Towers" data-notes="Let's think of a chat architecture like a massive international hotel and switchboard. Checking in at the front desk, updating our profile photo, or fetching our contact list works like standard stateless HTTP: any clerk behind the counter can serve us and forget us immediately. Real-time messaging is completely different—once checked in, we keep an open walkie-talkie channel connected to one specific radio tower. Because our phone stays pinned to Gateway Tower 42, the hotel switchboard stores one tiny sticky note in Redis: User Alice equals Tower 42. When Bob on Tower 7 sends Alice a message, Tower 7 checks Redis, forwards the packet straight to Tower 42, and Alice hears the chime in milliseconds.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Stateless <span class="cool">front desk</span> vs. stateful <span class="accent">switchboard</span> towers.</h2>
@@ -1004,11 +1012,11 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="Capacity Math: 500M DAU, 200M Sockets &amp; Storage" data-notes="Let us run the exact capacity numbers for a 500-million Daily Active Users (DAU) messaging platform. If each active user sends 40 messages per day, that equals 20 billion messages daily—averaging 200,000 messages per second and roughly 700,000 messages per second at evening peak. For connections, assume 200 million concurrent WebSockets open at peak. One tuned Linux box easily holds 100,000 idle TLS sockets using roughly 1 gigabyte of kernel socket buffers, meaning we need around 2,000 Chat Gateway pods globally. Text metadata at 100 bytes per message uses 2 terabytes per day, or 3.65 petabytes over five years—separate from rich media blobs stored in Amazon Simple Storage Service (S3).">
+        <section class="slide visual-slide" data-title="Capacity Math: 500M DAU, 200M Sockets &amp; Storage" data-notes="Let us run the exact capacity numbers for a 500-million Daily Active Users (DAU) messaging platform. If each active user sends 40 messages per day, that equals 20 billion messages daily, averaging 200,000 messages per second and roughly 700,000 messages per second at evening peak. For connections, assume 200 million concurrent WebSockets open at peak. One tuned Linux box easily holds 100,000 idle TLS sockets using roughly 1 gigabyte of kernel socket buffers, meaning we need around 2,000 Chat Gateway pods globally. Text metadata at 100 bytes per message uses 2 terabytes per day, or 3.65 petabytes over five years, separate from rich media blobs stored in Amazon Simple Storage Service (S3).">
           <div class="slide-copy">
             <div class="eyebrow">Step 2 · Capacity Estimation</div>
             <h2>Scale Math: <span class="accent">500M DAU</span> &amp; 200M Sockets</h2>
-            <p class="lede">Socket count sizes your stateful gateway fleet, while 20 billion daily messages dictate your partitioned write-heavy store.</p>
+            <p class="lede">Socket count sizes our stateful gateway fleet, while 20 billion daily messages dictate our partitioned write-heavy store.</p>
             <ul class="takeaway-list">
               <li><strong>Message QPS:</strong> 500M × 40 msgs/day = <code>20B/day</code> → <code>200k avg</code> / <code>700k peak QPS</code>.</li>
               <li><strong>Gateway Fleet:</strong> 200M concurrent sockets ÷ 100k sockets/node = <code>~2,000 WS Gateways</code>.</li>
@@ -1031,7 +1039,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Stateless HTTP vs. Stateful WebSocket Gateways" data-notes="Notice the clean protocol boundary between Representational State Transfer (REST) and WebSockets. Before sending a message, the mobile app talks over standard Hypertext Transfer Protocol Secure (HTTPS) through a Layer-7 Load Balancer to stateless microservices: login, device registration, contact sync, group membership updates, and requesting short-lived S3 pre-signed Uniform Resource Locators (URLs) for attachments. Once authenticated with a JSON Web Token (JWT), the client upgrades one long-lived TCP connection to wss://chat.example.com. A Service Discovery ring powered by etcd or ZooKeeper publishes healthy Chat Gateways, so when a gateway scales in or drains for deployment, clients gracefully reconnect with jitter while messages reroute cleanly.">
+        <section class="slide visual-slide" data-title="Stateless HTTP vs. Stateful WebSocket Gateways" data-notes="Let's look at the clean protocol boundary between Representational State Transfer (REST) and WebSockets. Before sending a message, the mobile app talks over standard Hypertext Transfer Protocol Secure (HTTPS) through a Layer-7 Load Balancer to stateless microservices: login, device registration, contact sync, group membership updates, and requesting short-lived S3 pre-signed Uniform Resource Locators (URLs) for attachments. Once authenticated with a JSON Web Token (JWT), the client upgrades one long-lived TCP connection to wss://chat.example.com. A Service Discovery ring powered by etcd or ZooKeeper publishes healthy Chat Gateways, so when a gateway scales in or drains for deployment, clients gracefully reconnect with jitter while messages reroute cleanly.">
           <div class="slide-copy">
             <div class="eyebrow">Step 3 · High-Level Architecture</div>
             <h2>Split <span class="cool">Stateless APIs</span> from <span class="accent">Stateful Gateways</span></h2>
@@ -1084,7 +1092,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="1:1 Inbox Schema &amp; Causal Message Ordering" data-notes="Why do client timestamps break chat ordering? Suppose Alice's phone clock is four seconds fast when she asks a question, and Bob replies two seconds later with an accurate clock—sorting by client timestamp puts Bob's answer above Alice's question! Instead, assign every message a server-side per-conversation sequence number—or a Hybrid Logical Clock plus per-chat sequence—generated by the conversation's partition leader or Snowflake allocator. Store messages in a wide-column Log-Structured Merge-tree (LSM) database like Cassandra or ScyllaDB partitioned by conversation_id and clustered by msg_seq descending, so scrolling back through the latest fifty messages is one sequential Sorted String Table (SSTable) slice.">
+        <section class="slide visual-slide" data-title="1:1 Inbox Schema &amp; Causal Message Ordering" data-notes="Why do client timestamps break chat ordering? Suppose Alice's phone clock is four seconds fast when she asks a question, and Bob replies two seconds later with an accurate clock—sorting by client timestamp puts Bob's answer above Alice's question! Instead, we assign every message a server-side per-conversation sequence number, or a Hybrid Logical Clock plus per-chat sequence, generated by the conversation's partition leader or Snowflake allocator. We store messages in a wide-column Log-Structured Merge-tree (LSM) database like Cassandra or ScyllaDB partitioned by conversation_id and clustered by msg_seq descending, so scrolling back through the latest fifty messages is one sequential Sorted String Table (SSTable) slice.">
           <div class="slide-copy">
             <div class="eyebrow">Data Model &amp; Ordering</div>
             <h2>Inbox Schema &amp; <span class="accent">Causal Sequence</span> Numbers</h2>
@@ -1114,7 +1122,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide" data-title="Small Group Fan-Out vs. Large Channel Sync" data-notes="Group chat looks identical in the User Interface (UI) whether there are five friends or fifty thousand members, yet the backend must handle them differently. For small WhatsApp-style groups capped at roughly 500 or 1,000 members, fan-out-on-write works beautifully: when one member sends a message, the Group Service resolves the small member list and pushes a pointer or payload into each recipient's delivery inbox in parallel. Now imagine a 100,000-member community channel: copying one message into 100,000 inboxes creates massive write amplification! For large channels, write the message once to the channel timeline and let online subscribers pull or stream updates via a shared cursor.">
+        <section class="slide" data-title="Small Group Fan-Out vs. Large Channel Sync" data-notes="Group chat looks identical in the User Interface (UI) whether there are five friends or fifty thousand members, yet the backend must handle them differently. For small WhatsApp-style groups capped at roughly 500 or 1,000 members, fan-out-on-write works beautifully: when one member sends a message, the Group Service resolves the small member list and pushes a pointer or payload into each recipient's delivery inbox in parallel. Now imagine a 100,000-member community channel: copying one message into 100,000 inboxes creates massive write amplification! For large channels, we write the message once to the channel timeline and let online subscribers pull or stream updates via a shared cursor.">
           <div class="eyebrow">Deep Dive · Group Messaging</div>
           <h2>Small Group <span class="cool">Write Fan-Out</span> vs. Huge Channel <span class="accent">Pull</span></h2>
           <div class="compare-grid">
@@ -1193,7 +1201,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Avoiding Presence &amp; Last-Seen Heartbeat Floods" data-notes="Presence indicators—the tiny green Online dot or Last Seen timestamp—quietly consume more Queries Per Second (QPS) than chat messages themselves if designed naively. If 200 million open apps send a heartbeat every five seconds and immediately broadcast status changes to 500 friends, you create billions of wasted fan-out events per minute! How do production chat systems stop the flood?&#10;&#10;First, lazy fan-out: never broadcast presence to all 500 contacts; only let Alice subscribe to presence for the one or two friends currently open on her screen.&#10;&#10;Second, lease-based heartbeats: send a lightweight ping every 30 seconds refreshing a 45-second Redis Time-to-Live (TTL).&#10;&#10;Third, throttle flaps: wait 15 seconds after a socket drops before marking a user offline so subway dead zones stay invisible.">
+        <section class="slide visual-slide" data-title="Avoiding Presence &amp; Last-Seen Heartbeat Floods" data-notes="Presence indicators, the tiny green Online dot or Last Seen timestamp, quietly consume more Queries Per Second (QPS) than chat messages themselves if designed naively. If 200 million open apps send a heartbeat every five seconds and immediately broadcast status changes to 500 friends, we create billions of wasted fan-out events per minute! How do production chat systems stop the flood?&#10;&#10;First, lazy fan-out: we never broadcast presence to all 500 contacts; we only let Alice subscribe to presence for the one or two friends currently open on her screen.&#10;&#10;Second, lease-based heartbeats: clients send a lightweight ping every 30 seconds refreshing a 45-second Redis Time-to-Live (TTL).&#10;&#10;Third, throttle flaps: we wait 15 seconds after a socket drops before marking a user offline so subway dead zones stay invisible.">
           <div class="slide-copy">
             <div class="eyebrow">Step 4 · Bottleneck Defense</div>
             <h2>Taming <span class="rose">Presence</span> &amp; Heartbeat Floods</h2>
@@ -1241,11 +1249,11 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Pre-Signed S3 Media &amp; Signal E2EE Intuition" data-notes="Two final pillars make a modern chat system both fast and private: out-of-band media and end-to-end encryption. Never stream 20-megabyte videos through WebSocket gateways! Instead, the sender's phone encrypts the image locally with a fresh random Advanced Encryption Standard 256-bit (AES-256) key, asks the stateless Application Programming Interface (API) for a short-lived S3 pre-signed PUT URL, uploads the encrypted blob straight to object storage, and sends only the object key, AES key, and Secure Hash Algorithm 256-bit (SHA-256) digest inside the text message. With Signal Protocol Double Ratchet encryption, Alice and Bob derive a brand-new symmetric key for every message from an asymmetric root chain—meaning even if our servers or database are seized, we only ever hold opaque ciphertext.">
+        <section class="slide visual-slide" data-title="Pre-Signed S3 Media &amp; Signal E2EE Intuition" data-notes="Two final pillars make a modern chat system both fast and private: out-of-band media and end-to-end encryption. We never stream 20-megabyte videos through WebSocket gateways! Instead, the sender's phone encrypts the image locally with a fresh random Advanced Encryption Standard 256-bit (AES-256) key, asks the stateless Application Programming Interface (API) for a short-lived S3 pre-signed PUT URL, uploads the encrypted blob straight to object storage, and sends only the object key, AES key, and Secure Hash Algorithm 256-bit (SHA-256) digest inside the text message. With Signal Protocol Double Ratchet encryption, Alice and Bob derive a brand-new symmetric key for every message from an asymmetric root chain—meaning even if our servers or database are seized, we only ever hold opaque ciphertext.">
           <div class="slide-copy">
             <div class="eyebrow">Media &amp; End-to-End Encryption</div>
             <h2>Pre-Signed <span class="accent">S3 Media</span> &amp; Signal <span class="cool">E2EE</span></h2>
-            <p class="lede">Keep heavy bytes off WebSockets and decryption keys off your servers using client-side AES blobs + Double Ratchet keys.</p>
+            <p class="lede">Keep heavy bytes off WebSockets and decryption keys off our servers using client-side AES blobs + Double Ratchet keys.</p>
             <ul class="takeaway-list">
               <li><strong>Pre-Signed S3 Upload:</strong> Client encrypts file locally with 1-time AES key, PUTs directly to S3 + CDN.</li>
               <li><strong>Signal Double Ratchet:</strong> Every message advances a symmetric ratchet key—zero server plaintext access.</li>
@@ -1294,7 +1302,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="WebSocket Frame Protocol &amp; Multi-Device Sync" data-notes="What do the actual WebSocket frames look like, and how do we support a phone plus two laptops on one account? Every frame carries an explicit type, client_msg_id for idempotency, conversation_id, and an encrypted payload. When Alice owns a phone, tablet, and desktop browser, each device registers a unique device_id and its own Signal End-to-End Encryption (E2EE) session keys. Sending a message means encrypting a small fan-out envelope per recipient device_id—and also sending a self-sync envelope to Alice's other active devices—so sent messages appear instantaneously across all screens.">
+        <section class="slide visual-slide" data-title="WebSocket Frame Protocol &amp; Multi-Device Sync" data-notes="What do the actual WebSocket frames look like, and how do we support a phone plus two laptops on one account? Every frame carries an explicit type, client_msg_id for idempotency, conversation_id, and an encrypted payload. When Alice owns a phone, tablet, and desktop browser, each device registers a unique device_id and its own Signal End-to-End Encryption (E2EE) session keys. Sending a message means encrypting a small fan-out envelope per recipient device_id, and also sending a self-sync envelope to Alice's other active devices, so sent messages appear instantaneously across all screens.">
           <div class="slide-copy">
             <div class="eyebrow">Wire Protocol &amp; Multi-Device</div>
             <h2>WebSocket <span class="accent">Frame Contract</span> &amp; Multi-Device Sync</h2>
@@ -1321,7 +1329,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Handling Gateway Crashes, Deploy Drains &amp; Hot Chats" data-notes="How does a stateful WebSocket tier deploy code every day without breaking 200 million active chats? Never kill a gateway abruptly! During a rolling deploy, remove the draining gateway from etcd discovery so zero new sockets land there, then send a gentle RECONNECT_SOON frame with a randomized 0-to-60-second jitter delay before closing old sockets. Clients open a fresh WebSocket to a healthy gateway seamlessly and resume from their last ACKed msg_seq.&#10;&#10;Meanwhile, if a 1,000-member group explodes with 500 messages per second, rate-limit bursts per conversation and coalesce typing indicators into 3-second intervals.">
+        <section class="slide" data-title="Handling Gateway Crashes, Deploy Drains &amp; Hot Chats" data-notes="How does a stateful WebSocket tier deploy code every day without breaking 200 million active chats? We never kill a gateway abruptly! During a rolling deploy, we remove the draining gateway from etcd discovery so zero new sockets land there, then send a gentle RECONNECT_SOON frame with a randomized 0-to-60-second jitter delay before closing old sockets. Clients open a fresh WebSocket to a healthy gateway seamlessly and resume from their last ACKed msg_seq.&#10;&#10;Meanwhile, if a 1,000-member group explodes with 500 messages per second, we rate-limit bursts per conversation and coalesce typing indicators into 3-second intervals.">
           <div class="eyebrow">Resilience &amp; Operations</div>
           <h2>Zero-Downtime <span class="cool">Gateway Drains</span> &amp; Backpressure</h2>
           <div class="flow-vertical">
@@ -1333,7 +1341,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Ordered Chat &amp; Idempotent Retry Sim" data-notes="Solidify this architecture with a quick 10-minute prototype. Spin up two local WebSocket gateway processes in Node or Python backed by Redis pub/sub and a SQLite or Postgres messages table. Implement three behaviors: first, attach a unique client_msg_id UUID and verify that sending the same frame twice produces only one database row and returns the same server msg_seq; second, intentionally kill Gateway 1 while Client A reconnects with jitter to Gateway 2 and drains missed messages using last_acked_seq; third, test a 45-second Redis presence lease.">
+        <section class="slide" data-title="Worked Walkthrough: Ordered Chat &amp; Idempotent Retry Sim" data-notes="Let's solidify this architecture with a quick 10-minute prototype. We can spin up two local WebSocket gateway processes in Node or Python backed by Redis pub/sub and a SQLite or Postgres messages table. Let's implement three behaviors: first, we attach a unique client_msg_id UUID and verify that sending the same frame twice produces only one database row and returns the same server msg_seq; second, we intentionally kill Gateway 1 while Client A reconnects with jitter to Gateway 2 and drains missed messages using last_acked_seq; third, we test a 45-second Redis presence lease.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">2-Gateway Chat Relay + Idempotent ACK</span></h2>
           <div class="lab-card">
@@ -1344,7 +1352,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Real-Time Chat Traps" data-notes="Three classic Staff-level questions on chat systems.&#10;&#10;First: why not use HTTP long-polling or Server-Sent Events (SSE) instead of WebSockets? Answer: long-polling creates continuous HTTP header overhead and reconnection churn; SSE is unidirectional, forcing separate HTTP POSTs per message and typing event—WebSockets give full-duplex binary framing over a single persistent socket.&#10;&#10;Second: how do you guarantee zero message loss without slowing down fast 1:1 chats? Answer: write synchronously to a fast LSM quorum or replicated log before returning the Sent ACK, and never delete from user_inbox until the recipient's client explicitly ACKs.&#10;&#10;Third: if everything is end-to-end encrypted, how do abuse reporting and full-text search work? Answer: search runs locally on-device over the client's encrypted SQLite index, and abuse reports let the user explicitly forward the decrypted message plus cryptographic proof to moderation.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Real-Time Chat Traps" data-notes="Three classic Staff-level questions on chat systems.&#10;&#10;First: why not use HTTP long-polling or Server-Sent Events (SSE) instead of WebSockets? Answer: long-polling creates continuous HTTP header overhead and reconnection churn; SSE is unidirectional, forcing separate HTTP POSTs per message and typing event—WebSockets give full-duplex binary framing over a single persistent socket.&#10;&#10;Second: how do we guarantee zero message loss without slowing down fast 1:1 chats? Answer: write synchronously to a fast LSM quorum or replicated log before returning the Sent ACK, and never delete from user_inbox until the recipient's client explicitly ACKs.&#10;&#10;Third: if everything is end-to-end encrypted, how do abuse reporting and full-text search work? Answer: search runs locally on-device over the client's encrypted SQLite index, and abuse reports let the user explicitly forward the decrypted message plus cryptographic proof to moderation.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1367,7 +1375,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Real-Time Chat Architecture" data-notes="You now have the complete architecture for a 500-million-DAU real-time messaging platform: isolate stateless HTTP APIs from stateful WebSocket gateways indexed by a Redis session directory, enforce causal ordering with per-conversation sequence IDs, use fan-out-on-write for small groups and cursor pulls for huge channels, guarantee zero lost messages with persistent Sent-Delivered-Read ACKs and APNs/FCM wakeups, tame presence storms via lazy view subscriptions and 45-second TTLs, and offload encrypted media straight to S3 under Signal Double Ratchet keys.">
+        <section class="slide visual-slide" data-title="Summary: Real-Time Chat Architecture" data-notes="We now have the complete architecture for a 500-million-DAU real-time messaging platform: we isolate stateless HTTP APIs from stateful WebSocket gateways indexed by a Redis session directory, enforce causal ordering with per-conversation sequence IDs, use fan-out-on-write for small groups and cursor pulls for huge channels, guarantee zero lost messages with persistent Sent-Delivered-Read ACKs and APNs/FCM wakeups, tame presence storms via lazy view subscriptions and 45-second TTLs, and offload encrypted media straight to S3 under Signal Double Ratchet keys.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Stateful sockets at the edge, <span class="accent">causal logs</span> underneath.</h2>
@@ -1418,8 +1426,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1440,7 +1454,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"22-design-chat-system-whatsapp.html","ytTitle":"Design a Real-Time Chat System like WhatsApp (500M DAU, E2EE & WebSockets)","bullets":["Capacity math for 500M DAU, 200M persistent WebSockets & 700k peak msg QPS","Stateless HTTP vs Stateful WS Gateways + Service Discovery & Redis Session Map","Per-conversation causal ordering, small vs large group fan-out & Sent/Delivered/Read ACKs","Avoiding presence heartbeat floods, pre-signed S3 media & Signal E2EE intuition"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"22-design-chat-system-whatsapp.html","ytTitle":"Designing a Real-Time Chat App Like WhatsApp","bullets":["Capacity math for 500M DAU, 200M persistent WebSockets & 700k peak msg QPS","Stateless HTTP vs Stateful WS Gateways + Service Discovery & Redis Session Map","Per-conversation causal ordering, small vs large group fan-out & Sent/Delivered/Read ACKs","Avoiding presence heartbeat floods, pre-signed S3 media & Signal E2EE intuition"]}</script>
 
     <script>
 
@@ -1465,6 +1479,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1616,7 +1660,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1714,7 +1758,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

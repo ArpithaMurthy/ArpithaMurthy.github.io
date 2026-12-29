@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -866,7 +874,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Workflows vs. Agents & ReAct" data-notes="You don't need an autonomous agent when a fixed workflow already knows the route—and a 20-step chain fails 64% of the time.' In reality, deterministic workflows solve eighty percent of business problems faster, cheaper, and more reliably. Today we map the full autonomy spectrum using printed paper directions, a train on fixed tracks, and a live Global Positioning System (GPS) recalculating at every turn; walk through five canonical workflow patterns; build a ~40-line Reasoning and Acting (ReAct) state machine in plain Python—like cooking and tasting as you go; compare Plan-and-Execute against durable checkpointed state; and unpack the green-light probability math—0.95 to the 20th equals 36%—that explains why long chains break.">
+        <section class="slide active title-slide visual-slide" data-title="Workflows vs. Agents & ReAct" data-notes="We don't need an autonomous agent when a fixed workflow already knows the route, and a 20-step chain fails 64% of the time. In reality, deterministic workflows solve eighty percent of business problems faster, cheaper, and more reliably. Today we map the full autonomy spectrum using printed paper directions, a train on fixed tracks, and a live Global Positioning System (GPS) recalculating at every turn; walk through five canonical workflow patterns; build a ~40-line Reasoning and Acting (ReAct) state machine in plain Python—like cooking and tasting as we go; compare Plan-and-Execute against durable checkpointed state; and unpack the green-light probability math, 0.95 to the 20th equals 36%, that explains why long chains break.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1>Workflows vs. Agents &amp; <span class="accent">The ReAct State Machine</span></h1>
@@ -923,7 +931,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="The Autonomy Spectrum" data-notes="Think of the Artificial Intelligence (AI) autonomy spectrum like three ways to travel. at the simple end is pure deterministic code—like printed paper directions: if-else branches, Structured Query Language (SQL) queries, and tax math cost zero model tokens, run in under ten milliseconds, and take the exact same turn every time. In the middle are fixed Large Language Model (LLM) workflows—like a train on fixed tracks: your Python or TypeScript code owns the rails and switches, calling the model only at designated stations. On the far right are autonomous agents—like a live GPS recalculating at every turn: the model itself decides which tools to call, in what order, and when to stop. As you slide rightward, adaptability rises—but predictability, latency, and cost become harder to guarantee, so stay as far left as the problem allows.">
+        <section class="slide cinematic-slide" data-title="The Autonomy Spectrum" data-notes="Let's think of the Artificial Intelligence (AI) autonomy spectrum like three ways to travel. At the simple end is pure deterministic code, like printed paper directions: if-else branches, Structured Query Language (SQL) queries, and tax math cost zero model tokens, run in under ten milliseconds, and take the exact same turn every time. In the middle are fixed Large Language Model (LLM) workflows, like a train on fixed tracks: our Python or TypeScript code owns the rails and switches, calling the model only at designated stations. On the far right are autonomous agents, like a live GPS recalculating at every turn: the model itself decides which tools to call, in what order, and when to stop. As we slide rightward, adaptability rises, but predictability, latency, and cost become harder to guarantee, so it helps to stay as far left as the problem allows.">
           <div class="cinematic-heading">
             <div class="eyebrow">Core Mental Model</div>
             <h1>Slide right on the <span class="accent">autonomy spectrum</span> only when forced.</h1>
@@ -969,7 +977,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Workflow Patterns 1 to 3" data-notes="Before writing an agent loop, check Anthropic's five canonical workflow patterns—because the first three alone handle the vast majority of enterprise AI features. First is Prompt Chaining: decomposing a task into a fixed sequence of LLM calls separated by programmatic code gates, like drafting a legal summary, verifying required citations exist in Python, and then translating it into German. Second is Routing: a fast classifier model or embedding router inspects the incoming request and dispatches it to specialized downstream prompts—for instance, sending travel claims to a per-diem policy specialist and vendor bills to a line-item extractor. Third is Parallelization: running independent LLM calls concurrently via asyncio.gather—either sectioning a long contract by chapter or running three safety checks simultaneously to slash wall-clock latency.">
+        <section class="slide visual-slide" data-title="Workflow Patterns 1 to 3" data-notes="Before writing an agent loop, let's check Anthropic's five canonical workflow patterns, because the first three alone handle the vast majority of enterprise AI features. First is Prompt Chaining: decomposing a task into a fixed sequence of LLM calls separated by programmatic code gates, like drafting a legal summary, verifying required citations exist in Python, and then translating it into German. Second is Routing: a fast classifier model or embedding router inspects the incoming request and dispatches it to specialized downstream prompts, for instance, sending travel claims to a per-diem policy specialist and vendor bills to a line-item extractor. Third is Parallelization: running independent LLM calls concurrently via asyncio.gather, either sectioning a long contract by chapter or running three safety checks simultaneously to slash wall-clock latency.">
           <div class="slide-copy">
             <div class="eyebrow">Canonical Workflows · 1–3</div>
             <h2>3 fixed workflows that <span class="accent">beat agents</span> on speed</h2>
@@ -994,11 +1002,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Workflow Patterns 4 and 5" data-notes="What if you don't know the exact subtasks ahead of time, or you need iterative self-correction? Even then, two more structured workflow patterns often beat a free-form agent. Pattern four is Orchestrator-Workers: a central orchestrator LLM inspects a messy input, dynamically emits a list of concrete subtasks, dispatches parallel worker LLMs to execute each slice, and merges their outputs—for example, planning which five files in a codebase need edits for a feature and having isolated workers patch each file. Pattern five is Evaluator-Optimizer: a generator LLM produces a candidate output while a separate evaluator LLM—often paired with real compiler or SQL EXPLAIN checks—scores it against a rubric and returns feedback for at most two or three refinement rounds.">
+        <section class="slide visual-slide" data-title="Workflow Patterns 4 and 5" data-notes="What if we don't know the exact subtasks ahead of time, or we need iterative self-correction? Even then, two more structured workflow patterns often beat a free-form agent. Pattern four is Orchestrator-Workers: a central orchestrator LLM inspects a messy input, dynamically emits a list of concrete subtasks, dispatches parallel worker LLMs to execute each slice, and merges their outputs—for example, planning which five files in a codebase need edits for a feature and having isolated workers patch each file. Pattern five is Evaluator-Optimizer: a generator LLM produces a candidate output while a separate evaluator LLM, often paired with real compiler or SQL EXPLAIN checks, scores it against a rubric and returns feedback for at most two or three refinement rounds.">
           <div class="slide-copy">
             <div class="eyebrow">Canonical Workflows · 4–5</div>
             <h2>Dynamic split &amp; <span class="accent">critique loops</span></h2>
-            <p class="lede">You can support unknown subtask counts and iterative refinement while still keeping hard structural bounds.</p>
+            <p class="lede">We can support unknown subtask counts and iterative refinement while still keeping hard structural bounds.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -1014,11 +1022,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="When NOT to Use an Autonomous Agent" data-notes="Why shouldn't we default to an autonomous ReAct agent everywhere? Four concrete engineering realities argue against it.&#10;&#10;First, if the workflow steps are fixed and predictable—like extract, validate, and summarize—paying an LLM to rediscover the same path on every request wastes tokens and adds failure modes.&#10;&#10;Second, tight latency Service-Level Agreements (SLAs) under one second are incompatible with multi-turn agent loops, because each reasoning turn adds one to three seconds of network and generation time.&#10;&#10;Third, unit economics explode: because conversation history is re-sent every turn, a six-step agent often consumes ten to twenty times the input tokens of a single workflow call.&#10;&#10;Fourth, high-stakes compliance rules like tax calculation or access control must live in unit-tested code, never inside a probabilistic loop.">
+        <section class="slide visual-slide" data-title="When NOT to Use an Autonomous Agent" data-notes="Why shouldn't we default to an autonomous ReAct agent everywhere? Four concrete engineering realities argue against it.&#10;&#10;First, if the workflow steps are fixed and predictable, like extract, validate, and summarize, paying an LLM to rediscover the same path on every request wastes tokens and adds failure modes.&#10;&#10;Second, tight latency Service-Level Agreements (SLAs) under one second are incompatible with multi-turn agent loops, because each reasoning turn adds one to three seconds of network and generation time.&#10;&#10;Third, unit economics explode: because conversation history is re-sent every turn, a six-step agent often consumes ten to twenty times the input tokens of a single workflow call.&#10;&#10;Fourth, high-stakes compliance rules like tax calculation or access control must live in unit-tested code, never inside a probabilistic loop.">
           <div class="slide-copy">
             <div class="eyebrow">Engineering Judgment</div>
             <h2>When <span class="accent">NOT</span> to use an autonomous agent</h2>
-            <p class="lede">Reserve open-ended agents for tasks where neither you nor a static router can predict the next step.</p>
+            <p class="lede">Reserve open-ended agents for tasks where neither we nor a static router can predict the next step.</p>
           </div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>Fixed Known Steps</strong><span>Always A → B → C? Use Prompt Chaining—never pay an LLM to reinvent the path</span></div>
@@ -1028,11 +1036,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="The ReAct Loop State Machine" data-notes="When a task genuinely has unpredictable paths—such as investigating an unfamiliar production incident or auditing a multi-line vendor invoice—you reach for the ReAct pattern: Reason, Act, Observe, Decide. Picture cooking and tasting as you go: you don't blindly dump spices for twenty minutes without checking the pan—you stir, taste, adjust heat, and stop when the dish is ready or the kitchen timer rings. Crucially, build ReAct as a bounded deterministic state machine, not a free-floating prompt trick. In Reason, the LLM examines the goal and prior observations. In Act, it emits a structured tool-call proposal without executing anything itself. In Observe, your host validates arguments, runs the tool, and appends the result. In Decide, your state machine checks step, budget, timeout, and loop guards before allowing another turn or exiting with an explicit stop_reason.">
+        <section class="slide visual-slide" data-title="The ReAct Loop State Machine" data-notes="When a task genuinely has unpredictable paths, such as investigating an unfamiliar production incident or auditing a multi-line vendor invoice, we reach for the ReAct pattern: Reason, Act, Observe, Decide. Let's picture cooking and tasting as we go: we don't blindly dump spices for twenty minutes without checking the pan, we stir, taste, adjust heat, and stop when the dish is ready or the kitchen timer rings. Crucially, we want to build ReAct as a bounded deterministic state machine, not a free-floating prompt trick. In Reason, the LLM examines the goal and prior observations. In Act, it emits a structured tool-call proposal without executing anything itself. In Observe, our host validates arguments, runs the tool, and appends the result. In Decide, our state machine checks step, budget, timeout, and loop guards before allowing another turn or exiting with an explicit stop_reason.">
           <div class="slide-copy">
             <div class="eyebrow">Core Architecture</div>
             <h2>ReAct inside a <span class="accent">bounded state machine</span></h2>
-            <p class="lede">Like cooking and tasting as you go: the model reasons, acts, and tastes each result while your host owns the timers and loop caps.</p>
+            <p class="lede">Like cooking and tasting as we go: the model reasons, acts, and tastes each result while our host owns the timers and loop caps.</p>
             <ul class="takeaway-list">
               <li><strong>Reason:</strong> Model inspects goal + history and plans next move</li>
               <li><strong>Act:</strong> Model proposes structured <code>tool_call</code> JSON</li>
@@ -1074,7 +1082,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python: 40-Line Bounded ReAct Loop" data-notes="Every agent framework hides the exact same bounded while-loop underneath: check your step, time, and token budgets first, catch malformed JavaScript Object Notation (JSON) as a self-healing observation, and halt identical repeat tool calls immediately.">
+        <section class="slide visual-slide" data-title="Worked Python: 40-Line Bounded ReAct Loop" data-notes="Every agent framework hides the exact same bounded while-loop underneath: we check our step, time, and token budgets first, catch malformed JavaScript Object Notation (JSON) as a self-healing observation, and halt identical repeat tool calls immediately.">
           <div class="slide-copy">
             <div class="eyebrow">ReAct Engine</div>
             <h2>Inside a <span class="accent">bounded ReAct loop</span></h2>
@@ -1096,7 +1104,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Guarding Runaway Loops" data-notes="Why do we need all four circuit breakers instead of just max_steps? Each guard stops a different failure mode.&#10;&#10;First, max_steps—typically capped between five and twelve—bounds worst-case reasoning depth.&#10;&#10;Second, a token and cost budget catches a single verbose turn where two giant search dumps blow past twenty thousand tokens on step two.&#10;&#10;Third, a wall-clock timeout using time.monotonic across the whole loop prevents slow downstream tools from stalling a web request for two minutes even if each individual Hypertext Transfer Protocol (HTTP) call stayed under its socket timeout.&#10;&#10;Fourth, a duplicate-call loop detector hashes each tool name with canonical sorted JSON arguments; if a confused model keeps calling get_invoice with the exact same missing ID, the breaker catches the spin immediately instead of burning six turns.">
+        <section class="slide visual-slide" data-title="Guarding Runaway Loops" data-notes="Why do we need all four circuit breakers instead of just max_steps? Each guard stops a different failure mode.&#10;&#10;First, max_steps, typically capped between five and twelve, bounds worst-case reasoning depth.&#10;&#10;Second, a token and cost budget catches a single verbose turn where two giant search dumps blow past twenty thousand tokens on step two.&#10;&#10;Third, a wall-clock timeout using time.monotonic across the whole loop prevents slow downstream tools from stalling a web request for two minutes even if each individual Hypertext Transfer Protocol (HTTP) call stayed under its socket timeout.&#10;&#10;Fourth, a duplicate-call loop detector hashes each tool name with canonical sorted JSON arguments; if a confused model keeps calling get_invoice with the exact same missing ID, the breaker catches the spin immediately instead of burning six turns.">
           <div class="slide-copy">
             <div class="eyebrow">Circuit Breakers</div>
             <h2>4 guards that stop <span class="accent">runaway agent loops</span></h2>
@@ -1126,7 +1134,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Compounding Probability Failure Math" data-notes="Here is the math every agent architect must internalize before chaining twenty autonomous steps together. Picture trying to clear twenty green lights in a row on your drive home without hitting a single red. Even if each traffic light is ninety-five percent likely to be green—which sounds awesome on its own—clearing all twenty back-to-back multiplies the odds: zero-point-nine-five to the first is ninety-five percent; at five intersections it drops to seventy-seven percent—nearly one in four trips stalls; at ten steps it falls to sixty percent; and at twenty autonomous steps, zero-point-nine-five to the twentieth collapses to thirty-six percent—nearly two out of three runs fail! That exponential decay is why reliable systems minimize autonomous step count.">
+        <section class="slide visual-slide" data-title="Compounding Probability Failure Math" data-notes="Here is the math we should internalize before chaining twenty autonomous steps together. Let's picture trying to clear twenty green lights in a row on our drive home without hitting a single red. Even if each traffic light is ninety-five percent likely to be green, which sounds awesome on its own, clearing all twenty back-to-back multiplies the odds: zero-point-nine-five to the first is ninety-five percent; at five intersections it drops to seventy-seven percent, nearly one in four trips stalls; at ten steps it falls to sixty percent; and at twenty autonomous steps, zero-point-nine-five to the twentieth collapses to thirty-six percent, nearly two out of three runs fail! That exponential decay is why reliable systems minimize autonomous step count.">
           <div class="slide-copy">
             <div class="eyebrow">Reliability Math</div>
             <h2>Why long chains fail: <span class="accent">P = 0.95<sup>n</sup></span></h2>
@@ -1169,7 +1177,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Beating the Compounding Math" data-notes="Once you see zero-point-nine-five to the n, your architectural goal becomes crystal clear: attack both n and p.&#10;&#10;First, shrink n by replacing chatty micro-tools with coarse-grained composite tools—for example, give the agent one get_claim_context tool that joins employee profile, recent receipts, and travel policy caps in SQL rather than making the LLM burn three turns fetching them piecemeal.&#10;&#10;Second, pre-fetch deterministic context like user identity and current date before step one.&#10;&#10;Third, raise per-step reliability p using strict schemas and self-healing error messages.&#10;&#10;Fourth, design graceful fallbacks when a breaker trips: surface what the agent already gathered plus a human handoff option rather than crashing with a generic 500 error.">
+        <section class="slide visual-slide" data-title="Beating the Compounding Math" data-notes="Once we see zero-point-nine-five to the n, our architectural goal becomes crystal clear: attack both n and p.&#10;&#10;First, we can shrink n by replacing chatty micro-tools with coarse-grained composite tools—for example, giving the agent one get_claim_context tool that joins employee profile, recent receipts, and travel policy caps in SQL rather than making the LLM burn three turns fetching them piecemeal.&#10;&#10;Second, we can pre-fetch deterministic context like user identity and current date before step one.&#10;&#10;Third, we raise per-step reliability p using strict schemas and self-healing error messages.&#10;&#10;Fourth, we design graceful fallbacks when a breaker trips: surfacing what the agent already gathered plus a human handoff option rather than crashing with a generic 500 error.">
           <div class="slide-copy">
             <div class="eyebrow">Architectural Leverage</div>
             <h2>Attack both variables: <span class="accent">shrink n</span>, raise p</h2>
@@ -1183,7 +1191,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Plan-and-Execute vs ReAct vs Durable State" data-notes="Once your agent runs beyond a quick ten-second request, two architectural upgrades matter immediately: Plan-and-Execute and durable checkpointed state. Keep the kitchen analogy: ReAct is tasting the pan after every spice; Plan-and-Execute writes the full prep checklist upfront with a reasoning model, lets fast cheaper executors run independent steps, and only re-plans if an ingredient is missing—slashing frontier-model calls and token bloat. Even more critical in production is durable checkpointing: an in-memory Python while loop loses all progress if a Kubernetes pod restarts or an HTTP gateway times out at thirty seconds. By persisting—run_id, step_count, msgs, seen_calls, total_tokens—to Postgres or Redis after every node transition, any healthy worker can resume right at Step 4 without re-running or double-charging earlier steps.">
+        <section class="slide visual-slide" data-title="Plan-and-Execute vs ReAct vs Durable State" data-notes="Once our agent runs beyond a quick ten-second request, two architectural upgrades matter immediately: Plan-and-Execute and durable checkpointed state. Keeping our kitchen analogy: ReAct is tasting the pan after every spice; Plan-and-Execute writes the full prep checklist upfront with a reasoning model, lets fast cheaper executors run independent steps, and only re-plans if an ingredient is missing—slashing frontier-model calls and token bloat. Even more critical in production is durable checkpointing: an in-memory Python while loop loses all progress if a Kubernetes pod restarts or an HTTP gateway times out at thirty seconds. By persisting, run_id, step_count, msgs, seen_calls, total_tokens, to Postgres or Redis after every node transition, any healthy worker can resume right at Step 4 without re-running or double-charging earlier steps.">
           <div class="slide-copy">
             <div class="eyebrow">Execution Architecture</div>
             <h2>Plan-and-Execute vs. <span class="accent">ReAct</span> vs. Durable State</h2>
@@ -1208,7 +1216,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Reading ReAct Traces in Production" data-notes="When an agent misbehaves in production, reading only the final user-facing message tells you nothing. Always log the structured trajectory: step index, prompt tokens, tool name, arguments hash, latency, and stop_reason. A healthy trace shows crisp progression—search_policy followed by get_invoice, exiting with completed in two seconds. A loop trap shows duplicate_loop firing at step two because the breaker caught an identical repeated call. And a context-bloat trace shows prompt tokens spiking across turns—for example s0 at 2k, s1 at 14k, and s2 at 38k as the loop re-feeds the cumulative transcript plus verbose tool outputs—telling you immediately that a tool is returning unclipped raw dumps needing truncation and context masking.">
+        <section class="slide visual-slide" data-title="Reading ReAct Traces in Production" data-notes="When an agent misbehaves in production, reading only the final user-facing message tells us nothing. That's why we always log the structured trajectory: step index, prompt tokens, tool name, arguments hash, latency, and stop_reason. A healthy trace shows crisp progression, search_policy followed by get_invoice, exiting with completed in two seconds. A loop trap shows duplicate_loop firing at step two because the breaker caught an identical repeated call. And a context-bloat trace shows prompt tokens spiking across turns, for example s0 at 2k, s1 at 14k, and s2 at 38k as the loop re-feeds the cumulative transcript plus verbose tool outputs, telling us immediately that a tool is returning unclipped raw dumps needing truncation and context masking.">
           <div class="slide-copy">
             <div class="eyebrow">Observability</div>
             <h2>Debug the <span class="accent">step trace</span>, not just the answer</h2>
@@ -1233,7 +1241,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Stress Test: Loop Breaker vs. Runaway Agent" data-notes="Notice what happens when lookup_invoice returns 'Not found': without a duplicate-call breaker, the agent spins all 5 steps calling the exact same tool! With a loop breaker, it halts cleanly on step 2.">
+        <section class="slide visual-slide" data-title="Live Stress Test: Loop Breaker vs. Runaway Agent" data-notes="Let's notice what happens when lookup_invoice returns 'Not found': without a duplicate-call breaker, the agent spins all 5 steps calling the exact same tool! With a loop breaker, it halts cleanly on step 2.">
           <div class="slide-copy">
             <div class="eyebrow">Stress Test</div>
             <h2>Stop <span class="accent">runaway loops</span> at step 2</h2>
@@ -1253,7 +1261,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's pressure-test these ideas with three classic senior AI engineering interview questions.&#10;&#10;First: how do you design an agent that never loops infinitely or drains your Application Programming Interface (API) budget? Put four deterministic breakers in host code—a max_steps cap of five to twelve, a cumulative token or dollar budget, a monotonic wall-clock deadline, and canonicalized duplicate-call hashing—plus try/except JSONDecodeError and structured stop_reason exits.&#10;&#10;Second: when should you replace an autonomous agent with a deterministic workflow? Whenever the graph is known upfront, latency SLAs are under a second, cost matters—a six-turn agent often burns ten to twenty times the tokens of a chain, or rules like auth and tax math must be 100 percent repeatable.&#10;&#10;Third: why does 95 percent per-step reliability fail at 20 steps? Because independent probabilities multiply: 0.95 to the 20th collapses to 36 percent, so collapse micro-tools to shrink n and enforce strict schemas to raise p.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's pressure-test these ideas with three classic senior AI engineering interview questions.&#10;&#10;First: how do we design an agent that never loops infinitely or drains our Application Programming Interface (API) budget? We put four deterministic breakers in host code, a max_steps cap of five to twelve, a cumulative token or dollar budget, a monotonic wall-clock deadline, and canonicalized duplicate-call hashing, plus try/except JSONDecodeError and structured stop_reason exits.&#10;&#10;Second: when should we replace an autonomous agent with a deterministic workflow? Whenever the graph is known upfront, latency SLAs are under a second, cost matters, a six-turn agent often burns ten to twenty times the tokens of a chain, or rules like auth and tax math must be 100 percent repeatable.&#10;&#10;Third: why does 95 percent per-step reliability fail at 20 steps? Because independent probabilities multiply: 0.95 to the 20th collapses to 36 percent, so we collapse micro-tools to shrink n and enforce strict schemas to raise p.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions that <span class="accent">test agent judgment</span></h2>
@@ -1262,12 +1270,12 @@
           <div class="compare-grid" style="grid-template-columns:1fr;gap:0.62rem;">
             <div class="compare-card highlight" style="padding:0.7rem 0.9rem;gap:0.28rem;">
               <span class="compare-tag">Q1 · Safety &amp; Cost</span>
-              <h3>Design an agent that never loops infinitely or drains your API budget.</h3>
+              <h3>Design an agent that never loops infinitely or drains our API budget.</h3>
               <p>Enforce 4 host-side breakers: <code>max_steps</code> (5–12), cumulative <code>token_budget</code>, monotonic wall-clock <code>deadline</code>, and canonical <code>(name, sorted_args)</code> duplicate detection—plus <code>JSONDecodeError</code> handling and explicit <code>stop_reason</code> fallbacks.</p>
             </div>
             <div class="compare-card cool-card" style="padding:0.7rem 0.9rem;gap:0.28rem;">
               <span class="compare-tag">Q2 · Architecture</span>
-              <h3>When should you replace an autonomous agent with a deterministic workflow?</h3>
+              <h3>When should we replace an autonomous agent with a deterministic workflow?</h3>
               <p>When steps are predictable upfront, latency SLA is &lt;1s, unit economics are tight (6-step ReAct costs 10–20× a chain), or policy/math must be deterministic. Prefer Chaining, Routing, or Parallelization first.</p>
             </div>
             <div class="compare-card" style="padding:0.7rem 0.9rem;gap:0.28rem;">
@@ -1278,11 +1286,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Key Takeaways & Related Topics" data-notes="Let's recap the key takeaways. Start at the simple end of the autonomy spectrum with deterministic code—printed directions—and the five canonical workflows—trains on fixed tracks—Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, and Evaluator-Optimizer—and reach for live-GPS ReAct agents only when steps are genuinely open-ended. When you do build a ReAct agent, wrap it in a bounded state machine tracking step_count, token budget, wall-clock deadline, duplicate calls, and an explicit stop_reason. Remember the green-light math—zero-point-nine-five to the twentieth power is just thirty-six percent—so aggressively shrink autonomous step count. If you want to explore how to design rock-solid tool schemas, self-healing error payloads, and human approval gates around this loop, check out Tool Calling Schemas, Error Recovery, and Approval Gates next.">
+        <section class="slide visual-slide" data-title="Key Takeaways & Related Topics" data-notes="Let's recap our key takeaways. We can start at the simple end of the autonomy spectrum with deterministic code, printed directions, and the five canonical workflows, trains on fixed tracks, Prompt Chaining, Routing, Parallelization, Orchestrator-Workers, and Evaluator-Optimizer—and reach for live-GPS ReAct agents only when steps are genuinely open-ended. When we do build a ReAct agent, we wrap it in a bounded state machine tracking step_count, token budget, wall-clock deadline, duplicate calls, and an explicit stop_reason. Let's remember the green-light math, zero-point-nine-five to the twentieth power is just thirty-six percent, so we aggressively shrink autonomous step count. If we want to explore how to design rock-solid tool schemas, self-healing error payloads, and human approval gates around this loop, we can check out Tool Calling Schemas, Error Recovery, and Approval Gates next.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Bounded loops first. <span class="accent">Shrink n, guard state.</span></h2>
-            <p class="lede">You know when workflows beat agents, how the ReAct state machine works, and how to stop runaway loops mathematically.</p>
+            <p class="lede">We know when workflows beat agents, how the ReAct state machine works, and how to stop runaway loops mathematically.</p>
             <p class="closing-note">Related topic: Tool Calling Schemas, Error Recovery &amp; Approval Gates.</p>
             <div class="practice-bar"><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../whiteboard.html">Whiteboard →</a></div>
           </div>
@@ -1329,8 +1337,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1351,7 +1365,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"17-workflows-vs-agents-and-react.html","ytTitle":"Workflows vs. AI Agents: Build a Bounded ReAct Loop in 40 Lines of Python","bullets":["When NOT to build an autonomous agent","5 canonical patterns: Chain, Route, Parallel, Orchestrate, Eval","From-scratch 40-line bounded ReAct Python loop","Why compounding reliability drops (0.95²⁰ = 36%)","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"17-workflows-vs-agents-and-react.html","ytTitle":"Workflows vs. Agents: You Probably Don't Need an Agent Yet","bullets":["When NOT to build an autonomous agent","5 canonical patterns: Chain, Route, Parallel, Orchestrate, Eval","From-scratch 40-line bounded ReAct Python loop","Why compounding reliability drops (0.95²⁰ = 36%)","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1376,6 +1390,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1519,7 +1563,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1559,7 +1603,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

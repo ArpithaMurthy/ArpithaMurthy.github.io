@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -866,7 +874,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Open Weights &amp; Quantization" data-notes="Zero data can leave the hospital—or your cloud token bill just crossed six figures a month. Suddenly, renting someone else's cloud restaurant isn't enough—you need to download the recipe and run your own kitchen. Today, we unpack open-weight models: how to read a Hugging Face repository like a systems engineer, why a 42 GB compressed checkpoint beats a 16 GB uncompressed one, and the exact Graphics Processing Unit (GPU) memory formula that stops teams from buying the wrong hardware. Quick grounding if you're new: a model's weights are the billions of learned parameters stored on disk, and its context window holds the live tokens—roughly three-quarters of a word each—for each active request.">
+        <section class="slide active title-slide visual-slide" data-title="Open Weights &amp; Quantization" data-notes="Zero data can leave the hospital, or our cloud token bill just crossed six figures a month. Suddenly, renting someone else's cloud restaurant isn't enough—we need to download the recipe and run our own kitchen. Today, we unpack open-weight models: how to read a Hugging Face repository like a systems engineer, why a 42 GB compressed checkpoint beats a 16 GB uncompressed one, and the exact Graphics Processing Unit (GPU) memory formula that stops teams from buying the wrong hardware. Quick grounding if we're new to this: a model's weights are the billions of learned parameters stored on disk, and its context window holds the live tokens, roughly three-quarters of a word each, for each active request.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1>Open-Weight Models, <span class="accent">Hugging Face</span> &amp; Quantization Math</h1>
@@ -923,11 +931,11 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Why Teams Adopt Open-Weight Models" data-notes="Think of closed cloud Application Programming Interfaces (APIs) versus open weights like dining at a locked restaurant versus downloading the recipe and running your own kitchen. At a locked restaurant, you pay per plate, do zero dishwashing, and never buy ovens—but you can't inspect the pantry, the chef may alter the recipe tomorrow, and your order leaves the building. Running open weights means running your own kitchen, driven by four practical needs.&#10;&#10;First, strict data sovereignty: healthcare, defense, and banking prompts never leave your own Virtual Private Cloud (VPC) or air-gapped hardware.&#10;&#10;Second, full reproducibility: you own the exact frozen tensor checkpoint forever, with zero silent vendor model deprecations.&#10;&#10;Third, custom fine-tuning and Low-Rank Adaptation (LoRA) specialization on proprietary domain data.&#10;&#10;Fourth, marginal unit economics at high sustained utilization—once your GPUs stay busy 70%+ of the day, self-hosting often beats per-plate cloud rents.">
+        <section class="slide cinematic-slide" data-title="Why Teams Adopt Open-Weight Models" data-notes="Let's think of closed cloud Application Programming Interfaces (APIs) versus open weights like dining at a locked restaurant versus downloading the recipe and running our own kitchen. At a locked restaurant, we pay per plate, do zero dishwashing, and never buy ovens, but we can't inspect the pantry, the chef may alter the recipe tomorrow, and our order leaves the building. Running open weights means running our own kitchen, driven by four practical needs.&#10;&#10;First, strict data sovereignty: healthcare, defense, and banking prompts never leave our own Virtual Private Cloud (VPC) or air-gapped hardware.&#10;&#10;Second, full reproducibility: we own the exact frozen tensor checkpoint forever, with zero silent vendor model deprecations.&#10;&#10;Third, custom fine-tuning and Low-Rank Adaptation (LoRA) specialization on proprietary domain data.&#10;&#10;Fourth, marginal unit economics at high sustained utilization—once our GPUs stay busy 70%+ of the day, self-hosting often beats per-plate cloud rents.">
           <div class="cinematic-heading">
             <div class="eyebrow">Strategic Drivers</div>
             <h1>Closed APIs buy speed. <span class="accent">Open weights</span> buy control.</h1>
-            <p class="lede">Like dining at a locked restaurant vs. downloading the recipe and running your own kitchen—graduate to open weights when privacy, control, or steady volume dominates.</p>
+            <p class="lede">Like dining at a locked restaurant vs. downloading the recipe and running our own kitchen—graduate to open weights when privacy, control, or steady volume dominates.</p>
           </div>
           <figure class="cinematic-scene" aria-label="Comparison of Closed Cloud API versus Self-Hosted Open Weights across data control, reproducibility, tuning, and cost">
             <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
@@ -956,11 +964,11 @@
               <text x="862" y="198" text-anchor="middle" fill="#72d6cf" font-size="12">Custom LoRA tuning</text>
               <text x="862" y="228" text-anchor="middle" fill="#aab4c4" font-size="11.5">Flat GPU $/hour</text>
             </svg>
-            <figcaption>You never have to abandon cloud restaurants completely—hybrid architectures keep spiky traffic outside and sensitive staples in your own kitchen.</figcaption>
+            <figcaption>We never have to abandon cloud restaurants completely—hybrid architectures keep spiky traffic outside and sensitive staples in our own kitchen.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Open-Weight Families & License Literacy" data-notes="Not every open-weight model is open-source in the legal Open Source Initiative (OSI) sense—always inspect the LICENSE file before deploying commercially. Qwen and Mistral's core Apache 2.0 checkpoints grant broad commercial rights with minimal restrictions, though some specialized or larger tiers use custom licenses. DeepSeek publishes many reasoning and Mixture-of-Experts (MoE) weights under permissive MIT or clear model licenses. Meta Llama uses the custom Llama Community License: free for most businesses, but restricts companies exceeding 700 million monthly active users and mandates 'Built with Llama' attribution. Google Gemma ships under the Gemma Terms of Use, which includes custom acceptable-use clauses rather than Apache 2.0.">
+        <section class="slide visual-slide" data-title="Open-Weight Families & License Literacy" data-notes="Not every open-weight model is open-source in the legal Open Source Initiative (OSI) sense—so we should always inspect the LICENSE file before deploying commercially. Qwen and Mistral's core Apache 2.0 checkpoints grant broad commercial rights with minimal restrictions, though some specialized or larger tiers use custom licenses. DeepSeek publishes many reasoning and Mixture-of-Experts (MoE) weights under permissive MIT or clear model licenses. Meta Llama uses the custom Llama Community License: free for most businesses, but restricts companies exceeding 700 million monthly active users and mandates 'Built with Llama' attribution. Google Gemma ships under the Gemma Terms of Use, which includes custom acceptable-use clauses rather than Apache 2.0.">
           <div class="slide-copy">
             <div class="eyebrow">Families &amp; Licenses</div>
             <h2>Open weights != <span class="accent">Apache 2.0</span> by default</h2>
@@ -985,14 +993,14 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Anatomy of a Hugging Face Model Card" data-notes="When you open a model repo on Hugging Face, skip the marketing chart and inspect four files first.&#10;&#10;First, config.json reveals the true parameter architecture: total parameters vs. active parameters in Mixture-of-Experts models, number of layers, num_key_value_heads, and max_position_embeddings context length.&#10;&#10;Second, tokenizer_config.json holds the exact Jinja chat_template—such as ChatML or Llama 3 .&#10;&#10;Third, check whether weights are a raw base checkpoint or an -Instruct post-trained chat checkpoint.&#10;&#10;Fourth, inspect the LICENSE and model-*.safetensors files before trusting any numbers. Treat self-reported benchmark tables cautiously because public test sets frequently leak into pretraining data.">
+        <section class="slide visual-slide" data-title="Anatomy of a Hugging Face Model Card" data-notes="When we open a model repo on Hugging Face, let's skip the marketing chart and inspect four files first.&#10;&#10;First, config.json reveals the true parameter architecture: total parameters vs. active parameters in Mixture-of-Experts models, number of layers, num_key_value_heads, and max_position_embeddings context length.&#10;&#10;Second, tokenizer_config.json holds the exact Jinja chat_template—such as ChatML or Llama 3 .&#10;&#10;Third, let's check whether weights are a raw base checkpoint or an -Instruct post-trained chat checkpoint.&#10;&#10;Fourth, let's inspect the LICENSE and model-*.safetensors files before trusting any numbers, and treat self-reported benchmark tables cautiously because public test sets frequently leak into pretraining data.">
           <div class="slide-copy">
             <div class="eyebrow">Hugging Face Inspection</div>
             <h2>Reading a <span class="accent">Model Card</span> like an engineer</h2>
             <p class="lede">Skip promotional charts; inspect <code>config.json</code>, <code>tokenizer_config.json</code>, weight format, and base-vs-instruct tags first.</p>
             <ul class="takeaway-list">
               <li><code>MoE</code> (e.g., 30B total / 3B active): fast tokens, still needs 30B RAM</li>
-              <li><code>chat_template</code> must match your serving runtime</li>
+              <li><code>chat_template</code> must match our serving runtime</li>
               <li>Verify <code>Instruct</code> vs. raw base checkpoint before chat use</li>
             </ul>
           </div>
@@ -1024,15 +1032,15 @@
               <text x="370" y="230" fill="#d7e1ed" font-size="11">Commercial terms + MAU caps</text>
               <text x="370" y="248" fill="#ffc27a" font-size="10.5">Verify eval contamination notes</text>
             </svg>
-            <figcaption>Four files in every Hugging Face repo tell you more than any marketing leaderboard.</figcaption>
+            <figcaption>Four files in every Hugging Face repo tell we more than any marketing leaderboard.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Weight Formats &amp; Quantization: Safetensors, GGUF, AWQ, GPTQ" data-notes="Why do you see four completely different format and quantization names on Hugging Face? Historically PyTorch saved .bin Python pickle files—which can execute arbitrary malicious code on load. Safetensors fixed that with pure zero-copy mmap tensor bytes and zero code execution, serving as the standard for Brain Floating-Point 16-bit (BF16) and 8-bit Floating-Point (FP8) GPU serving. For compressed local Central Processing Unit (CPU) and Apple Silicon Metal runs, GPT-Generated Unified Format (GGUF) K-quants—Q4_K_M—pack mixed-precision block-wise quants—splits into super-blocks with quantized sub-block scales while keeping sensitive attention/output layers at 6-bit. For GPU production in vLLM or SGLang, Activation-aware Weight Quantization (AWQ) and GPT Quantization (GPTQ) take opposite mathematical paths to 4-bit: AWQ uses calibration-aware activation scaling to protect the ~1% salient weight channels tied to large input activations, while GPTQ uses layer-by-layer second-order Hessian inverse quantization to compensate rounding error across weights.">
+        <section class="slide visual-slide" data-title="Weight Formats &amp; Quantization: Safetensors, GGUF, AWQ, GPTQ" data-notes="Why do we see four completely different format and quantization names on Hugging Face? Historically PyTorch saved .bin Python pickle files, which can execute arbitrary malicious code on load. Safetensors fixed that with pure zero-copy mmap tensor bytes and zero code execution, serving as the standard for Brain Floating-Point 16-bit (BF16) and 8-bit Floating-Point (FP8) GPU serving. For compressed local Central Processing Unit (CPU) and Apple Silicon Metal runs, GPT-Generated Unified Format (GGUF) K-quants, Q4_K_M, pack mixed-precision block-wise quants—splits into super-blocks with quantized sub-block scales while keeping sensitive attention/output layers at 6-bit. For GPU production in vLLM or SGLang, Activation-aware Weight Quantization (AWQ) and GPT Quantization (GPTQ) take opposite mathematical paths to 4-bit: AWQ uses calibration-aware activation scaling to protect the ~1% salient weight channels tied to large input activations, while GPTQ uses layer-by-layer second-order Hessian inverse quantization to compensate rounding error across weights.">
           <div class="slide-copy">
             <div class="eyebrow">Formats &amp; Quant Methods</div>
             <h2>Safetensors, <span class="accent">GGUF K-Quants</span>, AWQ &amp; GPTQ</h2>
-            <p class="lede">Match the serialization format and 4-bit calibration math to your target hardware—never load untrusted <code>.bin</code> pickle files.</p>
+            <p class="lede">Match the serialization format and 4-bit calibration math to our target hardware—never load untrusted <code>.bin</code> pickle files.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -1058,7 +1066,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Serverless Open Models via Hugging Face SDK" data-notes="Before renting expensive GPUs, you can test open-weight models in seconds using serverless inference endpoints. Notice here how swapping between Qwen, Llama, and Mistral keeps the exact same message format—so you can test quality across open models in ten minutes before spending a dollar on dedicated GPU clusters.">
+        <section class="slide visual-slide" data-title="Serverless Open Models via Hugging Face SDK" data-notes="Before renting expensive GPUs, we can test open-weight models in seconds using serverless inference endpoints. Notice here how swapping between Qwen, Llama, and Mistral keeps the exact same message format—so we can test quality across open models in ten minutes before spending a dollar on dedicated GPU clusters.">
           <div class="slide-copy">
             <div class="eyebrow">Zero-GPU Prototyping</div>
             <h2>Test open weights <span class="accent">without renting a GPU</span></h2>
@@ -1083,7 +1091,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Quantization Deep Dive: FP32 to 4-Bit" data-notes="Quantization shrinks model weights from sprawling floating-point numbers into compact integers—like packing a giant multi-volume hardcover encyclopedia into a sharp pocket field guide. You drop a few decimal digits, yet a pocket field guide built from a 70-billion-parameter encyclopedia still outperforms an unabridged 8-billion-parameter booklet! Even better, Large Language Model (LLM) token decoding is bottlenecked by memory bandwidth—how fast the GPU moves weight bytes from Video RAM (VRAM)—not raw math Floating-Point Operations (FLOPs), so reading a 4-bit pocket guide streams tokens faster. Training happens in 32-bit Floating-Point (FP32) or BF16—2 bytes per parameter. 8-bit Integer (INT8) cuts that in half—1 byte/param—with near-zero accuracy loss. 4-bit methods like Q4_K_M and 4-bit NormalFloat (NF4) pack each parameter to roughly 0.57 bytes including group scale factors—letting a 70B model—~42 GB—fit on a single 80 GB GPU while beating 8B 16-bit Floating-Point (FP16)—~16 GB—on reasoning.">
+        <section class="slide visual-slide" data-title="Quantization Deep Dive: FP32 to 4-Bit" data-notes="Quantization shrinks model weights from sprawling floating-point numbers into compact integers, like packing a giant multi-volume hardcover encyclopedia into a sharp pocket field guide. We drop a few decimal digits, yet a pocket field guide built from a 70-billion-parameter encyclopedia still outperforms an unabridged 8-billion-parameter booklet! Even better, Large Language Model (LLM) token decoding is bottlenecked by memory bandwidth, how fast the GPU moves weight bytes from Video RAM (VRAM), not raw math Floating-Point Operations (FLOPs), so reading a 4-bit pocket guide streams tokens faster. Training happens in 32-bit Floating-Point (FP32) or BF16, 2 bytes per parameter. 8-bit Integer (INT8) cuts that in half, 1 byte/param, with near-zero accuracy loss. 4-bit methods like Q4_K_M and 4-bit NormalFloat (NF4) pack each parameter to roughly 0.57 bytes including group scale factors, letting a 70B model, ~42 GB, fit on a single 80 GB GPU while beating 8B 16-bit Floating-Point (FP16), ~16 GB, on reasoning.">
           <div class="slide-copy">
             <div class="eyebrow">Precision Compression</div>
             <h2>Quantization: <span class="accent">70B Q4 beats 8B FP16</span></h2>
@@ -1120,7 +1128,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="MoE vs. Dense Weights &amp; Memory Bandwidth Speed" data-notes="Now look at a distinction that surprises engineers sizing Mixture-of-Experts models like Mixtral or DeepSeek. In a dense model like Llama-3 70B, generating every single token must read all 70 billion weights from High-Bandwidth Memory (HBM). In a sparse MoE model—say Mixtral 8x7B—47B total, ~13B active—or DeepSeek-V3—671B total, 37B active—a router sends each token through only a tiny subset of expert Feed-Forward Networks (FFNs). Here is the golden rule: total_params determine your VRAM footprint because every dormant expert still has to sit in GPU memory, while active_params per token determine decode FLOPs and tokens-per-second! Because single-request decoding is memory-bandwidth bound, you can estimate max decode speed right on a napkin: tok/s ≈ GPU_BW_GBps / active_weights_GB. On an H100 with 3,350 GB/s memory bandwidth, reading 40 GB of active dense 70B Q4 weights caps around 80 tok/s—whereas an MoE reading only 7.5 GB of active 4-bit experts runs 4x to 5x faster per request!">
+        <section class="slide visual-slide" data-title="MoE vs. Dense Weights &amp; Memory Bandwidth Speed" data-notes="Now let's look at a distinction that surprises engineers sizing Mixture-of-Experts models like Mixtral or DeepSeek. In a dense model like Llama-3 70B, generating every single token must read all 70 billion weights from High-Bandwidth Memory (HBM). In a sparse MoE model, say Mixtral 8x7B, 47B total, ~13B active, or DeepSeek-V3, 671B total, 37B active—a router sends each token through only a tiny subset of expert Feed-Forward Networks (FFNs). Here is the golden rule: total_params determine our VRAM footprint because every dormant expert still has to sit in GPU memory, while active_params per token determine decode FLOPs and tokens-per-second! Because single-request decoding is memory-bandwidth bound, we can estimate max decode speed right on a napkin: tok/s ≈ GPU_BW_GBps / active_weights_GB. On an H100 with 3,350 GB/s memory bandwidth, reading 40 GB of active dense 70B Q4 weights caps around 80 tok/s, whereas an MoE reading only 7.5 GB of active 4-bit experts runs 4x to 5x faster per request!">
           <div class="slide-copy">
             <div class="eyebrow">MoE &amp; Bandwidth Law</div>
             <h2>MoE vs. Dense: <span class="accent">VRAM vs. decode speed</span></h2>
@@ -1152,7 +1160,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Exact VRAM Sizing Formula: Weights + KV Cache" data-notes="The number one cause of self-hosted GPU crashes is buying hardware based solely on model weight size and forgetting the Key-Value (KV) Cache—the live GPU memory holding Key and Value vectors from earlier tokens so the model doesn't recompute the entire prompt on every word. Think of weights as the permanent restaurant kitchen, and the KV cache as reserving physical seats for every simultaneous guest. One solo 32k-token guest fits easily; invite sixteen simultaneous 32k-token guests, and reserving their seats demands far more VRAM than the weights themselves! Look at the exact equation: 2—Keys and Values—times layers, times kv_heads, times head_dim, times bytes_per_element—2 for FP16, times context_length, times concurrent_users, plus ~15% for activations and Compute Unified Device Architecture (CUDA) buffers. Grouped-Query Attention shrinks kv_heads 4x to 8x, yet concurrency still dominates.">
+        <section class="slide visual-slide" data-title="Exact VRAM Sizing Formula: Weights + KV Cache" data-notes="The number one cause of self-hosted GPU crashes is buying hardware based solely on model weight size and forgetting the Key-Value (KV) Cache, the live GPU memory holding Key and Value vectors from earlier tokens so the model doesn't recompute the entire prompt on every word. We can think of weights as the permanent restaurant kitchen, and the KV cache as reserving physical seats for every simultaneous guest. One solo 32k-token guest fits easily; invite sixteen simultaneous 32k-token guests, and reserving their seats demands far more VRAM than the weights themselves! Let's look at the exact equation: 2, Keys and Values, times layers, times kv_heads, times head_dim, times bytes_per_element—2 for FP16, times context_length, times concurrent_users, plus ~15% for activations and Compute Unified Device Architecture (CUDA) buffers. Grouped-Query Attention shrinks kv_heads 4x to 8x, yet concurrency still dominates.">
           <div class="slide-copy">
             <div class="eyebrow">Capacity Math</div>
             <h2>The exact VRAM formula: <span class="accent">Weights + KV Cache</span></h2>
@@ -1222,7 +1230,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Cloud API vs. Self-Hosted Break-Even Economics" data-notes="Should you self-host to save money? Only if your GPU utilization stays high! Cloud APIs charge pure variable cost—zero dollars at 3 AM when nobody is using your app. Self-hosted GPUs like an H100 node cost roughly $2.50 to $4.00 per hour 24/7 whether you serve ten tokens or ten million. At 10% average utilization, self-hosting often costs 4× more than calling a frontier mini/flash API—plus engineering ops overhead. Once sustained production traffic pushes a well-batched vLLM cluster past roughly 50–70% utilization—or you run predictable batch jobs overnight, self-hosted cost per million tokens drops well below cloud rates.">
+        <section class="slide visual-slide" data-title="Cloud API vs. Self-Hosted Break-Even Economics" data-notes="Should we self-host to save money? Only if our GPU utilization stays high! Cloud APIs charge pure variable cost, zero dollars at 3 AM when nobody is using our app. Self-hosted GPUs like an H100 node cost roughly $2.50 to $4.00 per hour 24/7 whether we serve ten tokens or ten million. At 10% average utilization, self-hosting often costs 4× more than calling a frontier mini/flash API, plus engineering ops overhead. Once sustained production traffic pushes a well-batched vLLM cluster past roughly 50–70% utilization, or we run predictable batch jobs overnight, self-hosted cost per million tokens drops well below cloud rates.">
           <div class="slide-copy">
             <div class="eyebrow">Unit Economics</div>
             <h2>Self-hosting only wins when <span class="accent">utilization is high</span></h2>
@@ -1254,7 +1262,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Common Open-Weight Pitfalls" data-notes="Before spinning up GPUs, avoid these four costly traps.&#10;&#10;First, assuming 'open weights' equals unrestricted Apache 2.0—shipping a derivative product without checking Monthly Active Users (MAU) thresholds or attribution clauses creates legal risk.&#10;&#10;Second, downloading legacy .bin pickle checkpoints from unknown Hugging Face accounts—always insist on .safetensors.&#10;&#10;Third, sizing hardware only from weight size—'42 GB fits on a 48 GB L40S!'—and immediately hitting CUDA Out-of-Memory (OOM) as soon as two users send long Retrieval-Augmented Generation (RAG) prompts.&#10;&#10;Fourth, compressing small 1B–3B models down to 2-bit or 3-bit, which destroys instruction following and JavaScript Object Notation (JSON) reliability.">
+        <section class="slide visual-slide" data-title="Common Open-Weight Pitfalls" data-notes="Before spinning up GPUs, let's watch out for four costly traps.&#10;&#10;First, assuming 'open weights' equals unrestricted Apache 2.0, shipping a derivative product without checking Monthly Active Users (MAU) thresholds or attribution clauses creates legal risk.&#10;&#10;Second, downloading legacy .bin pickle checkpoints from unknown Hugging Face accounts, we should always insist on .safetensors.&#10;&#10;Third, sizing hardware only from weight size, '42 GB fits on a 48 GB L40S!', and immediately hitting CUDA Out-of-Memory (OOM) as soon as two users send long Retrieval-Augmented Generation (RAG) prompts.&#10;&#10;Fourth, compressing small 1B–3B models down to 2-bit or 3-bit, which destroys instruction following and JavaScript Object Notation (JSON) reliability.">
           <div class="slide-copy">
             <div class="eyebrow">Operational Pitfalls</div>
             <h2>4 open-weight traps to <span class="accent">catch before launch</span></h2>
@@ -1284,11 +1292,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Sandbox: Cloud API vs. Self-Hosted Break-Even" data-notes="Should you rent a $3/hour GPU or just pay a $0.40 per million token cloud API? Watch the break-even math step by step: at 10% GPU utilization, renting your own GPU costs 3.8x MORE than the cloud API! Once traffic keeps the GPU busy past ~45% utilization, self-hosting becomes cheaper.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Cloud API vs. Self-Hosted Break-Even" data-notes="Should we rent a $3/hour GPU or just pay a $0.40 per million token cloud API? Let's watch the break-even math step by step: at 10% GPU utilization, renting our own GPU costs 3.8x MORE than the cloud API! Once traffic keeps the GPU busy past ~45% utilization, self-hosting becomes cheaper.">
           <div class="slide-copy">
             <div class="eyebrow">Break-Even Simulator</div>
             <h2>When does <span class="accent">self-hosting beat Cloud APIs</span>?</h2>
-            <p class="lede">An idle rented GPU burns cash 24/7—you only win when steady traffic keeps utilization high.</p>
+            <p class="lede">An idle rented GPU burns cash 24/7—we only win when steady traffic keeps utilization high.</p>
           </div>
           <div class="sandbox-box" id="ep7-be-box">
             <div class="demo-bar" id="ep7-be-bar">
@@ -1305,7 +1313,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&amp;A: Open Weights, MoE &amp; VRAM Math" data-notes="Let's practice three senior-engineer interview questions on open weights, quantization, and serving economics.&#10;&#10;Question 1: When does self-hosting an open-weight model actually beat cloud APIs on cost? Answer: Only when steady traffic keeps your GPU busy past roughly 50 to 70 percent utilization—plus enough volume to cover ops and failover replicas. At 10% spiky traffic, an idle GPU costs 3 to 5 times more per token than a serverless API.&#10;&#10;Question 2: How do you size GPU memory for a 70-billion-parameter model serving 16 concurrent 32k-context users? Answer: Never size by model weights alone. A 4-bit 70B model needs about 42 GB for weights, plus roughly 10 GB of KV cache per user—so 16 users add 160 GB of notes on top. With 15% safety headroom, you need around 230 GB total, meaning three or four 80 GB GPUs unless you quantize the KV cache.&#10;&#10;Question 3: Why does an MoE model decode faster than a same-size dense model, and what's the catch? Answer: Because token generation is limited by how fast the GPU streams weights from memory, reading only the 13B or 37B active weights runs much faster than reading all 70B+ weights—yet you still pay the full memory capacity cost for every parameter sitting in VRAM.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&amp;A: Open Weights, MoE &amp; VRAM Math" data-notes="Let's practice three senior-engineer interview questions on open weights, quantization, and serving economics.&#10;&#10;Question 1: When does self-hosting an open-weight model actually beat cloud APIs on cost? Answer: Only when steady traffic keeps our GPU busy past roughly 50 to 70 percent utilization—plus enough volume to cover ops and failover replicas. At 10% spiky traffic, an idle GPU costs 3 to 5 times more per token than a serverless API.&#10;&#10;Question 2: How do we size GPU memory for a 70-billion-parameter model serving 16 concurrent 32k-context users? Answer: We never want to size by model weights alone. A 4-bit 70B model needs about 42 GB for weights, plus roughly 10 GB of KV cache per user, so 16 users add 160 GB of notes on top. With 15% safety headroom, we need around 230 GB total, meaning three or four 80 GB GPUs unless we quantize the KV cache.&#10;&#10;Question 3: Why does an MoE model decode faster than a same-size dense model, and what's the catch? Answer: Because token generation is limited by how fast the GPU streams weights from memory, reading only the 13B or 37B active weights runs much faster than reading all 70B+ weights, yet we still pay the full memory capacity cost for every parameter sitting in VRAM.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 capacity &amp; economics questions <span class="accent">to nail</span></h2>
@@ -1319,7 +1327,7 @@
             </div>
             <div class="compare-card cool-card">
               <span class="compare-tag">Q2 · Concurrency VRAM</span>
-              <h3>How do you size VRAM for 70B Q4 at 16 concurrent 32k users?</h3>
+              <h3>How do we size VRAM for 70B Q4 at 16 concurrent 32k users?</h3>
               <p>42 GB weights + 16 × (<code>320 KiB/tok × 32k</code> = 10 GB KV) = 202 GB; × 1.15 CUDA headroom ≈ <strong>232 GB</strong> (3×–4× 80 GB GPUs, or halve KV via FP8 KV-cache quantization).</p>
             </div>
             <div class="compare-card">
@@ -1330,11 +1338,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary &amp; Next Steps" data-notes="Let's recap the key takeaways. Open-weight models let you leave the locked restaurant and run your own kitchen—giving you data sovereignty, frozen checkpoints, and LoRA customizability once you audit each repo's LICENSE, config.json, and chat_template. Standardize on safetensors for GPU serving, GGUF K-quants for CPU/Metal, and AWQ—activation-aware scaling—or GPTQ—Hessian inverse—for 4-bit GPU clusters. Remember that in MoE models total_params dictate VRAM while active_params dictate bandwidth-bound decode speed .&#10;&#10;Finally, size every GPU cluster by adding static weights plus reserved seats for every concurrent user's KV cache, and compare break-even utilization honestly against serverless APIs. Ready to run these weights locally, scale them on vLLM, or even run them inside a browser tab? Check out our standalone deep dive on Local &amp; Self-Hosted Inference.">
+        <section class="slide visual-slide" data-title="Summary &amp; Next Steps" data-notes="Let's recap the key takeaways. Open-weight models let us leave the locked restaurant and run our own kitchen—giving us data sovereignty, frozen checkpoints, and LoRA customizability once we audit each repo's LICENSE, config.json, and chat_template. We can standardize on safetensors for GPU serving, GGUF K-quants for CPU/Metal, and AWQ, activation-aware scaling, or GPTQ, Hessian inverse, for 4-bit GPU clusters, keeping in mind that in MoE models total_params dictate VRAM while active_params dictate bandwidth-bound decode speed.&#10;&#10;Finally, let's size every GPU cluster by adding static weights plus reserved seats for every concurrent user's KV cache, and compare break-even utilization honestly against serverless APIs. Ready to run these weights locally, scale them on vLLM, or even run them inside a browser tab? Let's check out our standalone deep dive on Local &amp; Self-Hosted Inference.">
           <div class="slide-copy">
             <div class="eyebrow">Summary</div>
             <h2>Weights &amp; VRAM sized. <span class="accent">Ready to run anywhere.</span></h2>
-            <p class="lede">You can now audit licenses, distinguish AWQ/GPTQ/GGUF, size MoE bandwidth vs. VRAM, and plan multi-user capacity.</p>
+            <p class="lede">We can now audit licenses, distinguish AWQ/GPTQ/GGUF, size MoE bandwidth vs. VRAM, and plan multi-user capacity.</p>
             <p class="closing-note">Ready to put quantized weights into motion? Watch our standalone deep dive on Running Models Locally &amp; in Production (Ollama, LM Studio, vLLM, Transformers.js).</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#llm">Practice in Web Sandbox →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a></div>
           </div>
@@ -1381,8 +1389,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1403,7 +1417,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"07-open-weights-huggingface-and-quantization.html","ytTitle":"Open-Weight AI, Hugging Face & Quantization VRAM Math (FP16 vs 4-Bit)","bullets":["Llama, Qwen, DeepSeek, Mistral & Gemma licenses","Safetensors vs. GGUF vs. AWQ/GPTQ formats","Exact VRAM sizing for weights + multi-user KV cache","Self-hosting utilization break-even vs. cloud APIs","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"07-open-weights-huggingface-and-quantization.html","ytTitle":"How 4-Bit Quantization Fits Huge Open Models on One GPU","bullets":["Llama, Qwen, DeepSeek, Mistral & Gemma licenses","Safetensors vs. GGUF vs. AWQ/GPTQ formats","Exact VRAM sizing for weights + multi-user KV cache","Self-hosting utilization break-even vs. cloud APIs","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1428,6 +1442,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1571,7 +1615,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1611,7 +1655,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

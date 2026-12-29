@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -866,7 +874,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Audio & Real-Time Voice Agents" data-notes="Think about the last time you called an automated support line and there was a two-second gap of dead air after every sentence you said. By second one, you wondered if it heard you. By second two, you started saying 'Hello?'—right as the bot finally started talking over you. Text chatbots can wait two seconds for their first word without anyone blinking. Voice cannot. Human conversation runs on razor-thin 300-millisecond turn-taking cues. In this standalone deep dive, you'll see the strict half-second latency budget behind natural voice Artificial Intelligence (AI), compare passing whispered notes down a cascaded relay line against a direct live Speech-to-Speech phone call over Web Real-Time Communication (WebRTC), stream sentences like a simultaneous translator, engineer instant barge-in interruptions, and mask slow API lookups without awkward silence.">
+        <section class="slide active title-slide visual-slide" data-title="Audio & Real-Time Voice Agents" data-notes="Let's think about the last time we called an automated support line and there was a two-second gap of dead air after every sentence we said. By second one, we wondered if it heard us. By second two, we started saying 'Hello?'—right as the bot finally started talking over us. Text chatbots can wait two seconds for their first word without anyone blinking. Voice cannot. Human conversation runs on razor-thin 300-millisecond turn-taking cues. In this standalone deep dive, we'll explore the strict half-second latency budget behind natural voice Artificial Intelligence (AI), compare passing whispered notes down a cascaded relay line against a direct live Speech-to-Speech phone call over Web Real-Time Communication (WebRTC), stream sentences like a simultaneous translator, engineer instant barge-in interruptions, and mask slow API lookups without awkward silence.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1>Audio, Speech-to-Text &amp; <span class="accent">Real-Time Voice Agents</span></h1>
@@ -923,11 +931,11 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="The Voice Latency Budget" data-notes="Why do so many voice demos feel robotic or frustrating? Because human beings expect a conversational response within roughly 200 to 500 milliseconds after they finish speaking. Around 800 milliseconds, speakers start talking again thinking you missed them—causing awkward double-talk. Past 1.2 seconds, the caller assumes the line dropped and says 'Hello, are you still there?' Look at the math: if your Voice Activity Detector—VAD—the gatekeeper listening for when you stop talking—waits 400ms for silence, Speech-to-Text takes 200ms, your Large Language Model (LLM) takes 450ms to first token, and Text-to-Speech takes 250ms to first audio byte, you already burned 1,300ms before the caller hears a single syllable.">
+        <section class="slide cinematic-slide" data-title="The Voice Latency Budget" data-notes="Why do so many voice demos feel robotic or frustrating? Because human beings expect a conversational response within roughly 200 to 500 milliseconds after they finish speaking. Around 800 milliseconds, speakers start talking again thinking we missed them, causing awkward double-talk. Past 1.2 seconds, the caller assumes the line dropped and says 'Hello, are you still there?' Let's look at the math: if our Voice Activity Detector, VAD, the gatekeeper listening for when a speaker stops talking, waits 400ms for silence, Speech-to-Text takes 200ms, our Large Language Model (LLM) takes 450ms to first token, and Text-to-Speech takes 250ms to first audio byte, we've already burned 1,300ms before the caller hears a single syllable.">
           <div class="cinematic-heading">
             <div class="eyebrow">The Latency Wall</div>
             <h1>Human turn-taking expects <span class="accent">&lt;500ms</span>. Above 1.2s, calls break.</h1>
-            <p class="lede">Every stage in your audio path competes inside a razor-thin half-second budget from user silence to first speaker byte.</p>
+            <p class="lede">Every stage in our audio path competes inside a razor-thin half-second budget from user silence to first speaker byte.</p>
           </div>
           <figure class="cinematic-scene" aria-label="Voice latency scale showing sub-500ms natural turn-taking, 800ms double-talk zone, and 1200ms broken conversation">
             <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
@@ -969,11 +977,11 @@
               <circle class="svg-packet" r="6"><animateMotion dur="2.2s" repeatCount="indefinite" path="M60 282 H940"/></circle>
               <text x="500" y="308" text-anchor="middle" fill="#aab4c4" font-size="11.5">Mouth-to-Ear Latency = VAD + STT + LLM TTFT + TTS TTFB + Transport</text>
             </svg>
-            <figcaption>You only hit sub-500ms voice UX when every stage streams incrementally instead of waiting for completion.</figcaption>
+            <figcaption>We only hit sub-500ms voice UX when every stage streams incrementally instead of waiting for completion.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Exact Voice Latency Budget & Transport Tradeoffs" data-notes="Let's sum the exact millisecond budget of a real-world cascaded voice pipeline. Even with fast streaming providers, Endpointing takes roughly 150ms, Streaming Speech-to-Text (STT) takes 160ms, LLM Time-to-First-Token takes 220ms, and Streaming Text-to-Speech (TTS) Time-to-First-Byte takes 120ms—summing to ~650ms of pure processing before you even count network transit. That leaves almost zero room for transport stalls, which is why protocol choice on the last mile is critical. Over raw WebSockets, which run on Transmission Control Protocol (TCP), a single dropped packet on a jittery cellular train forces the kernel to pause all newer audio packets until the lost packet is retransmitted—a stall called TCP head-of-line blocking that adds 300 to 800 milliseconds of robotic lag. WebRTC over User Datagram Protocol (UDP) solves this: it skips stale lost frames, uses Opus Packet Loss Concealment to smooth 20ms gaps, and keeps live voice flowing.">
+        <section class="slide visual-slide" data-title="Exact Voice Latency Budget & Transport Tradeoffs" data-notes="Let's sum the exact millisecond budget of a real-world cascaded voice pipeline. Even with fast streaming providers, Endpointing takes roughly 150ms, Streaming Speech-to-Text (STT) takes 160ms, LLM Time-to-First-Token takes 220ms, and Streaming Text-to-Speech (TTS) Time-to-First-Byte takes 120ms, summing to ~650ms of pure processing before we even count network transit. That leaves almost zero room for transport stalls, which is why protocol choice on the last mile is critical. Over raw WebSockets, which run on Transmission Control Protocol (TCP), a single dropped packet on a jittery cellular train forces the kernel to pause all newer audio packets until the lost packet is retransmitted, a stall called TCP head-of-line blocking that adds 300 to 800 milliseconds of robotic lag. WebRTC over User Datagram Protocol (UDP) solves this: it skips stale lost frames, uses Opus Packet Loss Concealment to smooth 20ms gaps, and keeps live voice flowing.">
           <div class="slide-copy">
             <div class="eyebrow">Latency Math &amp; Transport</div>
             <h2>Exact latency budget &amp; <span class="accent">WebRTC vs. WebSockets</span></h2>
@@ -1021,7 +1029,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Architecture 1: The Cascaded Voice Pipeline" data-notes="The most widely deployed production architecture is the Cascaded Voice Pipeline—think of it like passing whispered notes down a four-person relay line. Person 1—Voice Activity Detection, like Silero VAD—listens for silence so we skip empty frames and detect turn endings fast. Person 2—streaming Speech-to-Text like Deepgram Nova or Whisper—scribbles live words over a WebSocket before you even finish talking. Person 3—a fast streaming LLM—drafts the reply token by token. Person 4—a streaming Text-to-Speech engine like Cartesia or ElevenLabs Turbo—reads those words aloud as Pulse-Code Modulation (PCM) or Opus audio back to the caller.">
+        <section class="slide visual-slide" data-title="Architecture 1: The Cascaded Voice Pipeline" data-notes="The most widely deployed production architecture is the Cascaded Voice Pipeline—we can think of it like passing whispered notes down a four-person relay line. Person 1, Voice Activity Detection, like Silero VAD, listens for silence so we skip empty frames and detect turn endings fast. Person 2, streaming Speech-to-Text like Deepgram Nova or Whisper, scribbles live words over a WebSocket before the caller even finishes talking. Person 3, a fast streaming LLM, drafts the reply token by token. Person 4, a streaming Text-to-Speech engine like Cartesia or ElevenLabs Turbo, reads those words aloud as Pulse-Code Modulation (PCM) or Opus audio back to the caller.">
           <div class="slide-copy">
             <div class="eyebrow">Architecture 1</div>
             <h2>The <span class="accent">Cascaded</span> Voice Pipeline</h2>
@@ -1036,7 +1044,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Sentence-Chunked TTS Pipelining" data-notes="If you wait to buffer an entire 40-word LLM response before sending it to Text-to-Speech, your caller sits in dead silence for over two seconds. The critical trick in cascaded voice systems is working like a simultaneous translator at an international summit—speaking Sentence 1 into the microphone while still listening to Sentence 2. As LLM tokens stream in, a lightweight buffer watches for punctuation boundaries like periods, question marks, or exclamation points. The instant Sentence 1 finishes, it ships straight into the persistent TTS WebSocket and begins playing through the speaker while the LLM is still generating Sentence 2 and Sentence 3 in parallel.">
+        <section class="slide visual-slide" data-title="Sentence-Chunked TTS Pipelining" data-notes="If we wait to buffer an entire 40-word LLM response before sending it to Text-to-Speech, our caller sits in dead silence for over two seconds. The critical trick in cascaded voice systems is working like a simultaneous translator at an international summit—speaking Sentence 1 into the microphone while still listening to Sentence 2. As LLM tokens stream in, a lightweight buffer watches for punctuation boundaries like periods, question marks, or exclamation points. The instant Sentence 1 finishes, it ships straight into the persistent TTS WebSocket and begins playing through the speaker while the LLM is still generating Sentence 2 and Sentence 3 in parallel.">
           <div class="slide-copy">
             <div class="eyebrow">Pipelining Trick</div>
             <h2>Speak Sentence 1 while the LLM writes <span class="accent">Sentence 2</span></h2>
@@ -1079,7 +1087,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Architecture 2: Native Speech-to-Speech" data-notes="Architecture 2 swaps the whispered-note relay line for a direct live phone call. Native Speech-to-Speech models—like the OpenAI Realtime Application Programming Interface (API) and Gemini Multimodal Live—accept raw audio tokens straight into a single multimodal transformer and emit raw audio tokens directly back out over WebRTC or WebSockets. Because there is no separate transcription hop or speech-synthesis hop, latency drops to roughly 300 milliseconds. Even more importantly, the model literally hears vocal emotion, sarcasm, hesitation, sighs, and background urgency that plain text transcripts throw away.">
+        <section class="slide cinematic-slide" data-title="Architecture 2: Native Speech-to-Speech" data-notes="Architecture 2 swaps the whispered-note relay line for a direct live phone call. Native Speech-to-Speech models, like the OpenAI Realtime Application Programming Interface (API) and Gemini Multimodal Live, accept raw audio tokens straight into a single multimodal transformer and emit raw audio tokens directly back out over WebRTC or WebSockets. Because there is no separate transcription hop or speech-synthesis hop, latency drops to roughly 300 milliseconds. Even more importantly, the model literally hears vocal emotion, sarcasm, hesitation, sighs, and background urgency that plain text transcripts throw away.">
           <div class="cinematic-heading">
             <div class="eyebrow">Architecture 2</div>
             <h1>Native Speech-to-Speech hits <span class="accent">~300ms</span> and hears emotion.</h1>
@@ -1119,7 +1127,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Cascaded vs. Native Speech-to-Speech Tradeoffs" data-notes="Should you choose the Cascaded relay line or a Native Speech-to-Speech direct call? In production, it comes down to four engineering tradeoffs. Cascaded pipelines are dramatically cheaper per minute, let you inspect and redact transcripts before hitting guardrails, give tighter control over complex Retrieval-Augmented Generation (RAG) and multi-step tool calling using stronger text models, and let you clone or swap any custom voice. Native Speech-to-Speech wins on raw sub-350ms conversational fluidity, emotional nuance, and built-in turn-taking, though at higher per-minute cost and trickier deterministic policy enforcement.">
+        <section class="slide visual-slide" data-title="Cascaded vs. Native Speech-to-Speech Tradeoffs" data-notes="Should we choose the Cascaded relay line or a Native Speech-to-Speech direct call? In production, it comes down to four engineering tradeoffs. Cascaded pipelines are dramatically cheaper per minute, let us inspect and redact transcripts before hitting guardrails, give tighter control over complex Retrieval-Augmented Generation (RAG) and multi-step tool calling using stronger text models, and let us clone or swap any custom voice. Native Speech-to-Speech wins on raw sub-350ms conversational fluidity, emotional nuance, and built-in turn-taking, though at higher per-minute cost and trickier deterministic policy enforcement.">
           <div class="slide-copy">
             <div class="eyebrow">Architecture Tradeoffs</div>
             <h2>Cascaded vs. <span class="accent">Native S2S</span></h2>
@@ -1149,11 +1157,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Engineering Barge-In and Interruption" data-notes="In a real conversation, if the other person interrupts with 'Wait, stop, wrong account,' you immediately stop mid-sentence the instant they speak over you. Nothing ruins a voice AI faster than a bot that keeps droning on for four more seconds anyway. Engineering crisp barge-in takes three coordinated actions the millisecond VAD detects user speech during playback: first, immediately flush the client's outbound audio buffer so the speaker goes quiet within 50 milliseconds; second, send cancel signals to any in-flight TTS and LLM streams so you stop paying for discarded words; and third, truncate the assistant's turn in conversation memory to only the words actually played before the interrupt.">
+        <section class="slide visual-slide" data-title="Engineering Barge-In and Interruption" data-notes="In a real conversation, if the other person interrupts with 'Wait, stop, wrong account,' we immediately stop mid-sentence the instant they speak over us. Nothing ruins a voice AI faster than a bot that keeps droning on for four more seconds anyway. Engineering crisp barge-in takes three coordinated actions the millisecond VAD detects user speech during playback: first, immediately flush the client's outbound audio buffer so the speaker goes quiet within 50 milliseconds; second, send cancel signals to any in-flight TTS and LLM streams so we stop paying for discarded words; and third, truncate the assistant's turn in conversation memory to only the words actually played before the interrupt.">
           <div class="slide-copy">
             <div class="eyebrow">Interruption Handling</div>
             <h2>Engineering instant <span class="accent">Barge-In</span></h2>
-            <p class="lede">Stop mid-sentence the instant a caller speaks over you—silence the speaker in &lt;50ms and rewind conversation memory cleanly.</p>
+            <p class="lede">Stop mid-sentence the instant a caller speaks over we—silence the speaker in &lt;50ms and rewind conversation memory cleanly.</p>
             <ul class="takeaway-list">
               <li>Keep VAD listening continuously while the bot is speaking</li>
               <li>Track exact <code>ms_played</code> so context keeps only spoken words</li>
@@ -1193,7 +1201,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Echo Cancellation, Noise and Semantic Endpointing" data-notes="Real-world audio is messy. If your microphone picks up the agent's own voice coming out of the laptop speaker, your VAD triggers a false barge-in and the agent interrupts itself infinitely—so client-side Acoustic Echo Cancellation is mandatory.&#10;&#10;Second, café chatter or keyboard clicks require noise suppression and tuned VAD energy thresholds.&#10;&#10;Third, simple silence timers fail when a caller pauses mid-sentence saying 'My account number is... um...': semantic endpointing uses a tiny turn-prediction model to distinguish 'thinking pause' from 'finished speaking.'">
+        <section class="slide visual-slide" data-title="Echo Cancellation, Noise and Semantic Endpointing" data-notes="Real-world audio is messy. If our microphone picks up the agent's own voice coming out of the laptop speaker, our VAD triggers a false barge-in and the agent interrupts itself infinitely—so client-side Acoustic Echo Cancellation is mandatory.&#10;&#10;Second, café chatter or keyboard clicks require noise suppression and tuned VAD energy thresholds.&#10;&#10;Third, simple silence timers fail when a caller pauses mid-sentence saying 'My account number is... um...': semantic endpointing uses a tiny turn-prediction model to distinguish 'thinking pause' from 'finished speaking.'">
           <div class="slide-copy">
             <div class="eyebrow">Acoustic Engineering</div>
             <h2>Echo, café noise &amp; <span class="accent">smart endpointing</span></h2>
@@ -1218,7 +1226,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Async Tool Calling and Filler UX" data-notes="What happens when a caller asks 'Can you check the status of my reimbursement?' and your finance API takes 1.4 seconds to respond? In a voice call, 1.4 seconds of complete silence feels broken. Think of a helpful travel desk clerk who says 'Sure, let me pull up your payout—just a second' while already looking up the ledger. That is asynchronous tool execution paired with conversational filler User Experience (UX): the LLM immediately emits a short spoken bridge phrase while firing the API request concurrently in the background. By the time TTS finishes speaking that two-second acknowledgment, the database JavaScript Object Notation (JSON) has already returned and the model seamlessly speaks the real answer.">
+        <section class="slide visual-slide" data-title="Async Tool Calling and Filler UX" data-notes="What happens when a caller asks 'Can you check the status of my reimbursement?' and our finance API takes 1.4 seconds to respond? In a voice call, 1.4 seconds of complete silence feels broken. We can think of a helpful travel desk clerk who says 'Sure, let me pull up your payout—just a second' while already looking up the ledger. That is asynchronous tool execution paired with conversational filler User Experience (UX): the LLM immediately emits a short spoken bridge phrase while firing the API request concurrently in the background. By the time TTS finishes speaking that two-second acknowledgment, the database JavaScript Object Notation (JSON) has already returned and the model seamlessly speaks the real answer.">
           <div class="slide-copy">
             <div class="eyebrow">Latency Masking</div>
             <h2>Async tool calls + <span class="accent">filler UX</span></h2>
@@ -1259,7 +1267,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Sentence-Chunked Streaming Loop" data-notes="If you wait for the LLM to finish a 4-sentence reply before starting text-to-speech, users stare at dead silence for 3+ seconds. Instead, send each completed sentence to TTS immediately as it streams out, cutting Time-To-First-Audio under 500ms!">
+        <section class="slide visual-slide" data-title="Worked Code: Sentence-Chunked Streaming Loop" data-notes="If we wait for the LLM to finish a 4-sentence reply before starting text-to-speech, users stare at dead silence for 3+ seconds. Instead, we can send each completed sentence to TTS immediately as it streams out, cutting Time-To-First-Audio under 500ms!">
           <div class="slide-copy">
             <div class="eyebrow">Voice Streaming</div>
             <h2>Stream LLM sentences <span class="accent">into TTS</span></h2>
@@ -1279,7 +1287,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Production Media Edge: WebRTC SFUs & Server WebSockets" data-notes="In production, you get the best of both transports by splitting the network path at a media edge server—like LiveKit or Daily. Browser and mobile clients connect to the nearest edge Point of Presence (PoP) over WebRTC—UDP, Secure Real-time Transport Protocol (SRTP) encryption, Session Traversal Utilities for NAT (STUN)/Traversal Using Relays around NAT (TURN) traversal, and adaptive Opus jitter buffers—so flaky Wi-Fi or cellular packets never trigger TCP head-of-line stalls. Inside the cloud datacenter, your agent worker communicates with Deepgram, LLM endpoints, and Cartesia over clean, persistent server-to-server WebSockets where packet loss is near zero.">
+        <section class="slide visual-slide" data-title="Production Media Edge: WebRTC SFUs & Server WebSockets" data-notes="In production, we get the best of both transports by splitting the network path at a media edge server, like LiveKit or Daily. Browser and mobile clients connect to the nearest edge Point of Presence (PoP) over WebRTC. UDP, Secure Real-time Transport Protocol (SRTP) encryption, Session Traversal Utilities for NAT (STUN)/Traversal Using Relays around NAT (TURN) traversal, and adaptive Opus jitter buffers, so flaky Wi-Fi or cellular packets never trigger TCP head-of-line stalls. Inside the cloud datacenter, our agent worker communicates with Deepgram, LLM endpoints, and Cartesia over clean, persistent server-to-server WebSockets where packet loss is near zero.">
           <div class="slide-copy">
             <div class="eyebrow">Production Topology</div>
             <h2>Split the path: <span class="accent">WebRTC edge</span> + server WebSockets</h2>
@@ -1299,7 +1307,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Voice Systems" data-notes="Here are two classic senior voice-AI interview questions.&#10;&#10;First: how do you prevent a voice agent from cutting users off mid-thought when they pause to say 'um...'? Fixed 300-millisecond VAD silence timers fail because humans pause mid-clause while thinking. The fix is two-stage semantic endpointing: combine fast acoustic Silero VAD with a lightweight turn-prediction model that reads the streaming STT partial transcript and prosody. When a phrase ends with incomplete grammar or a filled pause like 'My order number is... um...', extend the wait window to 900 or 1,200 milliseconds; when syntax and falling pitch signal completion, fire immediately at 150ms.&#10;&#10;Second: compare Cascaded STT-LLM-TTS against Native Speech-to-Speech on cost, compliance, and tool accuracy. Cascaded runs 3× to 5× cheaper per minute, lets you inspect and redact Personally Identifiable Information (PII) in text before TTS ever speaks a word, and uses stronger text models for complex JSON tools and RAG—while Native Speech-to-Speech (S2S) wins on ~300ms latency and reading vocal emotion.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Voice Systems" data-notes="Here are two classic senior voice-AI interview questions.&#10;&#10;First: how do we prevent a voice agent from cutting users off mid-thought when they pause to say 'um...'? Fixed 300-millisecond VAD silence timers fail because humans pause mid-clause while thinking. The fix is two-stage semantic endpointing: we combine fast acoustic Silero VAD with a lightweight turn-prediction model that reads the streaming STT partial transcript and prosody. When a phrase ends with incomplete grammar or a filled pause like 'My order number is... um...', we extend the wait window to 900 or 1,200 milliseconds; when syntax and falling pitch signal completion, we fire immediately at 150ms.&#10;&#10;Second: let's compare Cascaded STT-LLM-TTS against Native Speech-to-Speech on cost, compliance, and tool accuracy. Cascaded runs 3× to 5× cheaper per minute, lets us inspect and redact Personally Identifiable Information (PII) in text before TTS ever speaks a word, and uses stronger text models for complex JSON tools and RAG—while Native Speech-to-Speech (S2S) wins on ~300ms latency and reading vocal emotion.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>Turn-taking &amp; <span class="accent">architecture tradeoffs</span></h2>
@@ -1312,7 +1320,7 @@
           <div class="compare-grid">
             <div class="compare-card highlight">
               <span class="compare-tag">Q1 · Turn Detection</span>
-              <h3>How do you stop cutting users off when they pause to say &quot;um...&quot;?</h3>
+              <h3>How do we stop cutting users off when they pause to say &quot;um...&quot;?</h3>
               <p><strong>Semantic Endpointing:</strong> Combine Silero VAD with a turn-classifier on streaming STT partials + prosody.<br>If syntax is open (<code>&quot;My account is... um...&quot;</code>), stretch patience to <code>900–1,200ms</code>; on complete clauses (<code>&quot;Yes, cancel it.&quot;</code>), trigger at <code>~150ms</code>.</p>
             </div>
             <div class="compare-card cool-card">
@@ -1323,7 +1331,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Profiler: Voice Latency & Barge-In" data-notes="See how every millisecond adds up in a real-time voice turn: STT takes ~180ms, LLM first sentence ~220ms, and TTS first audio ~120ms for a 520ms total—and when the caller interrupts mid-sentence, barge-in cancels active audio in under 50ms!">
+        <section class="slide visual-slide" data-title="Live Profiler: Voice Latency & Barge-In" data-notes="Let's see how every millisecond adds up in a real-time voice turn: STT takes ~180ms, LLM first sentence ~220ms, and TTS first audio ~120ms for a 520ms total—and when the caller interrupts mid-sentence, barge-in cancels active audio in under 50ms!">
           <div class="slide-copy">
             <div class="eyebrow">Voice Profiler</div>
             <h2>Profile <span class="accent">520ms voice turns</span> &amp; barge-in</h2>
@@ -1339,11 +1347,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary and Where to Explore Next" data-notes="Let's recap what we covered. Real-time voice demands under 500 milliseconds from user silence to first audio playback. In a cascaded relay-line pipeline, overlapping LLM token generation with sentence-chunked TTS—like a simultaneous translator—slashes perceived delay dramatically. Native Speech-to-Speech acts like a direct live phone call over WebRTC, hitting ~300ms and preserving vocal emotion, while cascaded pipelines remain unbeatable for cost, compliance inspection, and complex tool reliability. Always engineer instant barge-in with buffer flushing and turn truncation, enable echo cancellation, and mask slow API tools with async filler phrases. Want to customize how your models behave and speak next? Check out our standalone deep dive on Fine-Tuning, Low-Rank Adaptation (LoRA), Quantized Low-Rank Adaptation (QLoRA), and Direct Preference Optimization (DPO) Alignment.">
+        <section class="slide visual-slide" data-title="Summary and Where to Explore Next" data-notes="Let's recap what we covered. Real-time voice demands under 500 milliseconds from user silence to first audio playback. In a cascaded relay-line pipeline, overlapping LLM token generation with sentence-chunked TTS, like a simultaneous translator, slashes perceived delay dramatically. Native Speech-to-Speech acts like a direct live phone call over WebRTC, hitting ~300ms and preserving vocal emotion, while cascaded pipelines remain unbeatable for cost, compliance inspection, and complex tool reliability. We'll always want to engineer instant barge-in with buffer flushing and turn truncation, enable echo cancellation, and mask slow API tools with async filler phrases. Ready to customize how our models behave and speak next? Let's explore our standalone deep dive on Fine-Tuning, Low-Rank Adaptation (LoRA), Quantized Low-Rank Adaptation (QLoRA), and Direct Preference Optimization (DPO) Alignment.">
           <div class="slide-copy">
             <div class="eyebrow">Summary</div>
             <h2>Real-time voice built. <span class="accent">Ready for callers.</span></h2>
-            <p class="lede">You can now design sub-500ms voice architectures, handle messy interruptions, and choose between Cascaded and Native S2S.</p>
+            <p class="lede">We can now design sub-500ms voice architectures, handle messy interruptions, and choose between Cascaded and Native S2S.</p>
             <p class="closing-note">Want to customize model behavior next? Explore our standalone deep dive on Fine-Tuning, LoRA, QLoRA &amp; DPO Alignment.</p>
             <div class="practice-bar"><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../whiteboard.html">Whiteboard →</a></div>
           </div>
@@ -1390,8 +1398,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1412,7 +1426,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"22-audio-and-realtime-voice-agents.html","ytTitle":"Real-Time Voice AI Agents Under 500ms: Whisper, Streaming TTS & WebRTC","bullets":["Cascaded (VAD → STT → LLM → sentence TTS) pipeline","Native WebRTC Speech-to-Speech (~300ms latency)","Engineering barge-in interruptions & audio buffer flush","Handling noisy audio, echo & async tool-call fillers","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"22-audio-and-realtime-voice-agents.html","ytTitle":"Building a Real-Time Voice AI Agent Under 500ms","bullets":["Cascaded (VAD → STT → LLM → sentence TTS) pipeline","Native WebRTC Speech-to-Speech (~300ms latency)","Engineering barge-in interruptions & audio buffer flush","Handling noisy audio, echo & async tool-call fillers","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1437,6 +1451,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1580,7 +1624,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1620,7 +1664,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

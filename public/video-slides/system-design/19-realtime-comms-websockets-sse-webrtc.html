@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Real-Time Comms: WebSockets, SSE &amp; WebRTC" data-notes="Users expect live dashboards, Artificial Intelligence (AI) token streams, collaborative docs, and crisp video calls without ever hitting browser refresh. Yet pushing updates across millions of open sockets breaks every assumption of stateless request-response Hypertext Transfer Protocol (HTTP). In this deep dive, we trace the full spectrum of real-time transport: why naive short polling melts servers during live events, how Server-Sent Events push over HTTP/2 with automatic Last-Event-ID recovery, how WebSockets upgrade into full-duplex binary frames with heartbeat pings, how Linux epoll, file-descriptor limits, Layer-4 balancing, and Redis Pub/Sub or NATS backplanes scale to millions of sockets, why slow subway riders trigger out-of-memory crashes unless you drop stale buffers, and how Web Real-Time Communication (WebRTC) punches through Network Address Translators (NATs) using Session Description Protocol (SDP), Interactive Connectivity Establishment (ICE), Session Traversal Utilities for NAT (STUN), and Traversal Using Relays around NAT (TURN) relays.">
+        <section class="slide active title-slide visual-slide" data-title="Real-Time Comms: WebSockets, SSE &amp; WebRTC" data-notes="Users expect live dashboards, Artificial Intelligence (AI) token streams, collaborative docs, and crisp video calls without ever hitting browser refresh. Yet pushing updates across millions of open sockets breaks every assumption of stateless request-response Hypertext Transfer Protocol (HTTP). In this deep dive, we trace the full spectrum of real-time transport: why naive short polling melts servers during live events, how Server-Sent Events push over HTTP/2 with automatic Last-Event-ID recovery, how WebSockets upgrade into full-duplex binary frames with heartbeat pings, how Linux epoll, file-descriptor limits, Layer-4 balancing, and Redis Pub/Sub or NATS backplanes scale to millions of sockets, why slow subway riders trigger out-of-memory crashes unless we drop stale buffers, and how Web Real-Time Communication (WebRTC) punches through Network Address Translators (NATs) using Session Description Protocol (SDP), Interactive Connectivity Establishment (ICE), Session Traversal Utilities for NAT (STUN), and Traversal Using Relays around NAT (TURN) relays.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Real-Time Comms: <span class="accent">WebSockets, SSE</span> &amp; WebRTC</h1>
@@ -907,10 +915,10 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: The Overtime Polling Meltdown" data-notes="Imagine a championship overtime thriller with 1.2 million fans watching the live scoreboard page. Whoever built the score widget set a JavaScript setInterval polling GET /api/score every single second. Even when zero goals are scored for twenty straight minutes, 1.2 million browsers slam the origin with 1.2 million HTTP requests every second—ninety-nine percent returning empty 'nothing changed' payloads wrapped in 800-byte cookie headers! Worse, mobile browsers on spotty stadium Wi-Fi repeatedly drop connections and re-run expensive Transport Layer Security (TLS) handshakes. Within minutes, load balancer Central Processing Unit (CPU) saturates parsing redundant headers, leaving fans staring at spinners right as the winning shot drops.">
+        <section class="slide cinematic-slide" data-title="Outage Story: The Overtime Polling Meltdown" data-notes="Let's imagine a championship overtime thriller with 1.2 million fans watching the live scoreboard page. Whoever built the score widget set a JavaScript setInterval polling GET /api/score every single second. Even when zero goals are scored for twenty straight minutes, 1.2 million browsers slam the origin with 1.2 million HTTP requests every second—ninety-nine percent returning empty 'nothing changed' payloads wrapped in 800-byte cookie headers! Worse, mobile browsers on spotty stadium Wi-Fi repeatedly drop connections and re-run expensive Transport Layer Security (TLS) handshakes. Within minutes, load balancer Central Processing Unit (CPU) saturates parsing redundant headers, leaving fans staring at spinners right as the winning shot drops.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Anatomy</div>
-            <h1>1.2M clients short-polling every second <span class="rose">DDoS your own origin.</span></h1>
+            <h1>1.2M clients short-polling every second <span class="rose">DDoS our own origin.</span></h1>
             <p class="lede">99% of short-poll requests carry empty responses—yet still burn 800B HTTP headers, TLS handshakes, and origin worker threads.</p>
           </div>
           <figure class="cinematic-scene" aria-label="Push transports (SSE &amp; WebSockets) stay silent until a score actually changes, cutting wasted bandwidth by 99%.">
@@ -950,7 +958,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Knocking vs. Intercom vs. Walkie-Talkie" data-notes="An everyday mental model separates all four communication models instantly. Short Polling is a kid knocking on your door every five seconds asking, 'Are we there yet?'—exhausting for both sides. Long Polling is leaving the door open until you actually have an answer, then immediately stepping back out and knocking again. Server-Sent Events are a one-way building intercom: the front desk broadcasts announcements continuously to everyone listening, and if your speaker flickers out for a moment, it tells the desk the last announcement number you heard. WebSockets are an open phone call where both sides speak simultaneously at full speed. And WebRTC is handing two people direct walkie-talkies so their audio never detours through headquarters.">
+        <section class="slide visual-slide" data-title="Analogy: Knocking vs. Intercom vs. Walkie-Talkie" data-notes="An everyday mental model separates all four communication models instantly. Short Polling is a kid knocking on our door every five seconds asking, 'Are we there yet?'—exhausting for both sides. Long Polling is leaving the door open until we actually have an answer, then immediately stepping back out and knocking again. Server-Sent Events are a one-way building intercom: the front desk broadcasts announcements continuously to everyone listening, and if our speaker flickers out for a moment, it tells the desk the last announcement number we heard. WebSockets are an open phone call where both sides speak simultaneously at full speed. And WebRTC is handing two people direct walkie-talkies so their audio never detours through headquarters.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Knocking, <span class="cool">Intercom,</span> Phone Call &amp; <span class="accent">Walkie-Talkie</span></h2>
@@ -996,7 +1004,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="Comparing Polling, Long Polling, SSE &amp; WebSockets" data-notes="Compare the four HTTP-adjacent patterns systematically before choosing. Short polling is fine for low-frequency thirty-second cron updates, yet wastes battery and bandwidth below five seconds. Long polling holds the HTTP request open until data arrives, eliminating empty responses, though every reply forces a brand-new HTTP request and header exchange. Server-Sent Events keep one clean text/event-stream open over HTTP/2, automatically reconnect on drops, and pass Last-Event-ID out of the box—ideal for Large Language Model (LLM) token streams, notifications, and live tickers. WebSockets unlock true bidirectional binary frames at just two bytes of framing overhead per packet—essential for chat, collaborative whiteboards, and multiplayer games.">
+        <section class="slide" data-title="Comparing Polling, Long Polling, SSE &amp; WebSockets" data-notes="Let's compare the four HTTP-adjacent patterns systematically before choosing. Short polling is fine for low-frequency thirty-second cron updates, yet wastes battery and bandwidth below five seconds. Long polling holds the HTTP request open until data arrives, eliminating empty responses, though every reply forces a brand-new HTTP request and header exchange. Server-Sent Events keep one clean text/event-stream open over HTTP/2, automatically reconnect on drops, and pass Last-Event-ID out of the box, ideal for Large Language Model (LLM) token streams, notifications, and live tickers. WebSockets unlock true bidirectional binary frames at just two bytes of framing overhead per packet, essential for chat, collaborative whiteboards, and multiplayer games.">
           <div class="eyebrow">Protocol Matrix</div>
           <h2>Polling vs. Long Polling vs. <span class="cool">SSE</span> vs. <span class="accent">WebSockets</span></h2>
           <div class="compare-grid">
@@ -1019,7 +1027,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="SSE Under the Hood: HTTP/2 &amp; Last-Event-ID" data-notes="Server-Sent Events (SSE) are the secret weapon for LLM token streaming, live order tracking, and stock tickers because they avoid WebSocket firewall headaches while working natively with HTTP/2. Under HTTP/1.1, browsers capped SSE at just six connections per domain—meaning opening seven tabs froze the seventh! Running SSE over HTTP/2 eliminates that limit completely by multiplexing up to one hundred concurrent streams over one Transmission Control Protocol (TCP) socket. Even better, every event carries an id field: if Wi-Fi drops for four seconds, the browser's EventSource automatically reconnects and attaches Last-Event-ID so your server replays missed events from Redis Streams without duplicate client code.">
+        <section class="slide visual-slide" data-title="SSE Under the Hood: HTTP/2 &amp; Last-Event-ID" data-notes="Server-Sent Events (SSE) are the secret weapon for LLM token streaming, live order tracking, and stock tickers because they avoid WebSocket firewall headaches while working natively with HTTP/2. Under HTTP/1.1, browsers capped SSE at just six connections per domain—meaning opening seven tabs froze the seventh! Running SSE over HTTP/2 eliminates that limit completely by multiplexing up to one hundred concurrent streams over one Transmission Control Protocol (TCP) socket. Even better, every event carries an id field: if Wi-Fi drops for four seconds, the browser's EventSource automatically reconnects and attaches Last-Event-ID so our server replays missed events from Redis Streams without duplicate client code.">
           <div class="slide-copy">
             <div class="eyebrow">Server-Sent Events</div>
             <h2>SSE + <span class="cool">HTTP/2</span> + Automatic <span class="accent">Last-Event-ID</span></h2>
@@ -1066,7 +1074,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="WebSockets: HTTP Upgrade &amp; Heartbeats" data-notes="A WebSocket begins life as a normal HTTP/1.1 GET request carrying Upgrade: websocket and Connection: Upgrade headers. Once the server answers HTTP 101 Switching Protocols, HTTP disappears and the raw TCP connection switches into lightweight full-duplex frames with just two bytes of framing header overhead! Here is the hidden trap: mobile NAT gateways and load balancers silently drop idle TCP mappings after sixty to ninety seconds without sending a TCP FIN packet—leaving ghost sockets stuck open on your server. Solve this with application-level PING/PONG heartbeat frames every twenty to thirty seconds; if two consecutive pongs miss, close the dead socket immediately.">
+        <section class="slide visual-slide" data-title="WebSockets: HTTP Upgrade &amp; Heartbeats" data-notes="A WebSocket begins life as a normal HTTP/1.1 GET request carrying Upgrade: websocket and Connection: Upgrade headers. Once the server answers HTTP 101 Switching Protocols, HTTP disappears and the raw TCP connection switches into lightweight full-duplex frames with just two bytes of framing header overhead! Here is the hidden trap: mobile NAT gateways and load balancers silently drop idle TCP mappings after sixty to ninety seconds without sending a TCP FIN packet—leaving ghost sockets stuck open on our server. We can solve this with application-level PING/PONG heartbeat frames every twenty to thirty seconds; if two consecutive pongs miss, we close the dead socket immediately.">
           <div class="slide-copy">
             <div class="eyebrow">Full-Duplex Transport</div>
             <h2>WebSocket <span class="accent">101 Upgrade</span> &amp; <span class="cool">PING/PONG</span> Liveness</h2>
@@ -1114,7 +1122,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Scaling to 1,000,000 Concurrent Sockets on Linux" data-notes="Can a single modern Linux server hold one million simultaneous open WebSockets? Yes—provided you bypass four classic kernel bottlenecks.&#10;&#10;First, thread-per-connection collapses instantly: one million threads at 1 MB stack each need one terabyte of Random Access Memory (RAM)! Instead, use event-driven non-blocking Input/Output (I/O) with epoll on Linux or kqueue on macOS, handling millions of file descriptors on just a handful of CPU-pinned event-loop threads in O(1) readiness time.&#10;&#10;Second, raise ulimit -n and sysctl fs.file-max well above one million.&#10;&#10;Third, size kernel TCP receive and send buffers tightly around 16 to 32 KB per socket so one million connections fit inside ~25 GB of RAM.&#10;&#10;Fourth, remember outbound upstream connections hit a 65k ephemeral port limit per target Internet Protocol (IP) unless you bind multiple local IPs.">
+        <section class="slide visual-slide" data-title="Scaling to 1,000,000 Concurrent Sockets on Linux" data-notes="Can a single modern Linux server hold one million simultaneous open WebSockets? Yes—provided we bypass four classic kernel bottlenecks.&#10;&#10;First, thread-per-connection collapses instantly: one million threads at 1 MB stack each need one terabyte of Random Access Memory (RAM)! Instead, we use event-driven non-blocking Input/Output (I/O) with epoll on Linux or kqueue on macOS, handling millions of file descriptors on just a handful of CPU-pinned event-loop threads in O(1) readiness time.&#10;&#10;Second, we raise ulimit -n and sysctl fs.file-max well above one million.&#10;&#10;Third, we size kernel TCP receive and send buffers tightly around 16 to 32 KB per socket so one million connections fit inside ~25 GB of RAM.&#10;&#10;Fourth, let's remember that outbound upstream connections hit a 65k ephemeral port limit per target Internet Protocol (IP) unless we bind multiple local IPs.">
           <div class="slide-copy">
             <div class="eyebrow">OS Kernel Tuning</div>
             <h2>The Math of <span class="accent">1,000,000</span> Open Sockets</h2>
@@ -1137,7 +1145,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide cinematic-slide" data-title="Stateful Gateway Pods + Redis Pub/Sub / NATS Backplane" data-notes="Because WebSockets are stateful long-lived TCP connections, Alice connects to Gateway Pod 1 while Bob connects to Gateway Pod 2. When Alice sends a chat message, Pod 1 cannot deliver it straight to Bob's socket because Bob lives on another server! To bridge stateful pods horizontally, pair a Layer-4 TCP load balancer in front with an ultra-fast Pub/Sub backplane behind—such as Redis Pub/Sub, Redis Cluster sharded pubsub, or NATS. Each gateway subscribes only to the room or user channels whose clients currently sit on that pod. When Alice types a message, Pod 1 writes it durably to the message Database (DB), publishes to channel room:42, and Pod 2 pushes the frame down Bob's warm socket in under two milliseconds.">
+        <section class="slide cinematic-slide" data-title="Stateful Gateway Pods + Redis Pub/Sub / NATS Backplane" data-notes="Because WebSockets are stateful long-lived TCP connections, Alice connects to Gateway Pod 1 while Bob connects to Gateway Pod 2. When Alice sends a chat message, Pod 1 cannot deliver it straight to Bob's socket because Bob lives on another server! To bridge stateful pods horizontally, we pair a Layer-4 TCP load balancer in front with an ultra-fast Pub/Sub backplane behind—such as Redis Pub/Sub, Redis Cluster sharded pubsub, or NATS. Each gateway subscribes only to the room or user channels whose clients currently sit on that pod. When Alice types a message, Pod 1 writes it durably to the message Database (DB), publishes to channel room:42, and Pod 2 pushes the frame down Bob's warm socket in under two milliseconds.">
           <div class="cinematic-heading">
             <div class="eyebrow">Horizontal Fan-Out</div>
             <h1>Route Across Stateful Pods with <span class="cool">L4 Balancing + Pub/Sub</span></h1>
@@ -1190,10 +1198,10 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Slow-Consumer Buffer OOM &amp; Drop Policies" data-notes="Here is a subtle production outage that kills WebSocket servers overnight: the Slow Consumer problem. Suppose a user watching a live crypto order book enters a subway tunnel. Their cellular link stalls, yet their TCP connection has not closed yet. As your server keeps pushing fifty price ticks per second into that socket, the kernel send buffer fills up, causing your application-level write queue to grow without bound. A few thousand slow riders can balloon heap memory by gigabytes until the Linux Out-of-Memory (OOM)-killer shoots your entire pod—disconnecting ninety-nine thousand healthy riders! Always attach a bounded ring buffer per connection: either drop/coalesce stale updates for live tickers, or forcibly disconnect slow sockets so they resync cleanly on reconnect.">
+        <section class="slide visual-slide" data-title="Slow-Consumer Buffer OOM &amp; Drop Policies" data-notes="Here is a subtle production outage that kills WebSocket servers overnight: the Slow Consumer problem. Suppose a user watching a live crypto order book enters a subway tunnel. Their cellular link stalls, yet their TCP connection has not closed yet. As our server keeps pushing fifty price ticks per second into that socket, the kernel send buffer fills up, causing our application-level write queue to grow without bound. A few thousand slow riders can balloon heap memory by gigabytes until the Linux Out-of-Memory (OOM)-killer shoots our entire pod—disconnecting ninety-nine thousand healthy riders! We should always attach a bounded ring buffer per connection: either drop/coalesce stale updates for live tickers, or forcibly disconnect slow sockets so they resync cleanly on reconnect.">
           <div class="slide-copy">
             <div class="eyebrow">Backpressure Defense</div>
-            <h2>Stop <span class="rose">Slow Consumers</span> from OOM-ing Your Pod</h2>
+            <h2>Stop <span class="rose">Slow Consumers</span> from OOM-ing Our Pod</h2>
             <p class="lede">One stalled mobile rider on a subway can pile up megabytes of unsent frames unless every socket enforces a strict bounded outbound queue.</p>
             <ul class="takeaway-list">
               <li><strong>Bounded per-socket queue:</strong> Cap each connection's outbound buffer (e.g. 64 messages or 256 KB max).</li>
@@ -1232,7 +1240,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="WebRTC P2P: SDP, ICE, STUN &amp; TURN" data-notes="For real-time audio and video below one hundred fifty milliseconds, TCP head-of-line blocking ruins call quality—you want User Datagram Protocol (UDP) peer-to-peer streams via WebRTC. Because laptops sit behind home routers and corporate NATs without public IP addresses, browsers cannot directly dial each other. WebRTC solves this with four acronyms.&#10;&#10;First, a lightweight Signaling server swaps SDP descriptions containing codecs and media keys.&#10;&#10;Second, each browser asks a public STUN server, 'What is my external IP and port?' Third, the ICE agent tests candidate IP pairs until both peers punch through NAT.&#10;&#10;Fourth, for the fifteen to twenty percent of strict corporate firewalls that block Peer-to-Peer (P2P) UDP, traffic falls back transparently to a TURN relay server.">
+        <section class="slide visual-slide" data-title="WebRTC P2P: SDP, ICE, STUN &amp; TURN" data-notes="For real-time audio and video below one hundred fifty milliseconds, TCP head-of-line blocking ruins call quality—we want User Datagram Protocol (UDP) peer-to-peer streams via WebRTC. Because laptops sit behind home routers and corporate NATs without public IP addresses, browsers cannot directly dial each other. WebRTC solves this with four acronyms.&#10;&#10;First, a lightweight Signaling server swaps SDP descriptions containing codecs and media keys.&#10;&#10;Second, each browser asks a public STUN server, 'What is my external IP and port?' Third, the ICE agent tests candidate IP pairs until both peers punch through NAT.&#10;&#10;Fourth, for the fifteen to twenty percent of strict corporate firewalls that block Peer-to-Peer (P2P) UDP, traffic falls back transparently to a TURN relay server.">
           <div class="slide-copy">
             <div class="eyebrow">Sub-150ms Media</div>
             <h2>WebRTC: <span class="cool">SDP, ICE, STUN</span> &amp; <span class="accent">TURN</span></h2>
@@ -1279,7 +1287,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Code: SSE Replay Stream &amp; WebSocket Keepalive" data-notes="Notice how compact both production patterns look in real server code. In the SSE endpoint on top, we read the incoming Last-Event-ID header—defaulting to zero—query Redis Streams XRANGE to replay any missed events since that cursor, and flush each chunk formatted strictly with id, event, data, and double newline. In the WebSocket sweep loop below, each gateway pod sweeps its connected clients every twenty-five seconds: any socket that failed to answer the previous ping gets closed cleanly so kernel descriptors and user presence maps free up immediately.">
+        <section class="slide visual-slide" data-title="Code: SSE Replay Stream &amp; WebSocket Keepalive" data-notes="Let's look at how compact both production patterns look in real server code. In the SSE endpoint on top, we read the incoming Last-Event-ID header, defaulting to zero, query Redis Streams XRANGE to replay any missed events since that cursor, and flush each chunk formatted strictly with id, event, data, and double newline. In the WebSocket sweep loop below, each gateway pod sweeps its connected clients every twenty-five seconds: any socket that failed to answer the previous ping gets closed cleanly so kernel descriptors and user presence maps free up immediately.">
           <div class="slide-copy">
             <div class="eyebrow">Wire &amp; Liveness Code</div>
             <h2>Production <span class="cool">SSE Replay</span> &amp; <span class="accent">WS Heartbeat</span></h2>
@@ -1305,7 +1313,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Decision Matrix &amp; Multi-Person Video SFUs" data-notes="Use this crisp four-step decision guide whenever an architecture needs live updates. For one-way feeds like AI token streams, notifications, or live sports tickers, pick Server-Sent Events over HTTP/2. For low-latency two-way collaboration like chat, multiplayer cursor sync, or Figma-style canvases, pick WebSockets backed by Redis Pub/Sub or NATS. For two-person audio or video calls, pick direct WebRTC P2P with STUN and TURN.&#10;&#10;Finally, once a video room grows to five or fifty participants, pure mesh WebRTC breaks because every laptop must upload N minus 1 video streams—switch to a Selective Forwarding Unit that receives one stream per speaker and fans it out efficiently.">
+        <section class="slide" data-title="Decision Matrix &amp; Multi-Person Video SFUs" data-notes="We can use this crisp four-step decision guide whenever an architecture needs live updates. For one-way feeds like AI token streams, notifications, or live sports tickers, we pick Server-Sent Events over HTTP/2. For low-latency two-way collaboration like chat, multiplayer cursor sync, or Figma-style canvases, we pick WebSockets backed by Redis Pub/Sub or NATS. For two-person audio or video calls, we pick direct WebRTC P2P with STUN and TURN.&#10;&#10;Finally, once a video room grows to five or fifty participants, pure mesh WebRTC breaks because every laptop must upload N minus 1 video streams—so we switch to a Selective Forwarding Unit that receives one stream per speaker and fans it out efficiently.">
           <div class="eyebrow">Architecture Decision Tree</div>
           <h2>Pick the Right Real-Time Tool <span class="accent">(Including Video SFUs)</span></h2>
           <div class="flow-vertical">
@@ -1317,7 +1325,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: 2M-Socket Live Chat Sizing" data-notes="Test your real-time capacity intuition with a quick ten-minute sizing exercise. Suppose you are designing live stream chat for a major sports broadcast peaking at 2 million concurrent viewers, with 10,000 chat messages posted per second globally across 500 channels.&#10;&#10;First, estimate total socket RAM and how many 8 GB gateway pods you need at 100k sockets per pod with headroom.&#10;&#10;Second, calculate the Redis Pub/Sub or NATS egress bandwidth if each channel averages 4,000 viewers distributed across 40 pods.&#10;&#10;Third, design a slow-consumer ring buffer policy so a cellular lag spike never triggers a pod OOM.">
+        <section class="slide" data-title="Worked Walkthrough: 2M-Socket Live Chat Sizing" data-notes="Let's test our real-time capacity intuition with a quick ten-minute sizing exercise. Suppose we are designing live stream chat for a major sports broadcast peaking at 2 million concurrent viewers, with 10,000 chat messages posted per second globally across 500 channels.&#10;&#10;First, let's estimate total socket RAM and how many 8 GB gateway pods we need at 100k sockets per pod with headroom.&#10;&#10;Second, let's calculate the Redis Pub/Sub or NATS egress bandwidth if each channel averages 4,000 viewers distributed across 40 pods.&#10;&#10;Third, let's design a slow-consumer ring buffer policy so a cellular lag spike never triggers a pod OOM.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Size a 2M-Viewer Live Stream Chat</span></h2>
           <div class="lab-card">
@@ -1328,7 +1336,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Real-Time Systems" data-notes="Three sharp questions interviewers ask to distinguish engineers who have operated stateful sockets at scale.&#10;&#10;First: why choose SSE over WebSockets for streaming LLM tokens? Answer: SSE runs over standard HTTP/2 with zero upgrade complexity, inherits automatic browser Last-Event-ID reconnects, works cleanly with standard HTTP auth headers and proxies, and doesn't waste duplex framing when only the server streams.&#10;&#10;Second: why can a single server hit an outbound port wall at 65,000 connections even with ulimit at one million? Answer: TCP identifies connections by a 4-tuple; if one gateway opens outbound sockets to a single target IP and port, ephemeral source ports cap around 64k unless you add target ports or bind extra source Virtual IPs (VIPs).&#10;&#10;Third: why does pure P2P WebRTC fail for a twenty-person meeting? Answer: uploading nineteen separate High-Definition (HD) video streams saturates home uplink bandwidth—a Selective Forwarding Unit (SFU) receives one uplink stream and forwards copies.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Real-Time Systems" data-notes="Three sharp questions interviewers ask to distinguish engineers who have operated stateful sockets at scale.&#10;&#10;First: why choose SSE over WebSockets for streaming LLM tokens? Answer: SSE runs over standard HTTP/2 with zero upgrade complexity, inherits automatic browser Last-Event-ID reconnects, works cleanly with standard HTTP auth headers and proxies, and doesn't waste duplex framing when only the server streams.&#10;&#10;Second: why can a single server hit an outbound port wall at 65,000 connections even with ulimit at one million? Answer: TCP identifies connections by a 4-tuple; if one gateway opens outbound sockets to a single target IP and port, ephemeral source ports cap around 64k unless we add target ports or bind extra source Virtual IPs (VIPs).&#10;&#10;Third: why does pure P2P WebRTC fail for a twenty-person meeting? Answer: uploading nineteen separate High-Definition (HD) video streams saturates home uplink bandwidth—a Selective Forwarding Unit (SFU) receives one uplink stream and forwards copies.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1340,7 +1348,7 @@
             <div class="compare-card highlight">
               <span class="compare-tag">Q2 · 64k Port Limit</span>
               <h3>Why do outbound connections stall at 64k?</h3>
-              <p>Inbound sockets share port 443 across unique client IPs (millions possible). Outbound sockets to 1 target IP:port exhaust ~64k ephemeral ports unless you add VIPs.</p>
+              <p>Inbound sockets share port 443 across unique client IPs (millions possible). Outbound sockets to 1 target IP:port exhaust ~64k ephemeral ports unless we add VIPs.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Q3 · Group Video</span>
@@ -1351,7 +1359,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Scaling Live Connections" data-notes="You now have the full playbook for real-time communication at scale: retire wasteful short polling in favor of HTTP/2 SSE with Last-Event-ID for server push or WebSockets with PING/PONG keepalives for full-duplex apps; tune Linux epoll, file descriptors, and socket buffers to hold hundreds of thousands of connections per node; bridge stateful gateway pods over Redis Pub/Sub or NATS behind Layer-4 load balancers; protect pod RAM with strict slow-consumer drop policies; and move sub-150ms media onto WebRTC with ICE, STUN, TURN, and SFUs. Press N to edit your narration, or dive into our final deck on Search Engines, Inverted Indexes, and Typeahead.">
+        <section class="slide visual-slide" data-title="Summary: Scaling Live Connections" data-notes="We now have the full playbook for real-time communication at scale: we retire wasteful short polling in favor of HTTP/2 SSE with Last-Event-ID for server push or WebSockets with PING/PONG keepalives for full-duplex apps; we tune Linux epoll, file descriptors, and socket buffers to hold hundreds of thousands of connections per node; we bridge stateful gateway pods over Redis Pub/Sub or NATS behind Layer-4 load balancers; we protect pod RAM with strict slow-consumer drop policies; and we move sub-150ms media onto WebRTC with ICE, STUN, TURN, and SFUs. We can press N to edit our narration, or dive into our final deck on Search Engines, Inverted Indexes, and Typeahead.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Push cleanly, <span class="accent">bound every buffer,</span> stay non-blocking.</h2>
@@ -1402,8 +1410,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1424,7 +1438,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"19-realtime-comms-websockets-sse-webrtc.html","ytTitle":"Real-Time Comms: WebSockets, SSE, WebRTC & 1M Concurrent Sockets","bullets":["Short Polling vs Long Polling vs SSE (HTTP/2 + Last-Event-ID) vs WebSockets","Scaling 1M WebSockets: Linux epoll, ulimit file descriptors & socket memory math","L4 balancing + Redis Pub/Sub or NATS backplane & slow-consumer OOM drop policies","WebRTC peer-to-peer NAT traversal with SDP, ICE, STUN, TURN & SFUs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"19-realtime-comms-websockets-sse-webrtc.html","ytTitle":"WebSockets vs. SSE vs. WebRTC: Scaling to 1M Live Connections","bullets":["Short Polling vs Long Polling vs SSE (HTTP/2 + Last-Event-ID) vs WebSockets","Scaling 1M WebSockets: Linux epoll, ulimit file descriptors & socket memory math","L4 balancing + Redis Pub/Sub or NATS backplane & slow-consumer OOM drop policies","WebRTC peer-to-peer NAT traversal with SDP, ICE, STUN, TURN & SFUs"]}</script>
 
     <script>
 
@@ -1449,6 +1463,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1600,7 +1644,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1698,7 +1742,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

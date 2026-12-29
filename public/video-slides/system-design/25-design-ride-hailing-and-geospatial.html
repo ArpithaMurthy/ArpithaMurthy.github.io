@@ -305,6 +305,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -848,7 +856,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Ride-Hailing &amp; Geospatial Dispatch" data-notes="At 12:04 AM on New Year's Eve, hundreds of thousands of riders tap Request Ride within the same sixty seconds while a million active drivers stream Global Positioning System (GPS) coordinates every four seconds. If your architecture runs latitude and longitude range scans against a standard Structured Query Language (SQL) database, your B-tree locks stall, two riders get assigned the exact same car, and surge prices spike wildly across a single street corner. In this deep dive, we design an end-to-end geospatial dispatch platform from first principles: comparing QuadTrees, Geohash, Google S2, and Uber H3 hexagons, building a sharded in-memory location ring with Time-to-Live (TTL) expiry, enforcing atomic single-driver matching, smoothing per-hex surge pricing, and computing road-graph Estimated Times of Arrival (ETAs) in under two milliseconds.">
+        <section class="slide active title-slide visual-slide" data-title="Ride-Hailing &amp; Geospatial Dispatch" data-notes="At 12:04 AM on New Year's Eve, hundreds of thousands of riders tap Request Ride within the same sixty seconds while a million active drivers stream Global Positioning System (GPS) coordinates every four seconds. If our architecture runs latitude and longitude range scans against a standard Structured Query Language (SQL) database, our B-tree locks stall, two riders get assigned the exact same car, and surge prices spike wildly across a single street corner. In this deep dive, we design an end-to-end geospatial dispatch platform from first principles: comparing QuadTrees, Geohash, Google S2, and Uber H3 hexagons, building a sharded in-memory location ring with Time-to-Live (TTL) expiry, enforcing atomic single-driver matching, smoothing per-hex surge pricing, and computing road-graph Estimated Times of Arrival (ETAs) in under two milliseconds.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Ride-Hailing &amp; <span class="accent">Geospatial Dispatch</span> at Scale</h1>
@@ -906,7 +914,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Midnight SQL Range-Scan Meltdown" data-notes="Picture the classic early-stage ride-hailing outage at midnight on New Year's Eve. Every active car sends a four-second heartbeat updating its latitude and longitude row in a single primary Postgres table, while riders simultaneously fire bounding-box queries asking for drivers within three kilometers. A standard B-tree index sorts by latitude first and longitude second, meaning a two-dimensional bounding box still scans tens of thousands of candidate rows, causing brutal index page splits and lock contention under 250,000 writes per second. Within minutes, location writes queue behind read locks, riders see ghost cars that drove away two minutes ago, and two concurrent match workers assign the exact same driver to two angry riders.">
+        <section class="slide cinematic-slide" data-title="Outage Story: Midnight SQL Range-Scan Meltdown" data-notes="Let's picture the classic early-stage ride-hailing outage at midnight on New Year's Eve. Every active car sends a four-second heartbeat updating its latitude and longitude row in a single primary Postgres table, while riders simultaneously fire bounding-box queries asking for drivers within three kilometers. A standard B-tree index sorts by latitude first and longitude second, meaning a two-dimensional bounding box still scans tens of thousands of candidate rows, causing brutal index page splits and lock contention under 250,000 writes per second. Within minutes, location writes queue behind read locks, riders see ghost cars that drove away two minutes ago, and two concurrent match workers assign the exact same driver to two angry riders.">
           <div class="cinematic-heading">
             <div class="eyebrow">Production Outage Story</div>
             <h1>Why <code>WHERE lat BETWEEN ... AND lon BETWEEN ...</code> melts down.</h1>
@@ -1030,7 +1038,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide" data-title="Spatial Indexes: QuadTree vs Geohash vs S2 vs H3" data-notes="Four spatial indexing structures dominate geospatial systems, and choosing the right one depends on update velocity and distance uniformity. A QuadTree dynamically splits dense city blocks into four quadrants, making radius lookup fast, yet mutating a shared tree across 250,000 writes per second triggers lock contention and awkward rebalancing. Geohash interleaves latitude and longitude bits into a string prefix—dead simple to shard in Redis—but rectangles distort near poles and suffer sharp boundary cliffs. Google S2 projects Earth onto a cube using a space-filling Hilbert curve for fast polygon containment. Uber H3 tiles Earth into hexagons where all six neighbors sit at identical center-to-center distances, making k-ring searches and surge heatmaps mathematically clean.">
+        <section class="slide" data-title="Spatial Indexes: QuadTree vs Geohash vs S2 vs H3" data-notes="Four spatial indexing structures dominate geospatial systems, and choosing the right one depends on update velocity and distance uniformity. A QuadTree dynamically splits dense city blocks into four quadrants, making radius lookup fast, yet mutating a shared tree across 250,000 writes per second triggers lock contention and awkward rebalancing. Geohash interleaves latitude and longitude bits into a string prefix, dead simple to shard in Redis, but rectangles distort near poles and suffer sharp boundary cliffs. Google S2 projects Earth onto a cube using a space-filling Hilbert curve for fast polygon containment. Uber H3 tiles Earth into hexagons where all six neighbors sit at identical center-to-center distances, making k-ring searches and surge heatmaps mathematically clean.">
           <div class="eyebrow">Index Tradeoffs</div>
           <h2>Comparing <span class="accent">4 Geospatial Indexes</span> at 250k Writes/sec</h2>
           <div class="compare-grid">
@@ -1058,7 +1066,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Geohash Boundary Trap vs. H3 Hexagons" data-notes="Look closely at why Geohash surprises engineers in production. Geohash maps 2D coordinates onto a one-dimensional Z-order curve. Two cafés sitting twenty meters apart across a prime meridian or Z-curve seam can have completely different string prefixes—so a naive prefix search misses the closest car on the next block! Even when you query all eight surrounding square cells, diagonal corners sit 1.41 times farther away than edge neighbors, skewing radius searches and surge zones. Uber H3 solves both issues: every interior hexagon shares an edge—never a corner—with exactly six neighbors, and every neighbor center sits at the exact same radius R, so expanding a k-ring search grows smoothly like ripples on water.">
+        <section class="slide visual-slide" data-title="Geohash Boundary Trap vs. H3 Hexagons" data-notes="Let's look closely at why Geohash surprises engineers in production. Geohash maps 2D coordinates onto a one-dimensional Z-order curve. Two cafés sitting twenty meters apart across a prime meridian or Z-curve seam can have completely different string prefixes—so a naive prefix search misses the closest car on the next block! Even when we query all eight surrounding square cells, diagonal corners sit 1.41 times farther away than edge neighbors, skewing radius searches and surge zones. Uber H3 solves both issues: every interior hexagon shares an edge, never a corner, with exactly six neighbors, and every neighbor center sits at the exact same radius R, so expanding a k-ring search grows smoothly like ripples on water.">
           <div class="slide-copy">
             <div class="eyebrow">Geometry Matters</div>
             <h2>The Geohash <span class="rose">Boundary Trap</span> vs. <span class="cool">H3 Rings</span></h2>
@@ -1105,7 +1113,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Cell-Sharded In-Memory Location Service + TTL" data-notes="Now watch how driver location pings flow cleanly through the Location Service without touching a relational database. When a driver phone emits a Google Remote Procedure Call (gRPC) or WebSocket ping every four seconds, the Location Gateway computes its H3 Resolution-8 index—roughly a 460-meter hexagon—in microseconds right in memory. It hashes a coarser parent cell such as Resolution-6 as the consistent-hashing shard key, ensuring neighboring city hexagons land on predictable RAM shards. Inside each shard, drivers live in an in-memory map or Redis sorted set with an automatic 12-second TTL. If a driver loses cellular signal in a tunnel or closes the app, their entry expires automatically after three missed heartbeats—zero cleanup cron jobs and zero ghost cars.">
+        <section class="slide visual-slide" data-title="Cell-Sharded In-Memory Location Service + TTL" data-notes="Now let's watch how driver location pings flow cleanly through the Location Service without touching a relational database. When a driver phone emits a Google Remote Procedure Call (gRPC) or WebSocket ping every four seconds, the Location Gateway computes its H3 Resolution-8 index, roughly a 460-meter hexagon, in microseconds right in memory. It hashes a coarser parent cell such as Resolution-6 as the consistent-hashing shard key, ensuring neighboring city hexagons land on predictable RAM shards. Inside each shard, drivers live in an in-memory map or Redis sorted set with an automatic 12-second TTL. If a driver loses cellular signal in a tunnel or closes the app, their entry expires automatically after three missed heartbeats—zero cleanup cron jobs and zero ghost cars.">
           <div class="slide-copy">
             <div class="eyebrow">Write Path Architecture</div>
             <h2>Cell-Sharded <span class="cool">Location Ring</span> with 12s TTL Expiry</h2>
@@ -1279,7 +1287,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Road-Graph ETA: OSRM &amp; Contraction Hierarchies" data-notes="Straight-line Haversine distance tells you two points are five hundred meters apart—useless when a river or one-way highway sits between them, turning a two-minute guess into a twelve-minute pickup! Yet running classic Dijkstra across a 20-million-intersection city graph for ten candidate cars per ride request would burn hundreds of milliseconds. Modern dispatch engines solve this with Contraction Hierarchies inside engines like Open Source Routing Machine (OSRM) or Valhalla. Offline, the road graph precomputes shortcut edges bridging major arteries and highway ramps. At query time, bidirectional search climbs strictly upward along highway shortcuts, cutting a 10-million-node graph query down to a few hundred edges in under two milliseconds—while edge weights continuously refresh from live driver GPS speeds.">
+        <section class="slide visual-slide" data-title="Road-Graph ETA: OSRM &amp; Contraction Hierarchies" data-notes="Straight-line Haversine distance tells us two points are five hundred meters apart—useless when a river or one-way highway sits between them, turning a two-minute guess into a twelve-minute pickup! Yet running classic Dijkstra across a 20-million-intersection city graph for ten candidate cars per ride request would burn hundreds of milliseconds. Modern dispatch engines solve this with Contraction Hierarchies inside engines like Open Source Routing Machine (OSRM) or Valhalla. Offline, the road graph precomputes shortcut edges bridging major arteries and highway ramps. At query time, bidirectional search climbs strictly upward along highway shortcuts, cutting a 10-million-node graph query down to a few hundred edges in under two milliseconds, while edge weights continuously refresh from live driver GPS speeds.">
           <div class="slide-copy">
             <div class="eyebrow">Routing &amp; ETA Engine</div>
             <h2>Road-Graph ETAs in <span class="cool">&lt;2ms</span> via Contraction Hierarchies</h2>
@@ -1319,7 +1327,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Geospatial Outage Playbook &amp; Edge Cases" data-notes="Four subtle production traps break geospatial platforms during peak storms.&#10;&#10;First, stale ghost drivers: if drivers drop network inside tunnels without aggressive 12-second TTL eviction, dispatchers waste precious offers on offline phones.&#10;&#10;Second, cross-river false proximity: matching solely on H3 distance picks a driver across a river who needs eighteen minutes to cross a bridge, so always re-rank top candidates with real road-graph ETA.&#10;&#10;Third, hot-spot shard overload at airports or stadiums: thousands of drivers pile into one single H3 cell; mitigate with read replicas and sub-cell sampling.&#10;&#10;Fourth, thundering-herd retry storms when a driver app loses WebSocket: require exponential backoff with jitter on reconnect.">
+        <section class="slide" data-title="Geospatial Outage Playbook &amp; Edge Cases" data-notes="Four subtle production traps break geospatial platforms during peak storms.&#10;&#10;First, stale ghost drivers: if drivers drop network inside tunnels without aggressive 12-second TTL eviction, dispatchers waste precious offers on offline phones.&#10;&#10;Second, cross-river false proximity: matching solely on H3 distance picks a driver across a river who needs eighteen minutes to cross a bridge, so we should always re-rank top candidates with real road-graph ETA.&#10;&#10;Third, hot-spot shard overload at airports or stadiums: thousands of drivers pile into one single H3 cell; we mitigate that with read replicas and sub-cell sampling.&#10;&#10;Fourth, thundering-herd retry storms when a driver app loses WebSocket: we require exponential backoff with jitter on reconnect.">
           <div class="eyebrow">Failure Playbook</div>
           <h2>4 Geospatial Traps That Break <span class="rose">Real-Time Dispatch</span></h2>
           <div class="compare-grid">
@@ -1347,7 +1355,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Size &amp; Lock a City Dispatch Shard" data-notes="Let's walk through how to work through this concrete architecture drill on paper. Assume a major metropolis has 400,000 peak active drivers pinging every three seconds, and your H3 Resolution-8 grid splits the city into 12,000 hexagons. Compute peak write Queries Per Second (QPS), total RAM required for driver state plus H3 indices, and design the exact Redis key structure so both nearby-driver queries and atomic 15-second driver offer leases execute cleanly without cross-shard transactions. Then trace what happens if the primary shard holding downtown crashes mid-offer—how does the backup replica avoid double-booking the driver?">
+        <section class="slide" data-title="Worked Walkthrough: Size &amp; Lock a City Dispatch Shard" data-notes="Let's walk through this concrete architecture drill on paper together. Suppose a major metropolis has 400,000 peak active drivers pinging every three seconds, and our H3 Resolution-8 grid splits the city into 12,000 hexagons. Let's compute peak write Queries Per Second (QPS), total RAM required for driver state plus H3 indices, and design the exact Redis key structure so both nearby-driver queries and atomic 15-second driver offer leases execute cleanly without cross-shard transactions. Then we'll trace what happens if the primary shard holding downtown crashes mid-offer—how does the backup replica avoid double-booking the driver?">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Size &amp; Lock a Metro Dispatch Shard</span></h2>
           <div class="lab-card">
@@ -1358,7 +1366,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Geospatial Tradeoffs" data-notes="Expect three probing Staff-level questions in a ride-hailing interview.&#10;&#10;First: why choose Uber H3 hexagons over Geohash or PostGIS? Answer: PostGIS R-trees stall under 250,000 mutable updates per second, and Geohash rectangles suffer boundary cliffs and corner distance distortion, whereas H3 gives equidistant 6-neighbor k-rings and clean sharding by integer cell ID.&#10;&#10;Second: how do you guarantee one driver is never offered two rides simultaneously? Answer: route match decisions through a single-writer partitioned actor or an atomic Redis Lua lease with a monotonic fencing token before persisting the state change in Postgres.&#10;&#10;Third: how do you handle 3,000 drivers sitting at an airport lot? Answer: bypass spatial proximity matching entirely with a dedicated First-In, First-Out (FIFO) virtual lot queue.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Geospatial Tradeoffs" data-notes="Let's explore three probing Staff-level questions in a ride-hailing interview.&#10;&#10;First: why choose Uber H3 hexagons over Geohash or PostGIS? Answer: PostGIS R-trees stall under 250,000 mutable updates per second, and Geohash rectangles suffer boundary cliffs and corner distance distortion, whereas H3 gives equidistant 6-neighbor k-rings and clean sharding by integer cell ID.&#10;&#10;Second: how do we guarantee one driver is never offered two rides simultaneously? Answer: we route match decisions through a single-writer partitioned actor or an atomic Redis Lua lease with a monotonic fencing token before persisting the state change in Postgres.&#10;&#10;Third: how do we handle 3,000 drivers sitting at an airport lot? Answer: we bypass spatial proximity matching entirely with a dedicated First-In, First-Out (FIFO) virtual lot queue.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1381,7 +1389,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Geospatial Dispatch Blueprint" data-notes="You now have the full blueprint for global ride-hailing and geospatial dispatch: replace slow 2D SQL range scans with H3 hexagonal cell IDs, shard hot 12-second TTL driver state in RAM by parent cell, prevent double-booking with atomic Lua offer leases and fencing tokens, smooth per-hex surge multipliers across neighbors, and rank top candidates with Contraction Hierarchies road-graph ETAs. Next up, we tackle how every ride charge settles safely without losing a cent in our Payment System and Double-Entry Ledger deep dive.">
+        <section class="slide visual-slide" data-title="Summary: Geospatial Dispatch Blueprint" data-notes="We now have the full blueprint for global ride-hailing and geospatial dispatch: we replace slow 2D SQL range scans with H3 hexagonal cell IDs, shard hot 12-second TTL driver state in RAM by parent cell, prevent double-booking with atomic Lua offer leases and fencing tokens, smooth per-hex surge multipliers across neighbors, and rank top candidates with Contraction Hierarchies road-graph ETAs. Next up, we tackle how every ride charge settles safely without losing a cent in our Payment System and Double-Entry Ledger deep dive.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Hexagons for space, <span class="accent">leases for concurrency.</span></h2>
@@ -1432,8 +1440,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1454,7 +1468,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"25-design-ride-hailing-and-geospatial.html","ytTitle":"Design Uber & Geospatial Dispatch: H3 Hexagons, Atomic Matching & OSRM ETAs","bullets":["Why SQL lat/lon range scans fail at 250k GPS pings/sec","QuadTrees vs Geohash boundary traps vs Google S2 vs Uber H3 Hexagons","Cell-sharded in-memory Location Service with 12s TTL + atomic Lua offer leases","Smoothed per-hex surge pricing & sub-2ms Contraction Hierarchies road-graph ETAs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"25-design-ride-hailing-and-geospatial.html","ytTitle":"How Ride-Hailing Apps Match Drivers and Riders in Real Time","bullets":["Why SQL lat/lon range scans fail at 250k GPS pings/sec","QuadTrees vs Geohash boundary traps vs Google S2 vs Uber H3 Hexagons","Cell-sharded in-memory Location Service with 12s TTL + atomic Lua offer leases","Smoothed per-hex surge pricing & sub-2ms Contraction Hierarchies road-graph ETAs"]}</script>
 
     <script>
 
@@ -1479,6 +1493,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1630,7 +1674,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1728,7 +1772,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

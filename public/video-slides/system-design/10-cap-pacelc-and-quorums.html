@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="CAP, PACELC &amp; Tunable Quorums" data-notes="At 2:14 AM, a top-of-rack switch inside your cloud region suffers a silent packet-drop bug. Clients can still reach both Availability Zone A and Availability Zone B, yet Zone A and Zone B can no longer hear each other's heartbeats. Within thirty seconds, both zones believe the other is dead, both promote themselves to primary, and for twelve minutes two halves of your cluster overwrite the exact same customer records independently. In this video, you will learn why network partitions are unavoidable, why Consistency and Availability (CA) databases do not exist when links snap, how Partition, Availability, Consistency, Else Latency, Consistency (PACELC) captures healthy-state latency tradeoffs, how Dynamo-style N, W, R quorums guarantee intersection, and how hinted handoffs, read repair, and Merkle trees heal divergent replicas.">
+        <section class="slide active title-slide visual-slide" data-title="CAP, PACELC &amp; Tunable Quorums" data-notes="At 2:14 AM, a top-of-rack switch inside our cloud region suffers a silent packet-drop bug. Clients can still reach both Availability Zone A and Availability Zone B, yet Zone A and Zone B can no longer hear each other's heartbeats. Within thirty seconds, both zones believe the other is dead, and both promote themselves to primary. For twelve minutes, two halves of our cluster overwrite the exact same customer records independently. In this video, we will learn why network partitions are unavoidable and why Consistency and Availability (CA) databases do not exist when links snap. We will also see how Partition, Availability, Consistency, Else Latency, Consistency (PACELC) captures healthy-state latency tradeoffs, how Dynamo-style N, W, R quorums guarantee intersection, and how hinted handoffs, read repair, and Merkle trees heal divergent replicas.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>CAP, PACELC &amp; <span class="accent">Tunable Quorums</span></h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Asymmetric Drops, Split Brain &amp; GC Pauses" data-notes="Most engineers picture a network partition as a severed fiber cable that cuts the whole world in half. Real outages are far sneakier. An asymmetric packet drop lets client traffic reach both Node A and Node B while blocking cross-Availability Zone (AZ) heartbeats between A and B. Even without a broken switch, a twelve-second garbage-collection (GC) pause on Node A freezes its heartbeat thread—looking mathematically indistinguishable from a dead machine or a cut cable. Because an asynchronous network cannot tell whether a silent peer is dead, partitioned, or simply paused in GC, naive failover promotes Node B while Node A is still serving writes—creating a classic split-brain disaster.">
+        <section class="slide cinematic-slide" data-title="Outage Story: Asymmetric Drops, Split Brain &amp; GC Pauses" data-notes="Most engineers picture a network partition as a severed fiber cable that cuts the whole world in half. Real outages are far sneakier. An asymmetric packet drop lets client traffic reach both Node A and Node B while blocking cross-Availability Zone (AZ) heartbeats between A and B. Even without a broken switch, a twelve-second garbage-collection (GC) pause on Node A freezes its heartbeat thread, which looks mathematically indistinguishable from a dead machine or a cut cable. Because an asynchronous network cannot tell whether a silent peer is dead, partitioned, or simply paused in GC, naive failover promotes Node B while Node A is still serving writes. That creates a classic split-brain disaster.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Story</div>
             <h1>Split brains happen when <span class="rose">links drop asymmetrically</span> or GC pauses hit.</h1>
@@ -951,7 +959,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Two Event Planners, One Cut Phone Line" data-notes="Imagine Alice in New York and Bob in London managing reservations for the same luxury banquet room. Every time a customer calls, they normally check with each other by phone before confirming a seat. Suddenly an undersea cable cuts the phone line between New York and London, yet customers can still walk into both offices. Alice and Bob face a stark choice. Option one, Consistency over Availability—CP: both offices refuse new bookings until the phone line returns, guaranteeing zero double-booked tables. Option two, Availability over Consistency—AP: both keep taking bookings independently, accepting the risk of double-booking a seat that must be reconciled later.">
+        <section class="slide visual-slide" data-title="Analogy: Two Event Planners, One Cut Phone Line" data-notes="Let's imagine Alice in New York and Bob in London managing reservations for the same luxury banquet room. Every time a customer calls, they normally check with each other by phone before confirming a seat. Suddenly an undersea cable cuts the phone line between New York and London, yet customers can still walk into both offices. Alice and Bob face a stark choice. Option one is Consistency over Availability, or CP: both offices refuse new bookings until the phone line returns, guaranteeing zero double-booked tables. Option two is Availability over Consistency, or AP: both keep taking bookings independently, accepting the risk of double-booking a seat that must be reconciled later.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>When the phone line snaps: <span class="accent">refuse</span> or <span class="cool">risk conflict.</span></h2>
@@ -959,7 +967,7 @@
             <ul class="takeaway-list">
               <li><strong>CP (Consistency):</strong> Reject writes on the minority or isolated side—zero stale reads, reduced availability.</li>
               <li><strong>AP (Availability):</strong> Every reachable node answers immediately—never stalls, but values can diverge.</li>
-              <li><strong>Why "CA" vanishes:</strong> You cannot prevent the phone line from ever snapping across physical space.</li>
+              <li><strong>Why "CA" vanishes:</strong> We cannot prevent the phone line from ever snapping across physical space.</li>
             </ul>
           </div>
           <figure class="illustration" aria-label="Because partitions are involuntary network faults, real distributed databases choose between CP and AP.">
@@ -981,14 +989,14 @@
               <rect class="svg-device" x="28" y="188" width="414" height="86" rx="12" />
               <text x="235" y="218" text-anchor="middle" fill="#f4f7fb" font-size="12" font-weight="700">CAP Theorem Reality Check</text>
               <text x="235" y="240" text-anchor="middle" fill="#aab4c4" font-size="11">P is a physical fault, not a design toggle.</text>
-              <text x="235" y="258" text-anchor="middle" fill="#72d6cf" font-size="11">You only choose CP vs AP while P is active.</text>
+              <text x="235" y="258" text-anchor="middle" fill="#72d6cf" font-size="11">We only choose CP vs AP while P is active.</text>
             </svg>
             <figcaption>Because partitions are involuntary network faults, real distributed databases choose between CP and AP.</figcaption>
           </figure>
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="Why CA Doesn't Exist in Distributed Systems" data-notes="The popular slogan 'pick two of three: Consistency, Availability, or Partition Tolerance' misleads engineers every week. Partition tolerance is not an optional checkbox you can turn off in a config file—cables get cut, switches reboot, and packets drop across multiple nodes. If you replicate data over a network, partitions will happen. Therefore, in the presence of a partition, you only ever pick between Consistency and Availability. A single-server Postgres instance is often labeled CA simply because it has zero network replication—if the box dies, the whole service goes dark anyway. Real multi-node systems are either CP or AP during a split.">
+        <section class="slide" data-title="Why CA Doesn't Exist in Distributed Systems" data-notes="The popular slogan 'pick two of three: Consistency, Availability, or Partition Tolerance' misleads engineers every week. Partition tolerance is not an optional checkbox we can turn off in a config file. Cables get cut, switches reboot, and packets drop across multiple nodes. If we replicate data over a network, partitions will happen. Therefore, in the presence of a partition, we only ever get to pick between Consistency and Availability. A single-server Postgres instance is often labeled CA simply because it has zero network replication. If the box dies, the whole service goes dark anyway. Real multi-node systems are either CP or AP during a split.">
           <div class="eyebrow">Clearing the Myth</div>
           <h2>Why <span class="rose">"CA" Doesn't Exist</span> Across a Network</h2>
           <p class="lede">CAP is not a three-way menu—it is an <code>IF P THEN (C XOR A)</code> constraint forced whenever packets drop between replicas.</p>
@@ -1012,7 +1020,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide cinematic-slide" data-title="PACELC: Latency vs. Consistency During Normal Operation" data-notes="Consistency, Availability, and Partition Tolerance (CAP) has a huge blind spot: it only describes the 0.01% of the year when the network is broken! What governs your architecture during the other 99.99% of healthy normal operation? Daniel Abadi introduced PACELC to answer that exact question. If there is a Partition, trade off Availability versus Consistency. ELSE—during normal healthy operation—trade off Latency versus Consistency! A Partition-Consistency, Else-Consistency (PC/EC) system like Google Spanner or synchronous Postgres waits for cross-zone quorum replication on every write, adding network round-trip latency to guarantee linearizable reads. A Partition-Availability, Else-Latency (PA/EL) system like DynamoDB eventual reads or Cassandra local-one returns immediately from the nearest replica in under two milliseconds, replicating asynchronously in the background.">
+        <section class="slide cinematic-slide" data-title="PACELC: Latency vs. Consistency During Normal Operation" data-notes="Consistency, Availability, and Partition Tolerance (CAP) has a huge blind spot: it only describes the 0.01% of the year when the network is broken! What governs our architecture during the other 99.99% of healthy normal operation? Daniel Abadi introduced PACELC to answer that exact question. If there is a Partition, we trade off Availability versus Consistency. ELSE, during normal healthy operation, we trade off Latency versus Consistency! A Partition-Consistency, Else-Consistency (PC/EC) system like Google Spanner or synchronous Postgres waits for cross-zone quorum replication on every write, adding network round-trip latency to guarantee linearizable reads. A Partition-Availability, Else-Latency (PA/EL) system like DynamoDB eventual reads or Cassandra local-one returns immediately from the nearest replica in under two milliseconds, replicating asynchronously in the background.">
           <div class="cinematic-heading">
             <div class="eyebrow">Beyond CAP</div>
             <h1>PACELC: Even when healthy, <span class="cool">Consistency costs Latency.</span></h1>
@@ -1063,7 +1071,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide" data-title="Real Databases in the PACELC Matrix" data-notes="Notice how real databases map cleanly onto the PACELC matrix. CockroachDB, Spanner, and etcd are PC/EC: they choose consistency both during a partition and during healthy operation, paying cross-node round-trip time (RTT) on writes. Default Cassandra and DynamoDB eventual reads are PA/EL: they stay available during partitions and optimize for ultra-low local latency during normal traffic. Interestingly, MongoDB with majority write concern or Yahoo PNUTS sits in hybrid cells like Partition-Availability, Else-Consistency (PA/EC) or Partition-Consistency, Else-Latency (PC/EL)—meaning you can often tune consistency per query rather than locking an entire company into one rigid box.">
+        <section class="slide" data-title="Real Databases in the PACELC Matrix" data-notes="Let's look at how real databases map cleanly onto the PACELC matrix. CockroachDB, Spanner, and etcd are PC/EC: they choose consistency both during a partition and during healthy operation, paying cross-node round-trip time (RTT) on writes. Default Cassandra and DynamoDB eventual reads are PA/EL: they stay available during partitions and optimize for ultra-low local latency during normal traffic. Interestingly, MongoDB with majority write concern or Yahoo PNUTS sits in hybrid cells like Partition-Availability, Else-Consistency (PA/EC) or Partition-Consistency, Else-Latency (PC/EL). That means we can often tune consistency per query rather than locking an entire company into one rigid box.">
           <div class="eyebrow">System Classification</div>
           <h2>Mapping Real Databases on <span class="accent">PACELC</span></h2>
           <div class="compare-grid">
@@ -1086,7 +1094,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Dynamo Tunable Quorums: The W + R > N Proof" data-notes="Amazon's Dynamo paper popularized a remarkably clean formula that turns consistency into a per-request dial: N, W, and R. N is the replication factor—the total copies of each key, typically three. W is how many replicas must acknowledge a write before returning success. R is how many replicas a reader queries before returning a value. Look at the pigeonhole principle: whenever W plus R is strictly greater than N—for example N equals three, W equals two, and R equals two—the write set and the read set MUST overlap on at least one node. That overlapping node holds the highest version number, letting the coordinator discard any stale sibling.">
+        <section class="slide visual-slide" data-title="Dynamo Tunable Quorums: The W + R > N Proof" data-notes="Amazon's Dynamo paper popularized a remarkably clean formula that turns consistency into a per-request dial: N, W, and R. N is the replication factor, meaning the total copies of each key, typically three. W is how many replicas must acknowledge a write before returning success. R is how many replicas a reader queries before returning a value. Let's check the pigeonhole principle: whenever W plus R is strictly greater than N, for example N equals three, W equals two, and R equals two, the write set and the read set MUST overlap on at least one node. That overlapping node holds the highest version number, letting the coordinator discard any stale sibling.">
           <div class="slide-copy">
             <div class="eyebrow">Tunable Consistency</div>
             <h2>The Pigeonhole Proof: <span class="accent">W + R &gt; N</span></h2>
@@ -1144,11 +1152,11 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Quorum Tuning Profiles: Speed vs. Fault Tolerance" data-notes="Changing W and R lets you reshape a cluster for your exact traffic profile without swapping databases. For balanced strong consistency with one-node fault tolerance, pick N equals three, W equals two, R equals two—you survive one dead replica on both reads and writes. If your workload is ultra-read-heavy, setting W equals three and R equals one gives single-hop local reads, at the cost of failing every write if even one replica goes down! Conversely, setting W equals one and R equals one delivers sub-two-millisecond speed in both directions, accepting stale reads during replication lag.">
+        <section class="slide visual-slide" data-title="Quorum Tuning Profiles: Speed vs. Fault Tolerance" data-notes="Changing W and R lets us reshape a cluster for our exact traffic profile without swapping databases. For balanced strong consistency with one-node fault tolerance, we can pick N equals three, W equals two, R equals two. That lets us survive one dead replica on both reads and writes. If our workload is ultra-read-heavy, setting W equals three and R equals one gives single-hop local reads, at the cost of failing every write if even one replica goes down! Conversely, setting W equals one and R equals one delivers sub-two-millisecond speed in both directions, accepting stale reads during replication lag.">
           <div class="slide-copy">
             <div class="eyebrow">Operational Tradeoffs</div>
             <h2>4 Ways to Tune <span class="cool">(N, W, R)</span></h2>
-            <p class="lede">Every combination of <code>W</code> and <code>R</code> shifts latency, stale-read risk, and how many dead nodes you can survive.</p>
+            <p class="lede">Every combination of <code>W</code> and <code>R</code> shifts latency, stale-read risk, and how many dead nodes we can survive.</p>
             <ul class="takeaway-list">
               <li><strong>Balanced Quorum (2, 2 of 3):</strong> Survives 1 dead node for reads and writes; guarantees overlap.</li>
               <li><strong>Fast Read (W=3, R=1):</strong> Ultra-fast 1-node reads, but 1 dead node blocks all writes!</li>
@@ -1168,7 +1176,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Sloppy Quorums &amp; Hinted Handoff" data-notes="Strict quorums fail writes whenever fewer than W of the N home replicas are reachable. Dynamo introduced sloppy quorums to keep writes succeeding even during wider outages. If home Replica B is unreachable, the coordinator writes the update to a healthy standby node D elsewhere on the ring, wrapped with a metadata envelope called a hint stating: this belongs to Replica B. As soon as gossip heartbeats confirm Replica B is back online, Node D replays the hinted handoff updates to B and deletes its temporary copy. You gain 99.99% write availability, though readers querying home nodes temporarily see stale state until handoff finishes.">
+        <section class="slide visual-slide" data-title="Sloppy Quorums &amp; Hinted Handoff" data-notes="Strict quorums fail writes whenever fewer than W of the N home replicas are reachable. Dynamo introduced sloppy quorums to keep writes succeeding even during wider outages. If home Replica B is unreachable, the coordinator writes the update to a healthy standby node D elsewhere on the ring, wrapped with a metadata envelope called a hint stating: this belongs to Replica B. As soon as gossip heartbeats confirm Replica B is back online, Node D replays the hinted handoff updates to B and deletes its temporary copy. We gain 99.99% write availability, though readers querying home nodes temporarily see stale state until handoff finishes.">
           <div class="slide-copy">
             <div class="eyebrow">High-Availability Writes</div>
             <h2>Sloppy Quorums &amp; <span class="accent">Hinted Handoff</span></h2>
@@ -1215,7 +1223,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide" data-title="Read Repair: Healing Stale Replicas Lazily" data-notes="When an AP cluster recovers from a partition or drops an asynchronous write, how do stale replicas catch up? The first mechanism is read repair—fixing drift lazily on the read path at almost zero extra cost. When a coordinator queries R equals three replicas and receives versions v5, v4, and v5, it compares version metadata, immediately returns v5 to the client, and fires an asynchronous repair write of v5 to the lagging replica holding v4. Read repair is brilliantly lightweight for hot keys, though cold keys that nobody reads for months would stay out of sync without a background sweep.">
+        <section class="slide" data-title="Read Repair: Healing Stale Replicas Lazily" data-notes="When an AP cluster recovers from a partition or drops an asynchronous write, how do stale replicas catch up? The first mechanism is read repair, which fixes drift lazily on the read path at almost zero extra cost. When a coordinator queries R equals three replicas and receives versions v5, v4, and v5, it compares version metadata, immediately returns v5 to the client, and fires an asynchronous repair write of v5 to the lagging replica holding v4. Read repair is brilliantly lightweight for hot keys, though cold keys that nobody reads for months would stay out of sync without a background sweep.">
           <div class="eyebrow">Active Healing</div>
           <h2>Read Repair: <span class="cool">Fix Stale Copies on Every Read</span></h2>
           <p class="lede">When a coordinator reads multiple replicas and spots an outdated version, it patches the laggard asynchronously without delaying the client.</p>
@@ -1228,7 +1236,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Merkle Trees: Anti-Entropy Sync for Cold Data" data-notes="Read repair only heals keys that users actively query. What about ten billion cold rows written during a five-minute outage that nobody reads for six months? Shipping ten terabytes across the network just to compare rows would crush cluster bandwidth. Instead, Cassandra and Dynamo run background anti-entropy using Merkle trees—hierarchical hash trees built over key ranges. Each leaf hashes one key-value pair, and each parent hashes its children's hashes up to a single root hash. Two replicas exchange just their thirty-two-byte root hashes first. If the roots match, ten terabytes are 100% identical! If they differ, they walk down only the mismatched branch.">
+        <section class="slide visual-slide" data-title="Merkle Trees: Anti-Entropy Sync for Cold Data" data-notes="Read repair only heals keys that users actively query. What about ten billion cold rows written during a five-minute outage that nobody reads for six months? Shipping ten terabytes across the network just to compare rows would crush cluster bandwidth. Instead, Cassandra and Dynamo run background anti-entropy using Merkle trees, which are hierarchical hash trees built over key ranges. Each leaf hashes one key-value pair, and each parent hashes its children's hashes up to a single root hash. Two replicas exchange just their thirty-two-byte root hashes first. If the roots match, ten terabytes are 100% identical! If they differ, they walk down only the mismatched branch.">
           <div class="slide-copy">
             <div class="eyebrow">Background Anti-Entropy</div>
             <h2>Merkle Trees Sync <span class="accent">Terabytes in Kilobytes</span></h2>
@@ -1277,7 +1285,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Production Traps When Tuning Quorums" data-notes="Even teams who memorize W plus R greater than N run into subtle production pitfalls.&#10;&#10;First, sloppy quorums silently violate quorum intersection because standby nodes are outside the home N set—meaning a read from home nodes misses the standby write until hinted handoff replays.&#10;&#10;Second, hinted handoffs pile up during long outages; if a crashed node returns after six hours and ten peers blast it with millions of buffered hints simultaneously, the recovering node crashes again under the hint storm.&#10;&#10;Third, never confuse W plus R greater than N with linearizability: without read repair or single-leader ordering, two readers can still observe new then old during an incomplete write.">
+        <section class="slide" data-title="Production Traps When Tuning Quorums" data-notes="Even teams who memorize W plus R greater than N run into subtle production pitfalls.&#10;&#10;First, sloppy quorums silently violate quorum intersection because standby nodes are outside the home N set. That means a read from home nodes misses the standby write until hinted handoff replays.&#10;&#10;Second, hinted handoffs pile up during long outages. If a crashed node returns after six hours and ten peers blast it with millions of buffered hints simultaneously, the recovering node crashes again under the hint storm.&#10;&#10;Third, we should never confuse W plus R greater than N with linearizability: without read repair or single-leader ordering, two readers can still observe new then old during an incomplete write.">
           <div class="eyebrow">Outage Playbook</div>
           <h2>3 Subtle Quorum Traps <span class="rose">In Production</span></h2>
           <div class="compare-grid">
@@ -1300,7 +1308,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Tune N, W, R for Two Real Workloads" data-notes="Practice tuning consistency per workload with this quick design drill. You operate a five-replica global cluster with N equals five across three regions. Workload A is a fintech wallet balance service where double-spending is unacceptable and reads outnumber writes ten to one. Workload B is an e-commerce shopping cart where users must always be able to add items even during a cross-region outage, and concurrent edits merge cleanly. Choose W, R, strict versus sloppy quorum, and conflict resolution for both workloads.">
+        <section class="slide" data-title="Worked Walkthrough: Tune N, W, R for Two Real Workloads" data-notes="Let's practice tuning consistency per workload with a quick design drill. Suppose we operate a five-replica global cluster with N equals five across three regions. Workload A is a fintech wallet balance service where double-spending is unacceptable and reads outnumber writes ten to one. Workload B is an e-commerce shopping cart where users must always be able to add items even during a cross-region outage, and concurrent edits merge cleanly. Let's choose W, R, strict versus sloppy quorum, and conflict resolution for both workloads.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Configure (N=5, W, R) for Two Systems</span></h2>
           <div class="lab-card">
@@ -1311,7 +1319,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: CAP, PACELC &amp; Quorums" data-notes="Watch for these three senior interview traps.&#10;&#10;First: why is saying a system is CA wrong? Because partitions happen involuntarily across any network, so CA is physically impossible when links drop—you only choose CP or AP.&#10;&#10;Second: does W plus R greater than N automatically guarantee linearizable reads? No! A read that does not repair all replicas—or concurrent writes colliding without a leader or causal order—can still expose non-monotonic reads unless reads repair synchronously before returning.&#10;&#10;Third: how does PACELC help you pick a database? It forces you to ask what latency price you pay during normal healthy traffic, not just during rare outages.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: CAP, PACELC &amp; Quorums" data-notes="Let's watch out for these three senior interview traps.&#10;&#10;First: why is saying a system is CA wrong? Because partitions happen involuntarily across any network, so CA is physically impossible when links drop. We only get to choose CP or AP.&#10;&#10;Second: does W plus R greater than N automatically guarantee linearizable reads? No! A read that does not repair all replicas, or concurrent writes colliding without a leader or causal order, can still expose non-monotonic reads unless reads repair synchronously before returning.&#10;&#10;Third: how does PACELC help us pick a database? It forces us to ask what latency price we pay during normal healthy traffic, not just during rare outages.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1334,7 +1342,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: CAP, PACELC &amp; Quorum Playbook" data-notes="You now have a crisp mental framework for consistency tradeoffs: accept that network partitions and GC pauses happen, choose CP when correctness beats uptime and AP when availability beats instant freshness, use PACELC to budget healthy-state latency, dial consistency per query with W plus R greater than N, and heal AP drift via hinted handoffs, read repair, and Merkle trees. Next up: how CP clusters actually elect a single leader and replicate an unbreakable log using Raft consensus.">
+        <section class="slide visual-slide" data-title="Summary: CAP, PACELC &amp; Quorum Playbook" data-notes="We now have a crisp mental framework for consistency tradeoffs. We accept that network partitions and GC pauses happen, choosing CP when correctness beats uptime and AP when availability beats instant freshness. We use PACELC to budget healthy-state latency, dial consistency per query with W plus R greater than N, and heal AP drift via hinted handoffs, read repair, and Merkle trees. Next up: how CP clusters actually elect a single leader and replicate an unbreakable log using Raft consensus.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Budget for <span class="accent">partitions</span>, tune for <span class="cool">everyday latency.</span></h2>
@@ -1385,8 +1393,14 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1407,7 +1421,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"10-cap-pacelc-and-quorums.html","ytTitle":"CAP, PACELC & Tunable Quorums: Split Brains, N/W/R & Merkle Trees","bullets":["Why network partitions happen (asymmetric drops, split brains, GC pauses)","Why CA fails in distributed systems & how PACELC captures healthy latency","Dynamo-style tunable consistency (N, W, R) & W + R > N overlap proof","Sloppy quorums, hinted handoff, read repair & Merkle tree anti-entropy"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"10-cap-pacelc-and-quorums.html","ytTitle":"CAP Theorem, PACELC, and Quorums Without the Textbook Jargon","bullets":["Why network partitions happen (asymmetric drops, split brains, GC pauses)","Why CA fails in distributed systems & how PACELC captures healthy latency","Dynamo-style tunable consistency (N, W, R) & W + R > N overlap proof","Sloppy quorums, hinted handoff, read repair & Merkle tree anti-entropy"]}</script>
 
     <script>
 
@@ -1432,6 +1446,36 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1583,7 +1627,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1681,7 +1725,7 @@ Eventual (PA/EL) | 1 | 1 | NO (2) | 2 Write / 2 Rd | Fastest
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

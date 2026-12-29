@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -866,11 +874,11 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Tool Calling & Approval Gates" data-notes="A Large Language Model (LLM) cannot run code—it slides an untrusted JavaScript Object Notation (JSON) slip under the glass and hopes your backend validates it. They can read your reports, but they can never touch your keyboard, swipe your company card, or delete a row in your database—to get anything done, they slide a written request slip under the door, and your software checks their badge before running the app. That is the exact wire reality of LLM tool calling. Today we step through that glass-window boundary: designing ergonomic Pydantic schemas, correlating parallel tool_call_id batches, turning crashes into helpful form hints like 'Expected YYYY-MM-DD' so agents self-heal, wiring a two-key launch switch for human approval gates before spending money or deleting data, locking in idempotency keys, and handling 30-second async tools plus Saga compensating rollbacks when step 3 of 4 fails.">
+        <section class="slide active title-slide visual-slide" data-title="Tool Calling & Approval Gates" data-notes="A Large Language Model (LLM) cannot run code, it slides an untrusted JavaScript Object Notation (JSON) slip under the glass and hopes our backend validates it. Models can read our reports, but they can never touch our keyboard, swipe our company card, or delete a row in our database, to get anything done, they slide a written request slip under the door, and our software checks their badge before running the app. That is the exact wire reality of LLM tool calling. Today we step through that glass-window boundary: designing ergonomic Pydantic schemas, correlating parallel tool_call_id batches, turning crashes into helpful form hints like 'Expected YYYY-MM-DD' so agents self-heal, wiring a two-key launch switch for human approval gates before spending money or deleting data, locking in idempotency keys, and handling 30-second async tools plus Saga compensating rollbacks when step 3 of 4 fails.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1>Tool Calling Schemas, <span class="accent">Error Recovery</span> &amp; Approval Gates</h1>
-          <p class="lede">The advisor behind the glass window: how function calling executes on your backend, self-healing errors, two-key HITL switches, idempotency, and Saga rollbacks.</p>
+          <p class="lede">The advisor behind the glass window: how function calling executes on our backend, self-healing errors, two-key HITL switches, idempotency, and Saga rollbacks.</p>
           <div class="title-meta">
             <span>Untrusted JSON Proposals</span><span>·</span><span>Schema Ergonomics</span><span>·</span><span>HITL &amp; Idempotency</span><span>·</span><span>Async Jobs &amp; Sagas</span>
           </div>
@@ -923,11 +931,11 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="How Function Calling Actually Works" data-notes="Let's clear up the biggest misconception about tool calling. OpenAI, Anthropic, and Gemini models never execute your Python functions or touch your database. Picture a smart advisor sitting behind a glass window: they slide a written request slip under the door—a JSON proposal containing a call_id, a function name, and an arguments string. Your backend sits on the real side of the glass, checking their badge and running the app. Treat that JSON slip like untrusted user Hypertext Transfer Protocol (HTTP) input: parse it, validate it against Pydantic or Zod, verify server-side tenant authorization, check whether human approval is needed, and only then execute your function.&#10;&#10;Finally, slide the receipt back under the door as a tool message matching the exact tool_call_id.">
+        <section class="slide cinematic-slide" data-title="How Function Calling Actually Works" data-notes="Let's clear up the biggest misconception about tool calling. OpenAI, Anthropic, and Gemini models never execute our Python functions or touch our database. Let's picture a smart advisor sitting behind a glass window: they slide a written request slip under the door—a JSON proposal containing a call_id, a function name, and an arguments string. Our backend sits on the real side of the glass, checking their badge and running the app. We treat that JSON slip like untrusted user Hypertext Transfer Protocol (HTTP) input: parse it, validate it against Pydantic or Zod, verify server-side tenant authorization, check whether human approval is needed, and only then execute our function.&#10;&#10;Finally, we slide the receipt back under the door as a tool message matching the exact tool_call_id.">
           <div class="cinematic-heading">
             <div class="eyebrow">Wire Protocol Reality</div>
             <h1>The LLM <span class="accent">never runs tools</span>. It emits untrusted JSON.</h1>
-            <p class="lede">Think of a smart advisor behind a glass window sliding written request slips under the door—your software checks their badge and runs the app.</p>
+            <p class="lede">Think of a smart advisor behind a glass window sliding written request slips under the door—our software checks their badge and runs the app.</p>
           </div>
           <figure class="cinematic-scene" aria-label="LLM emitting untrusted JSON proposal to backend validation gate before returning tool_call_id result">
             <svg viewBox="0 0 1000 340" role="img" aria-hidden="true">
@@ -960,15 +968,15 @@
               <text x="832" y="180" text-anchor="middle" fill="#d7e1ed" font-size="11.5">content: '{&quot;status&quot;:&quot;ok&quot;}'</text>
               <text x="832" y="212" text-anchor="middle" fill="#72d6cf" font-size="11" font-weight="750">Correlated Back to Model</text>
             </svg>
-            <figcaption>The advisor slides an untrusted JSON slip under the glass; your backend checks badge, schema, and risk tier before running the app.</figcaption>
+            <figcaption>The advisor slides an untrusted JSON slip under the glass; our backend checks badge, schema, and risk tier before running the app.</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Tool Schema Ergonomics" data-notes="Good tool design is Agent-Computer Interface design—think of schemas as user interfaces for the LLM.&#10;&#10;First, pick crisp verb-noun names like search_policy_docs or stage_payout_draft instead of ambiguous catch-alls like run_query.&#10;&#10;Second, write docstrings as explicit model instructions: include both when to call the tool and when NOT to call it, because negative examples prevent wrong-tool selection.&#10;&#10;Third, use strict enums and explicit format descriptions—like Literal usd or eur and ISO YYYY-MM-DD—rather than freeform strings.&#10;&#10;Fourth, eliminate overlapping tools: if you expose both find_user_by_email and find_user_by_id, merge them into one lookup_user tool so the model doesn't hesitate or pick the wrong variant.">
+        <section class="slide visual-slide" data-title="Tool Schema Ergonomics" data-notes="Good tool design is Agent-Computer Interface design—we can think of schemas as user interfaces for the LLM.&#10;&#10;First, we pick crisp verb-noun names like search_policy_docs or stage_payout_draft instead of ambiguous catch-alls like run_query.&#10;&#10;Second, we write docstrings as explicit model instructions: including both when to call the tool and when NOT to call it, because negative examples prevent wrong-tool selection.&#10;&#10;Third, we use strict enums and explicit format descriptions, like Literal usd or eur and ISO YYYY-MM-DD, rather than freeform strings.&#10;&#10;Fourth, we eliminate overlapping tools: if we expose both find_user_by_email and find_user_by_id, we can merge them into one lookup_user tool so the model doesn't hesitate or pick the wrong variant.">
           <div class="slide-copy">
             <div class="eyebrow">Schema Ergonomics</div>
             <h2>Design tool schemas as <span class="accent">UI for the model</span></h2>
-            <p class="lede">Most tool-selection bugs are documentation bugs in your JSON Schema, not reasoning bugs in the LLM.</p>
+            <p class="lede">Most tool-selection bugs are documentation bugs in our JSON Schema, not reasoning bugs in the LLM.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -1011,11 +1019,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Actionable Error Payloads for Self-Healing" data-notes="Notice what happened inside that except ValidationError block: instead of crashing like a broken web page with a generic 500 error, we behaved like a helpful form telling you 'Expected YYYY-MM-DD' right beside the input box. Suppose the model passes since_date equals 'yesterday'. Pydantic rejects it immediately with zero database side effects, and your backend replies: Error: since_date must be YYYY-MM-DD, got yesterday; today is 2026-05-12. On the very next turn, the model reads that hint, self-heals to 2026-05-11, and succeeds! Always pair this self-healing pattern with a per-tool retry cap—like at most two validation retries—so a genuinely confused model cannot spin forever.">
+        <section class="slide visual-slide" data-title="Actionable Error Payloads for Self-Healing" data-notes="Let's notice what happened inside that except ValidationError block: instead of crashing like a broken web page with a generic 500 error, we behaved like a helpful form telling the caller 'Expected YYYY-MM-DD' right beside the input box. Suppose the model passes since_date equals 'yesterday'. Pydantic rejects it immediately with zero database side effects, and our backend replies: Error: since_date must be YYYY-MM-DD, got yesterday; today is 2026-05-12. On the very next turn, the model reads that hint, self-heals to 2026-05-11, and succeeds! We always pair this self-healing pattern with a per-tool retry cap, like at most two validation retries, so a genuinely confused model cannot spin forever.">
           <div class="slide-copy">
             <div class="eyebrow">Resilient Execution</div>
             <h2>Return <span class="accent">actionable errors</span> so agents self-heal</h2>
-            <p class="lede">Like a helpful form telling you "Expected YYYY-MM-DD" instead of crashing—clear validation hints let the LLM fix bad arguments on the next turn.</p>
+            <p class="lede">Like a helpful form telling we "Expected YYYY-MM-DD" instead of crashing—clear validation hints let the LLM fix bad arguments on the next turn.</p>
             <ul class="takeaway-list">
               <li>Never return raw stack traces or generic <code>500 Internal Error</code></li>
               <li>Tell the model <strong>what failed</strong> and the <strong>exact valid format</strong></li>
@@ -1056,7 +1064,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Risk-Tiering Tools by Blast Radius" data-notes="Not every tool carries the same risk, so never apply a single blanket policy to your entire tool catalog. Divide every tool into three strict risk tiers based on reversibility and external blast radius. Tier 1 covers Read-Only lookups like search_docs or get_invoice_status; once tenant access control is verified, these execute automatically. Tier 2 covers Reversible Drafts like creating an email draft, staging an audit note, or opening a draft pull request; these can auto-run or soft-notify because a human edits or discards them before anything goes live. Tier 3 covers External, Destructive, or Financial actions—releasing payouts, sending external emails, deleting records, or writing production Structured Query Language (SQL). Tier 3 tools require a hard human-in-the-loop approval gate.">
+        <section class="slide visual-slide" data-title="Risk-Tiering Tools by Blast Radius" data-notes="Not every tool carries the same risk, so we should never apply a single blanket policy to our entire tool catalog. Instead, we divide every tool into three strict risk tiers based on reversibility and external blast radius. Tier 1 covers Read-Only lookups like search_docs or get_invoice_status; once tenant access control is verified, these execute automatically. Tier 2 covers Reversible Drafts like creating an email draft, staging an audit note, or opening a draft pull request; these can auto-run or soft-notify because a human edits or discards them before anything goes live. Tier 3 covers External, Destructive, or Financial actions—releasing payouts, sending external emails, deleting records, or writing production Structured Query Language (SQL). Tier 3 tools require a hard human-in-the-loop approval gate.">
           <div class="slide-copy">
             <div class="eyebrow">Blast-Radius Tiers</div>
             <h2>Classify tools into <span class="accent">3 risk tiers</span></h2>
@@ -1081,7 +1089,7 @@
           </div>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Human-in-the-Loop Interrupt Checkpoints" data-notes="How should a Tier 3 Human-in-the-Loop checkpoint actually work in production? Think of it as a two-key launch switch before spending money or deleting data. Never rely on prompting the model to ask 'Are you sure?' inside chat text—prompt injection can easily skip polite prose instructions. Instead, implement a deterministic backend interrupt. When the model proposes a Tier 3 tool call, that is only key one: your dispatcher freezes the loop, writes the full message history and exact validated tool arguments to Postgres or Redis under a checkpoint_id, and sends an approval card to the User Interface (UI). The UI renders the exact structured parameters—claim ID, dollar amount, and recipient—with Approve and Reject buttons. Only when the authenticated human turns key two by clicking Approve does your backend verify session ownership, execute the checkpointed call once, and resume the loop.">
+        <section class="slide cinematic-slide" data-title="Human-in-the-Loop Interrupt Checkpoints" data-notes="How should a Tier 3 Human-in-the-Loop checkpoint actually work in production? Let's think of it as a two-key launch switch before spending money or deleting data. We never want to rely on prompting the model to ask 'Are you sure?' inside chat text—prompt injection can easily skip polite prose instructions. Instead, we implement a deterministic backend interrupt. When the model proposes a Tier 3 tool call, that is only key one: our dispatcher freezes the loop, writes the full message history and exact validated tool arguments to Postgres or Redis under a checkpoint_id, and sends an approval card to the User Interface (UI). The UI renders the exact structured parameters, claim ID, dollar amount, and recipient, with Approve and Reject buttons. Only when the authenticated human turns key two by clicking Approve does our backend verify session ownership, execute the checkpointed call once, and resume the loop.">
           <div class="cinematic-heading">
             <div class="eyebrow">HITL Architecture</div>
             <h1>Pause, persist state, and render <span class="accent">exact parameters</span>.</h1>
@@ -1129,7 +1137,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Python Interrupt Gate" data-notes="High-risk actions like sending payouts or external emails must pause at a hard server-side checkpoint—no prompt injection can bypass it. Watch how approving executes once with an idempotency key, while rejecting feeds the denial cleanly back to the model.">
+        <section class="slide visual-slide" data-title="Worked Python Interrupt Gate" data-notes="High-risk actions like sending payouts or external emails must pause at a hard server-side checkpoint—no prompt injection can bypass it. Let's watch how approving executes once with an idempotency key, while rejecting feeds the denial cleanly back to the model.">
           <div class="slide-copy">
             <div class="eyebrow">HITL Checkpoint</div>
             <h2>Enforce the <span class="accent">interrupt gate</span> in server logic</h2>
@@ -1146,7 +1154,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Idempotency Keys for Side-Effecting Tools" data-notes="Even with a human approval gate, distributed systems still retry: a user double-clicks Approve, a mobile client loses Wi-Fi and retries POST /resume, or a Stripe payout webhook times out after succeeding on Stripe's servers. Without idempotency keys, your agent will double-pay or send two duplicate emails. Solve this in four steps: first, derive a deterministic idempotency key from the checkpoint or run ID plus tool call ID and canonical arguments; second, check your local ledger table before running the side effect; third, forward that key in the Idempotency-Key HTTP header to Stripe or SendGrid; and fourth, return the cached receipt JSON whenever a duplicate key arrives.">
+        <section class="slide visual-slide" data-title="Idempotency Keys for Side-Effecting Tools" data-notes="Even with a human approval gate, distributed systems still retry: a user double-clicks Approve, a mobile client loses Wi-Fi and retries POST /resume, or a Stripe payout webhook times out after succeeding on Stripe's servers. Without idempotency keys, our agent will double-pay or send two duplicate emails. We solve this in four steps: first, we derive a deterministic idempotency key from the checkpoint or run ID plus tool call ID and canonical arguments; second, we check our local ledger table before running the side effect; third, we forward that key in the Idempotency-Key HTTP header to Stripe or SendGrid; and fourth, we return the cached receipt JSON whenever a duplicate key arrives.">
           <div class="slide-copy">
             <div class="eyebrow">Distributed Safety</div>
             <h2>Never double-charge: <span class="accent">idempotency keys</span></h2>
@@ -1160,7 +1168,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Async Long-Running Tools & Saga Rollbacks" data-notes="What happens when a tool takes forty-five seconds—like generating a warehouse export or running an integration test suite—or when step three of a four-step workflow fails after steps one and two already charged APIs?&#10;&#10;First, for 30-second-plus jobs, never hold an HTTP worker thread open; hand the agent a claim ticket like a busy restaurant pager. Your tool returns 202 Accepted with a job_id immediately, your loop checkpoints state to Postgres or Redis, and a webhook callback or exponential backoff poller wakes the loop with the completed tool message.&#10;&#10;Second, multi-API mutations—like reserving a flight, charging a card, and booking a hotel—cannot share one database transaction. Use the Saga pattern: record an ordered compensation log as each forward step succeeds, and if step three fails permanently, run idempotent compensating cancellations in reverse Last-In, First-Out (LIFO) order.">
+        <section class="slide visual-slide" data-title="Async Long-Running Tools & Saga Rollbacks" data-notes="What happens when a tool takes forty-five seconds, like generating a warehouse export or running an integration test suite, or when step three of a four-step workflow fails after steps one and two already charged APIs?&#10;&#10;First, for 30-second-plus jobs, we never hold an HTTP worker thread open; we hand the agent a claim ticket like a busy restaurant pager. Our tool returns 202 Accepted with a job_id immediately, our loop checkpoints state to Postgres or Redis, and a webhook callback or exponential backoff poller wakes the loop with the completed tool message.&#10;&#10;Second, multi-API mutations, like reserving a flight, charging a card, and booking a hotel, cannot share one database transaction. Instead, we use the Saga pattern: we record an ordered compensation log as each forward step succeeds, and if step three fails permanently, we run idempotent compensating cancellations in reverse Last-In, First-Out (LIFO) order.">
           <div class="slide-copy">
             <div class="eyebrow">Long Jobs &amp; Partial Failures</div>
             <h2>Async <span class="accent">202 jobs</span> &amp; Saga rollbacks</h2>
@@ -1185,7 +1193,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Guard the Tool Boundary Both Ways" data-notes="Validation protects your backend from bad inputs coming in, but you also need guardrails on what flows back out of tools into the LLM context.&#10;&#10;First, wrap every external tool call in an explicit timeout like asyncio.wait_for at eight seconds so one sluggish partner API cannot hang your agent worker.&#10;&#10;Second, truncate oversized tool payloads—cap results around two thousand to four thousand characters with a clear truncation notice and offset hint, otherwise a single SQL dump can eat thirty thousand tokens.&#10;&#10;Third, isolate secrets completely: never accept API keys or bearer tokens as tool arguments or return them in tool outputs.">
+        <section class="slide visual-slide" data-title="Guard the Tool Boundary Both Ways" data-notes="Validation protects our backend from bad inputs coming in, but we also need guardrails on what flows back out of tools into the LLM context.&#10;&#10;First, we wrap every external tool call in an explicit timeout like asyncio.wait_for at eight seconds so one sluggish partner API cannot hang our agent worker.&#10;&#10;Second, we truncate oversized tool payloads—capping results around two thousand to four thousand characters with a clear truncation notice and offset hint, otherwise a single SQL dump can eat thirty thousand tokens.&#10;&#10;Third, we isolate secrets completely: never accepting API keys or bearer tokens as tool arguments or returning them in tool outputs.">
           <div class="slide-copy">
             <div class="eyebrow">Runtime Hygiene</div>
             <h2>Guard the <span class="accent">tool boundary</span> both ways</h2>
@@ -1210,7 +1218,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="4 Subtle Tool-Calling Bugs in Production" data-notes="Before moving to the lab, watch out for four subtle production bugs that trip up experienced teams.&#10;&#10;First, dumping forty or more tools into context hurts tool-selection accuracy and wastes thousands of tokens—scope tools dynamically to keep active choices around eight to fifteen.&#10;&#10;Second, forgetting to return a tool message for every tool_call_id in a parallel batch causes hard 400 API errors.&#10;&#10;Third, returning an empty string or Python None tricks the model into assuming the tool crashed and retrying blindly; always return explicit JSON like matches empty list.&#10;&#10;Fourth, never let the LLM supply user_id or tenant_id as a tool parameter—bind identity exclusively from the verified session token.">
+        <section class="slide visual-slide" data-title="4 Subtle Tool-Calling Bugs in Production" data-notes="Before moving to the lab, let's watch out for four subtle production bugs that trip up experienced teams.&#10;&#10;First, dumping forty or more tools into context hurts tool-selection accuracy and wastes thousands of tokens, we want to scope tools dynamically to keep active choices around eight to fifteen.&#10;&#10;Second, forgetting to return a tool message for every tool_call_id in a parallel batch causes hard 400 API errors.&#10;&#10;Third, returning an empty string or Python None tricks the model into assuming the tool crashed and retrying blindly; we should always return explicit JSON like matches empty list.&#10;&#10;Fourth, we never let the LLM supply user_id or tenant_id as a tool parameter, we bind identity exclusively from the verified session token.">
           <div class="slide-copy">
             <div class="eyebrow">Production Pitfalls</div>
             <h2>4 subtle bugs that break <span class="accent">tool-calling agents</span></h2>
@@ -1240,7 +1248,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Simulator: 3-Tier Tool Safety in Action" data-notes="Compare how a safe agent handles all three tool tiers here: Tier 1 reads run automatically, invalid arguments return a clear fix hint so the model self-heals on turn 2, and Tier 3 payouts pause for human confirmation.">
+        <section class="slide visual-slide" data-title="Live Simulator: 3-Tier Tool Safety in Action" data-notes="Let's compare how a safe agent handles all three tool tiers here: Tier 1 reads run automatically, invalid arguments return a clear fix hint so the model self-heals on turn 2, and Tier 3 payouts pause for human confirmation.">
           <div class="slide-copy">
             <div class="eyebrow">Tool Safety Matrix</div>
             <h2>Test <span class="accent">read, self-heal &amp; gated</span> tools</h2>
@@ -1261,7 +1269,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's tackle three high-signal senior interview questions on tool calling.&#10;&#10;First: how does function calling actually work under the hood? Tool JSON schemas are serialized into the model's prompt template, and post-training teaches the model to emit special tool-call tokens—often constrained by grammar decoding so outputs match your JSON schema. Crucially, the LLM stops generation and returns an untrusted JSON slip plus a call ID; your host code executes the function and returns a role=tool message matching tool_call_id.&#10;&#10;Second: how do you prevent double-payouts when an agent retries a tool call? Combine deterministic backend Human-in-the-Loop (HITL) gating with two idempotency layers: a unique Database (DB) ledger constraint keyed by run or business intent—like claim_id plus payout action—so even a brand-new LLM retry turn cannot re-execute, plus forwarding Idempotency-Key to Stripe.&#10;&#10;Third: how do you design schemas for 30-plus backend functions? Consolidate overlapping Create, Read, Update, Delete (CRUD) calls into coarse task tools, scope active tools per workflow state to 8–15, or use dynamic tool search.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A" data-notes="Let's tackle three high-signal senior interview questions on tool calling.&#10;&#10;First: how does function calling actually work under the hood? Tool JSON schemas are serialized into the model's prompt template, and post-training teaches the model to emit special tool-call tokens—often constrained by grammar decoding so outputs match our JSON schema. Crucially, the LLM stops generation and returns an untrusted JSON slip plus a call ID; our host code executes the function and returns a role=tool message matching tool_call_id.&#10;&#10;Second: how do we prevent double-payouts when an agent retries a tool call? We combine deterministic backend Human-in-the-Loop (HITL) gating with two idempotency layers: a unique Database (DB) ledger constraint keyed by run or business intent, like claim_id plus payout action, so even a brand-new LLM retry turn cannot re-execute, plus forwarding Idempotency-Key to Stripe.&#10;&#10;Third: how do we design schemas for 30-plus backend functions? We consolidate overlapping Create, Read, Update, Delete (CRUD) calls into coarse task tools, scope active tools per workflow state to 8–15, or use dynamic tool search.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions on <span class="accent">production tool systems</span></h2>
@@ -1271,22 +1279,22 @@
             <div class="compare-card cool-card" style="padding:0.7rem 0.9rem;gap:0.28rem;">
               <span class="compare-tag">Q1 · Internals</span>
               <h3>How does function calling work under the hood?</h3>
-              <p>Schemas are injected into the prompt template; SFT/RL + constrained decoding guide the model to emit tool tokens and stop (<code>finish_reason="tool_calls"</code>). Your backend parses, authorizes, runs code, and returns a <code>role="tool"</code> message matching <code>tool_call_id</code>.</p>
+              <p>Schemas are injected into the prompt template; SFT/RL + constrained decoding guide the model to emit tool tokens and stop (<code>finish_reason="tool_calls"</code>). Our backend parses, authorizes, runs code, and returns a <code>role="tool"</code> message matching <code>tool_call_id</code>.</p>
             </div>
             <div class="compare-card highlight" style="padding:0.7rem 0.9rem;gap:0.28rem;">
               <span class="compare-tag">Q2 · Idempotency</span>
-              <h3>How do you prevent double-payouts when an agent retries a tool call?</h3>
+              <h3>How do we prevent double-payouts when an agent retries a tool call?</h3>
               <p>Pair deterministic <code>TIER_3</code> HITL with a unique DB ledger lock keyed by <strong>business intent</strong> (<code>claim_id + action</code>) for new LLM retry turns and <code>checkpoint_id</code> for network replays—plus forward <code>Idempotency-Key</code> to Stripe and return cached receipts.</p>
             </div>
             <div class="compare-card" style="padding:0.7rem 0.9rem;gap:0.28rem;">
               <span class="compare-tag">Q3 · Scale (30+ Tools)</span>
-              <h3>How do you design tool schemas when you have 30+ backend functions?</h3>
+              <h3>How do we design tool schemas when we have 30+ backend functions?</h3>
               <p>Merge overlapping CRUD endpoints into coarse task tools (<code>lookup_user</code>), scope active schemas per workflow state (≤8–15), or expose a <code>find_tools</code> search meta-tool—each with strict enums and when-NOT-to docstrings.</p>
             </div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Key Takeaways & Related Topics" data-notes="Let's wrap up the core takeaways. The LLM is the advisor behind the glass window—it never executes code, only emits untrusted JSON request slips that your backend must validate with Pydantic or Zod and authorize against the authenticated session. Design schemas with clear verbs, when-to and when-not-to docstrings, strict enums, and proper parallel tool_call_id correlation. Return helpful form-style error hints so agents self-heal, enforce Tier 3 two-key human-in-the-loop checkpoints in deterministic code, and attach idempotency keys to every side effect. Once your agent runs multiple turns with real tools, context starts ballooning—explore Agent Memory, Context Compaction, and Frameworks next to see how production agents stay fast and accurate.">
+        <section class="slide visual-slide" data-title="Key Takeaways & Related Topics" data-notes="Let's wrap up our core takeaways. The LLM is the advisor behind the glass window, it never executes code, only emits untrusted JSON request slips that our backend must validate with Pydantic or Zod and authorize against the authenticated session. We design schemas with clear verbs, when-to and when-not-to docstrings, strict enums, and proper parallel tool_call_id correlation. We return helpful form-style error hints so agents self-heal, enforce Tier 3 two-key human-in-the-loop checkpoints in deterministic code, and attach idempotency keys to every side effect. Once our agent runs multiple turns with real tools, context starts ballooning, we can explore Agent Memory, Context Compaction, and Frameworks next to see how production agents stay fast and accurate.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Safe tool contracts built. <span class="accent">Validate, gate, retry safely.</span></h2>
@@ -1337,8 +1345,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1359,7 +1373,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"18-tool-calling-and-approval-gates.html","ytTitle":"AI Tool Calling Done Right: Schemas, Self-Healing Errors & Approval Gates","bullets":["Tool calls are untrusted proposals, not execution","Designing unambiguous schemas & parallel call IDs","Actionable error messages so agents self-correct","Risk tiers, HITL checkpoints & idempotency keys","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"18-tool-calling-and-approval-gates.html","ytTitle":"Safe AI Tool Calling: Schemas, Retries, and Human Approvals","bullets":["Tool calls are untrusted proposals, not execution","Designing unambiguous schemas & parallel call IDs","Actionable error messages so agents self-correct","Risk tiers, HITL checkpoints & idempotency keys","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1384,6 +1398,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1527,7 +1571,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1567,7 +1611,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

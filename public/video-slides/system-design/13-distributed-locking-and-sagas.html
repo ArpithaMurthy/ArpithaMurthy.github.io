@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Distributed Locking, Fencing Tokens &amp; Sagas" data-notes="Two checkout workers grab the same Redis lock—and a 12-second garbage collection (GC) pause sells the final ticket twice. The first worker acquires the lock cleanly, then freezes for twelve seconds during a routine garbage collection pause. Redis expires the lease, hands the exact same lock to the second worker, and suddenly both workers charge a card and overwrite the seat record. In this video, you will learn why naive distributed locks fail even with multi-node quorums, how optimistic versioning and storage-layer fencing tokens close the correctness gap, why Two-Phase Commit blocks under coordinator crashes, and how Orchestration and Choreography Sagas coordinate multi-service transactions safely without holding global locks.">
+        <section class="slide active title-slide visual-slide" data-title="Distributed Locking, Fencing Tokens &amp; Sagas" data-notes="Two checkout workers grab the same Redis lock—and a 12-second garbage collection (GC) pause sells the final ticket twice. The first worker acquires the lock cleanly, then freezes for twelve seconds during a routine garbage collection pause. Redis expires the lease, hands the exact same lock to the second worker, and suddenly both workers charge a card and overwrite the seat record. In this video, we will learn why naive distributed locks fail even with multi-node quorums, how optimistic versioning and storage-layer fencing tokens close the correctness gap, why Two-Phase Commit blocks under coordinator crashes, and how Orchestration and Choreography Sagas coordinate multi-service transactions safely without holding global locks.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Distributed Locking, <span class="accent">Fencing Tokens</span> &amp; Sagas</h1>
@@ -960,7 +968,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: The Hotel Keycard Epoch Lock" data-notes="Think of a hotel room door lock rather than a plastic keycard. Suppose you check out late because your flight was delayed, and the front desk has already issued a brand-new keycard to the next guest. Even if you still carry your old plastic keycard in your pocket, the moment the next guest taps card number forty-two on the door reader, the door updates its internal counter to forty-two. When you walk up two minutes later and tap card number forty-one, the door rejects you immediately. The front desk represents your lock service, and the door itself is the storage engine enforcing a strictly increasing token.">
+        <section class="slide visual-slide" data-title="Analogy: The Hotel Keycard Epoch Lock" data-notes="Let's think of a hotel room door lock rather than a plastic keycard. Suppose we check out late because our flight was delayed, and the front desk has already issued a brand-new keycard to the next guest. Even if we still carry our old plastic keycard in our pocket, the moment the next guest taps card number forty-two on the door reader, the door updates its internal counter to forty-two. When we walk up two minutes later and tap card number forty-one, the door rejects us immediately. The front desk represents our lock service, and the door itself is the storage engine enforcing a strictly increasing token.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>The door lock enforces the <span class="accent">card epoch</span>, not the desk.</h2>
@@ -1002,7 +1010,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="Mutual Exclusion vs. Optimistic Versioning" data-notes="Before adding any distributed lock cluster, ask whether you actually need mutual exclusion or simple optimistic concurrency control. Pessimistic locking makes sense for efficiency—preventing ten workers from running an expensive Machine Learning (ML) inference job or billing an external payment gateway twice—or when your resource cannot check versions itself. By contrast, when updating a row in Postgres, DynamoDB, or Simple Storage Service (S3), optimistic Compare-And-Swap wins easily: read the row with version equals seven, compute your change, and execute an update requiring version equals old version. Zero lock servers, zero lease timeouts, and zero GC-pause corruption.">
+        <section class="slide" data-title="Mutual Exclusion vs. Optimistic Versioning" data-notes="Before adding any distributed lock cluster, let's ask whether we actually need mutual exclusion or simple optimistic concurrency control. Pessimistic locking makes sense for efficiency—preventing ten workers from running an expensive Machine Learning (ML) inference job or billing an external payment gateway twice, or when our resource cannot check versions itself. By contrast, when updating a row in Postgres, DynamoDB, or Simple Storage Service (S3), optimistic Compare-And-Swap wins easily: read the row with version equals seven, compute our change, and execute an update requiring version equals old version. Zero lock servers, zero lease timeouts, and zero GC-pause corruption.">
           <div class="eyebrow">First Decision</div>
           <h2>Mutual Exclusion vs. <span class="cool">Optimistic Versioning</span></h2>
           <p class="lede">Never deploy a lock cluster when a single atomic database conditional update solves the race cleanly.</p>
@@ -1026,7 +1034,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Redis SET NX EX + Atomic Lua Unlock" data-notes="If you implement a single-instance Redis lock for efficiency, two classic bugs trip up teams every week. Bug one: calling SETNX followed by EXPIRE in two separate round trips. If the client crashes between those two lines, the lock lives forever and deadlocks your feature. Always combine them into one atomic Redis command: SET key token NX EX ttl. Bug two: calling plain DEL key on unlock. If Worker A pauses until its TTL expires and Worker B acquires the key, Worker A waking up and calling DEL deletes Worker B's active lock! Use an atomic Lua script that checks if the stored token equals yours before deleting.">
+        <section class="slide visual-slide" data-title="Redis SET NX EX + Atomic Lua Unlock" data-notes="If we implement a single-instance Redis lock for efficiency, two classic bugs trip up teams every week. Bug one: calling SETNX followed by EXPIRE in two separate round trips. If the client crashes between those two lines, the lock lives forever and deadlocks our feature. We should always combine them into one atomic Redis command: SET key token NX EX ttl. Bug two: calling plain DEL key on unlock. If Worker A pauses until its TTL expires and Worker B acquires the key, Worker A waking up and calling DEL deletes Worker B's active lock! We use an atomic Lua script that checks if the stored token equals ours before deleting.">
           <div class="slide-copy">
             <div class="eyebrow">Single-Node Pattern</div>
             <h2>Atomic <code>SET NX EX</code> &amp; <span class="accent">Lua Unlock</span></h2>
@@ -1105,7 +1113,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Monotonic Fencing Tokens at the Storage Layer" data-notes="The bulletproof fix is moving validation into the storage engine itself using a monotonic fencing token. When a consensus service like etcd, ZooKeeper, or a persistent counter issues a lock, it also returns a strictly increasing integer—say, thirty-three for Worker A and thirty-four for Worker B. Every write sent to Postgres or your object store carries that token. The database stores the highest token it has ever accepted on that row and performs an atomic guard: only commit if the incoming token exceeds the stored token. If paused Worker A wakes up carrying token thirty-three after thirty-four already committed, the database rejects the stale write cleanly.">
+        <section class="slide visual-slide" data-title="Monotonic Fencing Tokens at the Storage Layer" data-notes="The bulletproof fix is moving validation into the storage engine itself using a monotonic fencing token. When a consensus service like etcd, ZooKeeper, or a persistent counter issues a lock, it also returns a strictly increasing integer—say, thirty-three for Worker A and thirty-four for Worker B. Every write sent to Postgres or our object store carries that token. The database stores the highest token it has ever accepted on that row and performs an atomic guard: only commit if the incoming token exceeds the stored token. If paused Worker A wakes up carrying token thirty-three after thirty-four already committed, the database rejects the stale write cleanly.">
           <div class="slide-copy">
             <div class="eyebrow">Correctness Guarantee</div>
             <h2><span class="cool">Fencing Tokens</span> Checked by Storage</h2>
@@ -1131,7 +1139,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide" data-title="Two-Phase Commit (2PC) &amp; The Coordinator Blocking Problem" data-notes="Now suppose your transaction spans two completely separate databases—say, deducting funds in a Ledger database and reserving stock in a Warehouse database. Historically, teams reached for Two-Phase Commit, or 2PC. In phase one, the coordinator asks every participant to prepare and lock its rows on disk. If every participant votes yes, phase two sends the commit command. Here is the catch: if the coordinator crashes right after participants vote yes and write to their undo logs, participants cannot safely abort or commit on their own. They stay stuck holding database row locks until the coordinator recovers, stalling your entire checkout fleet. Even replicating the coordinator with Raft adds extra cross-Availability Zone (AZ) disk flushes on every single checkout.">
+        <section class="slide" data-title="Two-Phase Commit (2PC) &amp; The Coordinator Blocking Problem" data-notes="Now suppose our transaction spans two completely separate databases—say, deducting funds in a Ledger database and reserving stock in a Warehouse database. Historically, teams reached for Two-Phase Commit, or 2PC. In phase one, the coordinator asks every participant to prepare and lock its rows on disk. If every participant votes yes, phase two sends the commit command. Here is the catch: if the coordinator crashes right after participants vote yes and write to their undo logs, participants cannot safely abort or commit on their own. They stay stuck holding database row locks until the coordinator recovers, stalling our entire checkout fleet. Even replicating the coordinator with Raft adds extra cross-Availability Zone (AZ) disk flushes on every single checkout.">
           <div class="eyebrow">Distributed Transactions</div>
           <h2>Why <span class="rose">Two-Phase Commit (2PC)</span> Stalls Under Crashes</h2>
           <p class="lede">2PC gives cross-database atomicity by holding local row locks across network round trips—turning a coordinator outage into a cluster-wide freeze.</p>
@@ -1155,7 +1163,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Distributed Sagas: Pivot Transactions &amp; LIFO Rollbacks" data-notes="To span multiple microservices without holding global locks, replace Two-Phase Commit with a Saga. A Saga breaks one business flow into sequential local Atomicity, Consistency, Isolation, Durability (ACID) transactions. Before the irreversible pivot transaction—here, T3 capturing payment—every prior step has an explicit semantic compensating action. T1 reserves inventory and T2 reserves a carrier slot; both are compensatable. When the pivot transaction T3 fails, the Saga does not roll back database bytes—it runs compensating actions in strict reverse order, Last-In, First-Out (LIFO): release the carrier hold C2 first, then restock inventory C1. Once the pivot T3 succeeds, you never go backward—any post-pivot steps retry forward idempotently until done.">
+        <section class="slide visual-slide" data-title="Distributed Sagas: Pivot Transactions &amp; LIFO Rollbacks" data-notes="To span multiple microservices without holding global locks, we can replace Two-Phase Commit with a Saga. A Saga breaks one business flow into sequential local Atomicity, Consistency, Isolation, Durability (ACID) transactions. Before the irreversible pivot transaction, here, T3 capturing payment, every prior step has an explicit semantic compensating action. T1 reserves inventory and T2 reserves a carrier slot; both are compensatable. When the pivot transaction T3 fails, the Saga does not roll back database bytes, it runs compensating actions in strict reverse order, Last-In, First-Out (LIFO): release the carrier hold C2 first, then restock inventory C1. Once the pivot T3 succeeds, we never go backward, any post-pivot steps retry forward idempotently until done.">
           <div class="slide-copy">
             <div class="eyebrow">Lock-Free Coordination</div>
             <h2>Sagas: <span class="cool">LIFO Compensations</span> &amp; Pivot Steps</h2>
@@ -1213,7 +1221,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide" data-title="Choreography vs. Orchestration Sagas" data-notes="There are two ways to wire a Saga across services. In Choreography, there is no central boss: Order service emits OrderCreated, Inventory listens and emits StockReserved, Payment listens and emits PaymentCharged. That keeps services decoupled for tiny two-step or three-step flows, but once a workflow hits six branches, nobody can trace where a stuck order lives or prevent cyclic dependencies. In Orchestration, a dedicated workflow engine—such as Temporal, Amazon Web Services (AWS) Step Functions, or a stateful saga coordinator—owns the explicit state machine, enforces timeouts, drives retries, and makes failures visible in one dashboard.">
+        <section class="slide" data-title="Choreography vs. Orchestration Sagas" data-notes="There are two ways to wire a Saga across services. In Choreography, there is no central boss: Order service emits OrderCreated, Inventory listens and emits StockReserved, Payment listens and emits PaymentCharged. That keeps services decoupled for tiny two-step or three-step flows, but once a workflow hits six branches, nobody can trace where a stuck order lives or prevent cyclic dependencies. In Orchestration, a dedicated workflow engine, such as Temporal, Amazon Web Services (AWS) Step Functions, or a stateful saga coordinator, owns the explicit state machine, enforces timeouts, drives retries, and makes failures visible in one dashboard.">
           <div class="eyebrow">Coordination Topologies</div>
           <h2><span class="accent">Choreography</span> vs. <span class="cool">Orchestration</span></h2>
           <div class="compare-grid">
@@ -1236,7 +1244,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Saga State Machine &amp; Idempotent Compensation" data-notes="A reliable Saga orchestrator persists every transition to a durable state log before making network calls. Why? If the orchestrator pod restarts mid-checkout, it reloads the saga record, sees that stock reservation succeeded with key saga-882-step1, and resumes right at payment capture. Crucially, both forward commands and backward compensations must carry deterministic idempotency keys. If your refund request times out over the network and the orchestrator retries C2, the payment gateway must recognize refund-882-step2 and return the existing refund receipt rather than refunding the customer twice.">
+        <section class="slide visual-slide" data-title="Saga State Machine &amp; Idempotent Compensation" data-notes="A reliable Saga orchestrator persists every transition to a durable state log before making network calls. Why? If the orchestrator pod restarts mid-checkout, it reloads the saga record, sees that stock reservation succeeded with key saga-882-step1, and resumes right at payment capture. Crucially, both forward commands and backward compensations must carry deterministic idempotency keys. If our refund request times out over the network and the orchestrator retries C2, the payment gateway must recognize refund-882-step2 and return the existing refund receipt rather than refunding the customer twice.">
           <div class="slide-copy">
             <div class="eyebrow">Implementation Blueprint</div>
             <h2>Durable State + <span class="accent">Idempotent Undo</span></h2>
@@ -1262,7 +1270,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide visual-slide" data-title="Saga Isolation Traps: Dirty Reads, Lost Updates &amp; Semantic Locks" data-notes="Here is the subtle trade-off interviews test most: Sagas sacrifice ACID Isolation. Because step one commits immediately to the Inventory database while step two is still running, another concurrent shopper can observe partial state—known as a dirty read or lost update. Suppose Alice's Saga reserves the last seat, then Bob reads available stock before Alice's payment fails and rolls back, causing Bob to miss a purchase. Or worse, Alice updates a profile and a concurrent admin overwrites it before Alice's Saga compensates. Fix this using semantic locks: mark rows as PENDING_RESERVATION until the Saga finishes.">
+        <section class="slide visual-slide" data-title="Saga Isolation Traps: Dirty Reads, Lost Updates &amp; Semantic Locks" data-notes="Here is the subtle trade-off interviews test most: Sagas sacrifice ACID Isolation. Because step one commits immediately to the Inventory database while step two is still running, another concurrent shopper can observe partial state—known as a dirty read or lost update. Suppose Alice's Saga reserves the last seat, then Bob reads available stock before Alice's payment fails and rolls back, causing Bob to miss a purchase. Or worse, Alice updates a profile and a concurrent admin overwrites it before Alice's Saga compensates. We can fix this using semantic locks: mark rows as PENDING_RESERVATION until the Saga finishes.">
           <div class="slide-copy">
             <div class="eyebrow">Isolation Tradeoff</div>
             <h2>Sagas Have <span class="rose">ACD</span>, Not Full Isolation</h2>
@@ -1316,7 +1324,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Break &amp; Fence a Distributed Lock" data-notes="Try this short local experiment to see fencing tokens in action with your own eyes. Spin up local Redis and a Postgres accounts table with balance and last_fence_token columns. Write a Python script spawning two worker threads against a five-second Redis lease using SET lock:acct tokA NX EX 5. Force Worker A to sleep for seven seconds right after grabbing the lock and token one, while Worker B grabs the lock and token two at t equals five seconds and writes first. Watch the un-fenced query let Worker A overwrite Worker B, then add the AND last_fence_token less than token guard and verify Worker A's delayed update updates zero rows.">
+        <section class="slide" data-title="Worked Walkthrough: Break &amp; Fence a Distributed Lock" data-notes="Let's try a short local experiment to see fencing tokens in action firsthand. We can spin up local Redis and a Postgres accounts table with balance and last_fence_token columns, then write a Python script spawning two worker threads against a five-second Redis lease using SET lock:acct tokA NX EX 5. We force Worker A to sleep for seven seconds right after grabbing the lock and token one, while Worker B grabs the lock and token two at t equals five seconds and writes first. We'll watch the un-fenced query let Worker A overwrite Worker B, then add the AND last_fence_token less than token guard and verify Worker A's delayed update updates zero rows.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Simulate a GC Freeze &amp; Fence It</span></h2>
           <div class="lab-card">
@@ -1328,7 +1336,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Locking &amp; Sagas" data-notes="Three razor-sharp questions interviewers ask to test real-world depth. Question one: if Redis uses SET NX EX, why isn't it safe for strict mutual exclusion? Answer: network stalls or GC pauses can outlive the TTL, letting two workers run concurrently unless the downstream storage engine rejects stale fencing tokens. Question two: why prefer optimistic Compare-And-Swap (CAS) versioning over a lock? Answer: CAS requires zero extra lock infrastructure, never deadlocks on client crash, and incurs zero lease latency on uncontended writes. Question three: what happens if a Saga compensating action fails? Answer: you cannot abort a Saga halfway—compensations must be idempotent and retried with exponential backoff until resolved or paged to ops.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Locking &amp; Sagas" data-notes="Three razor-sharp questions interviewers ask to test real-world depth. Question one: if Redis uses SET NX EX, why isn't it safe for strict mutual exclusion? Answer: network stalls or GC pauses can outlive the TTL, letting two workers run concurrently unless the downstream storage engine rejects stale fencing tokens. Question two: why prefer optimistic Compare-And-Swap (CAS) versioning over a lock? Answer: CAS requires zero extra lock infrastructure, never deadlocks on client crash, and incurs zero lease latency on uncontended writes. Question three: what happens if a Saga compensating action fails? Answer: we cannot abort a Saga halfway—compensations must be idempotent and retried with exponential backoff until resolved or paged to ops.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1351,7 +1359,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Fencing &amp; Sagas Decision Guide" data-notes="To wrap up: start with optimistic Compare-And-Swap inside your database whenever possible. Reach for Redis SET NX EX with an atomic Lua release script when you want to avoid duplicate work across machines, and upgrade to consensus-issued fencing tokens checked at the storage engine whenever strict mutual exclusion is required for correctness. Across multiple services, skip blocking Two-Phase Commit and coordinate with a Saga—choosing Choreography for simple two-step broadcasts and an Orchestrator with semantic locks and idempotent LIFO compensations for critical workflows. Press N to customize these speaker notes or Y to copy the live YouTube chapter timestamps.">
+        <section class="slide visual-slide" data-title="Summary: Fencing &amp; Sagas Decision Guide" data-notes="To wrap up: let's start with optimistic Compare-And-Swap inside our database whenever possible. We can reach for Redis SET NX EX with an atomic Lua release script when we want to avoid duplicate work across machines, and upgrade to consensus-issued fencing tokens checked at the storage engine whenever strict mutual exclusion is required for correctness. Across multiple services, we skip blocking Two-Phase Commit and coordinate with a Saga—choosing Choreography for simple two-step broadcasts and an Orchestrator with semantic locks and idempotent LIFO compensations for critical workflows. We can also press N to customize these speaker notes or Y to copy the live YouTube chapter timestamps.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Lock for efficiency, <span class="accent">fence for correctness.</span></h2>
@@ -1402,8 +1410,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1424,7 +1438,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"13-distributed-locking-and-sagas.html","ytTitle":"Distributed Locking, Fencing Tokens & Sagas: Why Locks Fail Under GC Pauses","bullets":["Optimistic CAS versioning vs distributed locks (and atomic Redis SET NX EX + Lua unlock)","Why Redlock fails under JVM GC pauses and how storage-checked monotonic fencing tokens fix it","Why Two-Phase Commit (2PC) blocks under coordinator crashes","Choreography vs Orchestration Sagas with pivot steps, semantic locks & LIFO compensations"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"13-distributed-locking-and-sagas.html","ytTitle":"Why Distributed Locks Fail (and When to Use Sagas Instead)","bullets":["Optimistic CAS versioning vs distributed locks (and atomic Redis SET NX EX + Lua unlock)","Why Redlock fails under JVM GC pauses and how storage-checked monotonic fencing tokens fix it","Why Two-Phase Commit (2PC) blocks under coordinator crashes","Choreography vs Orchestration Sagas with pivot steps, semantic locks & LIFO compensations"]}</script>
 
     <script>
 
@@ -1449,6 +1463,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1600,7 +1644,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1698,7 +1742,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

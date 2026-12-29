@@ -305,6 +305,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -906,7 +914,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Silent Balance Drift &amp; Double Charge" data-notes="Look at what happens when a startup stores money as one mutable balance column and fires direct updates like UPDATE accounts SET balance = balance - 50. During Black Friday checkout, two parallel retry requests enter the payment service at the same millisecond under read-committed isolation. Both transactions read balance equals 100 dollars, one overwrites the other, and fifty dollars vanishes without a single Structured Query Language (SQL) error log! Worse still, the gateway calls Stripe or Adyen, the card succeeds, and then the database commit times out—leaving the customer charged on their bank statement while your order table still reads FAILED. Mutable rows erase history and turn network hiccups into silent financial leaks.">
+        <section class="slide cinematic-slide" data-title="Outage Story: Silent Balance Drift &amp; Double Charge" data-notes="Let's look at what happens when a startup stores money as one mutable balance column and fires direct updates like UPDATE accounts SET balance = balance - 50. During Black Friday checkout, two parallel retry requests enter the payment service at the same millisecond under read-committed isolation. Both transactions read balance equals 100 dollars, one overwrites the other, and fifty dollars vanishes without a single Structured Query Language (SQL) error log! Worse still, the gateway calls Stripe or Adyen, the card succeeds, and then the database commit times out—leaving the customer charged on their bank statement while our order table still reads FAILED. Mutable rows erase history and turn network hiccups into silent financial leaks.">
           <div class="cinematic-heading">
             <div class="eyebrow">Production Outage Story</div>
             <h1>Why <code>UPDATE accounts SET balance = balance - 50</code> loses money.</h1>
@@ -951,7 +959,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Accountant's Pen-and-Ink Ledger" data-notes="Accountants solved this problem five hundred years ago in Renaissance Venice using a rule every engineer should adopt: never carry an eraser. If you write a 50-dollar invoice by mistake, you never scratch out the number and write zero—you append a brand-new offsetting credit line for negative 50 dollars so both the mistake and the correction stay visible forever. Better yet, every single journal entry must move money from one named bucket to another so the net sum across every journal equals exactly zero. Value is never conjured out of thin air or erased in place; it only flows between accounts.">
+        <section class="slide visual-slide" data-title="Analogy: Accountant's Pen-and-Ink Ledger" data-notes="Accountants solved this problem five hundred years ago in Renaissance Venice using a rule every engineer should adopt: never carry an eraser. If we write a 50-dollar invoice by mistake, we never scratch out the number and write zero—we append a brand-new offsetting credit line for negative 50 dollars so both the mistake and the correction stay visible forever. Better yet, every single journal entry must move money from one named bucket to another so the net sum across every journal equals exactly zero. Value is never conjured out of thin air or erased in place; it only flows between accounts.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Write in <span class="accent">pen</span>, never with a pencil eraser.</h2>
@@ -999,7 +1007,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="Scale Math &amp; Exact Integer Money Types" data-notes="Let us size a global payment platform handling 10 million completed orders per day. Ten million divided by 100,000 seconds gives roughly 100 payment executions per second on average, scaling up to 1,000 or 2,000 Transactions Per Second (TPS) during Black Friday spikes. Because each payment generates around four ledger entry rows across buyer, merchant, fee, and settlement accounts, we append 40 million immutable ledger rows per day—at 160 bytes per row that is 6.4 gigabytes per day—roughly 2.34 terabytes per year, or 11.7 terabytes over five years, which fits comfortably in a partitioned PostgreSQL or CockroachDB cluster. And one strict engineering rule: never store money in IEEE-754 floating-point numbers where 0.1 plus 0.2 fails equality—store integer minor units like BIGINT cents plus explicit ISO-4217 currency codes.">
+        <section class="slide visual-slide" data-title="Scale Math &amp; Exact Integer Money Types" data-notes="Let us size a global payment platform handling 10 million completed orders per day. Ten million divided by 100,000 seconds gives roughly 100 payment executions per second on average, scaling up to 1,000 or 2,000 Transactions Per Second (TPS) during Black Friday spikes. Because each payment generates around four ledger entry rows across buyer, merchant, fee, and settlement accounts, we append 40 million immutable ledger rows per day, at 160 bytes per row that is 6.4 gigabytes per day, roughly 2.34 terabytes per year, or 11.7 terabytes over five years, which fits comfortably in a partitioned PostgreSQL or CockroachDB cluster. And one strict engineering rule: we never store money in IEEE-754 floating-point numbers where 0.1 plus 0.2 fails equality—we store integer minor units like BIGINT cents plus explicit ISO-4217 currency codes.">
           <div class="slide-copy">
             <div class="eyebrow">Scale &amp; Precision Math</div>
             <h2>10M Daily Payments &amp; <span class="accent">Exact Integer Cents</span></h2>
@@ -1023,7 +1031,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide" data-title="Mutable Balance vs. Double-Entry + Balance Cache" data-notes="How do production payment systems support both strict double-entry auditing and sub-millisecond balance checks? If every checkout had to run SELECT SUM(amount) over ten million historical ledger rows for a high-volume merchant, database reads would crawl. Instead, combine two tables inside one Atomicity, Consistency, Isolation, and Durability (ACID) transaction: append immutable debit and credit legs into ledger_entries, and simultaneously update a materialized account_balances snapshot row protected by an optimistic version counter or row lock. The append-only ledger remains the legal system of record that reconciles with banks, while account_balances acts as a transactionally consistent read projection.">
+        <section class="slide" data-title="Mutable Balance vs. Double-Entry + Balance Cache" data-notes="How do production payment systems support both strict double-entry auditing and sub-millisecond balance checks? If every checkout had to run SELECT SUM(amount) over ten million historical ledger rows for a high-volume merchant, database reads would crawl. Instead, we combine two tables inside one Atomicity, Consistency, Isolation, and Durability (ACID) transaction: we append immutable debit and credit legs into ledger_entries, and simultaneously update a materialized account_balances snapshot row protected by an optimistic version counter or row lock. The append-only ledger remains the legal system of record that reconciles with banks, while account_balances acts as a transactionally consistent read projection.">
           <div class="eyebrow">Storage Pattern</div>
           <h2>From Mutable Rows to <span class="accent">Immutable Journals + Snapshots</span></h2>
           <div class="compare-grid">
@@ -1046,7 +1054,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="How Double-Entry Flows Across Marketplace Accounts" data-notes="Trace one real 50-dollar marketplace checkout through our double-entry ledger to see why the zero-sum invariant catches bugs instantly.&#10;&#10;First, the customer's card clears into a Payment Service Provider (PSP) Clearing Asset account, debiting external funds and crediting the Buyer Holding account by 5000 cents. Immediately, a capture journal moves negative 5000 cents out of Buyer Holding, plus 4850 cents into Merchant Payable, and plus 150 cents into Platform Fee Revenue. Notice two guarantees: every single journal's entries sum strictly to zero, and we split Merchant Payable into Pending versus Available so payouts cannot withdraw uncaptured or disputed funds.">
+        <section class="slide visual-slide" data-title="How Double-Entry Flows Across Marketplace Accounts" data-notes="Let's trace one real 50-dollar marketplace checkout through our double-entry ledger to see why the zero-sum invariant catches bugs instantly.&#10;&#10;First, the customer's card clears into a Payment Service Provider (PSP) Clearing Asset account, debiting external funds and crediting the Buyer Holding account by 5000 cents. Immediately, a capture journal moves negative 5000 cents out of Buyer Holding, plus 4850 cents into Merchant Payable, and plus 150 cents into Platform Fee Revenue. We gain two guarantees here: every single journal's entries sum strictly to zero, and splitting Merchant Payable into Pending versus Available prevents payouts from withdrawing uncaptured or disputed funds.">
           <div class="slide-copy">
             <div class="eyebrow">Double-Entry Mechanics</div>
             <h2>Tracing <span class="cool">Zero-Sum Posting</span> on a $50 Order</h2>
@@ -1101,7 +1109,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Immutable Ledger SQL Schema &amp; Zero-Sum Trigger" data-notes="Here is the exact relational schema that enforces double-entry correctness inside Postgres or CockroachDB. Every journal header carries a globally unique idempotency key so duplicate requests fail cleanly at the unique constraint instead of posting twice. Every child row in ledger_entries carries an account_id, an exact BIGINT signed minor amount, and a foreign key to the journal.&#10;&#10;Finally, to prevent concurrency deadlocks when thousands of payments credit the single Platform Fee Revenue account at the same moment, lock accounts in deterministic ascending Universally Unique Identifier (UUID) order or shard hot fee accounts into 32 sub-buckets merged nightly.">
+        <section class="slide visual-slide" data-title="Immutable Ledger SQL Schema &amp; Zero-Sum Trigger" data-notes="Here is the exact relational schema that enforces double-entry correctness inside Postgres or CockroachDB. Every journal header carries a globally unique idempotency key so duplicate requests fail cleanly at the unique constraint instead of posting twice. Every child row in ledger_entries carries an account_id, an exact BIGINT signed minor amount, and a foreign key to the journal.&#10;&#10;Finally, to prevent concurrency deadlocks when thousands of payments credit the single Platform Fee Revenue account at the same moment, we lock accounts in deterministic ascending Universally Unique Identifier (UUID) order or shard hot fee accounts into 32 sub-buckets merged nightly.">
           <div class="slide-copy">
             <div class="eyebrow">Database Schema</div>
             <h2>SQL Schema with <span class="accent">Unique Idempotency</span> &amp; Deadlock Order</h2>
@@ -1129,7 +1137,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Payment Execution State Machine" data-notes="Because external card networks take anywhere from three hundred milliseconds to five seconds—and webhooks can arrive late or out of order—payments must obey a strict finite state machine. A payment begins as INITIATED in your database before any network call leaves your cluster. Moving to AUTHORIZING marks the outbound PSP attempt in flight. From there, it transitions to AUTHORIZED when funds are reserved, CAPTURED once settlement begins, or FAILED on card decline—plus REFUNDED as a post-capture branch. Terminal states never move backward: if a late timeout error arrives after a webhook already moved the order to CAPTURED, the monotonic transition guard rejects the stale backward update.">
+        <section class="slide visual-slide" data-title="Payment Execution State Machine" data-notes="Because external card networks take anywhere from three hundred milliseconds to five seconds, and webhooks can arrive late or out of order, payments must obey a strict finite state machine. A payment begins as INITIATED in our database before any network call leaves our cluster. Moving to AUTHORIZING marks the outbound PSP attempt in flight. From there, it transitions to AUTHORIZED when funds are reserved, CAPTURED once settlement begins, or FAILED on card decline—plus REFUNDED as a post-capture branch. Terminal states never move backward: if a late timeout error arrives after a webhook already moved the order to CAPTURED, the monotonic transition guard rejects the stale backward update.">
           <div class="slide-copy">
             <div class="eyebrow">Lifecycle Control</div>
             <h2>Strict Payment <span class="accent">Execution State Machine</span></h2>
@@ -1238,7 +1246,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Async Webhook Settlement &amp; Transactional Outbox" data-notes="Not every payment settles synchronously—Automated Clearing House (ACH) bank transfers, Single Euro Payments Area (SEPA) debits, and fraud reviews finish hours or days later via asynchronous webhooks. When Stripe or Adyen POSTs a settlement webhook, verify the Hash-based Message Authentication Code using Secure Hash Algorithm 256 (HMAC-SHA256) signature header first, persist the raw event ID into a deduplication table, and enqueue an internal Ledger Posting job. Equally critical: when your Payment Service commits a charge and needs to notify Order Fulfillment and Email Receipts, never write to Postgres and publish to Kafka in two uncoordinated steps. Use the Transactional Outbox pattern so the payment commit and the outbox event commit atomically in one database transaction.">
+        <section class="slide visual-slide" data-title="Async Webhook Settlement &amp; Transactional Outbox" data-notes="Not every payment settles synchronously—Automated Clearing House (ACH) bank transfers, Single Euro Payments Area (SEPA) debits, and fraud reviews finish hours or days later via asynchronous webhooks. When Stripe or Adyen POSTs a settlement webhook, we verify the Hash-based Message Authentication Code using Secure Hash Algorithm 256 (HMAC-SHA256) signature header first, persist the raw event ID into a deduplication table, and enqueue an internal Ledger Posting job. Equally critical: when our Payment Service commits a charge and needs to notify Order Fulfillment and Email Receipts, we never write to Postgres and publish to Kafka in two uncoordinated steps. Instead, we use the Transactional Outbox pattern so the payment commit and the outbox event commit atomically in one database transaction.">
           <div class="slide-copy">
             <div class="eyebrow">Async Clearing</div>
             <h2>Webhook Settlement &amp; <span class="accent">Transactional Outbox</span></h2>
@@ -1287,7 +1295,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Daily 3-Way T+1 Reconciliation (Fixing Phantom Money)" data-notes="Even with idempotency and ACID ledgers, external banks are messy—silent timeouts, chargebacks, or partial interchange fees can create phantom money where your ledger disagrees with reality. That is why every serious fintech runs a daily T+1 three-way reconciliation pipeline. Every night, an automated job joins three independent sources by settlement transaction ID: your Internal Ledger postings, the PSP's daily settlement Comma-Separated Values (CSV) report, and the actual Bank Statement clearing file. Any penny discrepancy—whether missing at the PSP, missing locally, or off by a processing fee—routes straight into an exception table for automated retry or finance review before monthly books close.">
+        <section class="slide visual-slide" data-title="Daily 3-Way T+1 Reconciliation (Fixing Phantom Money)" data-notes="Even with idempotency and ACID ledgers, external banks are messy—silent timeouts, chargebacks, or partial interchange fees can create phantom money where our ledger disagrees with reality. That is why every serious fintech runs a daily T+1 three-way reconciliation pipeline. Every night, an automated job joins three independent sources by settlement transaction ID: our Internal Ledger postings, the PSP's daily settlement Comma-Separated Values (CSV) report, and the actual Bank Statement clearing file. Any penny discrepancy, whether missing at the PSP, missing locally, or off by a processing fee, routes straight into an exception table for automated retry or finance review before monthly books close.">
           <div class="slide-copy">
             <div class="eyebrow">Truth Verification</div>
             <h2>Daily <span class="cool">3-Way T+1 Reconciliation</span> Catches Phantom Money</h2>
@@ -1338,12 +1346,12 @@
               <text x="413" y="154" text-anchor="middle" fill="#fb7185" font-size="9.5">Phantom $0.00</text>
               <text x="413" y="172" text-anchor="middle" fill="#d7e1ed" font-size="9.5">Auto-Heal / Alert</text>
             </svg>
-            <figcaption>Daily 3-way reconciliation guarantees your internal ledger eventually matches every real dollar sitting in the bank.</figcaption>
+            <figcaption>Daily 3-way reconciliation guarantees our internal ledger eventually matches every real dollar sitting in the bank.</figcaption>
           </figure>
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Payment Failure Playbook: 4 Silent Money Traps" data-notes="Four subtle bugs cost payment teams real cash.&#10;&#10;First, floating-point drift on tax or currency splits—always allocate remainder pennies deterministically in integer minor units.&#10;&#10;Second, trusting an HTTP timeout as a failed charge: a timeout only means you do not know the answer, so query the PSP status endpoint with the original idempotency key before showing failure.&#10;&#10;Third, single-row contention on the platform fee account—shard fee accounts across N buckets so concurrent checkouts never serialize on one row lock.&#10;&#10;Fourth, webhook replay races when CAPTURED and REFUNDED arrive out of order—enforce strict monotonic state transitions.">
+        <section class="slide" data-title="Payment Failure Playbook: 4 Silent Money Traps" data-notes="Four subtle bugs cost payment teams real cash.&#10;&#10;First, floating-point drift on tax or currency splits, we always allocate remainder pennies deterministically in integer minor units.&#10;&#10;Second, trusting an HTTP timeout as a failed charge: a timeout only means we do not know the answer, so we query the PSP status endpoint with the original idempotency key before showing failure.&#10;&#10;Third, single-row contention on the platform fee account, we shard fee accounts across N buckets so concurrent checkouts never serialize on one row lock.&#10;&#10;Fourth, webhook replay races when CAPTURED and REFUNDED arrive out of order, we enforce strict monotonic state transitions.">
           <div class="eyebrow">Outage Playbook</div>
           <h2>4 Payment Bugs That Create <span class="rose">Phantom Money</span></h2>
           <div class="compare-grid">
@@ -1371,7 +1379,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Double-Entry Split &amp; Partial Refund" data-notes="Let's walk through how to design the journal entries for a multi-party marketplace order. Suppose a rider pays 100 dollars for a ride split 82 percent to the driver, 15 percent to the platform fee, and 3 percent to local tax—and then customer support issues a partial 20-dollar courtesy refund absorbed by the platform. Write out the exact integer-cent ledger rows for both the initial capture journal and the refund journal, verify that every journal sums strictly to zero, and design the idempotency table keys preventing double payout.">
+        <section class="slide" data-title="Worked Walkthrough: Double-Entry Split &amp; Partial Refund" data-notes="Let's walk through how to design the journal entries for a multi-party marketplace order. Suppose a rider pays 100 dollars for a ride split 82 percent to the driver, 15 percent to the platform fee, and 3 percent to local tax—and then customer support issues a partial 20-dollar courtesy refund absorbed by the platform. Let's write out the exact integer-cent ledger rows for both the initial capture journal and the refund journal, verify that every journal sums strictly to zero, and design the idempotency table keys preventing double payout.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Model a $100 Split + $20 Partial Refund</span></h2>
           <div class="lab-card">
@@ -1382,7 +1390,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: Ledger &amp; Consistency" data-notes="Be ready for three classic Staff-level follow-ups in a payment interview.&#10;&#10;First: if your ledger is append-only, won't computing a merchant's balance require summing millions of rows? Answer: maintain a transactional account_balances snapshot table updated in the same ACID commit as the ledger journal, using sorted account locking to avoid deadlocks.&#10;&#10;Second: how do you survive a PSP crash right after charging the customer's card but before your database commits? Answer: persist INITIATED locally first, pass the idempotency key to the PSP, and let a background reconciliation sweeper or webhook resolve stuck AUTHORIZING rows.&#10;&#10;Third: why do you need T+1 reconciliation if your database is already ACID? Answer: ACID stops at your own cluster boundary; only 3-way reconciliation proves your ledger matches the PSP and bank.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: Ledger &amp; Consistency" data-notes="Let's walk through three classic Staff-level follow-ups in a payment interview.&#10;&#10;First: if our ledger is append-only, won't computing a merchant's balance require summing millions of rows? Answer: we maintain a transactional account_balances snapshot table updated in the same ACID commit as the ledger journal, using sorted account locking to avoid deadlocks.&#10;&#10;Second: how do we survive a PSP crash right after charging the customer's card but before our database commits? Answer: we persist INITIATED locally first, pass the idempotency key to the PSP, and let a background reconciliation sweeper or webhook resolve stuck AUTHORIZING rows.&#10;&#10;Third: why do we need T+1 reconciliation if our database is already ACID? Answer: ACID stops at our own cluster boundary; only 3-way reconciliation proves our ledger matches the PSP and bank.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1399,13 +1407,13 @@
             <div class="compare-card">
               <span class="compare-tag">Q3 · Why T+1 Recon?</span>
               <h3>Why reconcile if Postgres is ACID?</h3>
-              <p>ACID protects only your local DB; external card networks, chargebacks, and fees require daily 3-way ledger-PSP-bank reconciliation.</p>
+              <p>ACID protects only our local DB; external card networks, chargebacks, and fees require daily 3-way ledger-PSP-bank reconciliation.</p>
             </div>
           </div>
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Zero-Loss Payment Architecture" data-notes="You now hold the complete blueprint for building high-integrity payment systems and double-entry ledgers: replace mutable balance columns with append-only zero-sum journals and transactional balance snapshots, enforce strict monotonic state transitions, propagate end-to-end idempotency keys all the way to external card processors, decouple downstream effects with a transactional outbox, and close the loop every night with three-way T+1 reconciliation. Next up, we shift from financial accuracy to massive-scale crawling and time-series telemetry ingestion.">
+        <section class="slide visual-slide" data-title="Summary: Zero-Loss Payment Architecture" data-notes="We now have the complete blueprint for building high-integrity payment systems and double-entry ledgers: we replace mutable balance columns with append-only zero-sum journals and transactional balance snapshots, enforce strict monotonic state transitions, propagate end-to-end idempotency keys all the way to external card processors, decouple downstream effects with a transactional outbox, and close the loop every night with three-way T+1 reconciliation. Next up, we shift from financial accuracy to massive-scale crawling and time-series telemetry ingestion.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Never erase history; <span class="accent">verify every dollar.</span></h2>
@@ -1456,8 +1464,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1478,7 +1492,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"26-design-payment-system-and-ledger.html","ytTitle":"Design a Payment System & Double-Entry Ledger: Idempotency, State Machines & T+1 Recon","bullets":["Why mutable balance UPDATEs silently lose money under retries & concurrency","Append-only Double-Entry Ledger (Debit + Credit == 0) + SQL schema","Payment Execution State Machine + End-to-End Idempotency across Client, Ledger & PSP","Async webhook settlement, Transactional Outbox & 3-Way T+1 Reconciliation"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"26-design-payment-system-and-ledger.html","ytTitle":"Designing a Payment System & Ledger That Never Loses Money","bullets":["Why mutable balance UPDATEs silently lose money under retries & concurrency","Append-only Double-Entry Ledger (Debit + Credit == 0) + SQL schema","Payment Execution State Machine + End-to-End Idempotency across Client, Ledger & PSP","Async webhook settlement, Transactional Outbox & 3-Way T+1 Reconciliation"]}</script>
 
     <script>
 
@@ -1503,6 +1517,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1654,7 +1698,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1752,7 +1796,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

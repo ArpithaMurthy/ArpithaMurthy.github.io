@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -866,7 +874,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Embeddings & Vector Math" data-notes="A user searches 'card declined'—and gets zero results because your doc says 'Failed Payment Troubleshooting.' They share zero words, so traditional keyword search draws a blank. Embeddings fix that by placing every sentence onto a giant supermarket map of meaning—where 'card declined' and 'failed payment' sit right next to each other in the exact same aisle. Most tutorials wave their hands and call embeddings magic numbers, which leads directly to silent production bugs like mismatched dimensions, missing query prefixes, and bloated Random Access Memory (RAM) bills. In this deep dive, we unpack how bi-encoders work, compute Cosine, Dot Product, and Euclidean L2 by hand, shrink RAM 6x with Matryoshka nesting-doll vectors, and unlock four sub-20ms superpowers that skip Large Language Model (LLM) calls altogether.">
+        <section class="slide active title-slide visual-slide" data-title="Embeddings & Vector Math" data-notes="A user searches 'card declined', and gets zero results because our doc says 'Failed Payment Troubleshooting.' They share zero words, so traditional keyword search draws a blank. Embeddings fix that by placing every sentence onto a giant supermarket map of meaning—where 'card declined' and 'failed payment' sit right next to each other in the exact same aisle. Most tutorials wave their hands and call embeddings magic numbers, which leads directly to silent production bugs like mismatched dimensions, missing query prefixes, and bloated Random Access Memory (RAM) bills. In this deep dive, we unpack how bi-encoders work, compute Cosine, Dot Product, and Euclidean L2 by hand, shrink RAM 6x with Matryoshka nesting-doll vectors, and unlock four sub-20ms superpowers that skip Large Language Model (LLM) calls altogether.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1>Embeddings, <span class="accent">Cosine Math</span> &amp; Non-Search Superpowers</h1>
@@ -930,7 +938,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="Keyword BM25 vs Semantic Vector Space" data-notes="Think of an embedding model as drawing a giant supermarket map of meaning. A customer types 'card declined' or 'How do I stop my annual plan from renewing?' while your policy doc is titled 'Subscription Cancellation &amp; Auto-Billing Termination Policy.' Pure keyword or Best Matching 25 (BM25) search only checks exact letter overlap—so because those phrases share zero key words, BM25 scores that doc near zero. On the semantic supermarket map, however, 'card declined' and 'failed payment' sit in the exact same aisle! Of course, keyword search still wins on exact aisle labels like error code ERR_504 or part numbers—which is why pairing keywords with vectors in hybrid search gives you the best of both worlds.">
+        <section class="slide cinematic-slide" data-title="Keyword BM25 vs Semantic Vector Space" data-notes="We can think of an embedding model as drawing a giant supermarket map of meaning. A customer types 'card declined' or 'How do I stop my annual plan from renewing?' while our policy doc is titled 'Subscription Cancellation &amp; Auto-Billing Termination Policy.' Pure keyword or Best Matching 25 (BM25) search only checks exact letter overlap, so because those phrases share zero key words, BM25 scores that doc near zero. On the semantic supermarket map, however, 'card declined' and 'failed payment' sit in the exact same aisle! Of course, keyword search still wins on exact aisle labels like error code ERR_504 or part numbers, which is why pairing keywords with vectors in hybrid search gives us the best of both worlds.">
           <div class="cinematic-heading">
             <div class="eyebrow">Why Vectors Exist</div>
             <h1>Keywords match <span class="accent">letters</span>. Vectors match <span class="cool">meaning</span>.</h1>
@@ -972,7 +980,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="How Bi-Encoder Embedding Models Work" data-notes="How does a piece of text turn into a list of 1,536 floating-point numbers? Under the hood, an embedding model is a Transformer encoder—often called a bi-encoder because queries and documents are encoded independently into vectors rather than read together.&#10;&#10;First, your text is tokenized into subwords and passed through Transformer self-attention layers so every token absorbs context from its neighbors.&#10;&#10;Next, a pooling layer—usually mean pooling across non-padding tokens or taking the special Classification (CLS) vector—collapses variable-length token states into one fixed-size vector, typically 384 to 3,072 dimensions.&#10;&#10;Finally, the vector is L2-normalized to length 1.0 so it lives on the unit hypersphere.">
+        <section class="slide visual-slide" data-title="How Bi-Encoder Embedding Models Work" data-notes="How does a piece of text turn into a list of 1,536 floating-point numbers? Under the hood, an embedding model is a Transformer encoder, often called a bi-encoder because queries and documents are encoded independently into vectors rather than read together.&#10;&#10;First, our text is tokenized into subwords and passed through Transformer self-attention layers so every token absorbs context from its neighbors.&#10;&#10;Next, a pooling layer, usually mean pooling across non-padding tokens or taking the special Classification (CLS) vector, collapses variable-length token states into one fixed-size vector, typically 384 to 3,072 dimensions.&#10;&#10;Finally, the vector is L2-normalized to length 1.0 so it lives on the unit hypersphere.">
           <div class="slide-copy">
             <div class="eyebrow">Under the Hood</div>
             <h2>Bi-encoders: text to <span class="accent">unit vectors</span></h2>
@@ -1017,7 +1025,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="How Embeddings Learn (InfoNCE) & Late Interaction (ColBERT)" data-notes="How does a Transformer learn to place 'card declined' next to 'failed payment'? During contrastive training with Information Noise-Contrastive Estimation (InfoNCE) loss, the model receives a positive query-passage pair alongside dozens of in-batch and mined hard negatives. Contrastive loss pulls the positive pair's angle together and pushes every negative away using temperature-scaled cosine similarity. Notice why cosine ignores vector magnitude—because it divides by vector lengths—while dot product requires L2 normalization so long texts don't cheat via larger norms.&#10;&#10;Finally, when single-vector compression loses fine detail on long technical docs, Late Interaction models like ColBERT keep one vector per token and sum maximum per-token similarities—MaxSim, trading extra index storage for cross-encoder-grade precision at near bi-encoder speed.">
+        <section class="slide visual-slide" data-title="How Embeddings Learn (InfoNCE) & Late Interaction (ColBERT)" data-notes="How does a Transformer learn to place 'card declined' next to 'failed payment'? During contrastive training with Information Noise-Contrastive Estimation (InfoNCE) loss, the model receives a positive query-passage pair alongside dozens of in-batch and mined hard negatives. Contrastive loss pulls the positive pair's angle together and pushes every negative away using temperature-scaled cosine similarity. Let's notice why cosine ignores vector magnitude, because it divides by vector lengths, while dot product requires L2 normalization so long texts don't cheat via larger norms.&#10;&#10;Finally, when single-vector compression loses fine detail on long technical docs, Late Interaction models like ColBERT keep one vector per token and sum maximum per-token similarities—MaxSim, trading extra index storage for cross-encoder-grade precision at near bi-encoder speed.">
           <div class="slide-copy">
             <div class="eyebrow">Training &amp; Multi-Vector</div>
             <h2>Contrastive <span class="accent">InfoNCE</span> &amp; ColBERT</h2>
@@ -1058,7 +1066,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Numeric Distance Math: Cosine, Dot & L2" data-notes="Think of Cosine Similarity like pointing two flashlights in the dark: it only cares whether both beams point in the exact same direction. Compare how Cosine, Dot Product, and Euclidean L2 score 'cancel annual plan' against 'terminate subscription' versus 'configure Single Sign-On (SSO) login'—all three rank them in the exact same order!">
+        <section class="slide visual-slide" data-title="Worked Numeric Distance Math: Cosine, Dot & L2" data-notes="We can think of Cosine Similarity like pointing two flashlights in the dark: it only cares whether both beams point in the exact same direction. Let's compare how Cosine, Dot Product, and Euclidean L2 score 'cancel annual plan' against 'terminate subscription' versus 'configure Single Sign-On (SSO) login'—all three rank them in the exact same order!">
           <div class="slide-copy">
             <div class="eyebrow">Distance Metrics</div>
             <h2>Cosine vs. <span class="accent">Dot Product</span> vs. L2</h2>
@@ -1082,7 +1090,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="The Golden Rule: Same Model + Same Dimension" data-notes="Here is the non-negotiable Golden Rule of vector search: your index vectors and your query vectors MUST come from the exact same embedding model, version, and dimension. Every model learns its own private coordinate axes during training—dimension 42 in OpenAI text-embedding-3-small has zero relationship to dimension 42 in Cohere embed-v4 or BGE-large. Taking a dot product across two different models produces pure random noise, even if both happen to be 1,536 floats! That creates a real operational cost: upgrading your embedding model means re-embedding your entire corpus and running a dual-index blue-green migration before cutting over traffic.">
+        <section class="slide visual-slide" data-title="The Golden Rule: Same Model + Same Dimension" data-notes="Here is the non-negotiable Golden Rule of vector search: our index vectors and our query vectors MUST come from the exact same embedding model, version, and dimension. Every model learns its own private coordinate axes during training—dimension 42 in OpenAI text-embedding-3-small has zero relationship to dimension 42 in Cohere embed-v4 or BGE-large. Taking a dot product across two different models produces pure random noise, even if both happen to be 1,536 floats! That creates a real operational cost: upgrading our embedding model means re-embedding our entire corpus and running a dual-index blue-green migration before cutting over traffic.">
           <div class="slide-copy">
             <div class="eyebrow">Critical Invariant</div>
             <h2>The Golden Rule: <span class="accent">one space only</span></h2>
@@ -1117,11 +1125,11 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Embedding Model Landscape: Cloud vs Open-Weight" data-notes="Which embedding model should you choose? In managed Application Programming Interfaces (APIs), OpenAI's text-embedding-3-small and 3-large offer cheap per-million-token pricing and native Matryoshka dimension reduction up to 3,072 dims. Cohere embed-v3 and v4 shine on multilingual retrieval, asymmetric input types, and built-in int8/binary compression. Google's Gemini Embedding and Jina embeddings-v3 bring strong long-context up to 8,192 tokens and task-specific Low-Rank Adaptation (LoRA) adapters. If you need zero per-token API fees, strict Virtual Private Cloud (VPC) data residency, or local execution, open-weight models from Sentence Transformers—like Beijing Academy of Artificial Intelligence (BAAI)'s bge-m3, intfloat's e5-large-v2, and nomic-embed-text—run effortlessly on a single Graphics Processing Unit (GPU) or Central Processing Unit (CPU).">
+        <section class="slide visual-slide" data-title="Embedding Model Landscape: Cloud vs Open-Weight" data-notes="Which embedding model should we choose? In managed Application Programming Interfaces (APIs), OpenAI's text-embedding-3-small and 3-large offer cheap per-million-token pricing and native Matryoshka dimension reduction up to 3,072 dims. Cohere embed-v3 and v4 shine on multilingual retrieval, asymmetric input types, and built-in int8/binary compression. Google's Gemini Embedding and Jina embeddings-v3 bring strong long-context up to 8,192 tokens and task-specific Low-Rank Adaptation (LoRA) adapters. If we need zero per-token API fees, strict Virtual Private Cloud (VPC) data residency, or local execution, open-weight models from Sentence Transformers, like Beijing Academy of Artificial Intelligence (BAAI)'s bge-m3, intfloat's e5-large-v2, and nomic-embed-text, run effortlessly on a single Graphics Processing Unit (GPU) or Central Processing Unit (CPU).">
           <div class="slide-copy">
             <div class="eyebrow">Provider Landscape</div>
             <h2>Choosing an <span class="accent">embedding model</span></h2>
-            <p class="lede">Pick based on context length, multilingual needs, Matryoshka support, and whether data must stay in your VPC.</p>
+            <p class="lede">Pick based on context length, multilingual needs, Matryoshka support, and whether data must stay in our VPC.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -1167,7 +1175,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Matryoshka Representation Learning (MRL)" data-notes="Storing 10 million 3,072-dimensional float32 vectors takes roughly 123 gigabytes of raw RAM—and graph pointers nearly double that! Matryoshka Representation Learning, or MRL, solves this brilliantly. Named after Russian nesting dolls, MRL trains the embedding model so the biggest outer doll—just the first few hundred numbers—captures over 90% of the core meaning, while the tiny inner dolls add fine-grained detail. That means you can slice a 3,072-dimensional vector down to the first 512 or even 256 floats, re-normalize it to unit length, and retain 97 to 99 percent of retrieval accuracy while slashing vector RAM and disk cost by 6x to 12x!">
+        <section class="slide visual-slide" data-title="Matryoshka Representation Learning (MRL)" data-notes="Storing 10 million 3,072-dimensional float32 vectors takes roughly 123 gigabytes of raw RAM—and graph pointers nearly double that! Matryoshka Representation Learning, or MRL, solves this brilliantly. Named after Russian nesting dolls, MRL trains the embedding model so the biggest outer doll, just the first few hundred numbers, captures over 90% of the core meaning, while the tiny inner dolls add fine-grained detail. That means we can slice a 3,072-dimensional vector down to the first 512 or even 256 floats, re-normalize it to unit length, and retain 97 to 99 percent of retrieval accuracy while slashing vector RAM and disk cost by 6x to 12x!">
           <div class="slide-copy">
             <div class="eyebrow">Storage &amp; Latency</div>
             <h2>Matryoshka (MRL): <span class="accent">6× less RAM</span></h2>
@@ -1206,7 +1214,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="4 Non-RAG Superpowers of Embeddings" data-notes="Embeddings are far more than a building block for RAG—they let you delete entire LLM calls in production.&#10;&#10;First, Semantic Caching: embed incoming user questions and if cosine similarity against a cached answer exceeds 0.96, return the cached reply in 15 milliseconds for zero LLM tokens.&#10;&#10;Second, 5ms Intent Routing: compare a query against pre-embedded route centroids like 'travel_cap,' 'duplicate_invoice,' or 'jailbreak' without waiting for a classifier LLM.&#10;&#10;Third, Unsupervised Clustering with Hierarchical Density-Based Spatial Clustering of Applications with Noise (HDBSCAN) or k-means to surface top recurring policy exceptions across 50,000 expense claims.&#10;&#10;Fourth, Near-Duplicate & Anomaly Detection to prevent indexing copied docs or flag out-of-distribution inputs.">
+        <section class="slide visual-slide" data-title="4 Non-RAG Superpowers of Embeddings" data-notes="Embeddings are far more than a building block for RAG—they let us delete entire LLM calls in production.&#10;&#10;First, Semantic Caching: embed incoming user questions and if cosine similarity against a cached answer exceeds 0.96, return the cached reply in 15 milliseconds for zero LLM tokens.&#10;&#10;Second, 5ms Intent Routing: compare a query against pre-embedded route centroids like 'travel_cap,' 'duplicate_invoice,' or 'jailbreak' without waiting for a classifier LLM.&#10;&#10;Third, Unsupervised Clustering with Hierarchical Density-Based Spatial Clustering of Applications with Noise (HDBSCAN) or k-means to surface top recurring policy exceptions across 50,000 expense claims.&#10;&#10;Fourth, Near-Duplicate & Anomaly Detection to prevent indexing copied docs or flag out-of-distribution inputs.">
           <div class="slide-copy">
             <div class="eyebrow">Beyond Search</div>
             <h2>4 non-RAG <span class="accent">superpowers</span></h2>
@@ -1236,7 +1244,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Batch Embedding, MRL & Cosine Scoring" data-notes="Matryoshka Representation Learning packs the most important meaning into the first few hundred numbers of a vector—like Russian nesting dolls! Watch here how slicing from 3,072 dimensions down to 512 cuts RAM by 6x while keeping ~99% of search quality.">
+        <section class="slide visual-slide" data-title="Worked Code: Batch Embedding, MRL & Cosine Scoring" data-notes="Matryoshka Representation Learning packs the most important meaning into the first few hundred numbers of a vector—like Russian nesting dolls! Let's watch here how slicing from 3,072 dimensions down to 512 cuts RAM by 6x while keeping ~99% of search quality.">
           <div class="slide-copy">
             <div class="eyebrow">MRL Compression</div>
             <h2>Shrink vectors <span class="accent">6× with MRL</span> &amp; keep quality</h2>
@@ -1257,7 +1265,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Production Embedding Pitfalls to Avoid" data-notes="Before plugging embeddings into a search index, watch out for four production pitfalls that catch teams off guard.&#10;&#10;First, silent token truncation: many open-weight models silently chop inputs past 512 tokens, throwing away the second half of your chunk without raising an error.&#10;&#10;Second, semantic caching without tenant or parameter checks: two users asking 'what is my balance' must NEVER share a semantic cache hit!&#10;&#10;Third, embedding raw boilerplate—navigation bars and cookie banners pollute vector angles.&#10;&#10;Fourth, ignoring float32 vs quantized storage—when memory gets tight, scalar int8 or binary quantization often shrinks storage 4x to 32x with minimal accuracy loss when paired with rescoring.">
+        <section class="slide visual-slide" data-title="Production Embedding Pitfalls to Avoid" data-notes="Before plugging embeddings into a search index, let's watch out for four production pitfalls that catch teams off guard.&#10;&#10;First, silent token truncation: many open-weight models silently chop inputs past 512 tokens, throwing away the second half of our chunk without raising an error.&#10;&#10;Second, semantic caching without tenant or parameter checks: two users asking 'what is my balance' must NEVER share a semantic cache hit!&#10;&#10;Third, embedding raw boilerplate, navigation bars and cookie banners pollute vector angles.&#10;&#10;Fourth, ignoring float32 vs quantized storage, when memory gets tight, scalar int8 or binary quantization often shrinks storage 4x to 32x with minimal accuracy loss when paired with rescoring.">
           <div class="slide-copy">
             <div class="eyebrow">Production Checklist</div>
             <h2>4 embedding pitfalls that <span class="accent">break quietly</span></h2>
@@ -1271,7 +1279,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Sandbox: Semantic Search vs Exact Error Codes" data-notes="See when semantic embeddings shine—and when they still need keyword search! Paraphrased questions like 'how to stop annual billing' match 'Auto-renewal termination' at 0.94, even with zero shared words. But exact codes like ERR_504 need hybrid keyword search.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Semantic Search vs Exact Error Codes" data-notes="Let's see when semantic embeddings shine—and when they still need keyword search! Paraphrased questions like 'how to stop annual billing' match 'Auto-renewal termination' at 0.94, even with zero shared words. But exact codes like ERR_504 need hybrid keyword search.">
           <div class="slide-copy">
             <div class="eyebrow">Live Search Check</div>
             <h2>Where embeddings shine <span class="accent">vs. where they miss</span></h2>
@@ -1292,7 +1300,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Embeddings & Vector Math" data-notes="Let's test three questions senior Artificial Intelligence (AI) engineering interviewers love to ask about embeddings.&#10;&#10;First: why do query and document embeddings sometimes mismatch? Because questions and passages are asymmetric in length and intent—omitting task prefixes like 'query:' versus 'passage:', shifting into specialized jargon, or accidentally mixing two model checkpoints collapses similarity.&#10;&#10;Second: how does Matryoshka Representation Learning work conceptually? Training optimizes the InfoNCE loss across nested prefix slices simultaneously, forcing the earliest coordinates to carry broad semantic meaning while tail coordinates add fine-grained detail—so slicing to 512 dims and re-normalizing preserves ~98% recall.&#10;&#10;Third: when can an embedding classifier replace an LLM? Whenever you have a fixed label taxonomy—like intent routing, spam, or ticket triage—nearest-centroid or a linear head on embeddings runs in 5 milliseconds at near-zero cost.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Embeddings & Vector Math" data-notes="Let's test three questions senior Artificial Intelligence (AI) engineering interviewers love to ask about embeddings.&#10;&#10;First: why do query and document embeddings sometimes mismatch? Because questions and passages are asymmetric in length and intent—omitting task prefixes like 'query:' versus 'passage:', shifting into specialized jargon, or accidentally mixing two model checkpoints collapses similarity.&#10;&#10;Second: how does Matryoshka Representation Learning work conceptually? Training optimizes the InfoNCE loss across nested prefix slices simultaneously, forcing the earliest coordinates to carry broad semantic meaning while tail coordinates add fine-grained detail, so slicing to 512 dims and re-normalizing preserves ~98% recall.&#10;&#10;Third: when can an embedding classifier replace an LLM? Whenever we have a fixed label taxonomy, like intent routing, spam, or ticket triage, nearest-centroid or a linear head on embeddings runs in 5 milliseconds at near-zero cost.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions <span class="accent">interviewers</span> ask</h2>
@@ -1318,11 +1326,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's wrap up. Embeddings map unstructured text onto a semantic map as unit-length vectors where flashlight angle encodes meaning. On normalized vectors, Dot Product equals Cosine Similarity and matches L2 ranking while running fast in hardware. Never mix models or dimensions between index and query, always include asymmetric prefixes when your model specifies them, and use Matryoshka nesting-doll truncation plus semantic caching or 5ms routing to slash cost and latency. Once you have vectors in memory, the next natural step is scaling to 10 million of them in 15 milliseconds using Vector Databases, Hierarchical Navigable Small World (HNSW) Graph Indexing, and Metadata Filtering.">
+        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's wrap up. Embeddings map unstructured text onto a semantic map as unit-length vectors where flashlight angle encodes meaning. On normalized vectors, Dot Product equals Cosine Similarity and matches L2 ranking while running fast in hardware. We should never mix models or dimensions between index and query, we should always include asymmetric prefixes when our model specifies them, and we can use Matryoshka nesting-doll truncation plus semantic caching or 5ms routing to slash cost and latency. Once we have vectors in memory, the next natural step is scaling to 10 million of them in 15 milliseconds using Vector Databases, Hierarchical Navigable Small World (HNSW) Graph Indexing, and Metadata Filtering.">
           <div class="slide-copy">
             <div class="eyebrow">Summary &amp; Key Takeaways</div>
             <h2>Geometry mastered. <span class="accent">Ready for Vector Indexes.</span></h2>
-            <p class="lede">You know bi-encoders, exact Cosine/Dot/L2 math, prefixes, MRL compression, and 4 fast non-RAG uses.</p>
+            <p class="lede">We know bi-encoders, exact Cosine/Dot/L2 math, prefixes, MRL compression, and 4 fast non-RAG uses.</p>
             <p class="closing-note">Up next to explore: Vector Databases, HNSW Graph Indexing &amp; Metadata Filtering.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#llm">Practice in Web Sandbox →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a></div>
           </div>
@@ -1369,8 +1377,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1391,7 +1405,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"12-embeddings-and-vector-math.html","ytTitle":"Embeddings Explained Simply: Cosine Math, Matryoshka & 4 Non-RAG Superpowers","bullets":["Keyword search failures vs. semantic vector space","Worked Cosine, Dot Product & Euclidean L2 math","Asymmetric query/doc prefixes & MRL 6× RAM savings","Semantic caching, 5ms routing, clustering & dedup","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"12-embeddings-and-vector-math.html","ytTitle":"How Embeddings Turn Meaning Into Math (Beyond Just Search)","bullets":["Keyword search failures vs. semantic vector space","Worked Cosine, Dot Product & Euclidean L2 math","Asymmetric query/doc prefixes & MRL 6× RAM savings","Semantic caching, 5ms routing, clustering & dedup","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1416,6 +1430,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1559,7 +1603,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1599,7 +1643,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

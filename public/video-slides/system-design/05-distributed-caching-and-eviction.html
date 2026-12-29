@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,11 +857,11 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Distributed Caching &amp; Eviction" data-notes="Your cache hit rate drops by just four percent—from ninety-nine percent down to ninety-five percent—and ten seconds later your primary database collapses under five times its normal query load. Caching looks trivial when you first add Redis in front of Postgres, yet distributed caching causes some of the sharpest production outages in backend engineering: stampedes at midnight, bot penetration floods, one celebrity key melting a single shard, and silent stale data races. In this session, we dissect all four caching topologies, compare Least Recently Used (LRU) and Least Frequently Used (LFU) against modern Window-TinyLFU (W-TinyLFU), walk through exact memory and hit-rate math, and build battle-tested defenses with Singleflight, Bloom filters, jittered Time-to-Live (TTL) values, Level 1 (L1) caches, and atomic Redis Lua scripts.">
+        <section class="slide active title-slide visual-slide" data-title="Distributed Caching &amp; Eviction" data-notes="Our cache hit rate drops by just four percent, from ninety-nine percent down to ninety-five percent, and ten seconds later our primary database collapses under five times its normal query load. Caching looks trivial when we first add Redis in front of Postgres, yet distributed caching causes some of the sharpest production outages in backend engineering: stampedes at midnight, bot penetration floods, one celebrity key melting a single shard, and silent stale data races. In this session, we dissect all four caching topologies, compare Least Recently Used (LRU) and Least Frequently Used (LFU) against modern Window-TinyLFU (W-TinyLFU), walk through exact memory and hit-rate math, and build battle-tested defenses with Singleflight, Bloom filters, jittered Time-to-Live (TTL) values, Level 1 (L1) caches, and atomic Redis Lua scripts.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Distributed <span class="accent">Caching</span>, Eviction &amp; Stampede Defense</h1>
-          <p class="lede">Keep 99% of reads in sub-millisecond RAM while defending your database against thundering herds, bot penetration, and celebrity hot keys.</p>
+          <p class="lede">Keep 99% of reads in sub-millisecond RAM while defending our database against thundering herds, bot penetration, and celebrity hot keys.</p>
           <div class="title-meta">
             <span>4 Cache Topologies</span><span>·</span><span>W-TinyLFU Eviction</span><span>·</span><span>Singleflight &amp; Bloom Filters</span><span>·</span><span>Atomic Redis Lua</span>
           </div>
@@ -954,7 +962,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Line Cook Station vs. Walk-In Freezer" data-notes="To build rock-solid intuition for caching, picture a busy restaurant kitchen during Friday dinner rush. The line cook keeps sliced garlic, butter, and pre-seared sauces right on the stainless prep counter within arm's reach. Grabbing garlic off the prep tray takes half a second. Walking all the way to the basement walk-in freezer takes forty-five seconds per trip. That prep counter is Random Access Memory (RAM)—Redis or Memcached—and the basement freezer is your durable disk database. Now notice the exact three rules a smart chef learns: the prep tray is tiny, so you keep only tonight's bestsellers there; if the head chef changes a recipe, someone must clear or update the prep tray; and if fifty waiters order the special the exact second the tray runs empty, you send one runner downstairs, not fifty.">
+        <section class="slide visual-slide" data-title="Analogy: Line Cook Station vs. Walk-In Freezer" data-notes="To build rock-solid intuition for caching, let's picture a busy restaurant kitchen during Friday dinner rush. The line cook keeps sliced garlic, butter, and pre-seared sauces right on the stainless prep counter within arm's reach. Grabbing garlic off the prep tray takes half a second. Walking all the way to the basement walk-in freezer takes forty-five seconds per trip. That prep counter is Random Access Memory (RAM), Redis or Memcached, and the basement freezer is our durable disk database. Now let's notice the exact three rules a smart chef learns: the prep tray is tiny, so we keep only tonight's bestsellers there; if the head chef changes a recipe, someone must clear or update the prep tray; and if fifty waiters order the special the exact second the tray runs empty, we send one runner downstairs, not fifty.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>The <span class="accent">Prep Counter</span> vs. the Walk-In Freezer</h2>
@@ -997,7 +1005,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="4 Cache Topologies: Aside, Read-Through, Write-Through, Write-Back" data-notes="Every caching architecture uses one of four read and write topologies.&#10;&#10;First, Cache-Aside—also called lazy loading—is the industry default with Redis: the app checks Redis first, queries Postgres on a miss, populates Redis with a TTL, and invalidates keys on writes.&#10;&#10;Second, Read-Through pushes that miss-loading code inside the cache provider itself so callers see one clean interface, as in Varnish or DynamoDB Accelerator (DAX).&#10;&#10;Third, Write-Through writes synchronously to both the cache and the database before returning success—eliminating cold misses after writes at the cost of higher write latency.&#10;&#10;Fourth, Write-Behind or Write-Back acknowledges writes in cache memory immediately and flushes dirty batches to disk asynchronously—maximizing write throughput while risking data loss if a cache node crashes before flushing.">
+        <section class="slide" data-title="4 Cache Topologies: Aside, Read-Through, Write-Through, Write-Back" data-notes="Every caching architecture uses one of four read and write topologies.&#10;&#10;First, Cache-Aside, also called lazy loading, is the industry default with Redis: the app checks Redis first, queries Postgres on a miss, populates Redis with a TTL, and invalidates keys on writes.&#10;&#10;Second, Read-Through pushes that miss-loading code inside the cache provider itself so callers see one clean interface, as in Varnish or DynamoDB Accelerator (DAX).&#10;&#10;Third, Write-Through writes synchronously to both the cache and the database before returning success, eliminating cold misses after writes at the cost of higher write latency.&#10;&#10;Fourth, Write-Behind or Write-Back acknowledges writes in cache memory immediately and flushes dirty batches to disk asynchronously, maximizing write throughput while risking data loss if a cache node crashes before flushing.">
           <div class="eyebrow">Caching Topologies</div>
           <h2>4 Read &amp; Write Patterns <span class="accent">Compared</span></h2>
           <div class="compare-grid">
@@ -1025,7 +1033,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="The Cache-Aside Stale Write Race Condition" data-notes="Why do engineers get burned by Cache-Aside consistency? Trace two concurrent requests touching the same user profile. Request A attempts a read, misses Redis, and reads version one from Postgres—then pauses briefly for garbage collection before writing Redis.&#10;&#10;Meanwhile, Request B updates Postgres to version two and cleanly deletes the Redis key. Half a millisecond later, Request A wakes up and writes stale version one into Redis. Now every user sees stale version one until the TTL expires! Two clean habits prevent prolonged corruption: first, always invalidate—delete—the cache key after committing the database (DB) write rather than writing the new value from app memory; second, keep bounded TTLs or use Change Data Capture (CDC) from the database log so stale entries self-heal quickly.">
+        <section class="slide visual-slide" data-title="The Cache-Aside Stale Write Race Condition" data-notes="Why do engineers get burned by Cache-Aside consistency? Let's trace two concurrent requests touching the same user profile. Request A attempts a read, misses Redis, and reads version one from Postgres—then pauses briefly for garbage collection before writing Redis.&#10;&#10;Meanwhile, Request B updates Postgres to version two and cleanly deletes the Redis key. Half a millisecond later, Request A wakes up and writes stale version one into Redis. Now every user sees stale version one until the TTL expires! Two clean habits prevent prolonged corruption: first, always invalidate, delete, the cache key after committing the database (DB) write rather than writing the new value from app memory; second, keep bounded TTLs or use Change Data Capture (CDC) from the database log so stale entries self-heal quickly.">
           <div class="slide-copy">
             <div class="eyebrow">Subtle Concurrency Bug</div>
             <h2>Why <span class="rose">Cache-Aside</span> Still Serves Stale Data</h2>
@@ -1071,14 +1079,14 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide" data-title="Eviction Policies: LRU vs. LFU vs. W-TinyLFU" data-notes="When RAM fills up, which key gets kicked out? Simple First-In, First-Out (FIFO) evicts blindly by insertion time, throwing out your hottest homepage key just because it arrived early. LRU is the classic O(1) doubly-linked-list plus hash-map design, yet LRU suffers badly from scan pollution: one analytics batch scanning one million cold user profiles flushes out your entire hot working set! LFU keeps access counts to protect popular items, yet suffers from frequency inertia—a yesterday's viral meme stays stuck forever with an unreachable count. Modern high-performance caches like Java's Caffeine and Dragonfly use W-TinyLFU: a tiny one-percent admission window LRU catches bursts, while a compact four-bit Count-Min Sketch tracks approximate frequency and periodically halves counters so both scans and stale hits lose cleanly.">
+        <section class="slide" data-title="Eviction Policies: LRU vs. LFU vs. W-TinyLFU" data-notes="When RAM fills up, which key gets kicked out? Simple First-In, First-Out (FIFO) evicts blindly by insertion time, throwing out our hottest homepage key just because it arrived early. LRU is the classic O(1) doubly-linked-list plus hash-map design, yet LRU suffers badly from scan pollution: one analytics batch scanning one million cold user profiles flushes out our entire hot working set! LFU keeps access counts to protect popular items, yet suffers from frequency inertia—a yesterday's viral meme stays stuck forever with an unreachable count. Modern high-performance caches like Java's Caffeine and Dragonfly use W-TinyLFU: a tiny one-percent admission window LRU catches bursts, while a compact four-bit Count-Min Sketch tracks approximate frequency and periodically halves counters so both scans and stale hits lose cleanly.">
           <div class="eyebrow">Eviction Algorithms</div>
           <h2>From <span class="accent">LRU</span> to <span class="cool">W-TinyLFU</span> (Defeating Scan Pollution)</h2>
           <div class="compare-grid">
             <div class="compare-card">
               <span class="compare-tag">O(1) Hash + List</span>
               <h3>LRU (Recency)</h3>
-              <p>Fast and simple, used in Redis approximated-LRU. Weak spot: a one-time table scan of 1M cold rows flushes out your hot working set.</p>
+              <p>Fast and simple, used in Redis approximated-LRU. Weak spot: a one-time table scan of 1M cold rows flushes out our hot working set.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Access Counter</span>
@@ -1094,7 +1102,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Worked Cache Hit-Rate &amp; Redis Memory Math" data-notes="Cache math exposes why engineers obsess over that last one percent of hit ratio. Suppose your app receives 100,000 reads per second. At a ninety-nine percent hit rate, only 1,000 requests per second reach Postgres. Drop just four points to ninety-five percent, and 5,000 requests per second hit Postgres—a five-times surge in database load from a tiny four-percent cache dip!&#10;&#10;Next, size Redis RAM carefully, never assuming raw payload size equals RAM used. Ten million cached JavaScript Object Notation (JSON) objects at 512 bytes each look like 5.12 gigabytes. Add a 64-byte key, roughly 90 bytes of Redis dict and object metadata, plus twenty percent allocator fragmentation and replication output buffers, and you need nearly 8.5 to 10 gigabytes of provisioned memory to stay below the seventy-five percent eviction danger line.">
+        <section class="slide visual-slide" data-title="Worked Cache Hit-Rate &amp; Redis Memory Math" data-notes="Cache math exposes why engineers obsess over that last one percent of hit ratio. Suppose our app receives 100,000 reads per second. At a ninety-nine percent hit rate, only 1,000 requests per second reach Postgres. Drop just four points to ninety-five percent, and 5,000 requests per second hit Postgres—a five-times surge in database load from a tiny four-percent cache dip!&#10;&#10;Next, let's size Redis RAM carefully, never assuming raw payload size equals RAM used. Ten million cached JavaScript Object Notation (JSON) objects at 512 bytes each look like 5.12 gigabytes. Add a 64-byte key, roughly 90 bytes of Redis dict and object metadata, plus twenty percent allocator fragmentation and replication output buffers, and we need nearly 8.5 to 10 gigabytes of provisioned memory to stay below the seventy-five percent eviction danger line.">
           <div class="slide-copy">
             <div class="eyebrow">Capacity &amp; Sensitivity Math</div>
             <h2>Why a <span class="accent">4% Hit-Rate Drop</span> Means 5× DB Load</h2>
@@ -1116,7 +1124,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Thundering Herd: Singleflight &amp; Early Expiration" data-notes="Now suppose one hugely popular key—say, the sports final Finals scoreboard—expires while five thousand concurrent requests arrive inside the same ten milliseconds. All five thousand see a cache miss and fire the exact same heavy Structured Query Language (SQL) query at once. That is a cache stampede, or thundering herd. Your first line of defense inside each API server is Singleflight, or request coalescing: in-process requests for the same key share one single flight future, so 5,000 local goroutines collapse into one database query while 4,999 wait for its result. Pair Singleflight with probabilistic early expiration, known as XFetch: when a key nears expiration, one lucky reader probabilistically refreshes it early in the background before the TTL ever hits zero.">
+        <section class="slide visual-slide" data-title="Thundering Herd: Singleflight &amp; Early Expiration" data-notes="Now suppose one hugely popular key, say, the sports final Finals scoreboard, expires while five thousand concurrent requests arrive inside the same ten milliseconds. All five thousand see a cache miss and fire the exact same heavy Structured Query Language (SQL) query at once. That is a cache stampede, or thundering herd. Our first line of defense inside each API server is Singleflight, or request coalescing: in-process requests for the same key share one single flight future, so 5,000 local goroutines collapse into one database query while 4,999 wait for its result. Pairing Singleflight with probabilistic early expiration, known as XFetch, means when a key nears expiration, one lucky reader probabilistically refreshes it early in the background before the TTL ever hits zero.">
           <div class="slide-copy">
             <div class="eyebrow">Stampede Defense</div>
             <h2>Taming Thundering Herds with <span class="cool">Singleflight + XFetch</span></h2>
@@ -1166,7 +1174,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="Cache Penetration vs. Cache Avalanche" data-notes="Two distinct failure modes sound alike in interviews yet require completely different defenses: Cache Penetration and Cache Avalanche. Cache Penetration happens when attackers or buggy clients request keys that do not exist anywhere—such as negative user IDs or random Universally Unique Identifiers (UUIDs). Because the record does not exist in Postgres, nothing gets cached, so every single malicious request punches straight through Redis to your database. Stop Penetration with a compact in-memory Bloom Filter before hitting Redis, or by caching explicit short-TTL null sentinels for thirty seconds. Cache Avalanche happens when massive chunks of valid keys vanish at once—either synchronized TTLs or a Redis cluster node failing—and is prevented by adding random plus-or-minus twenty percent TTL jitter plus multi-Availability Zone (AZ) replicas.">
+        <section class="slide" data-title="Cache Penetration vs. Cache Avalanche" data-notes="Two distinct failure modes sound alike in interviews yet require completely different defenses: Cache Penetration and Cache Avalanche. Cache Penetration happens when attackers or buggy clients request keys that do not exist anywhere—such as negative user IDs or random Universally Unique Identifiers (UUIDs). Because the record does not exist in Postgres, nothing gets cached, so every single malicious request punches straight through Redis to our database. We can stop Penetration with a compact in-memory Bloom Filter before hitting Redis, or by caching explicit short-TTL null sentinels for thirty seconds. Cache Avalanche happens when massive chunks of valid keys vanish at once, either synchronized TTLs or a Redis cluster node failing, and is prevented by adding random plus-or-minus twenty percent TTL jitter plus multi-Availability Zone (AZ) replicas.">
           <div class="eyebrow">Failure Mode Playbook</div>
           <h2>Cache <span class="rose">Penetration</span> vs. Cache <span class="accent">Avalanche</span></h2>
           <div class="compare-grid">
@@ -1184,7 +1192,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide cinematic-slide" data-title="Hot-Key Meltdown: L1 Cache &amp; Key Suffix Splitting" data-notes="Consistent hashing spreads one million random keys evenly across ten Redis shards. So why did a single Redis node still peg its Central Processing Unit (CPU) at one hundred percent during a flash sale? Because consistent hashing routes a single hot key—say, sneaker drop 42—to one exact shard every single time! Three hundred thousand requests per second hit one single-threaded Redis process while the other nine shards sit idle. Two battle-tested defenses solve hot keys cleanly.&#10;&#10;First, add a tiny L1 in-process cache right inside each Application Programming Interface (API) pod with a short one-to-five-second TTL so most reads never even leave the pod's memory.&#10;&#10;Second, for dynamic keys that still need Redis, replicate the key across ten shards using a random suffix like shard zero through nine, spreading load tenfold.">
+        <section class="slide cinematic-slide" data-title="Hot-Key Meltdown: L1 Cache &amp; Key Suffix Splitting" data-notes="Consistent hashing spreads one million random keys evenly across ten Redis shards. So why did a single Redis node still peg its Central Processing Unit (CPU) at one hundred percent during a flash sale? Because consistent hashing routes a single hot key, say, sneaker drop 42, to one exact shard every single time! Three hundred thousand requests per second hit one single-threaded Redis process while the other nine shards sit idle. Two battle-tested defenses solve hot keys cleanly.&#10;&#10;First, add a tiny L1 in-process cache right inside each Application Programming Interface (API) pod with a short one-to-five-second TTL so most reads never even leave the pod's memory.&#10;&#10;Second, for dynamic keys that still need Redis, replicate the key across ten shards using a random suffix like shard zero through nine, spreading load tenfold.">
           <div class="cinematic-heading">
             <div class="eyebrow">Skewed Traffic Defense</div>
             <h1>Defeating <span class="accent">Celebrity Hot Keys</span> with L1 RAM + Key Splitting</h1>
@@ -1235,7 +1243,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Worked Redis Pipelining &amp; Atomic Lua Scripts" data-notes="Two practical Redis primitives dramatically boost real-world throughput and correctness: pipelining and atomic Lua scripts. If you load twenty feed items one GET at a time over a half-millisecond datacenter link, twenty sequential round trips waste ten milliseconds and twenty syscalls. Sending all twenty commands in a single pipeline batch finishes in one half-millisecond round trip—a twenty-times speedup! Whenever you need check-then-set logic—like releasing a distributed lock only if your owner token still matches, or enforcing an exact sliding rate limit—never run GET followed by DEL in Python. Wrap it in a short Lua script with EVALSHA so Redis executes the read and mutation atomically with zero race windows.">
+        <section class="slide visual-slide" data-title="Worked Redis Pipelining &amp; Atomic Lua Scripts" data-notes="Two practical Redis primitives dramatically boost real-world throughput and correctness: pipelining and atomic Lua scripts. If we load twenty feed items one GET at a time over a half-millisecond datacenter link, twenty sequential round trips waste ten milliseconds and twenty syscalls. Sending all twenty commands in a single pipeline batch finishes in one half-millisecond round trip, a twenty-times speedup! Whenever we need check-then-set logic, like releasing a distributed lock only if our owner token still matches, or enforcing an exact sliding rate limit—we should never run GET followed by DEL in Python; instead, we wrap it in a short Lua script with EVALSHA so Redis executes the read and mutation atomically with zero race windows.">
           <div class="slide-copy">
             <div class="eyebrow">Production Redis Patterns</div>
             <h2>Redis <span class="accent">Pipelining</span> &amp; Atomic <span class="cool">Lua Scripts</span></h2>
@@ -1273,7 +1281,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Harden a 120k QPS Catalog Cache" data-notes="Let's walk through how to design a rock-solid caching layer for a global e-commerce catalog serving 120,000 peak read Queries Per Second (QPS) across fifty million Stock Keeping Units (SKUs). Assume twenty percent of SKUs drive eighty percent of traffic, each serialized item is 800 bytes, and your database read cluster saturates above 2,400 QPS. Calculate the minimum cache hit rate required to keep the database safe, size the Redis cluster RAM including metadata and the seventy-five percent headroom rule, and list the exact three mechanisms you will deploy to survive scraper penetration, midnight bulk imports, and a sudden celebrity sneaker drop.">
+        <section class="slide" data-title="Worked Walkthrough: Harden a 120k QPS Catalog Cache" data-notes="Let's walk through how to design a rock-solid caching layer for a global e-commerce catalog serving 120,000 peak read Queries Per Second (QPS) across fifty million Stock Keeping Units (SKUs). Let's assume twenty percent of SKUs drive eighty percent of traffic, each serialized item is 800 bytes, and our database read cluster saturates above 2,400 QPS. We can calculate the minimum cache hit rate required to keep the database safe, size the Redis cluster RAM including metadata and the seventy-five percent headroom rule, and list the exact three mechanisms we will deploy to survive scraper penetration, midnight bulk imports, and a sudden celebrity sneaker drop.">
           <div class="eyebrow">Architecture Drill</div>
           <h2>Worked Walkthrough: <span class="cool">Harden a 120k QPS Catalog Cache</span></h2>
           <div class="lab-card">
@@ -1284,7 +1292,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Cache Tradeoffs" data-notes="Watch for these three subtle questions interviewers love to probe.&#10;&#10;First: on a database write, should you update the Redis key with the new value or delete it? Answer: delete it—updating creates last-writer-wins races under concurrent writes, whereas deleting makes invalidation idempotent, especially paired with CDC or a short delayed double-delete.&#10;&#10;Second: when is Singleflight insufficient on its own? Answer: Singleflight coalesces requests inside a single app pod's memory—if you run two hundred pods, two hundred misses still reach the DB unless you add distributed Redis leasing or stale-while-revalidate.&#10;&#10;Third: why not put Redis in front of everything? Answer: caching write-heavy, non-repeatable, or strict-linearizable financial balances wastes RAM and adds stale-read risk—keep caches for read-heavy, tolerably eventual data.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Cache Tradeoffs" data-notes="Let's watch for these three subtle questions interviewers love to probe.&#10;&#10;First: on a database write, should we update the Redis key with the new value or delete it? Answer: delete it, updating creates last-writer-wins races under concurrent writes, whereas deleting makes invalidation idempotent, especially paired with CDC or a short delayed double-delete.&#10;&#10;Second: when is Singleflight insufficient on its own? Answer: Singleflight coalesces requests inside a single app pod's memory, if we run two hundred pods, two hundred misses still reach the DB unless we add distributed Redis leasing or stale-while-revalidate.&#10;&#10;Third: why not put Redis in front of everything? Answer: caching write-heavy, non-repeatable, or strict-linearizable financial balances wastes RAM and adds stale-read risk, so we keep caches for read-heavy, tolerably eventual data.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1300,14 +1308,14 @@
             </div>
             <div class="compare-card">
               <span class="compare-tag">Q3 · Anti-Patterns</span>
-              <h3>When should you NOT cache data?</h3>
+              <h3>When should we NOT cache data?</h3>
               <p>Avoid caching strict financial balances (linearizability), write-mostly telemetry, or unrepeatable long-tail queries where hit rates fall below ~40%.</p>
             </div>
           </div>
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: The Distributed Caching Checklist" data-notes="Let us recap the complete caching playbook in four actionable principles. Size your cache by miss-rate amplification and metadata overhead—never assume ninety-five percent is safe if ninety-nine percent was your baseline. Choose W-TinyLFU or approximated LFU to keep one-time scans from evicting hot data. Defend every boundary failure mode explicitly: Singleflight plus XFetch for stampedes, Bloom filters plus null caching for penetration, jittered TTLs for avalanches, and L1 pod caches plus key suffixes for celebrity hot keys.&#10;&#10;Finally, backstop Cache-Aside with CDC invalidation and atomic Lua scripts so speed never compromises correctness.">
+        <section class="slide visual-slide" data-title="Summary: The Distributed Caching Checklist" data-notes="Let us recap the complete caching playbook in four actionable principles. We size our cache by miss-rate amplification and metadata overhead—never assuming ninety-five percent is safe if ninety-nine percent was our baseline. We choose W-TinyLFU or approximated LFU to keep one-time scans from evicting hot data. We defend every boundary failure mode explicitly: Singleflight plus XFetch for stampedes, Bloom filters plus null caching for penetration, jittered TTLs for avalanches, and L1 pod caches plus key suffixes for celebrity hot keys.&#10;&#10;Finally, we backstop Cache-Aside with CDC invalidation and atomic Lua scripts so speed never compromises correctness.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Cache for the <span class="accent">miss storm</span>, not the happy path.</h2>
@@ -1358,8 +1366,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1380,7 +1394,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"05-distributed-caching-and-eviction.html","ytTitle":"Distributed Caching & Eviction: Stampedes, W-TinyLFU, Hot Keys & Redis Lua","bullets":["Cache-Aside vs Read-Through vs Write-Through vs Write-Behind tradeoffs","LRU vs LFU vs W-TinyLFU eviction & Redis RAM/hit-rate sensitivity math","Thundering Herd (Singleflight + XFetch), Penetration (Bloom Filter) & Avalanche (Jitter)","Celebrity Hot-Key defenses (L1 pod cache + key suffixes) & atomic Redis Lua scripts"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"05-distributed-caching-and-eviction.html","ytTitle":"Distributed Caching: Fixing Cache Stampedes and Hot Keys","bullets":["Cache-Aside vs Read-Through vs Write-Through vs Write-Behind tradeoffs","LRU vs LFU vs W-TinyLFU eviction & Redis RAM/hit-rate sensitivity math","Thundering Herd (Singleflight + XFetch), Penetration (Bloom Filter) & Avalanche (Jitter)","Celebrity Hot-Key defenses (L1 pod cache + key suffixes) & atomic Redis Lua scripts"]}</script>
 
     <script>
 
@@ -1405,6 +1419,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1556,7 +1600,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1654,7 +1698,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

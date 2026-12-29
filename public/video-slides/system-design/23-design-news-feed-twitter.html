@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Social News Feed at 500M DAU" data-notes="Open any social app and within two hundred milliseconds you see a personalized stream of posts, photos, and reply counts from hundreds of accounts you follow. Yet one single asymmetric edge case breaks almost every naive feed architecture: the celebrity hot-key problem. If Justin Bieber has one hundred million followers and posts one sentence, pushing that post into one hundred million timelines melts Redis; pulling timelines on the fly for every user melts Structured Query Language (SQL). Today we engineer a five-hundred-million Daily Active Users (DAU) social news feed end-to-end: comparing chronological versus ranked Application Programming Interfaces (APIs), fan-out-on-write versus fan-out-on-read, hybrid celebrity merging, Redis SortedSet memory math, Machine Learning (ML) ranking and hydration, and drift-free cursor pagination.">
+        <section class="slide active title-slide visual-slide" data-title="Social News Feed at 500M DAU" data-notes="When we open any social app, within two hundred milliseconds we see a personalized stream of posts, photos, and reply counts from hundreds of accounts we follow. Yet one single asymmetric edge case breaks almost every naive feed architecture: the celebrity hot-key problem. If Justin Bieber has one hundred million followers and posts one sentence, pushing that post into one hundred million timelines melts Redis; pulling timelines on the fly for every user melts Structured Query Language (SQL). Today we engineer a five-hundred-million Daily Active Users (DAU) social news feed end-to-end: comparing chronological versus ranked Application Programming Interfaces (APIs), fan-out-on-write versus fan-out-on-read, hybrid celebrity merging, Redis SortedSet memory math, Machine Learning (ML) ranking and hydration, and drift-free cursor pagination.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Design a <span class="accent">Social News Feed</span> (500M DAU)</h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="The Fail Whale &amp; Celebrity Fan-Out Storm" data-notes="In Twitter's early years, massive live events—like major World Cup goals or a single tweet from a pop star with tens of millions of followers—triggered the infamous Fail Whale outage screen. Two opposite bottlenecks caused those crashes. Early pull-based architectures had to scan and merge hundreds of followee timelines on every single home-page refresh, pinning database Input/Output Operations Per Second (IOPS). Later push-based architectures flipped the crash: one celebrity tweet queued tens of millions of synchronous fan-out writes, backing up worker queues for minutes so ordinary users' timelines froze and Redis write buffers overflowed.">
+        <section class="slide cinematic-slide" data-title="The Fail Whale &amp; Celebrity Fan-Out Storm" data-notes="In Twitter's early years, massive live events, like major World Cup goals or a single tweet from a pop star with tens of millions of followers, triggered the infamous Fail Whale outage screen. Two opposite bottlenecks caused those crashes. Early pull-based architectures had to scan and merge hundreds of followee timelines on every single home-page refresh, pinning database Input/Output Operations Per Second (IOPS). Later push-based architectures flipped the crash: one celebrity tweet queued tens of millions of synchronous fan-out writes, backing up worker queues for minutes so ordinary users' timelines froze and Redis write buffers overflowed.">
           <div class="cinematic-heading">
             <div class="eyebrow">Why Feeds Break at Scale</div>
             <h1>One <span class="rose">100M-follower</span> post triggers 100M writes—or 100k SQL joins.</h1>
@@ -953,7 +961,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Doorstep Newspaper vs. Stadium Billboard" data-notes="Here is an everyday analogy that makes hybrid fan-out click immediately. For neighborhood friends and local clubs with a couple hundred readers, a morning paperboy drops each new issue right on your doorstep before breakfast. When you open your front door, reading takes zero effort because the newspaper is already waiting there—that is fan-out-on-write. Now imagine a global pop star publishing an update for one hundred million fans. Printing and hand-delivering one hundred million paper copies clogs every street in the city! Instead, post the pop star's headline on a single central stadium billboard—fan-out-on-read—and let each reader glance at the billboard only when they step outside.">
+        <section class="slide visual-slide" data-title="Analogy: Doorstep Newspaper vs. Stadium Billboard" data-notes="Here is an everyday analogy that makes hybrid fan-out click immediately. For neighborhood friends and local clubs with a couple hundred readers, a morning paperboy drops each new issue right on our doorstep before breakfast. When we open our front door, reading takes zero effort because the newspaper is already waiting there—that is fan-out-on-write. Now let's imagine a global pop star publishing an update for one hundred million fans. Printing and hand-delivering one hundred million paper copies clogs every street in the city! Instead, we post the pop star's headline on a single central stadium billboard, fan-out-on-read, and let each reader glance at the billboard only when they step outside.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Doorstep <span class="cool">paperboy</span> vs. stadium <span class="accent">billboard</span>.</h2>
@@ -1001,7 +1009,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="Chronological vs. Ranked Home Feed APIs" data-notes="Notice how the API contract shifts when supporting both chronological and ML-ranked timelines. Creating a post via POST /v1/posts passes text, media IDs, and an idempotency key, returning 201 Created immediately while async fan-out kicks off in Kafka. On the read side, GET /v1/feed accepts a mode flag and an opaque cursor token. For chronological feeds, the cursor is simply the last seen 64-bit Snowflake post_id—clean, deterministic, and stateless. For ranked feeds, the ranker caches a snapshot of the user's scored session in Redis for 10 minutes and issues a session-bound cursor so scrolling down never reshuffles posts under your thumb.">
+        <section class="slide visual-slide" data-title="Chronological vs. Ranked Home Feed APIs" data-notes="Let's look at how the API contract shifts when supporting both chronological and ML-ranked timelines. Creating a post via POST /v1/posts passes text, media IDs, and an idempotency key, returning 201 Created immediately while async fan-out kicks off in Kafka. On the read side, GET /v1/feed accepts a mode flag and an opaque cursor token. For chronological feeds, the cursor is simply the last seen 64-bit Snowflake post_id—clean, deterministic, and stateless. For ranked feeds, the ranker caches a snapshot of the user's scored session in Redis for 10 minutes and issues a session-bound cursor so scrolling down never reshuffles posts under our thumb.">
           <div class="slide-copy">
             <div class="eyebrow">Step 1 · Scope &amp; API Contracts</div>
             <h2>Chronological vs. <span class="accent">Ranked Feed</span> APIs</h2>
@@ -1027,7 +1035,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Capacity Math &amp; Redis Timeline Memory Sizing" data-notes="Let us size traffic and Redis Random Access Memory (RAM) for 500 million daily active users. If each user opens their feed five times per day, that is 2.5 billion feed reads daily—25,000 average read Queries Per Second (QPS) and 100,000 peak read QPS. On writes, 100 million new posts per day equals 1,000 average write QPS and 4,000 peak write QPS. Now calculate Redis timeline RAM carefully: never cache full post text inside every follower's feed! Store only the 8-byte Snowflake post_id and 8-byte timestamp/score. Capping each active user's Redis timeline at 500 entries across 500M users needs 500M times 500 times 16 bytes—about 4 terabytes of raw entry bytes, or roughly 6 terabytes with SortedSet skip-list pointers across sharded Redis nodes. Evicting users inactive for 30 days cuts active RAM in half.">
+        <section class="slide visual-slide" data-title="Capacity Math &amp; Redis Timeline Memory Sizing" data-notes="Let us size traffic and Redis Random Access Memory (RAM) for 500 million daily active users. If each user opens their feed five times per day, that is 2.5 billion feed reads daily—25,000 average read Queries Per Second (QPS) and 100,000 peak read QPS. On writes, 100 million new posts per day equals 1,000 average write QPS and 4,000 peak write QPS. Now calculate Redis timeline RAM carefully: never cache full post text inside every follower's feed! Store only the 8-byte Snowflake post_id and 8-byte timestamp/score. Capping each active user's Redis timeline at 500 entries across 500M users needs 500M times 500 times 16 bytes, about 4 terabytes of raw entry bytes, or roughly 6 terabytes with SortedSet skip-list pointers across sharded Redis nodes. Evicting users inactive for 30 days cuts active RAM in half.">
           <div class="slide-copy">
             <div class="eyebrow">Step 2 · Capacity &amp; RAM Sizing</div>
             <h2>100k Read QPS &amp; <span class="cool">Redis Timeline</span> Sizing</h2>
@@ -1051,7 +1059,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide" data-title="Fan-Out-on-Write vs. Fan-Out-on-Read vs. Hybrid" data-notes="Compare the three fan-out models clearly before picking one. Pure fan-out-on-write pushes every new post into all followers' Redis lists immediately on publish. Reads are blazing fast in one single Redis slice, yet a celebrity with 100 million followers stalls the whole cluster and pushes get wasted on dormant accounts that have not opened the app in months. Pure fan-out-on-read stores posts only on the author's timeline and merges 500 followees on every feed load—zero write fan-out, zero wasted RAM, but high read latency and heavy Central Processing Unit (CPU) scatter-gather across hundreds of partitions. Hybrid fan-out solves both cleanly: push posts asynchronously via Kafka for accounts below 50,000 followers while skipping inactive readers, and pull celebrity timelines dynamically at read time.">
+        <section class="slide" data-title="Fan-Out-on-Write vs. Fan-Out-on-Read vs. Hybrid" data-notes="Let's compare the three fan-out models clearly before picking one. Pure fan-out-on-write pushes every new post into all followers' Redis lists immediately on publish. Reads are blazing fast in one single Redis slice, yet a celebrity with 100 million followers stalls the whole cluster and pushes get wasted on dormant accounts that have not opened the app in months. Pure fan-out-on-read stores posts only on the author's timeline and merges 500 followees on every feed load—zero write fan-out, zero wasted RAM, but high read latency and heavy Central Processing Unit (CPU) scatter-gather across hundreds of partitions. Hybrid fan-out solves both cleanly: push posts asynchronously via Kafka for accounts below 50,000 followers while skipping inactive readers, and pull celebrity timelines dynamically at read time.">
           <div class="eyebrow">Core Architecture Choice</div>
           <h2>Push vs. Pull vs. <span class="accent">Hybrid Fan-Out</span></h2>
           <div class="compare-grid">
@@ -1074,7 +1082,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Solving the Celebrity Hot-Key with Hybrid Merge" data-notes="Watch the hybrid merge flow inside the Feed Service. When a regular user posts, Kafka fan-out workers fetch active followers from the Social Graph Service and append the 8-byte Snowflake post_id into each follower's Redis SortedSet. When Justin Bieber posts, the fan-out worker sees is_celebrity equals true and stops after writing once to Justin's own celebrity timeline in Redis! Later, when Alice opens her home feed, the Feed Service reads her pre-pushed Redis SortedSet in parallel with fetching the latest posts from the handful of celebrities Alice follows—merging both ID streams in milliseconds before passing candidates to ranking and hydration.">
+        <section class="slide visual-slide" data-title="Solving the Celebrity Hot-Key with Hybrid Merge" data-notes="Let's watch the hybrid merge flow inside the Feed Service. When a regular user posts, Kafka fan-out workers fetch active followers from the Social Graph Service and append the 8-byte Snowflake post_id into each follower's Redis SortedSet. When Justin Bieber posts, the fan-out worker sees is_celebrity equals true and stops after writing once to Justin's own celebrity timeline in Redis! Later, when Alice opens her home feed, the Feed Service reads her pre-pushed Redis SortedSet in parallel with fetching the latest posts from the handful of celebrities Alice follows—merging both ID streams in milliseconds before passing candidates to ranking and hydration.">
           <div class="slide-copy">
             <div class="eyebrow">Deep Dive · Celebrity Hot-Key</div>
             <h2>Inside the <span class="cool">Hybrid Merge</span> Pipeline</h2>
@@ -1130,7 +1138,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Two-Stage ML Ranking &amp; Post Hydration" data-notes="Modern feeds rarely show raw chronological IDs alone—they combine retrieval, ML ranking, and hydration. Stage one gathers roughly 800 candidate post IDs from the hybrid merge plus a small slice of out-of-network discovery posts. Stage two passes those 800 IDs to the ML Ranker service, which scores engagement probabilities like reply, bookmark, and dwell time using lightweight user and author feature vectors. Stage three—Hydration—takes only the top 30 winning post IDs and executes batched Redis MGETs and Content Delivery Network (CDN) Uniform Resource Locator (URL) lookups to assemble full post text, author avatars, and live like counts, skipping deleted or blocked posts cleanly.">
+        <section class="slide visual-slide" data-title="Two-Stage ML Ranking &amp; Post Hydration" data-notes="Modern feeds rarely show raw chronological IDs alone—they combine retrieval, ML ranking, and hydration. Stage one gathers roughly 800 candidate post IDs from the hybrid merge plus a small slice of out-of-network discovery posts. Stage two passes those 800 IDs to the ML Ranker service, which scores engagement probabilities like reply, bookmark, and dwell time using lightweight user and author feature vectors. Stage three, Hydration, takes only the top 30 winning post IDs and executes batched Redis MGETs and Content Delivery Network (CDN) Uniform Resource Locator (URL) lookups to assemble full post text, author avatars, and live like counts, skipping deleted or blocked posts cleanly.">
           <div class="slide-copy">
             <div class="eyebrow">Ranking &amp; Hydration</div>
             <h2>Two-Stage <span class="accent">ML Ranker</span> &amp; Batch Hydration</h2>
@@ -1186,7 +1194,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Database Schema &amp; Social Graph Partitioning" data-notes="Let us look at the durable tables behind Redis. Store posts partitioned by post_id for fast O(1) hydration lookups, alongside a user_posts index partitioned by—author_id, post_id DESC—so pulling a celebrity's last 50 posts or rebuilding an inactive user's feed is a single fast partition scan. Store the follow graph in an adjacency store partitioned by followee_id for write fan-out—given author_id, list all follower_ids—and also by follower_id for read-time celebrity lookups—given reader_id, list followed celebrity_ids.">
+        <section class="slide visual-slide" data-title="Database Schema &amp; Social Graph Partitioning" data-notes="Let us look at the durable tables behind Redis. We store posts partitioned by post_id for fast O(1) hydration lookups, alongside a user_posts index partitioned by, author_id, post_id DESC, so pulling a celebrity's last 50 posts or rebuilding an inactive user's feed is a single fast partition scan. We store the follow graph in an adjacency store partitioned by followee_id for write fan-out, given author_id, list all follower_ids, and also by follower_id for read-time celebrity lookups—given reader_id, list followed celebrity_ids.">
           <div class="slide-copy">
             <div class="eyebrow">Durable Storage Schema</div>
             <h2>Social Graph &amp; <span class="accent">Post Store</span> Indexes</h2>
@@ -1216,11 +1224,11 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Cursor Pagination vs. Offset Drift" data-notes="Why do naive feeds show duplicate posts while you scroll down? Using SQL OFFSET or list index numbers fails whenever new posts arrive at index zero while the user is reading page one—pushing old posts down by five slots so page two repeats the exact same five posts! Replace offsets with keyset cursor pagination on chronological feeds: pass the Snowflake post_id of the last item on page one, and ask Redis ZREVRANGEBYSCORE or SQL WHERE post_id < cursor LIMIT 30. Even if 200 new posts arrive above you, your page two continues seamlessly without duplicates or gaps.">
+        <section class="slide visual-slide" data-title="Cursor Pagination vs. Offset Drift" data-notes="Why do naive feeds show duplicate posts while we scroll down? Using SQL OFFSET or list index numbers fails whenever new posts arrive at index zero while the user is reading page one—pushing old posts down by five slots so page two repeats the exact same five posts! We replace offsets with keyset cursor pagination on chronological feeds: we pass the Snowflake post_id of the last item on page one, and ask Redis ZREVRANGEBYSCORE or SQL WHERE post_id < cursor LIMIT 30. Even if 200 new posts arrive above us, our page two continues seamlessly without duplicates or gaps.">
           <div class="slide-copy">
             <div class="eyebrow">API Correctness</div>
             <h2>Why <span class="rose">Offset Pagination</span> Breaks Feeds (<span class="cool">Use Cursors</span>)</h2>
-            <p class="lede">Live inserts at the top of a timeline shift every offset index downward, repeating posts on page 2 unless you paginate by keyset cursor.</p>
+            <p class="lede">Live inserts at the top of a timeline shift every offset index downward, repeating posts on page 2 unless we paginate by keyset cursor.</p>
             <ul class="takeaway-list">
               <li><strong>Offset Bug:</strong> <code>OFFSET 30</code> shifts when 3 new posts arrive → user sees 3 duplicates on scroll.</li>
               <li><strong>Keyset Cursor:</strong> <code>ZREVRANGEBYSCORE feed (last_id -inf LIMIT 0 30</code> stays rock-solid.</li>
@@ -1260,7 +1268,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Defending Celebrity Read Hot-Keys &amp; Cache Rebuilds" data-notes="Even after switching celebrities to fan-out-on-read, a subtle bottleneck remains: if 100,000 people refresh their feeds in the same second and all follow Taylor Swift, 100,000 Feed Service pods hit the single Redis shard holding Taylor Swift's celebrity timeline! Fix that with Level 1 (L1) in-memory caching inside Feed Service pods for 5 seconds, or replicating celebrity timelines across N sharded copies—celeb:id:0 through celeb:id:7—so reads scatter cleanly.&#10;&#10;Finally, when an inactive user returns after 60 days and their Redis SortedSet expired, fall back transparently to a parallel fan-in query of their top 100 followees and warm their Redis cache asynchronously.">
+        <section class="slide visual-slide" data-title="Defending Celebrity Read Hot-Keys &amp; Cache Rebuilds" data-notes="Even after switching celebrities to fan-out-on-read, a subtle bottleneck remains: if 100,000 people refresh their feeds in the same second and all follow Taylor Swift, 100,000 Feed Service pods hit the single Redis shard holding Taylor Swift's celebrity timeline! We can fix that with Level 1 (L1) in-memory caching inside Feed Service pods for 5 seconds, or replicating celebrity timelines across N sharded copies, celeb:id:0 through celeb:id:7, so reads scatter cleanly.&#10;&#10;Finally, when an inactive user returns after 60 days and their Redis SortedSet expired, we fall back transparently to a parallel fan-in query of their top 100 followees and warm their Redis cache asynchronously.">
           <div class="slide-copy">
             <div class="eyebrow">Step 4 · Bottleneck Defense</div>
             <h2>Replicating <span class="accent">Celebrity Caches</span> &amp; Cold-User Warmup</h2>
@@ -1309,7 +1317,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="End-to-End Request Lifecycle &amp; Fallback Ladder" data-notes="Let us trace a complete feed request from mobile tap to rendered screen under strict tail-latency guardrails. The mobile client hits the edge gateway with an auth JSON Web Token (JWT) and cursor. Feed Service checks the user's pre-pushed Redis feed plus followed celebrity timelines in parallel with a hard 15ms timeout, keeping the retrieval phase bounded even if one Redis shard hiccups.&#10;&#10;Next, Candidate Pool passes up to 800 IDs—including a small blend of out-of-network recommended posts—to the ML Ranker with an 80ms circuit-breaker timeout. If the ranker slows down during a traffic spike, Feed Service gracefully degrades to chronological order instead of returning an error!&#10;&#10;Finally, Hydration batch-fetches the top 30 post cards, live counts, and CDN media links.">
+        <section class="slide" data-title="End-to-End Request Lifecycle &amp; Fallback Ladder" data-notes="Let us trace a complete feed request from mobile tap to rendered screen under strict tail-latency guardrails. The mobile client hits the edge gateway with an auth JSON Web Token (JWT) and cursor. Feed Service checks the user's pre-pushed Redis feed plus followed celebrity timelines in parallel with a hard 15ms timeout, keeping the retrieval phase bounded even if one Redis shard hiccups.&#10;&#10;Next, Candidate Pool passes up to 800 IDs, including a small blend of out-of-network recommended posts, to the ML Ranker with an 80ms circuit-breaker timeout. If the ranker slows down during a traffic spike, Feed Service gracefully degrades to chronological order instead of returning an error!&#10;&#10;Finally, Hydration batch-fetches the top 30 post cards, live counts, and CDN media links.">
           <div class="eyebrow">Resilient Execution</div>
           <h2>End-to-End Feed Read Path &amp; <span class="cool">Graceful Degradation</span></h2>
           <div class="flow-vertical">
@@ -1321,7 +1329,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Hybrid Fan-Out Merger in Redis" data-notes="Here is a focused 10-minute engineering lab to internalize hybrid fan-out. Using local Redis SortedSets—or an in-memory Python dictionary keyed by user ID—simulate 100 regular users and 2 celebrities with a follower threshold of 20. Publish 50 mixed posts with Snowflake-ordered timestamps, pushing regular posts into followers' feeds while keeping celebrity posts solely on celeb timelines. Then implement GET /feed(user_id, cursor) using a max-heap k-way merge and verify two invariants: celebrity posts appear in zero follower Redis lists, yet show up in exact chronological order with zero cursor duplicates.">
+        <section class="slide" data-title="Worked Walkthrough: Hybrid Fan-Out Merger in Redis" data-notes="Here is a focused 10-minute engineering lab to internalize hybrid fan-out. Using local Redis SortedSets, or an in-memory Python dictionary keyed by user ID, we can simulate 100 regular users and 2 celebrities with a follower threshold of 20. Next, we publish 50 mixed posts with Snowflake-ordered timestamps, pushing regular posts into followers' feeds while keeping celebrity posts solely on celeb timelines. Then we implement GET /feed(user_id, cursor) using a max-heap k-way merge and verify two invariants: celebrity posts appear in zero follower Redis lists, yet show up in exact chronological order with zero cursor duplicates.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Build a Hybrid Fan-Out Merger</span></h2>
           <div class="lab-card">
@@ -1332,13 +1340,13 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: News Feed Tradeoffs" data-notes="Three sharp Staff-level follow-up questions on feed systems.&#10;&#10;First: what happens when a user unfollows or blocks someone—do you scan and delete old posts from Redis? Answer: never rewrite millions of lists on unfollow; keep a small per-user blocked/muted set in Redis and filter during Stage 3 Hydration, while unfollowed authors naturally stop receiving new pushes.&#10;&#10;Second: how do you handle a regular account that suddenly goes viral and crosses 50,000 followers overnight? Answer: monitor follower count crossings via Change Data Capture (CDC) events, flip is_celebrity to true, and switch future posts to pull-on-read automatically.&#10;&#10;Third: why store post IDs in Redis Lists or SortedSets instead of caching rendered JavaScript Object Notation (JSON)? Answer: storing IDs cuts RAM by 60x, lets hydration reflect live edits, deletes, and updated like counts immediately, and avoids stale copies.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: News Feed Tradeoffs" data-notes="Three sharp Staff-level follow-up questions on feed systems.&#10;&#10;First: what happens when a user unfollows or blocks someone—do we scan and delete old posts from Redis? Answer: we never rewrite millions of lists on unfollow; we keep a small per-user blocked/muted set in Redis and filter during Stage 3 Hydration, while unfollowed authors naturally stop receiving new pushes.&#10;&#10;Second: how do we handle a regular account that suddenly goes viral and crosses 50,000 followers overnight? Answer: we monitor follower count crossings via Change Data Capture (CDC) events, flip is_celebrity to true, and switch future posts to pull-on-read automatically.&#10;&#10;Third: why store post IDs in Redis Lists or SortedSets instead of caching rendered JavaScript Object Notation (JSON)? Answer: storing IDs cuts RAM by 60x, lets hydration reflect live edits, deletes, and updated like counts immediately, and avoids stale copies.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
             <div class="compare-card highlight">
               <span class="compare-tag">Q1 · Unfollows &amp; Deletes</span>
-              <h3>Do you purge Redis lists on delete/unfollow?</h3>
+              <h3>Do we purge Redis lists on delete/unfollow?</h3>
               <p><strong>No</strong> for deletes/blocks: filter soft-deleted or blocked authors at Hydration time. For unfollows, stop future pushes and optionally filter stale IDs until TTL expires.</p>
             </div>
             <div class="compare-card cool-card">
@@ -1406,8 +1414,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1428,7 +1442,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"23-design-news-feed-twitter.html","ytTitle":"Design a Social News Feed (500M DAU, Hybrid Fan-Out & Celebrity Hot-Keys)","bullets":["Capacity math for 500M DAU, 100k peak feed QPS & Redis SortedSet memory sizing","Fan-Out-on-Write vs Fan-Out-on-Read vs Hybrid Fan-Out for 100M-follower celebrities","Two-stage ML Ranker, batch Post/Media Hydration & graceful chronological fallback","Salted celebrity read-shard defense & keyset cursor pagination vs offset drift"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"23-design-news-feed-twitter.html","ytTitle":"Designing a Social News Feed (and Handling Celebrity Fan-Out)","bullets":["Capacity math for 500M DAU, 100k peak feed QPS & Redis SortedSet memory sizing","Fan-Out-on-Write vs Fan-Out-on-Read vs Hybrid Fan-Out for 100M-follower celebrities","Two-stage ML Ranker, batch Post/Media Hydration & graceful chronological fallback","Salted celebrity read-shard defense & keyset cursor pagination vs offset drift"]}</script>
 
     <script>
 
@@ -1453,6 +1467,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1604,7 +1648,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1702,7 +1746,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

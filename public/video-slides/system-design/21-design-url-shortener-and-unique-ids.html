@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="URL Shortener &amp; Distributed IDs at 40k QPS" data-notes="A Uniform Resource Locator (URL) shortener looks like a twenty-line weekend app until you run it at one hundred million daily active users and forty thousand redirects every second. Suddenly every tiny decision explodes: picking the wrong Hypertext Transfer Protocol (HTTP) status code blinds your analytics, hashing URLs causes unpredictable collision retries under load, and relying on wall-clock timestamps for unique IDs can crash an entire fleet during a single leap-second clock jump. Today we are designing a production-grade URL shortener and distributed ID generator from first principles, comparing collision-prone hashing against Key Generation Services and 64-bit Snowflake bit math, defending hot keys with Redis, and catching malware before links go live.">
+        <section class="slide active title-slide visual-slide" data-title="URL Shortener &amp; Distributed IDs at 40k QPS" data-notes="A Uniform Resource Locator (URL) shortener looks like a twenty-line weekend app until we run it at one hundred million daily active users and forty thousand redirects every second. Suddenly every tiny decision explodes: picking the wrong Hypertext Transfer Protocol (HTTP) status code blinds our analytics, hashing URLs causes unpredictable collision retries under load, and relying on wall-clock timestamps for unique IDs can crash an entire fleet during a single leap-second clock jump. Today we are designing a production-grade URL shortener and distributed ID generator from first principles, comparing collision-prone hashing against Key Generation Services and 64-bit Snowflake bit math, defending hot keys with Redis, and catching malware before links go live.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Design a <span class="accent">URL Shortener</span> &amp; Distributed ID Generator</h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="The Leap-Second &amp; Hot-Link Outage Story" data-notes="Two real failure modes haunt URL shorteners and ID generators in production.&#10;&#10;First, when Cloudflare suffered a Domain Name System (DNS) and proxy outage during the 2016-to-2017 New Year's leap second, a Go service computed negative elapsed time because wall clocks stepped backward by one second. Any naive ID generator tied directly to system clock time either panics on negative deltas or issues duplicate IDs!&#10;&#10;Second, picture a viral Super Bowl link tweeted to fifty million viewers at once: if your redirect service skips an in-memory cache or leaks 404 brute-force scans straight to Postgres, connection pools saturate and legitimate redirects fail across the entire platform.">
+        <section class="slide cinematic-slide" data-title="The Leap-Second &amp; Hot-Link Outage Story" data-notes="Two real failure modes haunt URL shorteners and ID generators in production.&#10;&#10;First, when Cloudflare suffered a Domain Name System (DNS) and proxy outage during the 2016-to-2017 New Year's leap second, a Go service computed negative elapsed time because wall clocks stepped backward by one second. Any naive ID generator tied directly to system clock time either panics on negative deltas or issues duplicate IDs!&#10;&#10;Second, picture a viral Super Bowl link tweeted to fifty million viewers at once: if our redirect service skips an in-memory cache or leaks 404 brute-force scans straight to Postgres, connection pools saturate and legitimate redirects fail across the entire platform.">
           <div class="cinematic-heading">
             <div class="eyebrow">Why Naive Designs Break</div>
             <h1>A 1-second <span class="rose">clock jump</span> or viral link floods uncached cores.</h1>
@@ -958,11 +966,11 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Coat-Check Stubs vs. Date-Stamped Tickets" data-notes="Think of generating short URLs like running a busy theater coat check for ten thousand guests. You have two clean strategies. Option one is a Key Generation Service: an assistant sits backstage all afternoon pre-printing random, non-guessable seven-character stubs and stacking fresh rolls into each attendant's drawer. When a guest hands over a coat, the attendant grabs the next stub in zero milliseconds—zero collisions, zero math on the spot. Option two is Snowflake: each booth stamps a ticket live using the exact millisecond on a synchronized stopwatch, its own booth number, and a tiny clicker counter from zero to four thousand ninety-five. Both scale without talking to a central judge.">
+        <section class="slide visual-slide" data-title="Analogy: Coat-Check Stubs vs. Date-Stamped Tickets" data-notes="Let's think of generating short URLs like running a busy theater coat check for ten thousand guests. We have two clean strategies. Option one is a Key Generation Service: an assistant sits backstage all afternoon pre-printing random, non-guessable seven-character stubs and stacking fresh rolls into each attendant's drawer. When a guest hands over a coat, the attendant grabs the next stub in zero milliseconds—zero collisions, zero math on the spot. Option two is Snowflake: each booth stamps a ticket live using the exact millisecond on a synchronized stopwatch, its own booth number, and a tiny clicker counter from zero to four thousand ninety-five. Both scale without talking to a central judge.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Pre-printed <span class="cool">coat stubs</span> vs. <span class="accent">stamped</span> booth tickets.</h2>
-            <p class="lede">You never ask every coat-check attendant to invent a random code and shout across the lobby to verify nobody else picked it.</p>
+            <p class="lede">We never ask every coat-check attendant to invent a random code and shout across the lobby to verify nobody else picked it.</p>
             <ul class="takeaway-list">
               <li><strong>Pre-printed rolls (KGS):</strong> Background workers mint random 7-char codes ahead of time; booths grab unused batches.</li>
               <li><strong>Stamped tickets (Snowflake):</strong> Each worker builds a 64-bit ID locally from time + booth ID + sequence counter.</li>
@@ -1004,7 +1012,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="Requirements, Scale &amp; API Contracts" data-notes="Before drawing databases, lock down the requirements and clean HTTP contracts. Functional scope covers shortening a long URL with optional custom alias and expiration Time-to-Live (TTL), fast HTTP redirect on lookup, malware safety screening, and asynchronous click analytics. Non-functional targets: 99.99% availability on redirects, sub-10 millisecond 99th-percentile (P99) cache hit latency, and non-guessable short codes so competitors cannot scrape daily creation volume. Notice the two core endpoints: POST /v1/urls accepts a long URL, validates it against Safe Browsing, and returns 201 Created with the short link; GET /{short_code} resolves the target and issues a redirect.">
+        <section class="slide visual-slide" data-title="Requirements, Scale &amp; API Contracts" data-notes="Before drawing databases, let's lock down the requirements and clean HTTP contracts. Functional scope covers shortening a long URL with optional custom alias and expiration Time-to-Live (TTL), fast HTTP redirect on lookup, malware safety screening, and asynchronous click analytics. Non-functional targets: 99.99% availability on redirects, sub-10 millisecond 99th-percentile (P99) cache hit latency, and non-guessable short codes so competitors cannot scrape daily creation volume. Let's look at the two core endpoints: POST /v1/urls accepts a long URL, validates it against Safe Browsing, and returns 201 Created with the short link; GET /{short_code} resolves the target and issues a redirect.">
           <div class="slide-copy">
             <div class="eyebrow">Step 1 · Scope &amp; APIs</div>
             <h2>Core Contracts &amp; <span class="accent">Non-Functional</span> SLOs</h2>
@@ -1032,7 +1040,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Capacity Math: 100M DAU &amp; 40k Read QPS" data-notes="Let us turn 100 million daily active users into concrete hardware numbers. Assume each user clicks ten short links per day, giving one billion reads daily. Divide by 100,000 seconds in a day: average read Queries Per Second (QPS) is 10,000, and with a 4x peak multiplier, redirect servers must absorb 40,000 QPS. At a 100-to-1 read-to-write ratio, writes average only 100 QPS—just 10 million new links per day. Storing 18.25 billion rows over five years at 500 bytes per record takes roughly 9.1 terabytes—easily handled by a modest sharded store. Better yet, caching the top 20 percent of daily read URLs takes just 10 gigabytes of Redis Random Access Memory (RAM)!">
+        <section class="slide visual-slide" data-title="Capacity Math: 100M DAU &amp; 40k Read QPS" data-notes="Let us turn 100 million daily active users into concrete hardware numbers. Assume each user clicks ten short links per day, giving one billion reads daily. Divide by 100,000 seconds in a day: average read Queries Per Second (QPS) is 10,000, and with a 4x peak multiplier, redirect servers must absorb 40,000 QPS. At a 100-to-1 read-to-write ratio, writes average only 100 QPS, just 10 million new links per day. Storing 18.25 billion rows over five years at 500 bytes per record takes roughly 9.1 terabytes, easily handled by a modest sharded store. Better yet, caching the top 20 percent of daily read URLs takes just 10 gigabytes of Redis Random Access Memory (RAM)!">
           <div class="slide-copy">
             <div class="eyebrow">Step 2 · Capacity Estimation</div>
             <h2>Back-of-the-Envelope <span class="accent">Scale Math</span></h2>
@@ -1057,7 +1065,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="End-to-End Architecture: Read vs. Write Paths" data-notes="Trace how clean separation shields our durable storage. On the write path, a create request passes the Application Programming Interface (API) gateway, runs a fast URL syntax and Safe Browsing check, pulls an unused 7-character key from the in-memory Key Generation Service lease or Snowflake allocator, writes the row to the sharded URL database, and returns 201 Created. On the 40,000 QPS read path, the redirect service first checks a local Bloom filter to drop garbage 404 probes in nanoseconds, then checks Redis—serving over 95% of traffic in under two milliseconds—falling back to read replicas only on cold misses while pushing click events asynchronously to Kafka.">
+        <section class="slide visual-slide" data-title="End-to-End Architecture: Read vs. Write Paths" data-notes="Let's trace how clean separation shields our durable storage. On the write path, a create request passes the Application Programming Interface (API) gateway, runs a fast URL syntax and Safe Browsing check, pulls an unused 7-character key from the in-memory Key Generation Service lease or Snowflake allocator, writes the row to the sharded URL database, and returns 201 Created. On the 40,000 QPS read path, the redirect service first checks a local Bloom filter to drop garbage 404 probes in nanoseconds, then checks Redis, serving over 95% of traffic in under two milliseconds, falling back to read replicas only on cold misses while pushing click events asynchronously to Kafka.">
           <div class="slide-copy">
             <div class="eyebrow">Step 3 · High-Level Flow</div>
             <h2>Separate <span class="cool">Hot Redirects</span> from <span class="accent">Write Creation</span></h2>
@@ -1115,7 +1123,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide" data-title="4 Short-Code &amp; ID Generation Strategies Compared" data-notes="How should we mint the short code or unique ID? Let us compare all four production contenders.&#10;&#10;First, hash and truncate—computing Message Digest 5 (MD5) or Secure Hash Algorithm 256-bit (SHA-256) of the long URL and taking the first 42 bits in Base62—suffers birthday-paradox collisions, forcing a check-and-retry loop with a random salt on every insert.&#10;&#10;Second, a distributed Base62 counter assigns non-overlapping numeric ranges from ZooKeeper or etcd to each server, which is fast and collision-free, though raw sequential codes expose your creation rate unless scrambled with a secret Feistel permutation.&#10;&#10;Third, a Key Generation Service pre-populates unused random 7-char codes.&#10;&#10;Fourth, 64-bit Snowflake builds time-ordered IDs locally with zero network coordination.">
+        <section class="slide" data-title="4 Short-Code &amp; ID Generation Strategies Compared" data-notes="How should we mint the short code or unique ID? Let us compare all four production contenders.&#10;&#10;First, hash and truncate, computing Message Digest 5 (MD5) or Secure Hash Algorithm 256-bit (SHA-256) of the long URL and taking the first 42 bits in Base62, suffers birthday-paradox collisions, forcing a check-and-retry loop with a random salt on every insert.&#10;&#10;Second, a distributed Base62 counter assigns non-overlapping numeric ranges from ZooKeeper or etcd to each server, which is fast and collision-free, though raw sequential codes expose our creation rate unless scrambled with a secret Feistel permutation.&#10;&#10;Third, a Key Generation Service pre-populates unused random 7-char codes.&#10;&#10;Fourth, 64-bit Snowflake builds time-ordered IDs locally with zero network coordination.">
           <div class="eyebrow">Deep Dive · ID Generation</div>
           <h2>4 Key &amp; ID Strategies: <span class="accent">Collisions vs. Coordination</span></h2>
           <div class="compare-grid">
@@ -1143,7 +1151,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Inside KGS Pre-Generated Pools &amp; Safe Leases" data-notes="Look closely at how a Key Generation Service eliminates both collisions and runtime database bottlenecks. Background generator workers continuously mint random seven-character Base62 strings, check uniqueness once offline, and insert them into an unused_keys table. When an API pod boots or runs low, a single Key Generation Service (KGS) coordinator atomically moves a batch of one thousand keys from unused_keys to used_keys inside a short transaction—or uses PostgreSQL SELECT FOR UPDATE SKIP LOCKED—and loads those one thousand strings straight into the API pod's RAM. What if an API pod crashes before using its remaining eight hundred keys? Those few keys are simply discarded—out of 3.52 trillion keys, losing a thousand on a crash is completely negligible.">
+        <section class="slide visual-slide" data-title="Inside KGS Pre-Generated Pools &amp; Safe Leases" data-notes="Let's look closely at how a Key Generation Service eliminates both collisions and runtime database bottlenecks. Background generator workers continuously mint random seven-character Base62 strings, check uniqueness once offline, and insert them into an unused_keys table. When an API pod boots or runs low, a single Key Generation Service (KGS) coordinator atomically moves a batch of one thousand keys from unused_keys to used_keys inside a short transaction, or uses PostgreSQL SELECT FOR UPDATE SKIP LOCKED, and loads those one thousand strings straight into the API pod's RAM. What if an API pod crashes before using its remaining eight hundred keys? Those few keys are simply discarded—out of 3.52 trillion keys, losing a thousand on a crash is completely negligible.">
           <div class="slide-copy">
             <div class="eyebrow">Deep Dive · Key Generation Service</div>
             <h2>KGS: Zero-Collision <span class="cool">Pre-Generated Pools</span></h2>
@@ -1191,7 +1199,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="64-Bit Snowflake ID Bit Math &amp; Clock Skew" data-notes="When you need globally unique, roughly time-ordered 64-bit integer primary keys for database rows, messages, or sharded IDs—and 11 characters of Base62 is acceptable—Snowflake wins cleanly. Pack four fields into 64 bits: 1 sign bit always set to zero so signed Structured Query Language (SQL) integers stay positive; 41 bits of millisecond timestamp relative to a custom epoch, lasting 69.7 years; 10 bits for datacenter and worker ID, supporting 1,024 independent nodes; and 12 sequence bits per millisecond, yielding 4,096 IDs per millisecond per worker—over 4 million IDs per second on one box! If Network Time Protocol (NTP) nudges the clock backward slightly, spin-wait until time catches up or fail closed rather than emitting duplicates.">
+        <section class="slide visual-slide" data-title="64-Bit Snowflake ID Bit Math &amp; Clock Skew" data-notes="When we need globally unique, roughly time-ordered 64-bit integer primary keys for database rows, messages, or sharded IDs, and 11 characters of Base62 is acceptable, Snowflake wins cleanly. We pack four fields into 64 bits: 1 sign bit always set to zero so signed Structured Query Language (SQL) integers stay positive; 41 bits of millisecond timestamp relative to a custom epoch, lasting 69.7 years; 10 bits for datacenter and worker ID, supporting 1,024 independent nodes; and 12 sequence bits per millisecond, yielding 4,096 IDs per millisecond per worker—over 4 million IDs per second on one box! If Network Time Protocol (NTP) nudges the clock backward slightly, spin-wait until time catches up or fail closed rather than emitting duplicates.">
           <div class="slide-copy">
             <div class="eyebrow">Deep Dive · Distributed ID Math</div>
             <h2>64-Bit <span class="accent">Snowflake</span> Bit Packing</h2>
@@ -1219,14 +1227,14 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="301 Permanent vs. 302/307 Temporary Redirect" data-notes="One of the highest-signal questions in a URL shortener design is choosing between HTTP 301 and 302 or 307. With 301 Moved Permanently, browsers and intermediate proxies cache the destination URL aggressively. After the first click, subsequent clicks jump directly from browser cache to the target site—slashing your origin read QPS, but completely blinding your click counter, geographic breakdown, and ability to deactivate a malicious link. With 302 Found or 307 Temporary Redirect, every click checks your edge server first, preserving real-time analytics, device routing, and instant takedowns. Most commercial shorteners return 302 or 307 by default and offer 301 only when analytics are disabled.">
+        <section class="slide visual-slide" data-title="301 Permanent vs. 302/307 Temporary Redirect" data-notes="One of the highest-signal questions in a URL shortener design is choosing between HTTP 301 and 302 or 307. With 301 Moved Permanently, browsers and intermediate proxies cache the destination URL aggressively. After the first click, subsequent clicks jump directly from browser cache to the target site—slashing our origin read QPS, but completely blinding our click counter, geographic breakdown, and ability to deactivate a malicious link. With 302 Found or 307 Temporary Redirect, every click checks our edge server first, preserving real-time analytics, device routing, and instant takedowns. Most commercial shorteners return 302 or 307 by default and offer 301 only when analytics are disabled.">
           <div class="slide-copy">
             <div class="eyebrow">HTTP Semantics Tradeoff</div>
             <h2><code>301</code> Cache Savings vs. <span class="cool"><code>302 / 307</code> Analytics</span></h2>
             <p class="lede">Returning <code>301</code> saves server CPU at the cost of going blind on clicks and losing the power to revoke a bad link.</p>
             <ul class="takeaway-list">
-              <li><strong><code>301 Moved Permanently</code>:</strong> Browser caches redirect locally; repeat clicks skip your server.</li>
-              <li><strong><code>302 Found / 307 Temp</code>:</strong> Client re-hits your edge every time—full click telemetry + instant kill switch.</li>
+              <li><strong><code>301 Moved Permanently</code>:</strong> Browser caches redirect locally; repeat clicks skip our server.</li>
+              <li><strong><code>302 Found / 307 Temp</code>:</strong> Client re-hits our edge every time—full click telemetry + instant kill switch.</li>
               <li><strong><code>307</code> bonus:</strong> Strictly preserves HTTP method (<code>POST</code> stays <code>POST</code>) for API webhooks.</li>
             </ul>
           </div>
@@ -1272,7 +1280,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Database Schema, Custom Aliases &amp; TTL Cleanup" data-notes="Let us design the storage schema and handle custom aliases cleanly. Store urls partitioned by hash of short_code across a distributed key-value or sharded SQL store, because 99.9% of queries are single-key point lookups by short_code. Enforce a strict character allowlist and length cap of 4 to 32 characters on custom aliases, and check reservation before falling back to KGS so users cannot hijack generated codes. For expired links, never block user reads on garbage collection: check expires_at lazily on read, return HTTP 410 Gone, delete the Redis key, and run a low-priority background TTL sweeper during off-peak hours to reclaim disk space.">
+        <section class="slide visual-slide" data-title="Database Schema, Custom Aliases &amp; TTL Cleanup" data-notes="Let us design the storage schema and handle custom aliases cleanly. We store urls partitioned by hash of short_code across a distributed key-value or sharded SQL store, because 99.9% of queries are single-key point lookups by short_code. We enforce a strict character allowlist and length cap of 4 to 32 characters on custom aliases, and check reservation before falling back to KGS so users cannot hijack generated codes. For expired links, we never block user reads on garbage collection: we check expires_at lazily on read, return HTTP 410 Gone, delete the Redis key, and run a low-priority background TTL sweeper during off-peak hours to reclaim disk space.">
           <div class="slide-copy">
             <div class="eyebrow">Storage &amp; Lifecycle</div>
             <h2>DB Schema, <span class="accent">Custom Aliases</span> &amp; Lazy TTL</h2>
@@ -1298,7 +1306,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide visual-slide" data-title="Safe Browsing, Hot-Key Defense &amp; Rate Limits" data-notes="Now stress-test the system against abuse and viral hot keys.&#10;&#10;First, malware defense: check every submitted long_url synchronously against a local Google Safe Browsing prefix table and re-scan active links asynchronously—if a clean site turns into phishing overnight, flip safety_state to blocked and purge its Redis cache entry via pub/sub.&#10;&#10;Second, viral hot keys: if one link draws 25,000 QPS, even a single Redis shard Network Interface Card (NIC) can saturate; add a tiny 3-second Level 1 (L1) in-process Least Recently Used (LRU) cache inside every API pod plus singleflight request coalescing on cache misses so a stampede sends only one database (DB) query.">
+        <section class="slide visual-slide" data-title="Safe Browsing, Hot-Key Defense &amp; Rate Limits" data-notes="Now let's stress-test the system against abuse and viral hot keys.&#10;&#10;First, malware defense: we check every submitted long_url synchronously against a local Google Safe Browsing prefix table and re-scan active links asynchronously—if a clean site turns into phishing overnight, we flip safety_state to blocked and purge its Redis cache entry via pub/sub.&#10;&#10;Second, viral hot keys: if one link draws 25,000 QPS, even a single Redis shard Network Interface Card (NIC) can saturate; we add a tiny 3-second Level 1 (L1) in-process Least Recently Used (LRU) cache inside every API pod plus singleflight request coalescing on cache misses so a stampede sends only one database (DB) query.">
           <div class="slide-copy">
             <div class="eyebrow">Step 4 · Bottlenecks &amp; Security</div>
             <h2>Defending <span class="rose">Malware</span>, 404 Floods &amp; <span class="accent">Hot Shards</span></h2>
@@ -1348,18 +1356,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Snowflake &amp; Base62 Stress Test" data-notes="Put this design into practice in ten minutes. Write a small Node or Python generator that implements the 64-bit Snowflake bit-packer using a custom epoch, worker ID, and 12-bit sequence counter, then Base62-encodes the result.&#10;&#10;First, benchmark how many IDs one thread generates inside a single millisecond—verify it cleanly spins into the next millisecond when sequence overflows 4,095.&#10;&#10;Second, inject a simulated 3-millisecond NTP backward clock jump and verify your guard pauses instead of emitting a duplicate ID.&#10;&#10;Third, check how many Base62 characters a 64-bit ID uses compared to a 42-bit KGS code.">
+        <section class="slide" data-title="Worked Walkthrough: Snowflake &amp; Base62 Stress Test" data-notes="Let's put this design into practice in ten minutes. We can write a small Node or Python generator that implements the 64-bit Snowflake bit-packer using a custom epoch, worker ID, and 12-bit sequence counter, then Base62-encodes the result.&#10;&#10;First, let's benchmark how many IDs one thread generates inside a single millisecond—verifying it cleanly spins into the next millisecond when sequence overflows 4,095.&#10;&#10;Second, let's inject a simulated 3-millisecond NTP backward clock jump and verify our guard pauses instead of emitting a duplicate ID.&#10;&#10;Third, let's check how many Base62 characters a 64-bit ID uses compared to a 42-bit KGS code.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Benchmark Snowflake + Base62</span></h2>
           <div class="lab-card">
             <h3>10-Minute Implementation Challenge</h3>
             <p><strong>Build:</strong> A 40-line Snowflake generator (<code>1 + 41 + 10 + 12</code> bits) paired with a <code>base62Encode(id)</code> helper.</p>
-            <p><strong>Verify 3 edge cases:</strong> (1) Mint 10,000 IDs in a tight loop and confirm zero duplicates when <code>seq</code> wraps past <code>4095</code>, (2) Simulate a <code>-3ms</code> NTP clock step and verify your spin-wait recovers cleanly, and (3) Compare 64-bit Base62 length (11 chars) vs. 7-char KGS codes (<code>62⁷</code>).</p>
+            <p><strong>Verify 3 edge cases:</strong> (1) Mint 10,000 IDs in a tight loop and confirm zero duplicates when <code>seq</code> wraps past <code>4095</code>, (2) Simulate a <code>-3ms</code> NTP clock step and verify our spin-wait recovers cleanly, and (3) Compare 64-bit Base62 length (11 chars) vs. 7-char KGS codes (<code>62⁷</code>).</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Staff Interview Q&amp;A: URL Shortener Traps" data-notes="Three rapid-fire questions senior interviewers love to ask on this design.&#10;&#10;First: why not just auto-increment a primary key and Base62-encode it? Answer: sequential IDs leak your exact daily growth rate to competitors, create write contention on a single sequence generator, and let attackers enumerate every private link by incrementing by one.&#10;&#10;Second: what happens when two users shorten the exact same long URL? Answer: either issue distinct short codes so each user owns independent click analytics and TTLs, or deduplicate only for anonymous public links—never share one short code across different owners who can edit or delete it.&#10;&#10;Third: how do you survive a regional Redis cluster failure? Answer: fail open to read replicas behind rate-limited singleflight, pre-warm top 100k hot links from Amazon Simple Storage Service (S3) snapshots on new Redis nodes, and route DNS via multi-region active-active.">
+        <section class="slide" data-title="Staff Interview Q&amp;A: URL Shortener Traps" data-notes="Three rapid-fire questions senior interviewers love to ask on this design.&#10;&#10;First: why not just auto-increment a primary key and Base62-encode it? Answer: sequential IDs leak our exact daily growth rate to competitors, create write contention on a single sequence generator, and let attackers enumerate every private link by incrementing by one.&#10;&#10;Second: what happens when two users shorten the exact same long URL? Answer: either issue distinct short codes so each user owns independent click analytics and TTLs, or deduplicate only for anonymous public links—never share one short code across different owners who can edit or delete it.&#10;&#10;Third: how do we survive a regional Redis cluster failure? Answer: fail open to read replicas behind rate-limited singleflight, pre-warm top 100k hot links from Amazon Simple Storage Service (S3) snapshots on new Redis nodes, and route DNS via multi-region active-active.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1382,7 +1390,7 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: URL Shortener &amp; ID Architecture" data-notes="To recap everything we engineered: separate the 40,000 QPS read path from the 400 QPS write path; use a Key Generation Service for random collision-free 7-character codes or 64-bit Snowflake when you need time-ordered distributed integer IDs; choose 302 or 307 redirects whenever analytics and link revocation matter; shield primary storage with Bloom filters, 10 GB of Redis, and 3-second L1 hot-key caches; and guard every created link with Safe Browsing checks and lazy TTL cleanup.">
+        <section class="slide visual-slide" data-title="Summary: URL Shortener &amp; ID Architecture" data-notes="To recap everything we engineered: we separate the 40,000 QPS read path from the 400 QPS write path; we use a Key Generation Service for random collision-free 7-character codes or 64-bit Snowflake when we need time-ordered distributed integer IDs; we choose 302 or 307 redirects whenever analytics and link revocation matter; we shield primary storage with Bloom filters, 10 GB of Redis, and 3-second L1 hot-key caches; and we guard every created link with Safe Browsing checks and lazy TTL cleanup.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Fast reads in RAM, <span class="accent">collision-free IDs</span> off the hot path.</h2>
@@ -1433,8 +1441,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1455,7 +1469,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"21-design-url-shortener-and-unique-ids.html","ytTitle":"Design a URL Shortener & Distributed ID Generator (100M DAU, 40k QPS)","bullets":["Capacity math for 100M DAU, 40,000 peak read QPS & 10 GB hot Redis working set","Hash+Truncate vs Base62 Range Counter vs KGS pre-generated pools vs 64-bit Snowflake bit math","HTTP 301 vs 302/307 redirect tradeoffs (edge caching vs real-time analytics & takedowns)","Hot-key L1/singleflight protection, Bloom 404 shields, Safe Browsing & staff interview Q&A"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"21-design-url-shortener-and-unique-ids.html","ytTitle":"Designing a URL Shortener & Unique ID Generator at Scale","bullets":["Capacity math for 100M DAU, 40,000 peak read QPS & 10 GB hot Redis working set","Hash+Truncate vs Base62 Range Counter vs KGS pre-generated pools vs 64-bit Snowflake bit math","HTTP 301 vs 302/307 redirect tradeoffs (edge caching vs real-time analytics & takedowns)","Hot-key L1/singleflight protection, Bloom 404 shields, Safe Browsing & staff interview Q&A"]}</script>
 
     <script>
 
@@ -1480,6 +1494,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1631,7 +1675,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1729,7 +1773,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

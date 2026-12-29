@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Rate Limiting, Little's Law &amp; Backpressure" data-notes="At 11:59 and fifty seconds, a burst of mobile clients hits your search Application Programming Interface (API) right up to your fixed one-minute quota, then hammers it again at 12:00 and zero seconds. Your rate limiter happily marks both minutes valid, yet your downstream database suddenly absorbs double its capacity in twenty seconds and locks into a metastable queueing collapse that refuses to recover even after traffic drops. In this video, you will learn why Fixed Windows leak double bursts, how Sliding Window Counters trade bytes for precision, Token Bucket versus Leaky Bucket with a worked atomic Redis Lua script, Little's Law math, and how Additive Increase Multiplicative Decrease (AIMD) adaptive concurrency plus priority load shedding keep core checkouts alive.">
+        <section class="slide active title-slide visual-slide" data-title="Rate Limiting, Little's Law &amp; Backpressure" data-notes="At 11:59 and fifty seconds, a burst of mobile clients hits our search Application Programming Interface (API) right up to our fixed one-minute quota, then hammers it again at 12:00 and zero seconds. Our rate limiter happily marks both minutes valid, yet our downstream database suddenly absorbs double its capacity in twenty seconds and locks into a metastable queueing collapse that refuses to recover even after traffic drops. In this video, we will learn why Fixed Windows leak double bursts, how Sliding Window Counters trade bytes for precision, Token Bucket versus Leaky Bucket with a worked atomic Redis Lua script, Little's Law math, and how Additive Increase Multiplicative Decrease (AIMD) adaptive concurrency plus priority load shedding keep core checkouts alive.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Rate Limiting, <span class="accent">Little's Law</span> &amp; Backpressure</h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Boundary Spikes &amp; Queueing Collapse" data-notes="Watch how two textbook flaws combine into a total blackout.&#10;&#10;First, a gateway configured with a Fixed Window of 1,000 requests per minute lets 1,000 requests pass at 11:59:50 and another 1,000 pass at 12:00:05—sending 2,000 requests inside fifteen seconds straight into Postgres.&#10;&#10;Second, as Postgres slows from 20 milliseconds to 2,000 milliseconds, Little's Law kicks in: concurrency equals arrival rate times wait time, so open in-flight queries multiply one-hundred-fold. Worker threads hang waiting on database sockets, garbage collectors thrash, timeouts trigger eager client retries, and even after the initial burst subsides, retry traffic pins the system in permanent queueing collapse.">
+        <section class="slide cinematic-slide" data-title="Outage Story: Boundary Spikes &amp; Queueing Collapse" data-notes="Let's watch how two textbook flaws combine into a total blackout.&#10;&#10;First, a gateway configured with a Fixed Window of 1,000 requests per minute lets 1,000 requests pass at 11:59:50 and another 1,000 pass at 12:00:05—sending 2,000 requests inside fifteen seconds straight into Postgres.&#10;&#10;Second, as Postgres slows from 20 milliseconds to 2,000 milliseconds, Little's Law kicks in: concurrency equals arrival rate times wait time, so open in-flight queries multiply one-hundred-fold. Worker threads hang waiting on database sockets, garbage collectors thrash, timeouts trigger eager client retries, and even after the initial burst subsides, retry traffic pins the system in permanent queueing collapse.">
           <div class="cinematic-heading">
             <div class="eyebrow">Production Outage</div>
             <h1>A <span class="rose">2× boundary spike</span> triggers permanent queueing collapse.</h1>
@@ -958,7 +966,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Freeway Ramp Meters &amp; VIP Lanes" data-notes="Picture a crowded city freeway during rush hour. If you let every car flood the asphalt unchecked, speeds drop to five miles an hour—moving fewer cars per minute than a moderately busy road. Highway engineers solve this with ramp metering lights: when freeway travel time climbs past baseline, red lights slow entry at the on-ramps to keep the main highway flowing smoothly at sixty miles per hour.&#10;&#10;Meanwhile, emergency ambulances and carpools take the priority lane without waiting. Adaptive concurrency limits act like those ramp meters, while priority load shedding keeps high-value traffic moving.">
+        <section class="slide visual-slide" data-title="Analogy: Freeway Ramp Meters &amp; VIP Lanes" data-notes="Let's picture a crowded city freeway during rush hour. If we let every car flood the asphalt unchecked, speeds drop to five miles an hour—moving fewer cars per minute than a moderately busy road. Highway engineers solve this with ramp metering lights: when freeway travel time climbs past baseline, red lights slow entry at the on-ramps to keep the main highway flowing smoothly at sixty miles per hour.&#10;&#10;Meanwhile, emergency ambulances and carpools take the priority lane without waiting. Adaptive concurrency limits act like those ramp meters, while priority load shedding keeps high-value traffic moving.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Highway <span class="cool">Ramp Meters</span> Prevent Gridlock</h2>
@@ -1007,7 +1015,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="Fixed Window vs. Sliding Window Log vs. Counter" data-notes="Compare the three window-based rate limiters by accuracy and Redis Random Access Memory (RAM) cost. Fixed Window needs just one integer per user per minute, yet permits double-rate bursts across window seams. Sliding Window Log stores every exact request timestamp in a Redis sorted set and removes timestamps older than sixty seconds—100 percent exact with zero boundary spikes, but storing ten million timestamps per user blows up memory fast. Sliding Window Counter hits the engineering sweet spot: store only two integer counters—the previous minute and the current minute—and blend them proportionally based on elapsed seconds. That takes sixteen bytes per user, runs in constant time, and achieves 99.997 percent accuracy.">
+        <section class="slide" data-title="Fixed Window vs. Sliding Window Log vs. Counter" data-notes="Let's compare the three window-based rate limiters by accuracy and Redis Random Access Memory (RAM) cost. Fixed Window needs just one integer per user per minute, yet permits double-rate bursts across window seams. Sliding Window Log stores every exact request timestamp in a Redis sorted set and removes timestamps older than sixty seconds—100 percent exact with zero boundary spikes, but storing ten million timestamps per user blows up memory fast. Sliding Window Counter hits the engineering sweet spot: store only two integer counters, the previous minute and the current minute, and blend them proportionally based on elapsed seconds. That takes sixteen bytes per user, runs in constant time, and achieves 99.997 percent accuracy.">
           <div class="eyebrow">Window Algorithms</div>
           <h2>Fixed Window vs. <span class="cool">Sliding Log</span> vs. <span class="accent">Sliding Counter</span></h2>
           <div class="compare-grid">
@@ -1030,7 +1038,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide visual-slide" data-title="Token Bucket vs. Leaky Bucket" data-notes="While window counters track counts over calendar slices, production gateways prefer Token Bucket or Leaky Bucket. In a Token Bucket, tokens trickle into a bucket at a steady refill rate up to a maximum burst capacity. A caller spending three requests in one millisecond works fine if tokens were saved up, making Token Bucket ideal for user-facing APIs with natural short bursts. A Leaky Bucket acts like a fixed-capacity First-In, First-Out (FIFO) queue dripping out at a constant rate. Even if requests arrive in huge waves, downstream services see a completely smooth outflow—ideal for protecting fragile third-party billing partners or database write pools. Always return Retry-After headers when rejecting excess traffic.">
+        <section class="slide visual-slide" data-title="Token Bucket vs. Leaky Bucket" data-notes="While window counters track counts over calendar slices, production gateways prefer Token Bucket or Leaky Bucket. In a Token Bucket, tokens trickle into a bucket at a steady refill rate up to a maximum burst capacity. A caller spending three requests in one millisecond works fine if tokens were saved up, making Token Bucket ideal for user-facing APIs with natural short bursts. A Leaky Bucket acts like a fixed-capacity First-In, First-Out (FIFO) queue dripping out at a constant rate. Even if requests arrive in huge waves, downstream services see a completely smooth outflow—ideal for protecting fragile third-party billing partners or database write pools. We should always return Retry-After headers when rejecting excess traffic.">
           <div class="slide-copy">
             <div class="eyebrow">Traffic Shaping</div>
             <h2><span class="accent">Token Bucket</span> vs. <span class="cool">Leaky Bucket</span></h2>
@@ -1082,7 +1090,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Worked Atomic Redis Lua Token Bucket" data-notes="Never read a user's token count into Python or Go, subtract one, and write it back to Redis—two concurrent requests will read ten tokens simultaneously and both write nine, bypassing your limit. Instead, execute the entire Token Bucket math inside one atomic Redis Lua script. Pass the key, bucket capacity, refill rate per millisecond, current server timestamp, and requested tokens. Inside Lua, Redis computes elapsed time since the last update, refills tokens lazily up to capacity, deducts one if available, refreshes the Time-to-Live (TTL) with PEXPIRE so idle keys vanish automatically, and returns allowed plus remaining tokens in one sub-millisecond round trip.">
+        <section class="slide visual-slide" data-title="Worked Atomic Redis Lua Token Bucket" data-notes="We should never read a user's token count into Python or Go, subtract one, and write it back to Redis—two concurrent requests will read ten tokens simultaneously and both write nine, bypassing our limit. Instead, we execute the entire Token Bucket math inside one atomic Redis Lua script. We pass the key, bucket capacity, refill rate per millisecond, current server timestamp, and requested tokens. Inside Lua, Redis computes elapsed time since the last update, refills tokens lazily up to capacity, deducts one if available, refreshes the Time-to-Live (TTL) with PEXPIRE so idle keys vanish automatically, and returns allowed plus remaining tokens in one sub-millisecond round trip.">
           <div class="slide-copy">
             <div class="eyebrow">Production Implementation</div>
             <h2>Atomic <span class="accent">Redis Lua</span> Token Bucket</h2>
@@ -1107,7 +1115,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide" data-title="Local Buffers + Distributed Redis Shard Placement" data-notes="What happens when your API fleet hits 500,000 requests per second? Calling a single Redis cluster on every single request adds network hops and creates a hot-key bottleneck if one celebrity tenant fires 50,000 requests a second. Senior designs combine local in-memory checks with Redis sharding.&#10;&#10;First, keep a fast local token buffer or local emergency cap inside each gateway pod—batching syncs to Redis every 50 milliseconds or 20 tokens cuts Redis Remote Procedure Calls (RPCs) by 95 percent!&#10;&#10;Second, shard Redis by tenant hash tag across cluster slots, and always decide upfront whether a Redis outage fails open—for general browsing—or fails closed—for login brute-force and transfers.">
+        <section class="slide" data-title="Local Buffers + Distributed Redis Shard Placement" data-notes="What happens when our API fleet hits 500,000 requests per second? Calling a single Redis cluster on every single request adds network hops and creates a hot-key bottleneck if one celebrity tenant fires 50,000 requests a second. Senior designs combine local in-memory checks with Redis sharding.&#10;&#10;First, we keep a fast local token buffer or local emergency cap inside each gateway pod, batching syncs to Redis every 50 milliseconds or 20 tokens cuts Redis Remote Procedure Calls (RPCs) by 95 percent!&#10;&#10;Second, we shard Redis by tenant hash tag across cluster slots, and always decide upfront whether a Redis outage fails open, for general browsing, or fails closed, for login brute-force and transfers.">
           <div class="eyebrow">Multi-Tier Limiting</div>
           <h2>Local Sync Buffers &amp; <span class="cool">Redis Shard Placement</span></h2>
           <div class="compare-grid">
@@ -1130,7 +1138,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Little's Law (L = λ × W) &amp; Queueing Collapse" data-notes="Why do rate limiters alone fail to prevent outages when a downstream database slows down? Because of Little's Law: L equals lambda times W, where L is average concurrent requests in flight, lambda is arrival rate, and W is average response time. Suppose your API comfortably serves 1,000 requests per second at 20 milliseconds—holding only 20 concurrent queries open. Now a bad query plan slows the database to 2 seconds. Even without a traffic spike, L jumps from 20 to 2,000 concurrent connections! Thread pools fill, Garbage Collection (GC) stalls, timeouts trigger retries, and the system collapses even below its nominal Requests Per Second (RPS) rate limit.">
+        <section class="slide visual-slide" data-title="Little's Law (L = λ × W) &amp; Queueing Collapse" data-notes="Why do rate limiters alone fail to prevent outages when a downstream database slows down? Because of Little's Law: L equals lambda times W, where L is average concurrent requests in flight, lambda is arrival rate, and W is average response time. Suppose our API comfortably serves 1,000 requests per second at 20 milliseconds—holding only 20 concurrent queries open. Now a bad query plan slows the database to 2 seconds. Even without a traffic spike, L jumps from 20 to 2,000 concurrent connections! Thread pools fill, Garbage Collection (GC) stalls, timeouts trigger retries, and the system collapses even below its nominal Requests Per Second (RPS) rate limit.">
           <div class="slide-copy">
             <div class="eyebrow">Queueing Physics</div>
             <h2>Little's Law: <code>L = λ × W</code> Explains <span class="rose">Collapse</span></h2>
@@ -1138,7 +1146,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
             <ul class="takeaway-list">
               <li><strong>Healthy State:</strong> <code>λ = 1,000 req/s × W = 0.02s</code> → only <code>L = 20</code> concurrent slots used.</li>
               <li><strong>Slow DB State:</strong> <code>λ = 1,000 req/s × W = 2.00s</code> → <code>L = 2,000</code> slots needed (pools OOM!).</li>
-              <li><strong>Critical Insight:</strong> RPS rate limits fix <code>λ</code>, not <code>W</code>—you MUST also bound concurrency <code>L</code>!</li>
+              <li><strong>Critical Insight:</strong> RPS rate limits fix <code>λ</code>, not <code>W</code>—we MUST also bound concurrency <code>L</code>!</li>
             </ul>
           </div>
           <pre class="code-card"><span class="c"># Little's Law Concurrency Explosion Calculation</span>
@@ -1154,7 +1162,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Adaptive Concurrency Limits (AIMD / TCP Vegas)" data-notes="Static concurrency caps like max 200 threads are better than nothing, yet hard to tune because healthy capacity shifts across endpoints and database deployments. Instead, borrow congestion control directly from Transmission Control Protocol (TCP) Vegas and Netflix Concurrency Limits. Track a rolling minimum baseline latency—say, 15 milliseconds when the server is idle—and measure current queue-inflated Round-Trip Time (RTT). When measured latency stays near baseline, increase the concurrency limit slowly by one slot using Additive Increase. The instant latency climbs above a threshold or 503 errors appear, cut the limit multiplicatively by 0.8 or 0.5—Multiplicative Decrease—instantly relieving downstream pressure.">
+        <section class="slide visual-slide" data-title="Adaptive Concurrency Limits (AIMD / TCP Vegas)" data-notes="Static concurrency caps like max 200 threads are better than nothing, yet hard to tune because healthy capacity shifts across endpoints and database deployments. Instead, we can borrow congestion control directly from Transmission Control Protocol (TCP) Vegas and Netflix Concurrency Limits. We track a rolling minimum baseline latency, say, 15 milliseconds when the server is idle, and measure current queue-inflated Round-Trip Time (RTT). When measured latency stays near baseline, we increase the concurrency limit slowly by one slot using Additive Increase. The instant latency climbs above a threshold or 503 errors appear, we cut the limit multiplicatively by 0.8 or 0.5, Multiplicative Decrease, instantly relieving downstream pressure.">
           <div class="slide-copy">
             <div class="eyebrow">Self-Tuning Backpressure</div>
             <h2>Adaptive Concurrency: <span class="cool">AIMD &amp; Vegas</span></h2>
@@ -1196,7 +1204,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide" data-title="Priority Load Shedding &amp; Retry Budgets" data-notes="When your adaptive limiter detects saturation and must drop 30 percent of incoming requests, never drop them randomly! If you randomly drop 30 percent of all traffic, one failed checkout attempt retries three times and eats even more slots. Instead, tag every request at the edge with a business criticality tier: P0 for checkout, payments, and login; P1 for core browsing; P2 for recommendations, analytics, and background sync. Under stress, shed P2 completely first, protect P0 up to 100 percent, and enforce a global retry budget—capping retries to at most 10 percent of total requests with exponential backoff plus jitter.">
+        <section class="slide" data-title="Priority Load Shedding &amp; Retry Budgets" data-notes="When our adaptive limiter detects saturation and must drop 30 percent of incoming requests, we never drop them randomly! If we randomly drop 30 percent of all traffic, one failed checkout attempt retries three times and eats even more slots. Instead, we tag every request at the edge with a business criticality tier: P0 for checkout, payments, and login; P1 for core browsing; P2 for recommendations, analytics, and background sync. Under stress, we shed P2 completely first, protect P0 up to 100 percent, and enforce a global retry budget—capping retries to at most 10 percent of total requests with exponential backoff plus jitter.">
           <div class="eyebrow">Graceful Degradation</div>
           <h2><span class="accent">Priority Load Shedding</span> &amp; Retry Budgets</h2>
           <div class="compare-grid">
@@ -1219,7 +1227,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Backoff, Full Jitter &amp; Retry Amplification Math" data-notes="Let us check the math behind retry storms. Suppose a microservice chain has three hops and each hop allows three total attempts—one initial call plus two retries—on timeout. One user click suddenly turns into three times three times three—twenty-seven requests hitting the bottom database, versus sixty-four if each layer allowed three retries! Even worse, if every client retries deterministically at exact powers of two—one second, two seconds, four seconds—they synchronize into hammering thundering herds. Always cap retries at one attempt or enforce a client-side retry budget, and multiply exponential backoff by a random uniform factor—Full Jitter—to smear arrivals evenly.">
+        <section class="slide visual-slide" data-title="Backoff, Full Jitter &amp; Retry Amplification Math" data-notes="Let us check the math behind retry storms. Suppose a microservice chain has three hops and each hop allows three total attempts, one initial call plus two retries, on timeout. One user click suddenly turns into three times three times three—twenty-seven requests hitting the bottom database, versus sixty-four if each layer allowed three retries! Even worse, if every client retries deterministically at exact powers of two, one second, two seconds, four seconds, they synchronize into hammering thundering herds. We always want to cap retries at one attempt or enforce a client-side retry budget, and multiply exponential backoff by a random uniform factor, Full Jitter, to smear arrivals evenly.">
           <div class="slide-copy">
             <div class="eyebrow">Stop Retry Storms</div>
             <h2>Why <span class="rose">3× Attempts Per Layer</span> Multiply by 27×</h2>
@@ -1246,7 +1254,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide visual-slide" data-title="End-to-End Defense: Rate Limit + Backpressure Stack" data-notes="Put all layers together into a single resilient request lifecycle. At the edge Content Delivery Network (CDN) and Layer-7 gateway, an Internet Protocol (IP) and tenant Token Bucket blocks abusive bots and unauthenticated scrapers immediately in under one millisecond. Inside the API service, an AIMD adaptive concurrency guard measures real downstream response times and sheds P2 bulk calls before connection pools saturate.&#10;&#10;Finally, propagating request deadlines and capping client retry budgets prevent retry storms and let healthy capacity recover cleanly once overload subsides.">
+        <section class="slide visual-slide" data-title="End-to-End Defense: Rate Limit + Backpressure Stack" data-notes="Let's put all layers together into a single resilient request lifecycle. At the edge Content Delivery Network (CDN) and Layer-7 gateway, an Internet Protocol (IP) and tenant Token Bucket blocks abusive bots and unauthenticated scrapers immediately in under one millisecond. Inside the API service, an AIMD adaptive concurrency guard measures real downstream response times and sheds P2 bulk calls before connection pools saturate.&#10;&#10;Finally, propagating request deadlines and capping client retry budgets prevent retry storms and let healthy capacity recover cleanly once overload subsides.">
           <div class="slide-copy">
             <div class="eyebrow">Layered Defense</div>
             <h2>Full <span class="cool">Rate Limit &amp; Backpressure</span> Stack</h2>
@@ -1298,7 +1306,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Redis Lua Limiter &amp; AIMD Simulator" data-notes="Build both defenses locally in fifteen minutes.&#10;&#10;First, load our atomic Token Bucket Lua script into a local Redis instance with capacity ten and rate five per second, and blast it with thirty concurrent async requests from Python—verifying that exactly ten return ok=1 while twenty receive Hypertext Transfer Protocol (HTTP) 429.&#10;&#10;Second, write a tiny simulator with a mock worker pool whose latency doubles above L equals fifteen in-flight tasks. Compare a static RPS limit against an AIMD concurrency guard at 120 requests per second and watch how AIMD recovers P99 cleanly while static RPS collapses into timeouts.">
+        <section class="slide" data-title="Worked Walkthrough: Redis Lua Limiter &amp; AIMD Simulator" data-notes="We can build both defenses locally in fifteen minutes.&#10;&#10;First, we load our atomic Token Bucket Lua script into a local Redis instance with capacity ten and rate five per second, and blast it with thirty concurrent async requests from Python—verifying that exactly ten return ok=1 while twenty receive Hypertext Transfer Protocol (HTTP) 429.&#10;&#10;Second, let's write a tiny simulator with a mock worker pool whose latency doubles above L equals fifteen in-flight tasks. We compare a static RPS limit against an AIMD concurrency guard at 120 requests per second and watch how AIMD recovers P99 cleanly while static RPS collapses into timeouts.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Benchmark Token Bucket vs. AIMD</span></h2>
           <div class="lab-card">
@@ -1309,7 +1317,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Limiting &amp; Load Shedding" data-notes="Three sharp interview questions that reveal whether you have operated systems at scale. Question one: why use a Sliding Window Counter instead of a Sliding Window Log? Answer: a log stores every individual request timestamp in memory, costing gigabytes at high Queries Per Second (QPS), while a counter blends two integers in sixteen bytes per user with 99.997 percent accuracy. Question two: if you already have a 10,000 RPS rate limiter, why can your database still collapse? Answer: Little's Law—if a slow query triples response time W, concurrency L triples at the exact same arrival rate, exhausting Database (DB) pools unless you enforce concurrency limits. Question three: what HTTP status codes and headers should rate limiters versus overloaded servers return? Answer: return 429 Too Many Requests with Retry-After for per-client quota limits, and 503 Service Unavailable for global backpressure shedding.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Limiting &amp; Load Shedding" data-notes="Three sharp interview questions that reveal whether we have operated systems at scale. Question one: why use a Sliding Window Counter instead of a Sliding Window Log? Answer: a log stores every individual request timestamp in memory, costing gigabytes at high Queries Per Second (QPS), while a counter blends two integers in sixteen bytes per user with 99.997 percent accuracy. Question two: if we already have a 10,000 RPS rate limiter, why can our database still collapse? Answer: Little's Law—if a slow query triples response time W, concurrency L triples at the exact same arrival rate, exhausting Database (DB) pools unless we enforce concurrency limits. Question three: what HTTP status codes and headers should rate limiters versus overloaded servers return? Answer: we return 429 Too Many Requests with Retry-After for per-client quota limits, and 503 Service Unavailable for global backpressure shedding.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1332,11 +1340,11 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Protect Latency, Not Just RPS" data-notes="To summarize: never trust Fixed Windows around minute boundaries, and never implement Redis rate counters with non-atomic read-then-write code. Use Sliding Window Counters or an atomic Redis Lua Token Bucket with local batch buffers for fast edge fairness. Above all, remember Little's Law—L equals lambda times W—and pair static RPS quotas with AIMD adaptive concurrency limits, priority load shedding, and jittered retry budgets so your core user paths stay responsive even under extreme traffic spikes. Press N to customize the speaker script or Y to copy the live YouTube chapter description.">
+        <section class="slide visual-slide" data-title="Summary: Protect Latency, Not Just RPS" data-notes="To summarize: we never trust Fixed Windows around minute boundaries, and we never implement Redis rate counters with non-atomic read-then-write code. We use Sliding Window Counters or an atomic Redis Lua Token Bucket with local batch buffers for fast edge fairness. Above all, let's keep Little's Law in mind, L equals lambda times W, and pair static RPS quotas with AIMD adaptive concurrency limits, priority load shedding, and jittered retry budgets so our core user paths stay responsive even under extreme traffic spikes. We can press N to customize the speaker script or Y to copy the live YouTube chapter description.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Bound concurrency, <span class="accent">shed low-priority load early.</span></h2>
-            <p class="lede">Atomic edge quotas keep tenants fair; latency-driven AIMD limits and retry budgets keep your core backend out of queueing collapse.</p>
+            <p class="lede">Atomic edge quotas keep tenants fair; latency-driven AIMD limits and retry budgets keep our core backend out of queueing collapse.</p>
             <p class="closing-note">Review any topic from the index, or press N and Y to customize narration and YouTube chapters.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#scale">Practice in Scale Sandbox →</a><a class="practice-pill" href="../whiteboard.html">45m Whiteboard →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a></div>
           </div>
@@ -1383,8 +1391,14 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1405,7 +1419,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"16-rate-limiting-and-backpressure.html","ytTitle":"Rate Limiting, Little's Law & Backpressure: Token Buckets, Redis Lua & AIMD","bullets":["Fixed Window boundary spikes vs Sliding Window Log & Sliding Counter memory tradeoffs","Token Bucket (bursts) vs Leaky Bucket (smooth outflow) + worked atomic Redis Lua script","Little's Law (L = λ × W) and why static RPS limits still allow queueing collapse","AIMD / TCP Vegas adaptive concurrency limits, priority load shedding & Full Jitter retry budgets"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"16-rate-limiting-and-backpressure.html","ytTitle":"Rate Limiting & Backpressure: Keeping Your API Alive Under Load","bullets":["Fixed Window boundary spikes vs Sliding Window Log & Sliding Counter memory tradeoffs","Token Bucket (bursts) vs Leaky Bucket (smooth outflow) + worked atomic Redis Lua script","Little's Law (L = λ × W) and why static RPS limits still allow queueing collapse","AIMD / TCP Vegas adaptive concurrency limits, priority load shedding & Full Jitter retry budgets"]}</script>
 
     <script>
 
@@ -1430,6 +1444,36 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1581,7 +1625,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1679,7 +1723,7 @@ redis.call(<span class="v">"PEXPIRE"</span>, KEYS[1], math.ceil(cap / rate) * <s
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

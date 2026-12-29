@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="CDN, Edge Caching &amp; Anycast" data-notes="Nothing beats moving data closer to the user. A single Content Delivery Network (CDN) absorbs ninety to ninety-nine percent of static assets, video chunks, and cacheable Application Programming Interface (API) responses before a packet ever touches your origin database—cutting round trips from two hundred milliseconds across an ocean down to twelve milliseconds from a nearby neighborhood Point of Presence (PoP). Yet CDNs also introduce sharp traps: synchronized Time-to-Live (TTL) expirations that stampede your origin, Cache-Control headers that accidentally leak private user data, and stale JavaScript bundles breaking live checkouts. In this video, we break down Anycast Edge PoPs, Pull versus Push CDNs, Origin Shielding and Request Coalescing, Hypertext Transfer Protocol (HTTP) caching headers, and bulletproof cache invalidation and poisoning defenses.">
+        <section class="slide active title-slide visual-slide" data-title="CDN, Edge Caching &amp; Anycast" data-notes="Nothing beats moving data closer to the user. A single Content Delivery Network (CDN) absorbs ninety to ninety-nine percent of static assets, video chunks, and cacheable Application Programming Interface (API) responses before a packet ever touches our origin database—cutting round trips from two hundred milliseconds across an ocean down to twelve milliseconds from a nearby neighborhood Point of Presence (PoP). Yet CDNs also introduce sharp traps: synchronized Time-to-Live (TTL) expirations that stampede our origin, Cache-Control headers that accidentally leak private user data, and stale JavaScript bundles breaking live checkouts. In this video, we break down Anycast Edge PoPs, Pull versus Push CDNs, Origin Shielding and Request Coalescing, Hypertext Transfer Protocol (HTTP) caching headers, and bulletproof cache invalidation and poisoning defenses.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>CDN, <span class="accent">Edge Caching</span> &amp; Anycast</h1>
@@ -911,7 +919,7 @@
           <div class="cinematic-heading">
             <div class="eyebrow">Real-World Outage</div>
             <h1>A global purge turns <span class="rose">200 Edge PoPs</span> into a firing squad.</h1>
-            <p class="lede">When every PoP expires or purges simultaneously without Origin Shielding or coalescing, millions of identical misses slam your origin.</p>
+            <p class="lede">When every PoP expires or purges simultaneously without Origin Shielding or coalescing, millions of identical misses slam our origin.</p>
           </div>
           <figure class="cinematic-scene" aria-label="Unshielded CDN PoPs amplify cache misses across every metro simultaneously during purges or synced TTL expiry.">
             <svg viewBox="0 0 920 300" role="img" aria-label="Animated outage showing 200 Edge PoPs forwarding simultaneous cache misses directly into an overwhelmed origin">
@@ -965,7 +973,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Neighborhood Coffee Shops &amp; Central Roastery" data-notes="Picture a global coffee chain roasting beans at one single plant in Colombia. If every commuter in Tokyo, London, and New York had to fly to Colombia for a morning espresso, lines would span continents. Instead, the chain puts two hundred neighborhood kiosks—your Edge PoPs—minutes from every customer. When a local kiosk runs out of beans, two hundred kiosks do not individually send delivery trucks all the way back to Colombia; they restock from one regional warehouse—your Origin Shield—which makes a single bulk trip to the roastery only when truly necessary.">
+        <section class="slide visual-slide" data-title="Analogy: Neighborhood Coffee Shops &amp; Central Roastery" data-notes="Picture a global coffee chain roasting beans at one single plant in Colombia. If every commuter in Tokyo, London, and New York had to fly to Colombia for a morning espresso, lines would span continents. Instead, the chain puts two hundred neighborhood kiosks, our Edge PoPs, minutes from every customer. When a local kiosk runs out of beans, two hundred kiosks do not individually send delivery trucks all the way back to Colombia; they restock from one regional warehouse, our Origin Shield, which makes a single bulk trip to the roastery only when truly necessary.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>Neighborhood kiosks &amp; a <span class="cool">regional warehouse</span>.</h2>
@@ -1015,7 +1023,7 @@
               <text x="394" y="156" text-anchor="middle" fill="#d7e1ed" font-size="10">1 Fetch → Origin</text>
               <text x="394" y="174" text-anchor="middle" fill="#72d6cf" font-size="9.5">99% Miss Collapse</text>
             </svg>
-            <figcaption>Two-tier edge caching keeps global reads fast while insulating your origin database from global cache churn.</figcaption>
+            <figcaption>Two-tier edge caching keeps global reads fast while insulating our origin database from global cache churn.</figcaption>
           </figure>
         </section>
 
@@ -1082,7 +1090,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide" data-title="Pull CDN vs. Push CDN: When to Use Each" data-notes="CDNs populate their edge disks in two ways: Pull or Push. A Pull CDN behaves like a lazy read-through cache: you point Domain Name System (DNS) at the CDN, and on the very first request for slash-hero.webp, the PoP fetches it from your origin, stores it according to your Cache-Control header, and serves the next million users locally. Pull CDNs need zero custom upload pipelines and automatically expire cold files—making them ideal for websites, APIs, and dynamic images. A Push CDN flips the flow: you proactively upload huge 5-gigabyte game patches or pre-encoded 4K movie libraries straight into CDN storage before users ever click download, avoiding cold-start misses on massive files.">
+        <section class="slide" data-title="Pull CDN vs. Push CDN: When to Use Each" data-notes="CDNs populate their edge disks in two ways: Pull or Push. A Pull CDN behaves like a lazy read-through cache: we point Domain Name System (DNS) at the CDN, and on the very first request for slash-hero.webp, the PoP fetches it from our origin, stores it according to our Cache-Control header, and serves the next million users locally. Pull CDNs need zero custom upload pipelines and automatically expire cold files—making them ideal for websites, APIs, and dynamic images. A Push CDN flips the flow: we proactively upload huge 5-gigabyte game patches or pre-encoded 4K movie libraries straight into CDN storage before users ever click download, avoiding cold-start misses on massive files.">
           <div class="eyebrow">Content Ingestion Models</div>
           <h2>Pull CDN vs. <span class="accent">Push CDN</span></h2>
           <p class="lede">Choose lazy Pull caching for general web/API traffic, and proactive Push seeding for huge predictable media drops.</p>
@@ -1095,7 +1103,7 @@
             <div class="compare-card highlight">
               <span class="compare-tag">Proactive Pre-Warm</span>
               <h3>Push CDN (Bulk Media)</h3>
-              <p>Your build pipeline uploads multi-GB game patches, ISOs, or 4K VOD assets directly to CDN storage ahead of launch. Zero first-user miss penalty.</p>
+              <p>Our build pipeline uploads multi-GB game patches, ISOs, or 4K VOD assets directly to CDN storage ahead of launch. Zero first-user miss penalty.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Hybrid Pattern</span>
@@ -1106,7 +1114,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide cinematic-slide" data-title="Origin Shielding &amp; Request Coalescing" data-notes="Now watch how two features—Request Coalescing and Origin Shielding—completely defuse thundering herds. Suppose one thousand users in Tokyo click the exact same uncached product page at the same instant. With Request Coalescing, also known as collapsed forwarding or singleflight, the Tokyo PoP pauses requests 2 through 1,000 for fifty milliseconds, sends just one upstream fetch, and fans out the response to all one thousand callers. Repeat that with one thousand users per PoP across fifty PoPs—fifty thousand simultaneous misses collapsed into one fetch per PoP—and fifty PoPs would still send fifty fetches to your origin, unless you place an Origin Shield in front of the origin. The Origin Shield coalesces all fifty PoP fetches down to one single origin query!">
+        <section class="slide cinematic-slide" data-title="Origin Shielding &amp; Request Coalescing" data-notes="Now let's watch how two features, Request Coalescing and Origin Shielding, completely defuse thundering herds. Suppose one thousand users in Tokyo click the exact same uncached product page at the same instant. With Request Coalescing, also known as collapsed forwarding or singleflight, the Tokyo PoP pauses requests 2 through 1,000 for fifty milliseconds, sends just one upstream fetch, and fans out the response to all one thousand callers. Repeat that with one thousand users per PoP across fifty PoPs, fifty thousand simultaneous misses collapsed into one fetch per PoP, and fifty PoPs would still send fifty fetches to our origin, unless we place an Origin Shield in front of the origin. The Origin Shield coalesces all fifty PoP fetches down to one single origin query!">
           <div class="cinematic-heading">
             <div class="eyebrow">Thundering Herd Defense</div>
             <h1>Coalescing + <span class="cool">Origin Shield</span> collapse 50,000 misses into <span class="accent">1.</span></h1>
@@ -1172,7 +1180,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Worked CDN Offload &amp; Egress Cost Math" data-notes="Let us quantify why CDNs pay for themselves on day one. Suppose your news or media app serves 40,000 requests per second at peak for 200-kilobyte pages and images. Multiplying 40,000 by 200 kilobytes by 8 bits equals 64 gigabits per second of peak egress—averaging 20 gigabits per second over 30 days equals 6,480 terabytes a month, costing nearly two hundred thousand dollars a month at three cents per gigabyte in cloud data-transfer bills alone. Push a 96 percent CDN cache hit rate and origin egress collapses to 2.56 gigabits per second. Add an Origin Shield cutting regional cache misses by another tenfold, and your origin serves just 260 megabits per second while global users enjoy 12-millisecond loads.">
+        <section class="slide visual-slide" data-title="Worked CDN Offload &amp; Egress Cost Math" data-notes="Let us quantify why CDNs pay for themselves on day one. Suppose our news or media app serves 40,000 requests per second at peak for 200-kilobyte pages and images. Multiplying 40,000 by 200 kilobytes by 8 bits equals 64 gigabits per second of peak egress—averaging 20 gigabits per second over 30 days equals 6,480 terabytes a month, costing nearly two hundred thousand dollars a month at three cents per gigabyte in cloud data-transfer bills alone. Push a 96 percent CDN cache hit rate and origin egress collapses to 2.56 gigabits per second. Add an Origin Shield cutting regional cache misses by another tenfold, and our origin serves just 260 megabits per second while global users enjoy 12-millisecond loads.">
           <div class="slide-copy">
             <div class="eyebrow">Worked Economics Math</div>
             <h2>Why 96% Hit Rate + Shield <span class="accent">Saves 99% Egress</span></h2>
@@ -1196,7 +1204,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="HTTP Cache Headers That Control Every Tier" data-notes="CDNs do not guess how long to hold your responses—they obey standard HTTP cache headers emitted by your origin. Cache-Control public tells shared edge caches they may store the object; max-age sets browser cache life, while s-maxage overrides it specifically for shared CDNs! Add stale-while-revalidate so users keep receiving instant 10-millisecond cached hits even while the Edge PoP refreshes expired bytes asynchronously in the background. Pair that with Vary Accept-Encoding so Brotli and Gzip stay separate without splitting keys per browser, and an Entity Tag (ETag) response validator matched by If-None-Match request headers so conditional requests return lightweight 304 Not Modified responses.">
+        <section class="slide visual-slide" data-title="HTTP Cache Headers That Control Every Tier" data-notes="CDNs do not guess how long to hold our responses—they obey standard HTTP cache headers emitted by our origin. Cache-Control public tells shared edge caches they may store the object; max-age sets browser cache life, while s-maxage overrides it specifically for shared CDNs! Add stale-while-revalidate so users keep receiving instant 10-millisecond cached hits even while the Edge PoP refreshes expired bytes asynchronously in the background. Pair that with Vary Accept-Encoding so Brotli and Gzip stay separate without splitting keys per browser, and an Entity Tag (ETag) response validator matched by If-None-Match request headers so conditional requests return lightweight 304 Not Modified responses.">
           <div class="slide-copy">
             <div class="eyebrow">HTTP Control Plane</div>
             <h2>The 3 Core Response Cache Headers <span class="cool">Every Backend Must Master</span></h2>
@@ -1220,14 +1228,14 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="Deep Dive: s-maxage, Stale-While-Revalidate &amp; Vary" data-notes="Let us examine why those three directives work so smoothly together.&#10;&#10;First, s-maxage overrides max-age exclusively inside shared caches like CDNs—letting you purge the CDN cleanly in seconds while ensuring user browsers recheck every minute instead of trapping stale User Interfaces (UIs) for a year.&#10;&#10;Second, stale-while-revalidate eliminates tail latency spikes on cache expiry: when an object crosses its s-maxage, the lucky user still receives the cached response immediately while the edge fetches a fresh copy asynchronously, and stale-if-error keeps serving cached content if your origin temporarily goes down.&#10;&#10;Third, guard Vary closely: Vary Accept-Encoding creates just two clean variants, whereas Vary User-Agent creates ten thousand shards and destroys your hit ratio.">
+        <section class="slide" data-title="Deep Dive: s-maxage, Stale-While-Revalidate &amp; Vary" data-notes="Let us examine why those three directives work so smoothly together.&#10;&#10;First, s-maxage overrides max-age exclusively inside shared caches like CDNs—letting us purge the CDN cleanly in seconds while ensuring user browsers recheck every minute instead of trapping stale User Interfaces (UIs) for a year.&#10;&#10;Second, stale-while-revalidate eliminates tail latency spikes on cache expiry: when an object crosses its s-maxage, the lucky user still receives the cached response immediately while the edge fetches a fresh copy asynchronously, and stale-if-error keeps serving cached content if our origin temporarily goes down.&#10;&#10;Third, guard Vary closely: Vary Accept-Encoding creates just two clean variants, whereas Vary User-Agent creates ten thousand shards and destroys our hit ratio.">
           <div class="eyebrow">Header Nuances</div>
           <h2>Tuning <span class="accent">s-maxage</span>, SWR &amp; Vary Safely</h2>
           <div class="compare-grid">
             <div class="compare-card cool-card">
               <span class="compare-tag">Two-Speed TTL</span>
               <h3><code>max-age</code> vs. <code>s-maxage</code></h3>
-              <p>Keep browser <code>max-age=60</code> short so users see updates fast, while <code>s-maxage=3600</code> lets your CDN absorb traffic—since you can purge the CDN via API, never user browsers.</p>
+              <p>Keep browser <code>max-age=60</code> short so users see updates fast, while <code>s-maxage=3600</code> lets our CDN absorb traffic—since we can purge the CDN via API, never user browsers.</p>
             </div>
             <div class="compare-card highlight">
               <span class="compare-tag">Zero-Wait Refresh</span>
@@ -1243,7 +1251,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Cache Invalidation: Content-Hashed URLs vs. Purge APIs" data-notes="Phil Karlton famously joked that cache invalidation is one of the two hardest problems in computer science—unless you eliminate invalidation altogether for static bundles. Instead of overwriting main.js in place and racing purge APIs across three hundred Edge PoPs, embed a cryptographic Secure Hash Algorithm (SHA) hash directly into the filename, such as app.8f3c9a.js, and mark it immutable for one full year.&#10;&#10;Meanwhile, keep index.html on a short 30-second TTL or revalidated with ETag. When you deploy a release, index.html points to the brand-new hashed filename, so old users never crash mid-session and new users fetch the new bundle immediately.">
+        <section class="slide visual-slide" data-title="Cache Invalidation: Content-Hashed URLs vs. Purge APIs" data-notes="Phil Karlton famously joked that cache invalidation is one of the two hardest problems in computer science—unless we eliminate invalidation altogether for static bundles. Instead of overwriting main.js in place and racing purge APIs across three hundred Edge PoPs, we can embed a cryptographic Secure Hash Algorithm (SHA) hash directly into the filename, such as app.8f3c9a.js, and mark it immutable for one full year.&#10;&#10;Meanwhile, we keep index.html on a short 30-second TTL or revalidated with ETag. When we deploy a release, index.html points to the brand-new hashed filename, so old users never crash mid-session and new users fetch the new bundle immediately.">
           <div class="slide-copy">
             <div class="eyebrow">Zero-Skew Deployments</div>
             <h2>Never purge <code>app.js</code>—use <span class="accent">content hashes</span>.</h2>
@@ -1314,7 +1322,7 @@
             <div class="compare-card cool-card">
               <span class="compare-tag">Trap 4 · Sticky Outage</span>
               <h3>Negative Caching 5xx</h3>
-              <p>Caching <code>500</code> or <code>404</code> errors with long TTLs keeps your site broken long after the origin recovers. Bound negative TTLs to 1–5s max.</p>
+              <p>Caching <code>500</code> or <code>404</code> errors with long TTLs keeps our site broken long after the origin recovers. Bound negative TTLs to 1–5s max.</p>
             </div>
           </div>
         </section>
@@ -1332,7 +1340,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Inspect Edge Cache Headers Live" data-notes="Open your terminal for a five-minute exercise on any major CDN-backed website or your own CloudFront or Cloudflare distribution. Use curl dash-I twice in a row on a static asset and an HTML document, watching three headers: Cache-Control, Age, and X-Cache or CF-Cache-Status. On the first hit you may see MISS with Age 0; on the second hit you will see HIT with an incrementing Age counter in seconds. Then pass the asset's exact ETag inside an If-None-Match request header and confirm the edge replies with HTTP 304 Not Modified and zero body bytes.">
+        <section class="slide" data-title="Worked Walkthrough: Inspect Edge Cache Headers Live" data-notes="Let's open our terminal for a five-minute exercise on any major CDN-backed website or our own CloudFront or Cloudflare distribution. We can run curl dash-I twice in a row on a static asset and an HTML document, watching three headers: Cache-Control, Age, and X-Cache or CF-Cache-Status. On the first hit we may see MISS with Age 0; on the second hit we will see HIT with an incrementing Age counter in seconds. Then we can pass the asset's exact ETag inside an If-None-Match request header and confirm the edge replies with HTTP 304 Not Modified and zero body bytes.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Audit Edge Hits, Age &amp; 304s</span></h2>
           <div class="lab-card">
@@ -1343,7 +1351,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: CDN &amp; Caching Decisions" data-notes="Three common CDN questions in system design interviews and how to answer them crisply.&#10;&#10;First: why do we need Origin Shield if every Edge PoP already has a cache? Answer: long-tail assets and synchronized TTL expiries cause hundreds of regional PoPs to miss independently; an Origin Shield consolidates those PoP misses into one single regional cache and reduces origin database hits by an order of magnitude.&#10;&#10;Second: why set s-maxage separately from max-age? Answer: you control the CDN via purge APIs, whereas browsers hold max-age stubbornly until expiry—short max-age prevents trapping users on stale UIs.&#10;&#10;Third: how do you invalidate a global frontend deploy cleanly? Answer: content-hashed immutable bundles paired with short-TTL or surrogate-key-purged HTML entrypoints.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: CDN &amp; Caching Decisions" data-notes="Three common CDN questions in system design interviews and how to answer them crisply.&#10;&#10;First: why do we need Origin Shield if every Edge PoP already has a cache? Answer: long-tail assets and synchronized TTL expiries cause hundreds of regional PoPs to miss independently; an Origin Shield consolidates those PoP misses into one single regional cache and reduces origin database hits by an order of magnitude.&#10;&#10;Second: why set s-maxage separately from max-age? Answer: we control the CDN via purge APIs, whereas browsers hold max-age stubbornly until expiry—short max-age prevents trapping users on stale UIs.&#10;&#10;Third: how do we invalidate a global frontend deploy cleanly? Answer: content-hashed immutable bundles paired with short-TTL or surrogate-key-purged HTML entrypoints.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1355,7 +1363,7 @@
             <div class="compare-card cool-card">
               <span class="compare-tag">Q2 · Two-Tier TTLs</span>
               <h3>Why split <code>max-age</code> and <code>s-maxage</code>?</h3>
-              <p>You can purge CDN edges in 150ms, not user browsers. Use short <code>max-age=60</code> for browsers and longer <code>s-maxage=3600</code> + <code>stale-while-revalidate</code> at the CDN.</p>
+              <p>We can purge CDN edges in 150ms, not user browsers. Use short <code>max-age=60</code> for browsers and longer <code>s-maxage=3600</code> + <code>stale-while-revalidate</code> at the CDN.</p>
             </div>
             <div class="compare-card">
               <span class="compare-tag">Q3 · Zero-Skew Rollouts</span>
@@ -1366,10 +1374,10 @@
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Keeping Data Close &amp; Origins Calm" data-notes="Everything we covered in edge caching boils down to four habits.&#10;&#10;First, put Anycast Edge PoPs in front of users so Transport Layer Security (TLS) handshakes and hot reads finish in ten milliseconds.&#10;&#10;Second, protect your origin against synchronized expirations and purges with Request Coalescing plus an Origin Shield.&#10;&#10;Third, write intentional Cache-Control headers—separating max-age from s-maxage, using stale-while-revalidate, keeping Vary tight, and marking user-specific data private.&#10;&#10;Fourth, ship immutable content-hashed assets instead of racing global purge APIs, and lock down unkeyed headers against cache poisoning. Up next, we cross into the data layer to explore distributed caching with Redis, eviction policies, and hot-key defenses.">
+        <section class="slide visual-slide" data-title="Summary: Keeping Data Close &amp; Origins Calm" data-notes="Everything we covered in edge caching boils down to four habits.&#10;&#10;First, we put Anycast Edge PoPs in front of users so Transport Layer Security (TLS) handshakes and hot reads finish in ten milliseconds.&#10;&#10;Second, we protect our origin against synchronized expirations and purges with Request Coalescing plus an Origin Shield.&#10;&#10;Third, we write intentional Cache-Control headers—separating max-age from s-maxage, using stale-while-revalidate, keeping Vary tight, and marking user-specific data private.&#10;&#10;Fourth, we ship immutable content-hashed assets instead of racing global purge APIs, and lock down unkeyed headers against cache poisoning. Up next, we cross into the data layer to explore distributed caching with Redis, eviction policies, and hot-key defenses.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
-            <h2>Cache near users, <span class="accent">shield your origin.</span></h2>
+            <h2>Cache near users, <span class="accent">shield our origin.</span></h2>
             <p class="lede">Thoughtful CDN architecture slashes 95%+ of egress cost and tail latency without risking stale UIs or data leaks.</p>
             <p class="closing-note">Next up in the series: Distributed Caching (Redis &amp; Memcached) — cache-aside vs. write-through, eviction, and celebrity hot-key defenses.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#scale">Practice in Scale Sandbox →</a><a class="practice-pill" href="../whiteboard.html">45m Whiteboard →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a></div>
@@ -1417,8 +1425,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1439,7 +1453,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"04-cdn-edge-caching-and-anycast.html","ytTitle":"CDNs & Edge Caching: Anycast, Origin Shielding, Cache-Control, Coalescing & Poisoning","bullets":["BGP Anycast Edge PoPs & Pull vs Push CDN ingestion architectures","Origin Shielding & Request Coalescing to collapse 50k thundering-herd misses","HTTP Cache-Control (max-age, s-maxage, stale-while-revalidate), Vary & ETag","Content-hashed immutable bundles, surrogate keys & cache poisoning defense"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"04-cdn-edge-caching-and-anycast.html","ytTitle":"How CDNs Serve Content Fast Worldwide (and How Cache Poisoning Happens)","bullets":["BGP Anycast Edge PoPs & Pull vs Push CDN ingestion architectures","Origin Shielding & Request Coalescing to collapse 50k thundering-herd misses","HTTP Cache-Control (max-age, s-maxage, stale-while-revalidate), Vary & ETag","Content-hashed immutable bundles, surrogate keys & cache poisoning defense"]}</script>
 
     <script>
 
@@ -1464,6 +1478,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1615,7 +1659,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1713,7 +1757,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

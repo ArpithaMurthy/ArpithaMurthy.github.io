@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,13 +857,13 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Replication Lag &amp; Automatic Failover" data-notes="Adding a read replica sounds trivial until two users see posts vanish backward in time, a failover promotes a lagging node and drops ten seconds of committed payments, or a network hiccup creates two simultaneous primaries writing conflicting rows to disk. Replication is where distributed systems physics hits your data tier head-on. In this deep dive, we dissect a real split-brain failover outage, follow Write-Ahead Log (WAL) shipping inside single-leader topologies, compare synchronous, asynchronous, and semi-sync replication, solve Read-Your-Writes, Monotonic Reads, and Consistent Prefix bugs, explore multi-leader and Dynamo-style leaderless quorums, and lock down automatic failover using Shoot The Other Node In The Head (STONITH) and monotonic storage fencing tokens.">
+        <section class="slide active title-slide visual-slide" data-title="Replication Lag &amp; Automatic Failover" data-notes="Adding a read replica sounds trivial until two users see posts vanish backward in time, a failover promotes a lagging node and drops ten seconds of committed payments, or a network hiccup creates two simultaneous primaries writing conflicting rows to disk. Replication is where distributed systems physics hits our data tier head-on. In this deep dive, we dissect a real split-brain failover outage, follow Write-Ahead Log (WAL) shipping inside single-leader topologies, compare synchronous, asynchronous, and semi-sync replication, solve Read-Your-Writes, Monotonic Reads, and Consistent Prefix bugs, explore multi-leader and Dynamo-style leaderless quorums, and lock down automatic failover using Shoot The Other Node In The Head (STONITH) and monotonic storage fencing tokens.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Replication Lag &amp; <span class="accent">Automatic Failover</span></h1>
           <p class="lede">Scale reads and survive rack outages without losing committed transactions, serving backward-in-time reads, or triggering Split-Brain dual primaries.</p>
           <div class="title-meta">
-            <span>WAL Shipping</span><span>·</span><span>Read-Your-Writes &amp; Prefix</span><span>·</span><span>Leaderless Quorums</span><span>·</span><span>STONITH &amp; Fencing Tokens</span>
+            <span>WAL Shipping</span><span>·</span><span>Read-Our-Writes &amp; Prefix</span><span>·</span><span>Leaderless Quorums</span><span>·</span><span>STONITH &amp; Fencing Tokens</span>
           </div>
           </div>
           <figure class="illustration hero-illustration" aria-label="Animated episode roadmap highlighting 4 core modules">
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: The Split-Brain Dual-Primary Nightmare" data-notes="Consider one of the scariest outages in production operations: Split-Brain during automatic failover. Primary A suffers a twenty-second garbage-collection or kernel stall—or a switch drops packets between availability zones. A naive failover watchdog misses three heartbeats, declares Primary A dead, and promotes Replica B to Primary B. Half your Application Programming Interface (API) fleet points to Primary B; the other half keeps stale connections open to Primary A when it wakes back up twenty seconds later! For forty seconds, two leaders accept writes, auto-increment primary keys collide, and divergent transaction histories split across storage—forcing days of manual data diffing and painful customer refunds.">
+        <section class="slide cinematic-slide" data-title="Outage Story: The Split-Brain Dual-Primary Nightmare" data-notes="Consider one of the scariest outages in production operations: Split-Brain during automatic failover. Primary A suffers a twenty-second garbage-collection or kernel stall, or a switch drops packets between availability zones. A naive failover watchdog misses three heartbeats, declares Primary A dead, and promotes Replica B to Primary B. Half our Application Programming Interface (API) fleet points to Primary B; the other half keeps stale connections open to Primary A when it wakes back up twenty seconds later! For forty seconds, two leaders accept writes, auto-increment primary keys collide, and divergent transaction histories split across storage—forcing days of manual data diffing and painful customer refunds.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real-World Outage Pattern</div>
             <h1>A 20-second stall created <span class="rose">two active primaries</span> at once.</h1>
@@ -951,7 +959,7 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Play-by-Play Broadcaster &amp; Radio Relays" data-notes="Picture live radio coverage of a championship game. One booth announcer—the Primary Leader—watches the field and speaks an ordered, numbered play-by-play transcript into a wire. Regional radio towers—the Read Replicas—re-broadcast that exact numbered stream to local fans. If one tower in another city suffers a two-second satellite delay, two strange bugs show up: first, a fan calling the booth to place a vote hears an old score when tuned to the delayed tower; second, if the main booth loses its microphone, you must ensure the backup tower has actually caught up to the final play before handing it the lead mic.">
+        <section class="slide visual-slide" data-title="Analogy: Play-by-Play Broadcaster &amp; Radio Relays" data-notes="Let's picture live radio coverage of a championship game. One booth announcer, the Primary Leader, watches the field and speaks an ordered, numbered play-by-play transcript into a wire. Regional radio towers, the Read Replicas, re-broadcast that exact numbered stream to local fans. If one tower in another city suffers a two-second satellite delay, two strange bugs show up: first, a fan calling the booth to place a vote hears an old score when tuned to the delayed tower; second, if the main booth loses its microphone, we must ensure the backup tower has actually caught up to the final play before handing it the lead mic.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>The <span class="accent">Play-by-Play Booth</span> &amp; Delayed Relays</h2>
@@ -994,7 +1002,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="Single-Leader Replication via WAL Shipping" data-notes="Single-Leader replication routes all writes through one Primary node, which ships its Write-Ahead Log stream to one or more read-only Followers. Why do Postgres and modern engines ship physical WAL byte-blocks or row-based logical logs rather than raw Structured Query Language (SQL) statements? Because statement-based replication breaks on non-deterministic functions like NOW(), RAND(), or concurrent auto-increment ordering! Physical WAL shipping copies exact low-level page changes byte-for-byte with zero ambiguity, while Logical Replication—such as Postgres pgoutput or MySQL ROW binlog—decodes committed row inserts, updates, and deletes—allowing zero-downtime major-version upgrades and selective table streaming.">
+        <section class="slide" data-title="Single-Leader Replication via WAL Shipping" data-notes="Single-Leader replication routes all writes through one Primary node, which ships its Write-Ahead Log stream to one or more read-only Followers. Why do Postgres and modern engines ship physical WAL byte-blocks or row-based logical logs rather than raw Structured Query Language (SQL) statements? Because statement-based replication breaks on non-deterministic functions like NOW(), RAND(), or concurrent auto-increment ordering! Physical WAL shipping copies exact low-level page changes byte-for-byte with zero ambiguity, while Logical Replication, such as Postgres pgoutput or MySQL ROW binlog, decodes committed row inserts, updates, and deletes—allowing zero-downtime major-version upgrades and selective table streaming.">
           <div class="eyebrow">Replication Mechanics</div>
           <h2>Inside Single-Leader <span class="cool">WAL Shipping</span></h2>
           <div class="compare-grid">
@@ -1017,7 +1025,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide" data-title="Sync vs. Async vs. Semi-Sync Replication Tradeoffs" data-notes="How long should the Leader wait before telling the client COMMIT succeeded? That single setting controls your durability versus latency tradeoff. Full Synchronous replication waits for every replica before returning OK—guaranteeing zero data loss, yet a single crashed or rebooting replica halts all writes across your entire app! Pure Asynchronous replication returns OK as soon as the primary fsyncs locally—delivering blazing fast writes, yet losing the last few seconds of committed transactions if the primary dies abruptly. Semi-Synchronous replication strikes the production sweet spot: wait for at least ONE fast in-region standby to persist or apply the WAL record before returning COMMIT, while remaining replicas catch up asynchronously.">
+        <section class="slide" data-title="Sync vs. Async vs. Semi-Sync Replication Tradeoffs" data-notes="How long should the Leader wait before telling the client COMMIT succeeded? That single setting controls our durability versus latency tradeoff. Full Synchronous replication waits for every replica before returning OK, guaranteeing zero data loss, yet a single crashed or rebooting replica halts all writes across our entire app! Pure Asynchronous replication returns OK as soon as the primary fsyncs locally, delivering blazing fast writes, yet losing the last few seconds of committed transactions if the primary dies abruptly. Semi-Synchronous replication strikes the production sweet spot: wait for at least ONE fast in-region standby to persist or apply the WAL record before returning COMMIT, while remaining replicas catch up asynchronously.">
           <div class="eyebrow">Durability vs. Latency</div>
           <h2>Synchronous vs. Async vs. <span class="accent">Semi-Sync</span></h2>
           <div class="compare-grid">
@@ -1040,7 +1048,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide cinematic-slide" data-title="3 Replication Lag Bugs &amp; How to Fix Them" data-notes="Asynchronous read replicas silently introduce three user-facing consistency bugs even when zero data is lost. Bug one: violating Read-Your-Writes—a user posts a comment to the Primary, immediately refreshes, hits a lagging Replica, and panics because their comment disappeared! Fix it by routing the user's own reads to the Primary for sixty seconds after any write, or attaching their write Log Sequence Number (LSN) to the session. Bug two: violating Monotonic Reads—a user refreshes twice, hitting fresh Replica A then stale Replica B, watching comments jump backward in time! Fix it via sticky session-to-replica hashing. Bug three: Consistent Prefix violations—an answer appears before the question across sharded streams—solved by grouping causal threads on the same shard or passing causal tokens.">
+        <section class="slide cinematic-slide" data-title="3 Replication Lag Bugs &amp; How to Fix Them" data-notes="Asynchronous read replicas silently introduce three user-facing consistency bugs even when zero data is lost. Bug one: violating Read-Your-Writes, a user posts a comment to the Primary, immediately refreshes, hits a lagging Replica, and panics because their comment disappeared! Fix it by routing the user's own reads to the Primary for sixty seconds after any write, or attaching their write Log Sequence Number (LSN) to the session. Bug two: violating Monotonic Reads, a user refreshes twice, hitting fresh Replica A then stale Replica B, watching comments jump backward in time! Fix it via sticky session-to-replica hashing. Bug three: Consistent Prefix violations, an answer appears before the question across sharded streams, solved by grouping causal threads on the same shard or passing causal tokens.">
           <div class="cinematic-heading">
             <div class="eyebrow">Consistency Guarantees</div>
             <h1>3 Lag Bugs That Confuse Users: <span class="cool">RYW, Monotonic &amp; Prefix</span></h1>
@@ -1089,12 +1097,12 @@
               <text x="792" y="194" text-anchor="middle" fill="#72d6cf" font-size="10.5">hash(uid) → 1 Replica</text>
               <text x="792" y="218" text-anchor="middle" fill="#aab4c4" font-size="10">Prefix: Causal ordering</text>
             </svg>
-            <figcaption>Session LSN watermarks enforce Read-Your-Writes while consistent user-to-replica pinning prevents backward time-travel.</figcaption>
+            <figcaption>Session LSN watermarks enforce Read-Our-Writes while consistent user-to-replica pinning prevents backward time-travel.</figcaption>
           </figure>
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Worked Replication Bandwidth &amp; Lag Catch-Up Math" data-notes="Always size your WAL network pipe and catch-up window during architecture reviews. Suppose your Primary processes 12,000 write transactions per second, generating an average of 1.5 kilobytes of WAL per write. That produces 18 megabytes per second—144 megabits per second—of WAL stream per replica. With four read replicas, your Primary Network Interface Card (NIC) continuously pushes 576 megabits per second just for replication! Now suppose Replica 3 loses connectivity for ten minutes during a switch upgrade. It falls 10.8 gigabytes behind. Over a one-gigabit link delivering 125 megabytes per second while live writes still arrive at 18 megabytes per second, net catch-up is 107 megabytes per second—meaning Replica 3 needs 101 seconds just to catch up after reconnecting!">
+        <section class="slide visual-slide" data-title="Worked Replication Bandwidth &amp; Lag Catch-Up Math" data-notes="We should always size our WAL network pipe and catch-up window during architecture reviews. Suppose our Primary processes 12,000 write transactions per second, generating an average of 1.5 kilobytes of WAL per write. That produces 18 megabytes per second, 144 megabits per second, of WAL stream per replica. With four read replicas, our Primary Network Interface Card (NIC) continuously pushes 576 megabits per second just for replication! Now suppose Replica 3 loses connectivity for ten minutes during a switch upgrade. It falls 10.8 gigabytes behind. Over a one-gigabit link delivering 125 megabytes per second while live writes still arrive at 18 megabytes per second, net catch-up is 107 megabytes per second—meaning Replica 3 needs 101 seconds just to catch up after reconnecting!">
           <div class="slide-copy">
             <div class="eyebrow">Capacity &amp; Recovery Math</div>
             <h2>WAL Bandwidth &amp; <span class="accent">Replica Catch-Up</span> Math</h2>
@@ -1116,7 +1124,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide" data-title="Multi-Leader (Active-Active) &amp; Conflict Resolution" data-notes="What if users in Tokyo and London both demand single-digit-millisecond local writes, or your system must keep accepting writes even when an entire cloud region goes dark? Multi-Leader replication places a Leader in each region that accepts writes locally and replicates asynchronously to peer Leaders. The upside is unbeatable local write latency and regional isolation. The huge downside is write-write conflicts: if Tokyo and London both edit the same document or inventory item concurrently, there is no global lock! Last-Write-Wins silently drops concurrent edits whenever Network Time Protocol (NTP) clocks skew by ten milliseconds. Safe multi-leader designs avoid conflicts by pinning each user's home shard to one region, using Conflict-Free Replicated Data Type (CRDT) counters, or surfacing explicit conflict merges.">
+        <section class="slide" data-title="Multi-Leader (Active-Active) &amp; Conflict Resolution" data-notes="What if users in Tokyo and London both demand single-digit-millisecond local writes, or our system must keep accepting writes even when an entire cloud region goes dark? Multi-Leader replication places a Leader in each region that accepts writes locally and replicates asynchronously to peer Leaders. The upside is unbeatable local write latency and regional isolation. The huge downside is write-write conflicts: if Tokyo and London both edit the same document or inventory item concurrently, there is no global lock! Last-Write-Wins silently drops concurrent edits whenever Network Time Protocol (NTP) clocks skew by ten milliseconds. Safe multi-leader designs avoid conflicts by pinning each user's home shard to one region, using Conflict-Free Replicated Data Type (CRDT) counters, or surfacing explicit conflict merges.">
           <div class="eyebrow">Active-Active Topologies</div>
           <h2>Multi-Leader Replication &amp; <span class="rose">Conflict Traps</span></h2>
           <div class="compare-grid">
@@ -1139,7 +1147,7 @@
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide visual-slide" data-title="Leaderless Quorums: W + R &gt; N (Dynamo Model)" data-notes="Cassandra and Amazon Dynamo discard the Leader role altogether using Leaderless replication. A coordinator sends every write in parallel to N replicas—typically three—and returns success once W replicas acknowledge, say two. On reads, the coordinator queries N or R replicas in parallel and returns the newest version once R respond. Whenever W plus R exceeds N, at least one node in the read quorum MUST hold the latest write! Background Read Repair fixes stale replicas on read, while Merkle Tree anti-entropy repairs silent drift. Watch out for Sloppy Quorums during network partitions: accepting writes on fallback nodes preserves availability at the cost of temporarily breaking strict W plus R overlap.">
+        <section class="slide visual-slide" data-title="Leaderless Quorums: W + R &gt; N (Dynamo Model)" data-notes="Cassandra and Amazon Dynamo discard the Leader role altogether using Leaderless replication. A coordinator sends every write in parallel to N replicas, typically three, and returns success once W replicas acknowledge, say two. On reads, the coordinator queries N or R replicas in parallel and returns the newest version once R respond. Whenever W plus R exceeds N, at least one node in the read quorum MUST hold the latest write! Background Read Repair fixes stale replicas on read, while Merkle Tree anti-entropy repairs silent drift. Watch out for Sloppy Quorums during network partitions: accepting writes on fallback nodes preserves availability at the cost of temporarily breaking strict W plus R overlap.">
           <div class="slide-copy">
             <div class="eyebrow">Dynamo Architecture</div>
             <h2>Leaderless Quorums: <span class="cool">W + R &gt; N</span> Overlap</h2>
@@ -1194,7 +1202,7 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Defeating Split-Brain: STONITH &amp; Fencing Tokens" data-notes="Now let us lock down automatic failover so our opening Split-Brain disaster can never happen again.&#10;&#10;First, never rely on a single monitor pinging the primary—use a Raft or Paxos consensus cluster like etcd with Patroni, requiring a strict majority quorum before revoking the old primary's time-bounded lease.&#10;&#10;Second, apply STONITH using a smart power switch or cloud API to fence or terminate the partitioned old node.&#10;&#10;Third, because even a paused node might have packets still sitting in network buffers, attach a monotonically increasing Fencing Token—say epoch 34—to every lock or lease. Storage servers reject any delayed write arriving with stale token 33!">
+        <section class="slide visual-slide" data-title="Defeating Split-Brain: STONITH &amp; Fencing Tokens" data-notes="Now let us lock down automatic failover so our opening Split-Brain disaster can never happen again.&#10;&#10;First, never rely on a single monitor pinging the primary—use a Raft or Paxos consensus cluster like etcd with Patroni, requiring a strict majority quorum before revoking the old primary's time-bounded lease.&#10;&#10;Second, apply STONITH using a smart power switch or cloud API to fence or terminate the partitioned old node.&#10;&#10;Third, because even a paused node might have packets still sitting in network buffers, attach a monotonically increasing Fencing Token, say epoch 34, to every lock or lease. Storage servers reject any delayed write arriving with stale token 33!">
           <div class="slide-copy">
             <div class="eyebrow">Split-Brain Defense</div>
             <h2>Bulletproof Failover: <span class="accent">STONITH</span> &amp; <span class="cool">Fencing Tokens</span></h2>
@@ -1235,10 +1243,10 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Worked Pattern: LSN Watermark Read-Your-Writes" data-notes="How do production apps get the read scalability of async replicas without breaking Read-Your-Writes for active users? Track the Postgres Write-Ahead Log Log Sequence Number! Right after a user commits a write on the Primary, your backend queries pg_current_wal_lsn and saves that tiny eight-byte offset in the user's Redis session or cookie for sixty seconds. On subsequent GET requests, the replica router checks whether the replica's replay LSN is at least the user's watermark. If the replica has already applied that transaction, read cleanly at sub-millisecond speed; if not, fall back seamlessly to the Primary!">
+        <section class="slide visual-slide" data-title="Worked Pattern: LSN Watermark Read-Your-Writes" data-notes="How do production apps get the read scalability of async replicas without breaking Read-Your-Writes for active users? Track the Postgres Write-Ahead Log Log Sequence Number! Right after a user commits a write on the Primary, our backend queries pg_current_wal_lsn and saves that tiny eight-byte offset in the user's Redis session or cookie for sixty seconds. On subsequent GET requests, the replica router checks whether the replica's replay LSN is at least the user's watermark. If the replica has already applied that transaction, it reads cleanly at sub-millisecond speed; if not, it falls back seamlessly to the Primary!">
           <div class="slide-copy">
             <div class="eyebrow">Production Implementation</div>
-            <h2>Enforcing <span class="cool">Read-Your-Writes</span> with LSN Watermarks</h2>
+            <h2>Enforcing <span class="cool">Read-Our-Writes</span> with LSN Watermarks</h2>
             <p class="lede">Attach the leader's commit <code>LSN</code> to the user session so reads hit replicas safely the instant replication catches up.</p>
             <ul class="takeaway-list">
               <li><strong>Zero global lock:</strong> Only the specific user who just wrote waits or routes to Primary.</li>
@@ -1260,7 +1268,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Cascading Failover Traps After Promotion" data-notes="Surviving the failover election itself is only half the battle—four cascading traps commonly knock out the newly promoted Primary sixty seconds later.&#10;&#10;Trap one: read traffic falls back to the surviving Leader when you lack extra healthy replicas across Availability Zones (AZs), instantly doubling Primary load.&#10;&#10;Trap two: cold buffer pool shock—the newly promoted standby starts with colder Random Access Memory (RAM) caches than the dead primary, spiking disk reads unless you pre-warm caches with pg_prewarm.&#10;&#10;Trap three: reconnect thundering herds—stale pools or simultaneous client reconnects slam the new primary unless PgBouncer or ProxySQL health checks and jittered backoff smooth the cutover.&#10;&#10;Trap four: orphaned async transactions—promoting a lagged async replica silently loses writes clients already received 200 OK for, so use semi-sync replication on financial and auth tiers.">
+        <section class="slide" data-title="Cascading Failover Traps After Promotion" data-notes="Surviving the failover election itself is only half the battle, four cascading traps commonly knock out the newly promoted Primary sixty seconds later.&#10;&#10;Trap one: read traffic falls back to the surviving Leader when we lack extra healthy replicas across Availability Zones (AZs), instantly doubling Primary load.&#10;&#10;Trap two: cold buffer pool shock, the newly promoted standby starts with colder Random Access Memory (RAM) caches than the dead primary, spiking disk reads unless we pre-warm caches with pg_prewarm.&#10;&#10;Trap three: reconnect thundering herds, stale pools or simultaneous client reconnects slam the new primary unless PgBouncer or ProxySQL health checks and jittered backoff smooth the cutover.&#10;&#10;Trap four: orphaned async transactions, promoting a lagged async replica silently loses writes clients already received 200 OK for, so we should use semi-sync replication on financial and auth tiers.">
           <div class="eyebrow">Post-Failover Survival</div>
           <h2>4 <span class="rose">Cascading Traps</span> Right After Failover</h2>
           <div class="flow-vertical">
@@ -1272,18 +1280,18 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Architect Multi-AZ Postgres Replication" data-notes="Spend ten minutes designing a resilient multi-AZ replication topology for a global social commerce platform. Assume 40,000 read queries per second, 4,000 write transactions per second averaging 2 kilobytes of WAL per transaction, strict zero-data-loss requirements on checkout payments, and a ten-second maximum automated failover target. Compute total Primary WAL egress bandwidth across four replicas, decide which replicas run semi-synchronous versus asynchronous, design the exact routing rules guaranteeing Read-Your-Writes and Monotonic Reads for shoppers, and specify your Patroni plus etcd plus fencing setup so Split-Brain cannot occur.">
+        <section class="slide" data-title="Worked Walkthrough: Architect Multi-AZ Postgres Replication" data-notes="Let's spend ten minutes designing a resilient multi-AZ replication topology for a global social commerce platform. Let's assume 40,000 read queries per second, 4,000 write transactions per second averaging 2 kilobytes of WAL per transaction, strict zero-data-loss requirements on checkout payments, and a ten-second maximum automated failover target. We can compute total Primary WAL egress bandwidth across four replicas, decide which replicas run semi-synchronous versus asynchronous, design the exact routing rules guaranteeing Read-Your-Writes and Monotonic Reads for shoppers, and specify our Patroni plus etcd plus fencing setup so Split-Brain cannot occur.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Design Zero-Loss Multi-AZ Failover</span></h2>
           <div class="lab-card">
             <h3>Step-by-Step Walkthrough</h3>
             <p><strong>Workload:</strong> <code>40,000 Read QPS</code> · <code>4,000 Write TPS</code> (<code>2 KB WAL/tx</code>) · <code>4 Read Replicas</code> (2 in-region AZs, 2 cross-region) · <code>RPO = 0</code> for checkout · <code>RTO &lt; 10s</code>.</p>
-            <p><strong>Design:</strong> (1) Calculate per-replica and total Primary WAL egress Mbps, and catch-up time after a 5-min flap on a 1 Gbps link. (2) Pick semi-sync vs async per replica. (3) Explain how you guarantee Read-Your-Writes and Monotonic Reads. (4) Specify consensus lease + STONITH fencing.</p>
+            <p><strong>Design:</strong> (1) Calculate per-replica and total Primary WAL egress Mbps, and catch-up time after a 5-min flap on a 1 Gbps link. (2) Pick semi-sync vs async per replica. (3) Explain how we guarantee Read-Our-Writes and Monotonic Reads. (4) Specify consensus lease + STONITH fencing.</p>
           </div>
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Replication &amp; Quorums" data-notes="Keep these three high-signal answers sharp for senior architecture interviews.&#10;&#10;First: in Dynamo-style leaderless storage, if W plus R is greater than N, can a reader ever still receive stale data? Answer: yes! Under Sloppy Quorums during partitions, writes land on fallback nodes outside the normal N preference list, or two concurrent writes with skewed NTP clocks conflict before Read Repair finishes—so W plus R greater than N gives probabilistic freshness, not linearizability without consensus.&#10;&#10;Second: why do Patroni and etcd beat simple keepalived Virtual Internet Protocol (VIP) ping failovers? Answer: simple heartbeats cannot distinguish a dead node from a network partition, causing Split-Brain—whereas Raft quorum leases guarantee at most one majority partition holds leadership.&#10;&#10;Third: why shouldn't you scale writes by simply adding read replicas? Answer: every replica still has to apply 100% of the Primary's write stream; write scaling requires horizontal sharding or partitioning.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Replication &amp; Quorums" data-notes="Let's keep these three high-signal answers sharp for senior architecture interviews.&#10;&#10;First: in Dynamo-style leaderless storage, if W plus R is greater than N, can a reader ever still receive stale data? Answer: yes! Under Sloppy Quorums during partitions, writes land on fallback nodes outside the normal N preference list, or two concurrent writes with skewed NTP clocks conflict before Read Repair finishes, so W plus R greater than N gives probabilistic freshness, not linearizability without consensus.&#10;&#10;Second: why do Patroni and etcd beat simple keepalived Virtual Internet Protocol (VIP) ping failovers? Answer: simple heartbeats cannot distinguish a dead node from a network partition, causing Split-Brain, whereas Raft quorum leases guarantee at most one majority partition holds leadership.&#10;&#10;Third: why shouldn't we scale writes by simply adding read replicas? Answer: every replica still has to apply 100% of the Primary's write stream; write scaling requires horizontal sharding or partitioning.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1300,13 +1308,13 @@
             <div class="compare-card">
               <span class="compare-tag">Q3 · Scaling Limits</span>
               <h3>Why don't read replicas scale writes?</h3>
-              <p>Every replica must still replay 100% of the leader's WAL stream. Once single-primary write CPU/WAL saturates, you must <strong>shard/partition</strong> horizontally.</p>
+              <p>Every replica must still replay 100% of the leader's WAL stream. Once single-primary write CPU/WAL saturates, we must <strong>shard/partition</strong> horizontally.</p>
             </div>
           </div>
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Designing Lag-Tolerant, Split-Brain-Proof Systems" data-notes="You now hold the complete replication and failover playbook. Use physical or logical WAL shipping with semi-synchronous replication to one in-region standby so single-node crashes lose zero committed writes without global latency penalties. Size WAL network bandwidth and catch-up budgets explicitly so replicas recover cleanly from blips. Enforce Read-Your-Writes and Monotonic Reads in your routing layer via LSN watermarks and consistent replica hashing.&#10;&#10;Finally, eliminate Split-Brain permanently using Raft consensus leases, STONITH node fencing, and monotonic storage fencing tokens.">
+        <section class="slide visual-slide" data-title="Summary: Designing Lag-Tolerant, Split-Brain-Proof Systems" data-notes="We now hold the complete replication and failover playbook. We can use physical or logical WAL shipping with semi-synchronous replication to one in-region standby so single-node crashes lose zero committed writes without global latency penalties. We size WAL network bandwidth and catch-up budgets explicitly so replicas recover cleanly from blips. We enforce Read-Your-Writes and Monotonic Reads in our routing layer via LSN watermarks and consistent replica hashing.&#10;&#10;Finally, we eliminate Split-Brain permanently using Raft consensus leases, STONITH node fencing, and monotonic storage fencing tokens.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Design for <span class="accent">lag and partitions</span> before failover day arrives.</h2>
@@ -1316,7 +1324,7 @@
           </div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>1. Semi-Sync Sweet Spot</strong><span>1 fast in-AZ sync standby (<code>RPO=0</code>) + async regional read replicas</span></div>
-            <div class="flow-step"><strong>2. Route Around Lag</strong><span>LSN watermarks for Read-Your-Writes + sticky hash for Monotonic Reads</span></div>
+            <div class="flow-step"><strong>2. Route Around Lag</strong><span>LSN watermarks for Read-Our-Writes + sticky hash for Monotonic Reads</span></div>
             <div class="flow-step"><strong>3. Size Catch-Up Margin</strong><span>Keep <code>Link BW ≫ ReplicaCount × WAL_Rate</code> so flaps heal fast</span></div>
             <div class="flow-step"><strong>4. Fence Split-Brain</strong><span>Raft/etcd quorum lease + STONITH + monotonic epoch Fencing Tokens</span></div>
           </div>
@@ -1357,8 +1365,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1379,7 +1393,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"08-replication-lag-and-failover.html","ytTitle":"Replication Lag & Automatic Failover: WAL Shipping, Quorums, Split-Brain & Fencing","bullets":["Single-Leader WAL shipping & Sync vs Async vs Semi-Sync durability tradeoffs","Fixing Read-Your-Writes, Monotonic Reads & Consistent Prefix lag bugs (with LSN SQL)","WAL egress bandwidth & replica catch-up recovery math","Multi-Leader conflicts, Dynamo W+R>N quorums, STONITH & storage Fencing Tokens"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"08-replication-lag-and-failover.html","ytTitle":"Replication Lag and Failover: What Goes Wrong When a Primary Dies","bullets":["Single-Leader WAL shipping & Sync vs Async vs Semi-Sync durability tradeoffs","Fixing Read-Your-Writes, Monotonic Reads & Consistent Prefix lag bugs (with LSN SQL)","WAL egress bandwidth & replica catch-up recovery math","Multi-Leader conflicts, Dynamo W+R>N quorums, STONITH & storage Fencing Tokens"]}</script>
 
     <script>
 
@@ -1404,6 +1418,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1555,7 +1599,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1653,7 +1697,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="Consensus, Raft &amp; Leader Election" data-notes="Your cluster leader just went silent for 15 seconds—how do the remaining nodes elect one new leader without split-brain? Two different servers both claim they own the distributed lock for the exact same payment batch—and two workers charge every customer twice. Preventing two machines from believing they are the boss at the same time is the hardest problem in distributed systems. In this video, you will learn why Two Generals and Fischer-Lynch-Paterson (FLP) Impossibility make deterministic agreement over unreliable links so tricky, how Raft elects a single leader using randomized timeouts and logical terms, how majority AppendEntries commits work without ever overwriting committed logs, and how etcd and ZooKeeper serve linearizable reads without stale follower bugs.">
+        <section class="slide active title-slide visual-slide" data-title="Consensus, Raft &amp; Leader Election" data-notes="Our cluster leader just went silent for 15 seconds. How do the remaining nodes elect one new leader without split-brain? Two different servers both claim they own the distributed lock for the exact same payment batch, and two workers charge every customer twice. Preventing two machines from believing they are the boss at the same time is the hardest problem in distributed systems. In this video, we will learn why Two Generals and Fischer-Lynch-Paterson (FLP) Impossibility make deterministic agreement over unreliable links so tricky. We'll see how Raft elects a single leader using randomized timeouts and logical terms, how majority AppendEntries commits work without ever overwriting committed logs, and how etcd and ZooKeeper serve linearizable reads without stale follower bugs.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>Consensus, Raft &amp; <span class="accent">Leader Election</span></h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: The Phantom Dual-Leader Failover" data-notes="Let's trace a classic failover outage that happens whenever teams build ad-hoc leader election using simple database heartbeats or naive ping scripts. Suppose Node A is primary and pauses for six seconds during a disk flush. A monitoring agent concludes Node A is dead and promotes Node B. Two seconds later Node A wakes up, unaware it was demoted, and keeps flushing queued writes to clients while Node B accepts conflicting writes on the same keys. Neither node holds a mathematical quorum certificate—so two captains steer the ship into divergent state. Consensus algorithms exist to make dual leaders mathematically impossible.">
+        <section class="slide cinematic-slide" data-title="Outage Story: The Phantom Dual-Leader Failover" data-notes="Let's trace a classic failover outage that happens whenever teams build ad-hoc leader election using simple database heartbeats or naive ping scripts. Suppose Node A is primary and pauses for six seconds during a disk flush. A monitoring agent concludes Node A is dead and promotes Node B. Two seconds later Node A wakes up, unaware it was demoted, and keeps flushing queued writes to clients while Node B accepts conflicting writes on the same keys. Neither node holds a mathematical quorum certificate, so two captains steer the ship into divergent state. Consensus algorithms exist to make dual leaders mathematically impossible.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Story</div>
             <h1>Naive health checks create <span class="rose">two captains on one ship.</span></h1>
@@ -956,14 +964,14 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Two Generals &amp; FLP Impossibility Intuition" data-notes="Before looking at Raft, why is distributed consensus fundamentally hard? Two classic proofs explain the boundaries.&#10;&#10;First, the Two Generals Problem: two armies on opposite hills must attack at the exact same minute, communicating only by messengers crossing an enemy valley where any messenger might be captured. General A sends Attack at Dawn, waits for an acknowledgment (ACK)—but how does General B know his ACK arrived? You end up needing an infinite chain of ACKs.&#10;&#10;Second, FLP Impossibility proves that in an asynchronous network where messages can be delayed arbitrarily, no deterministic protocol can guarantee both safety and termination if even one node might crash. Raft beats FLP cleanly: it guarantees safety deterministically, and uses randomized timeouts to achieve liveness with probability one.">
+        <section class="slide visual-slide" data-title="Two Generals &amp; FLP Impossibility Intuition" data-notes="Before looking at Raft, why is distributed consensus fundamentally hard? Two classic proofs explain the boundaries.&#10;&#10;First, the Two Generals Problem: two armies on opposite hills must attack at the exact same minute, communicating only by messengers crossing an enemy valley where any messenger might be captured. General A sends Attack at Dawn and waits for an acknowledgment (ACK), but how does General B know his ACK arrived? We end up needing an infinite chain of ACKs.&#10;&#10;Second, FLP Impossibility proves that in an asynchronous network where messages can be delayed arbitrarily, no deterministic protocol can guarantee both safety and termination if even one node might crash. Raft beats FLP cleanly: it guarantees safety deterministically, and uses randomized timeouts to achieve liveness with probability one.">
           <div class="slide-copy">
             <div class="eyebrow">Theoretical Limits</div>
             <h2>Two Generals &amp; <span class="accent">FLP Impossibility</span></h2>
             <p class="lede">Unreliable messengers prevent 100% certainty in finite rounds, and deterministic protocols can stall forever when slow nodes mimic crashes.</p>
             <ul class="takeaway-list">
-              <li><strong>Two Generals:</strong> An unreliable link makes common knowledge ("you know I know you know") impossible.</li>
-              <li><strong>FLP Impossibility:</strong> You cannot distinguish a dead node from a slow network in bounded deterministic time.</li>
+              <li><strong>Two Generals:</strong> An unreliable link makes common knowledge ("we know I know we know") impossible.</li>
+              <li><strong>FLP Impossibility:</strong> We cannot distinguish a dead node from a slow network in bounded deterministic time.</li>
               <li><strong>Raft's escape hatch:</strong> Guarantee <strong>Safety always</strong>; inject <strong>randomness</strong> (timeouts) for Liveness.</li>
             </ul>
           </div>
@@ -998,7 +1006,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide" data-title="What Raft Actually Guarantees" data-notes="Diego Ongaro and John Ousterhout designed Raft with one core goal: make consensus understandable enough that engineers can implement it safely. Rather than letting any node mutate state independently, Raft decomposes consensus into three clean pieces: Leader Election, Log Replication, and Safety. Every node is in one of three states—Follower, Candidate, or Leader—and time is divided into monotonically increasing integers called Terms. There is at most one Leader per Term, and every message carries the sender's Term so outdated nodes immediately step down.">
+        <section class="slide" data-title="What Raft Actually Guarantees" data-notes="Diego Ongaro and John Ousterhout designed Raft with one core goal: make consensus understandable enough that engineers can implement it safely. Rather than letting any node mutate state independently, Raft decomposes consensus into three clean pieces: Leader Election, Log Replication, and Safety. Every node is in one of three states: Follower, Candidate, or Leader. Time is divided into monotonically increasing integers called Terms. There is at most one Leader per Term, and every message carries the sender's Term so outdated nodes immediately step down.">
           <div class="eyebrow">Raft Decomposition</div>
           <h2>Three Pillars That Make <span class="cool">Raft</span> Understandable</h2>
           <p class="lede">Instead of tangled peer-to-peer ballots, Raft routes all mutations through one elected Leader per logical Term.</p>
@@ -1022,7 +1030,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide cinematic-slide" data-title="Raft States &amp; Terms as Logical Epochs" data-notes="Watch the lifecycle of a Raft node. Every server starts as a Follower, passively receiving periodic heartbeats from the current Leader. If a Follower hears nothing before its election timer expires, it increments the current Term number, transitions to Candidate, votes for itself, and broadcasts RequestVote Remote Procedure Calls (RPCs) to all peers. If it collects a strict majority—two out of three, or three out of five—it becomes Leader for that Term and immediately asserts authority with empty AppendEntries heartbeats. Crucially, Terms act as logical clocks: if any node ever sees a higher Term in a message, it immediately reverts to Follower.">
+        <section class="slide cinematic-slide" data-title="Raft States &amp; Terms as Logical Epochs" data-notes="Let's watch the lifecycle of a Raft node. Every server starts as a Follower, passively receiving periodic heartbeats from the current Leader. If a Follower hears nothing before its election timer expires, it increments the current Term number, transitions to Candidate, votes for itself, and broadcasts RequestVote Remote Procedure Calls (RPCs) to all peers. If it collects a strict majority, such as two out of three or three out of five, it becomes Leader for that Term and immediately asserts authority with empty AppendEntries heartbeats. Crucially, Terms act as logical clocks: if any node ever sees a higher Term in a message, it immediately reverts to Follower.">
           <div class="cinematic-heading">
             <div class="eyebrow">State Machine</div>
             <h1>Follower → Candidate → Leader <span class="accent">(Governed by Terms)</span></h1>
@@ -1068,7 +1076,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="How Randomized Timeouts Beat Split Votes" data-notes="What happens if two Followers wake up at the exact same millisecond in a five-node cluster? Node A votes for itself and grabs Node C; Node B votes for itself and grabs Node D. Neither gets three votes—a classic split vote! If both retried after a fixed two-hundred-millisecond delay, they could tie forever. Raft solves this in one line of engineering elegance: every node picks a randomized election timeout between 150 and 300 milliseconds. When Term 3 splits, Node B's shorter random timer fires first at 162 milliseconds, increments to Term 4, collects three votes before Node A even wakes up, and wins cleanly.">
+        <section class="slide visual-slide" data-title="How Randomized Timeouts Beat Split Votes" data-notes="What happens if two Followers wake up at the exact same millisecond in a five-node cluster? Node A votes for itself and grabs Node C; Node B votes for itself and grabs Node D. Neither gets three votes, causing a classic split vote! If both retried after a fixed two-hundred-millisecond delay, they could tie forever. Raft solves this in one line of engineering elegance: every node picks a randomized election timeout between 150 and 300 milliseconds. When Term 3 splits, Node B's shorter random timer fires first at 162 milliseconds, increments to Term 4, collects three votes before Node A even wakes up, and wins cleanly.">
           <div class="slide-copy">
             <div class="eyebrow">Breaking Deadlocks</div>
             <h2>Randomized Timeouts Kill <span class="cool">Split Votes</span></h2>
@@ -1103,7 +1111,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="Log Replication &amp; Two-Phase Majority Commit" data-notes="Once elected, how does the Leader replicate state safely? Every write works like a streamlined two-phase commit over a majority.&#10;&#10;First, the client sends SET x = 7 to the Leader, which appends the entry to its local write-ahead log as uncommitted.&#10;&#10;Second, the Leader dispatches AppendEntries RPCs carrying the entry plus the previous entry's index and term to all Followers in parallel.&#10;&#10;Third, as soon as a majority of nodes—say two out of three—fsync the entry to disk and ACK, the Leader marks the entry committed, applies x = 7 to its state machine, replies OK to the client, and notifies Followers of the new commitIndex on the next heartbeat.">
+        <section class="slide visual-slide" data-title="Log Replication &amp; Two-Phase Majority Commit" data-notes="Once elected, how does the Leader replicate state safely? Every write works like a streamlined two-phase commit over a majority.&#10;&#10;First, the client sends SET x = 7 to the Leader, which appends the entry to its local write-ahead log as uncommitted.&#10;&#10;Second, the Leader dispatches AppendEntries RPCs carrying the entry plus the previous entry's index and term to all Followers in parallel.&#10;&#10;Third, as soon as a majority of nodes, say two out of three, fsync the entry to disk and ACK, the Leader marks the entry committed. It applies x = 7 to its state machine, replies OK to the client, and notifies Followers of the new commitIndex on the next heartbeat.">
           <div class="slide-copy">
             <div class="eyebrow">Write Path</div>
             <h2>Log Replication: <span class="accent">Append, Majority ACK, Commit</span></h2>
@@ -1158,7 +1166,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Log Matching &amp; Commit Index Mechanics" data-notes="Look closely at the log table across a three-node Raft cluster. Every slot holds a command plus the Term in which the Leader first created it. Raft enforces the Log Matching Property: if two logs contain an entry with the same index and term, then their logs are identical in all entries up through that index! Why? Because AppendEntries carries prevLogIndex and prevLogTerm—a Follower rejects any append if its preceding slot does not match, forcing the Leader to walk backward until the common prefix aligns.">
+        <section class="slide visual-slide" data-title="Log Matching &amp; Commit Index Mechanics" data-notes="Let's look closely at the log table across a three-node Raft cluster. Every slot holds a command plus the Term in which the Leader first created it. Raft enforces the Log Matching Property: if two logs contain an entry with the same index and term, then their logs are identical in all entries up through that index! Why? Because AppendEntries carries prevLogIndex and prevLogTerm. A Follower rejects any append if its preceding slot does not match, forcing the Leader to walk backward until the common prefix aligns.">
           <div class="slide-copy">
             <div class="eyebrow">Log Consistency</div>
             <h2>The <span class="cool">Log Matching</span> Proof by Induction</h2>
@@ -1184,7 +1192,7 @@ Index :   1      2      3      4      5
         </section>
 
         <!-- SLIDE 9 -->
-        <section class="slide" data-title="Safety Rule: Never Overwrite Committed Entries" data-notes="Here is the single most critical invariant in Raft: once an entry is committed, no future Leader may ever overwrite or lose it. How does Raft prevent a lagging node like Node 3—missing entries three and four—from winning the next election and erasing committed history? Through the Election Restriction rule inside RequestVote! A voter refuses to vote for any Candidate whose log is less up-to-date than its own. Up-to-date compares lastLogTerm first, then lastLogIndex. Because any committed entry lives on a majority of nodes, and a Candidate also needs a majority of votes, those two majorities MUST overlap—guaranteeing at least one voter rejects an out-of-date Candidate.">
+        <section class="slide" data-title="Safety Rule: Never Overwrite Committed Entries" data-notes="Here is the single most critical invariant in Raft: once an entry is committed, no future Leader may ever overwrite or lose it. How does Raft prevent a lagging node like Node 3, missing entries three and four, from winning the next election and erasing committed history? Through the Election Restriction rule inside RequestVote! A voter refuses to vote for any Candidate whose log is less up-to-date than its own. Up-to-date compares lastLogTerm first, then lastLogIndex. Because any committed entry lives on a majority of nodes, and a Candidate also needs a majority of votes, those two majorities MUST overlap. That guarantees at least one voter rejects an out-of-date Candidate.">
           <div class="eyebrow">Safety Guarantee</div>
           <h2>Safety Rule: <span class="accent">Never Overwrite Committed Entries</span></h2>
           <p class="lede">Raft's Leader Completeness rule guarantees every future Leader already holds all committed entries before taking office.</p>
@@ -1197,7 +1205,7 @@ Index :   1      2      3      4      5
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide visual-slide" data-title="Healing Orphan Entries After Leader Crash" data-notes="What happens to uncommitted entries left behind when an old Leader crashes before reaching a majority? Suppose Old Leader wrote entry 5 locally in Term 2, crashed before replicating it, and Follower 2—which had all committed entries 1 through 4—won Term 3 and wrote a new command at index 5. When Old Leader reboots as a Follower, its uncommitted Term 2 entry at index 5 conflicts with the Term 3 Leader's entry. The Leader decrements nextIndex for that Follower until prevLogIndex matches at index 4, then instructs the Follower to truncate its uncommitted suffix and append the new Leader's entries.">
+        <section class="slide visual-slide" data-title="Healing Orphan Entries After Leader Crash" data-notes="What happens to uncommitted entries left behind when an old Leader crashes before reaching a majority? Suppose Old Leader wrote entry 5 locally in Term 2 and crashed before replicating it. Meanwhile, Follower 2, which had all committed entries 1 through 4, won Term 3 and wrote a new command at index 5. When Old Leader reboots as a Follower, its uncommitted Term 2 entry at index 5 conflicts with the Term 3 Leader's entry. The Leader decrements nextIndex for that Follower until prevLogIndex matches at index 4, then instructs the Follower to truncate its uncommitted suffix and append the new Leader's entries.">
           <div class="slide-copy">
             <div class="eyebrow">Crash Recovery</div>
             <h2>Truncating <span class="rose">Uncommitted Orphan Logs</span></h2>
@@ -1266,7 +1274,7 @@ Index :   1      2      3      4      5
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="Consensus in Production: etcd, ZooKeeper &amp; Multi-Raft" data-notes="Where do you actually run Raft or Paxos in production? Almost never across ten terabytes inside a single Raft group, because every write funnels through one Leader! Instead, etcd powers Kubernetes control-plane metadata and service discovery in small gigabyte-sized clusters of three or five nodes. ZooKeeper uses ZooKeeper Atomic Broadcast (Zab)—a closely related primary-order consensus protocol—for Kafka controller coordination and distributed locks with ephemeral znodes. When databases like CockroachDB or TiKV want horizontal write scale AND Raft consistency, they run Multi-Raft: slicing data into sixty-four-megabyte ranges, each running its own independent Raft consensus group across different nodes.">
+        <section class="slide" data-title="Consensus in Production: etcd, ZooKeeper &amp; Multi-Raft" data-notes="Where do we actually run Raft or Paxos in production? Almost never across ten terabytes inside a single Raft group, because every write funnels through one Leader! Instead, etcd powers Kubernetes control-plane metadata and service discovery in small gigabyte-sized clusters of three or five nodes. ZooKeeper uses ZooKeeper Atomic Broadcast (Zab), a closely related primary-order consensus protocol, for Kafka controller coordination and distributed locks with ephemeral znodes. When databases like CockroachDB or TiKV want horizontal write scale AND Raft consistency, they run Multi-Raft: slicing data into sixty-four-megabyte ranges, each running its own independent Raft consensus group across different nodes.">
           <div class="eyebrow">Production Reality</div>
           <h2>etcd, ZooKeeper &amp; <span class="accent">Multi-Raft</span> Architectures</h2>
           <div class="compare-grid">
@@ -1289,7 +1297,7 @@ Index :   1      2      3      4      5
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Trace a 5-Node Raft Partition" data-notes="Work through this failure trace step by step to cement Raft's mechanics. Start with a healthy five-node cluster in Term 7 where Node 1 is Leader and index 12 is committed on Nodes 1, 2, and 3. Suddenly a partition isolates Nodes 1 and 2 from Nodes 3, 4, and 5. A client sends write X to Node 1, while simultaneously Nodes 3, 4, and 5 trigger an election in Term 8. Determine what happens to write X, who can legally win Term 8, and what happens to Node 1's log when the partition heals.">
+        <section class="slide" data-title="Worked Walkthrough: Trace a 5-Node Raft Partition" data-notes="Let's work through this failure trace step by step to cement Raft's mechanics. Suppose we start with a healthy five-node cluster in Term 7 where Node 1 is Leader and index 12 is committed on Nodes 1, 2, and 3. Suddenly a partition isolates Nodes 1 and 2 from Nodes 3, 4, and 5. A client sends write X to Node 1, while simultaneously Nodes 3, 4, and 5 trigger an election in Term 8. Let's trace what happens to write X, who can legally win Term 8, and what happens to Node 1's log when the partition heals.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Trace a 5-Node Raft Split</span></h2>
           <div class="lab-card">
@@ -1301,7 +1309,7 @@ Index :   1      2      3      4      5
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: Consensus &amp; Raft" data-notes="Be ready for these three classic consensus questions.&#10;&#10;First: why do production Raft and ZooKeeper clusters almost always run three or five nodes instead of four? Because a four-node cluster needs a majority of three to reach consensus—meaning it tolerates only one dead node, the exact same fault tolerance as a cheaper three-node cluster! Five nodes tolerate two failures.&#10;&#10;Second: why can't a Follower with a shorter log win an election just by raising its Term number? Because RequestVote enforces the Election Restriction check: voters reject any candidate whose last log entry is less up-to-date than their own.&#10;&#10;Third: how do you prevent a deposed lock holder from corrupting storage after a garbage collection (GC) pause? Pass the monotonic Raft Term or ZooKeeper transaction ID (zxid) as a fencing token to the storage layer so stale writes are rejected.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: Consensus &amp; Raft" data-notes="Let's walk through three classic consensus questions.&#10;&#10;First: why do production Raft and ZooKeeper clusters almost always run three or five nodes instead of four? Because a four-node cluster needs a majority of three to reach consensus. That means it tolerates only one dead node, the exact same fault tolerance as a cheaper three-node cluster! Five nodes tolerate two failures.&#10;&#10;Second: why can't a Follower with a shorter log win an election just by raising its Term number? Because RequestVote enforces the Election Restriction check: voters reject any candidate whose last log entry is less up-to-date than their own.&#10;&#10;Third: how do we prevent a deposed lock holder from corrupting storage after a garbage collection (GC) pause? We pass the monotonic Raft Term or ZooKeeper transaction ID (zxid) as a fencing token to the storage layer so stale writes are rejected.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1312,7 +1320,7 @@ Index :   1      2      3      4      5
             </div>
             <div class="compare-card cool-card">
               <span class="compare-tag">Q2 · Fencing Tokens</span>
-              <h3>How do you stop a GC-paused lock holder?</h3>
+              <h3>How do we stop a GC-paused lock holder?</h3>
               <p>Do not rely on wall-clock TTL alone. Have etcd/ZK return a monotonic fencing token (<code>mod_revision</code> / Term) and make the storage engine reject lower tokens.</p>
             </div>
             <div class="compare-card">
@@ -1324,7 +1332,7 @@ Index :   1      2      3      4      5
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Consensus &amp; Raft Cheat Sheet" data-notes="You now understand the engine beneath Kubernetes, CockroachDB, Kafka metadata, and distributed locks: Two Generals and FLP show why deterministic consensus cannot outsmart arbitrary delays, Raft guarantees safety with Terms and majority quorums while using randomized timeouts to break split votes, AppendEntries commits entries without ever overwriting committed history, and ReadIndex or bounded leases ensure linearizable reads. Next up: clocks, causal ordering, Snowflake IDs, and idempotency keys.">
+        <section class="slide visual-slide" data-title="Summary: Consensus &amp; Raft Cheat Sheet" data-notes="We now understand the engine beneath Kubernetes, CockroachDB, Kafka metadata, and distributed locks. Two Generals and FLP show why deterministic consensus cannot outsmart arbitrary delays. Raft guarantees safety with Terms and majority quorums while using randomized timeouts to break split votes. AppendEntries commits entries without ever overwriting committed history, and ReadIndex or bounded leases ensure linearizable reads. Next up: clocks, causal ordering, Snowflake IDs, and idempotency keys.">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>One Term, one majority, <span class="accent">zero lost commits.</span></h2>
@@ -1375,8 +1383,14 @@ Index :   1      2      3      4      5
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1397,7 +1411,7 @@ Index :   1      2      3      4      5
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"11-consensus-raft-and-leader-election.html","ytTitle":"Consensus, Raft & Leader Election: Terms, AppendEntries & ReadIndex","bullets":["Two Generals & FLP Impossibility intuition for distributed consensus","Raft Leader Election (Follower → Candidate → Leader) & randomized timeouts","Log replication (AppendEntries), majority commit index & safety rules","etcd / ZooKeeper leases, ReadIndex linearizability vs stale follower reads"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"11-consensus-raft-and-leader-election.html","ytTitle":"How Distributed Systems Agree on a Leader (Raft Made Visual)","bullets":["Two Generals & FLP Impossibility intuition for distributed consensus","Raft Leader Election (Follower → Candidate → Leader) & randomized timeouts","Log replication (AppendEntries), majority commit index & safety rules","etcd / ZooKeeper leases, ReadIndex linearizability vs stale follower reads"]}</script>
 
     <script>
 
@@ -1422,6 +1436,36 @@ Index :   1      2      3      4      5
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1573,7 +1617,7 @@ Index :   1      2      3      4      5
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1671,7 +1715,7 @@ Index :   1      2      3      4      5
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

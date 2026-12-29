@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -912,7 +920,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="Decoding, Sampling Math & Why Models Hallucinate" data-notes="You dialed temperature all the way down to zero—and your Artificial Intelligence (AI) still invented the exact same fake court citation, word for word. Why didn't temperature zero stop the hallucination? Because sampling controls only decide how we spin the wheel of next-word guesses; they cannot verify truth. Today we unpack how raw word scores turn into wheel slices via Softmax, how turning the Temperature surprise knob and Top-P filter shapes variety, why Graphics Processing Unit (GPU) batching breaks perfect repeatability, and how code-level checks actually stop hallucinations.">
+        <section class="slide active title-slide visual-slide" data-title="Decoding, Sampling Math & Why Models Hallucinate" data-notes="We dialed temperature all the way down to zero—and our Artificial Intelligence (AI) still invented the exact same fake court citation, word for word. Why didn't temperature zero stop the hallucination? Because sampling controls only decide how we spin the wheel of next-word guesses; they cannot verify truth. Today we unpack how raw word scores turn into wheel slices via Softmax, how turning the Temperature surprise knob and Top-P filter shapes variety, why Graphics Processing Unit (GPU) batching breaks perfect repeatability, and how code-level checks actually stop hallucinations.">
           <div class="slide-copy">
             <div class="eyebrow">EP 03 · AI ENGINEERING</div>
           <h1>Decoding, Sampling Math &amp; <span class="accent">Why Models Hallucinate</span></h1>
@@ -969,7 +977,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="The Decoding Pipeline: Logits to Chosen Token" data-notes="A language model does not pull finished answers from a database or write a whole paragraph at once. Instead, it predicts one word-piece—or token—at a time. At each step, the model scores every word in its entire vocabulary. Think of decoding as building a spinning prize wheel from those scores: adjust the surprise knob with Temperature, turn the scores into wheel slices with Softmax, trim off the weird long-tail slivers with Top-K or Top-P, and spin the wheel to pick one winning token before repeating the loop.">
+        <section class="slide cinematic-slide" data-title="The Decoding Pipeline: Logits to Chosen Token" data-notes="A language model does not pull finished answers from a database or write a whole paragraph at once. Instead, it predicts one word-piece, or token, at a time. At each step, the model scores every word in its entire vocabulary. We can think of decoding as building a spinning prize wheel from those scores: we adjust the surprise knob with Temperature, turn the scores into wheel slices with Softmax, trim off the weird long-tail slivers with Top-K or Top-P, and spin the wheel to pick one winning token before repeating the loop.">
           <div class="cinematic-heading">
             <div class="eyebrow">From Weights to Words</div>
             <h1>128,000 logits in. <span class="accent">One sampled token out.</span></h1>
@@ -1020,7 +1028,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Logits to Softmax: Worked Numeric Example" data-notes="Think of Logits and Softmax as building a spinning prize wheel. When you prompt 'The capital of France is', the model hands out raw scores—logits—where 'Paris' leads comfortably over 'Lyon' and 'Nice'. Raw scores can be negative or huge, so Softmax converts them into positive slices that fit cleanly on a wheel. Higher scores get exponentially bigger slices: 'Paris' claims most of the wheel, 'Lyon' gets a medium wedge, and 'Nice' gets a tiny sliver. Every option still has a chance to win when the pointer spins!">
+        <section class="slide visual-slide" data-title="Logits to Softmax: Worked Numeric Example" data-notes="We can think of Logits and Softmax as building a spinning prize wheel. When we prompt 'The capital of France is', the model hands out raw scores, logits, where 'Paris' leads comfortably over 'Lyon' and 'Nice'. Raw scores can be negative or huge, so Softmax converts them into positive slices that fit cleanly on a wheel. Higher scores get exponentially bigger slices: 'Paris' claims most of the wheel, 'Lyon' gets a medium wedge, and 'Nice' gets a tiny sliver. Every option still has a chance to win when the pointer spins!">
           <div class="slide-copy">
             <div class="eyebrow">The Wheel Analogy</div>
             <h2>Logits → <span class="accent">spinning wheel slices</span></h2>
@@ -1133,7 +1141,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Top-K vs Top-P (Nucleus) Sampling" data-notes="Even with a normal temperature, a huge vocabulary has tens of thousands of tiny junk slivers that can still ruin a sentence if they add up. Top-K tries to fix this by keeping a rigid count—like only the top 3 slices. The problem is it's inflexible: when the model is already dead-certain on one word, Top-K still forces two weak runners-up onto the wheel; when ten great synonyms tie, Top-K chops seven of them off. Top-P is smarter: it keeps only the top likely words that fill most of the wheel and sweeps the long tail into the trash. And in production, tune temperature OR top_p—never both at once.">
+        <section class="slide visual-slide" data-title="Top-K vs Top-P (Nucleus) Sampling" data-notes="Even with a normal temperature, a huge vocabulary has tens of thousands of tiny junk slivers that can still ruin a sentence if they add up. Top-K tries to fix this by keeping a rigid count, like only the top 3 slices. The problem is it's inflexible: when the model is already dead-certain on one word, Top-K still forces two weak runners-up onto the wheel; when ten great synonyms tie, Top-K chops seven of them off. Top-P is smarter: it keeps only the top likely words that fill most of the wheel and sweeps the long tail into the trash. And in production, we tune temperature OR top_p, never both at once.">
           <div class="slide-copy">
             <div class="eyebrow">Tail Truncation</div>
             <h2><span class="accent">Top-K</span> (count) vs. <span class="accent">Top-P</span> (probability bucket)</h2>
@@ -1180,7 +1188,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Penalties, Stop Sequences & GPU Seed Caveat" data-notes="Beyond temperature and top_p, Application Programming Interfaces (APIs) expose three other controls that often surprise developers. Frequency penalty docks a token's score each time it already appeared, while presence penalty docks it once if it appeared at all—never crank these up on JavaScript Object Notation (JSON) or code, because repeated keys and closing braces get suppressed! Stop sequences halt generation the instant the model outputs a delimiter like </tool>, saving latency and keeping agent steps clean.&#10;&#10;Finally, teams often assume seed plus temperature=0 guarantees bitwise-identical replies forever. Because GPU floating-point addition isn't associative across changing concurrent batch sizes or Mixture-of-Experts (MoE) routing, near-tie logits can still occasionally flip.">
+        <section class="slide visual-slide" data-title="Penalties, Stop Sequences & GPU Seed Caveat" data-notes="Beyond temperature and top_p, Application Programming Interfaces (APIs) expose three other controls that often surprise developers. Frequency penalty docks a token's score each time it already appeared, while presence penalty docks it once if it appeared at all—we shouldn't crank these up on JavaScript Object Notation (JSON) or code, because repeated keys and closing braces get suppressed! Stop sequences halt generation the instant the model outputs a delimiter like </tool>, saving latency and keeping agent steps clean.&#10;&#10;Finally, teams often assume seed plus temperature=0 guarantees bitwise-identical replies forever. Because GPU floating-point addition isn't associative across changing concurrent batch sizes or Mixture-of-Experts (MoE) routing, near-tie logits can still occasionally flip.">
           <div class="slide-copy">
             <div class="eyebrow">Decode Controls</div>
             <h2>Penalties, stop sequences &amp; <span class="accent">the seed caveat</span></h2>
@@ -1210,7 +1218,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Why T=0 Isn't 100% Deterministic & Beam Search vs Sampling" data-notes="Teams are often shocked when temperature=0 still returns two slightly different outputs on back-to-back API calls. Think of splitting a dinner bill where rounding a penny depends on what order you add the items: in GPU 16-bit Floating-Point (FP16) and Brain Floating-Point 16 (BF16) math, (a + b) + c does not strictly equal a + (b + c). On shared servers using continuous batching, your request gets grouped with a changing crowd every millisecond, shifting Compute Unified Device Architecture (CUDA) addition order and occasionally flipping razor-thin ties.&#10;&#10;Second, MoE routing can shift tie-breaks under load—which is why providers expose seed alongside system_fingerprint. And why don't chat Large Language Models (LLMs) use Beam Search? Beam Search is like playing chess only picking the safest textbook move—great for short translation, but stiff and repetitive in open conversation.">
+        <section class="slide visual-slide" data-title="Why T=0 Isn't 100% Deterministic & Beam Search vs Sampling" data-notes="Teams are often shocked when temperature=0 still returns two slightly different outputs on back-to-back API calls. We can think of splitting a dinner bill where rounding a penny depends on what order we add the items: in GPU 16-bit Floating-Point (FP16) and Brain Floating-Point 16 (BF16) math, (a + b) + c does not strictly equal a + (b + c). On shared servers using continuous batching, our request gets grouped with a changing crowd every millisecond, shifting Compute Unified Device Architecture (CUDA) addition order and occasionally flipping razor-thin ties.&#10;&#10;Second, MoE routing can shift tie-breaks under load, which is why providers expose seed alongside system_fingerprint. And why don't chat Large Language Models (LLMs) use Beam Search? Beam Search is like playing chess only picking the safest textbook move—great for short translation, but stiff and repetitive in open conversation.">
           <div class="slide-copy">
             <div class="eyebrow">Determinism &amp; Search</div>
             <h2>Why <span class="accent">T = 0 still drifts</span> &amp; why chat skips Beam Search</h2>
@@ -1240,7 +1248,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Autoregressive Decode Loop & Streaming Illusion" data-notes="Why does reading a 500-token prompt happen almost instantly while writing a 500-token reply takes several seconds? Reading the prompt—called prefill—is like scanning a whole page with your eyes in parallel. Writing the reply—decoding—is strictly one word at a time: token t+1 cannot start until the previous token is drawn from the spinning wheel. Turning on stream=True (Server-Sent Events) is like a restaurant chef serving one dish as soon as it's plated instead of making you wait for the whole banquet—total cooking time is identical, but wait-to-first-bite feels instant.">
+        <section class="slide visual-slide" data-title="Autoregressive Decode Loop & Streaming Illusion" data-notes="Why does reading a 500-token prompt happen almost instantly while writing a 500-token reply takes several seconds? Reading the prompt, called prefill, is like scanning a whole page with our eyes in parallel. Writing the reply, decoding, is strictly one word at a time: token t+1 cannot start until the previous token is drawn from the spinning wheel. Turning on stream=True (Server-Sent Events) is like a restaurant chef serving one dish as soon as it's plated instead of making us wait for the whole banquet—total cooking time is identical, but wait-to-first-bite feels instant.">
           <div class="slide-copy">
             <div class="eyebrow">Sequential Cost</div>
             <h2>1 forward pass = 1 token. <span class="accent">Streaming hides latency.</span></h2>
@@ -1293,7 +1301,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Root Causes of Hallucinations" data-notes="Think of a hallucinating LLM as a confident improv actor on stage without an encyclopedia—its goal is keeping the scene flowing smoothly, not checking facts. Here are the 4 root causes behind hallucinations:&#10;&#10;1. Fluency Over Truth: models are trained to predict the most likely next token, so confident prose does not mean factual accuracy.&#10;&#10;2. Cutoffs &amp; Long Tail: private company policies, recent events after the training cutoff, and rare facts simply aren't in the weights.&#10;&#10;3. Missing Abstention: base models are rarely rewarded for saying 'I don't know,' so they guess instead of pausing.&#10;&#10;4. Sycophancy &amp; Noise: leading user questions or messy search snippets nudge the model to invent believable-sounding justifications.">
+        <section class="slide visual-slide" data-title="Root Causes of Hallucinations" data-notes="We can think of a hallucinating LLM as a confident improv actor on stage without an encyclopedia—its goal is keeping the scene flowing smoothly, not checking facts. Here are the 4 root causes behind hallucinations:&#10;&#10;1. Fluency Over Truth: models are trained to predict the most likely next token, so confident prose does not mean factual accuracy.&#10;&#10;2. Cutoffs &amp; Long Tail: private company policies, recent events after the training cutoff, and rare facts simply aren't in the weights.&#10;&#10;3. Missing Abstention: base models are rarely rewarded for saying 'I don't know,' so they guess instead of pausing.&#10;&#10;4. Sycophancy &amp; Noise: leading user questions or messy search snippets nudge the model to invent believable-sounding justifications.">
           <div class="slide-copy">
             <div class="eyebrow">Why Models Confabulate</div>
             <h2>4 root causes of <span class="accent">LLM hallucinations</span></h2>
@@ -1323,7 +1331,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do you put it into production safely? Never ask the improv actor to fact-check their own lines. Put a simple rule-based fact-checker offstage. Our 3-step verifier requires a document ID and quote, checks whether that exact quote appears inside the source text, and blocks any made-up citation before the user ever sees it.">
+        <section class="slide visual-slide" data-title="Separating Probabilistic Generation from Deterministic Verification" data-notes="If the model is a brilliant improv actor, how do we put it into production safely? We never ask the improv actor to fact-check their own lines—we put a simple rule-based fact-checker offstage. Our 3-step verifier requires a document ID and quote, checks whether that exact quote appears inside the source text, and blocks any made-up citation before the user ever sees it.">
           <div class="slide-copy">
             <div class="eyebrow">Live Verifier Sandbox</div>
             <h2>Never let AI <span class="accent">fact-check itself</span></h2>
@@ -1343,17 +1351,17 @@
             </div>
             <div style="font-size:0.8rem;color:#9fb0c8;"><strong>Source Doc #104:</strong> &quot;Refunds are approved within 14 days of purchase with a receipt.&quot;</div>
             <div style="padding:0.55rem 0.72rem;border-radius:9px;background:#101b2c;border:1px solid #2b3c54;font-size:0.83rem;color:#e8f0fa;" id="verify-ai-out">
-              <strong>AI Draft:</strong> &quot;You can get a refund within 14 days.&quot; · <strong>Quote:</strong> &quot;approved within 14 days&quot;
+              <strong>AI Draft:</strong> &quot;We can get a refund within 14 days.&quot; · <strong>Quote:</strong> &quot;approved within 14 days&quot;
             </div>
             <div class="sandbox-readout" id="verify-result">PASS ✅ — Exact quote found in Doc #104. Safe to show user!</div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Safe Decoding Presets by Task" data-notes="Now let's translate decoding theory into practical defaults you can copy into production configs. For strict structured extraction, classification, and tool calls, lock temperature to 0.0, keep top_p at 1.0, and leave penalties at 0.0 so JSON syntax never gets penalized. For grounded Retrieval-Augmented Generation (RAG) question answering, use temperature 0.1 to 0.2 alongside explicit abstention rules and citation verification. For code generation, keep temperature between 0.0 and 0.2 and pipe outputs straight into a compiler or unit-test runner. Reserve higher temperatures like 0.7 to 0.9—or top_p 0.95—strictly for brainstorming and creative copywriting where diversity adds value.">
+        <section class="slide visual-slide" data-title="Safe Decoding Presets by Task" data-notes="Now let's translate decoding theory into practical defaults we can copy into production configs. For strict structured extraction, classification, and tool calls, we lock temperature to 0.0, keep top_p at 1.0, and leave penalties at 0.0 so JSON syntax never gets penalized. For grounded Retrieval-Augmented Generation (RAG) question answering, we use temperature 0.1 to 0.2 alongside explicit abstention rules and citation verification. For code generation, we keep temperature between 0.0 and 0.2 and pipe outputs straight into a compiler or unit-test runner. And we reserve higher temperatures like 0.7 to 0.9, or top_p 0.95, strictly for brainstorming and creative copywriting where diversity adds value.">
           <div class="slide-copy">
             <div class="eyebrow">Production Presets</div>
             <h2>Decoding recipes by <span class="accent">workload type</span></h2>
-            <p class="lede">Match sampling variance to your error tolerance—keep deterministic tasks tight and creative tasks bounded.</p>
+            <p class="lede">Match sampling variance to our error tolerance—keep deterministic tasks tight and creative tasks bounded.</p>
           </div>
           <div class="flow-vertical">
             <div class="flow-step"><strong>JSON &amp; Tool Calling</strong><span><code>T = 0.0</code>, <code>top_p = 1.0</code>, <code>penalties = 0</code> + Pydantic schema</span></div>
@@ -1393,7 +1401,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Sandbox: Sampling Variance Simulator" data-notes="Watch sampling variance happen live here. Suppose a messy support email doesn't mention an order total, and we run it 10 times. At T=0.0, all 10 runs safely return null. Crank Temperature to 1.2 and half the runs—5 out of 10—invent fake dollar amounts! Even tightening to Top-P=0.3 still leaves 9 safe and 1 drift, proving why data extraction belongs at T=0.0.">
+        <section class="slide visual-slide" data-title="Live Sandbox: Sampling Variance Simulator" data-notes="Let's watch sampling variance happen live here. Suppose a messy support email doesn't mention an order total, and we run it 10 times. At T=0.0, all 10 runs safely return null. Crank Temperature to 1.2 and half the runs, 5 out of 10, invent fake dollar amounts! Even tightening to Top-P=0.3 still leaves 9 safe and 1 drift, proving why data extraction belongs at T=0.0.">
           <div class="slide-copy">
             <div class="eyebrow">Live Variance Sandbox</div>
             <h2>Test <span class="accent">10 runs live</span> on a tricky email</h2>
@@ -1416,7 +1424,7 @@
           </div>
         </section>
 
-        <section class="slide" data-title="Senior Interview Q&A: Decoding & Hallucinations" data-notes="Here are three senior-level interview questions on decoding and hallucination control, with crisp 60-second answers.&#10;&#10;Question 1: Explain Temperature vs. Top-K vs. Top-P. Temperature scales scores before Softmax—low values sharpen the top choice, while high values flatten the wheel for variety. Top-K keeps a fixed number of top tokens regardless of confidence. Top-P keeps the smallest group of top tokens needed to fill a target probability budget, shrinking to one word when confident and widening when good options tie.&#10;&#10;Question 2: Why does prompting 'do not hallucinate' fail? An LLM predicts likely next tokens rather than querying a truth table; negative instructions add tokens without supplying missing facts.&#10;&#10;Question 3: How do you catch hallucinations in high-stakes workflows? Never rely on prompt wording alone: ground inputs with permission-filtered RAG, force structured JSON schemas with an explicit 'unverified' escape hatch, verify exact quotes and IDs in code, delegate math or Structured Query Language (SQL) to real tools, and gate irreversible writes behind human approval.">
+        <section class="slide" data-title="Senior Interview Q&A: Decoding & Hallucinations" data-notes="Here are three senior-level interview questions on decoding and hallucination control, with crisp 60-second answers.&#10;&#10;Question 1: Explain Temperature vs. Top-K vs. Top-P. Temperature scales scores before Softmax—low values sharpen the top choice, while high values flatten the wheel for variety. Top-K keeps a fixed number of top tokens regardless of confidence. Top-P keeps the smallest group of top tokens needed to fill a target probability budget, shrinking to one word when confident and widening when good options tie.&#10;&#10;Question 2: Why does prompting 'do not hallucinate' fail? An LLM predicts likely next tokens rather than querying a truth table; negative instructions add tokens without supplying missing facts.&#10;&#10;Question 3: How do we catch hallucinations in high-stakes workflows? We never rely on prompt wording alone: we ground inputs with permission-filtered RAG, force structured JSON schemas with an explicit 'unverified' escape hatch, verify exact quotes and IDs in code, delegate math or Structured Query Language (SQL) to real tools, and gate irreversible writes behind human approval.">
           <div class="eyebrow">Senior Interview Q&amp;A</div>
           <h2>3 real interview questions &amp; <span class="accent">60-second answers</span></h2>
           <p class="lede">Articulate sampling math cleanly and show why hallucination prevention is an architecture problem, not a prompt tweak.</p>
@@ -1433,17 +1441,17 @@
             </div>
             <div class="compare-card">
               <span class="compare-tag">Q3 · High-Stakes Defense</span>
-              <h3>How do you mitigate &amp; catch hallucinations architecturally?</h3>
+              <h3>How do we mitigate &amp; catch hallucinations architecturally?</h3>
               <p>Grounded checks slash unverified claims rather than guaranteeing 100% elimination: use ACL-filtered RAG, schemas with an explicit <code>&quot;unverified&quot;</code> enum, verbatim <code>quote + doc_id</code> checks, deterministic tools, and HITL gates.</p>
             </div>
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's wrap up. Every generated token comes from turning raw logits into spinning-wheel slices via Softmax, dialing the Temperature surprise knob, pruning the tail with a Top-P bucket, and running one sequential pass per output token. Tune temperature or top_p—never both—and remember that hallucinations come from a fluent improv actor guessing without an encyclopedia. Ground responses in real data and verify every critical claim in deterministic code. Up next, if you want to see how GPU memory, context budgets, and per-token billing work at scale, watch our video on Context Windows, Key-Value (KV) Cache &amp; LLM Unit Economics.">
+        <section class="slide visual-slide" data-title="Summary & Where to Go Next" data-notes="Let's wrap up. Every generated token comes from turning raw logits into spinning-wheel slices via Softmax, dialing the Temperature surprise knob, pruning the tail with a Top-P bucket, and running one sequential pass per output token. We tune temperature or top_p, never both, and remember that hallucinations come from a fluent improv actor guessing without an encyclopedia. We ground responses in real data and verify every critical claim in deterministic code. Up next, if we want to see how GPU memory, context budgets, and per-token billing work at scale, we can check out our video on Context Windows, Key-Value (KV) Cache &amp; LLM Unit Economics.">
           <div class="slide-copy">
             <div class="eyebrow">Key Takeaways</div>
             <h2>Sampling &amp; checks clear. <span class="accent">Stop guesses with rules.</span></h2>
-            <p class="lede">You now understand logit math, sampler trade-offs, sequential decode cost, and code-level hallucination defenses.</p>
+            <p class="lede">We now understand logit math, sampler trade-offs, sequential decode cost, and code-level hallucination defenses.</p>
             <p class="closing-note">Watch next: Context Windows, GPU KV Cache, Prefix Caching &amp; LLM Unit Economics.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#llm">Practice in Web Sandbox →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a></div>
           </div>
@@ -1490,8 +1498,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1512,7 +1526,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"03-decoding-sampling-and-hallucinations.html","ytTitle":"Temperature, Top-P & Hallucinations: How LLMs Actually Pick Every Word","bullets":["Worked Softmax logit math with real numbers","Temperature vs. Top-K vs. Top-P (nucleus sampling)","Why seed & batching still cause tiny variance","Root causes of hallucinations & code-side verification","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"03-decoding-sampling-and-hallucinations.html","ytTitle":"How LLMs Pick Every Word (and Why They Hallucinate)","bullets":["Worked Softmax logit math with real numbers","Temperature vs. Top-K vs. Top-P (nucleus sampling)","Why seed & batching still cause tiny variance","Root causes of hallucinations & code-side verification","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1537,6 +1551,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1659,7 +1703,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1699,7 +1743,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }

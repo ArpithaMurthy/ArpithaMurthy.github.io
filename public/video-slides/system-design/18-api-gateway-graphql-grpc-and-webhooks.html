@@ -306,6 +306,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -849,7 +857,7 @@
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
         <!-- SLIDE 1 -->
-        <section class="slide active title-slide visual-slide" data-title="API Gateway, GraphQL, gRPC &amp; Webhooks" data-notes="Every modern app lives at the mercy of how its Application Programming Interfaces (APIs) talk across the edge and inside the datacenter. Choose the wrong protocol or pagination query, and a single harmless mobile feed screen can fire five hundred database queries per page load or choke your Central Processing Unit (CPU) parsing megabytes of verbose JavaScript Object Notation (JSON). In this session, we trace the complete lifecycle of production API design: how an API Gateway handles Transport Layer Security (TLS), authentication, rate limiting, and Backends-for-Frontends; when to choose Representational State Transfer (REST), Google Remote Procedure Call (gRPC) Protobuf binary streams, or GraphQL with DataLoader and query-cost guards; why Structured Query Language (SQL) OFFSET pagination collapses at depth while cursor keyset pagination flies; and how to deliver millions of replay-safe Hash-based Message Authentication Code with Secure Hash Algorithm 256 (HMAC-SHA256) webhooks without blocking your core queues.">
+        <section class="slide active title-slide visual-slide" data-title="API Gateway, GraphQL, gRPC &amp; Webhooks" data-notes="Every modern app lives at the mercy of how its Application Programming Interfaces (APIs) talk across the edge and inside the datacenter. If we choose the wrong protocol or pagination query, a single harmless mobile feed screen can fire five hundred database queries per page load or choke our Central Processing Unit (CPU) parsing megabytes of verbose JavaScript Object Notation (JSON). In this session, we trace the complete lifecycle of production API design: how an API Gateway handles Transport Layer Security (TLS), authentication, rate limiting, and Backends-for-Frontends; when to choose Representational State Transfer (REST), Google Remote Procedure Call (gRPC) Protobuf binary streams, or GraphQL with DataLoader and query-cost guards; why Structured Query Language (SQL) OFFSET pagination collapses at depth while cursor keyset pagination flies; and how to deliver millions of replay-safe Hash-based Message Authentication Code with Secure Hash Algorithm 256 (HMAC-SHA256) webhooks without blocking our core queues.">
           <div class="slide-copy">
             <div class="eyebrow">SYSTEM DESIGN</div>
           <h1>API Gateway, <span class="accent">GraphQL, gRPC</span> &amp; Webhooks</h1>
@@ -907,7 +915,7 @@
         </section>
 
         <!-- SLIDE 2 -->
-        <section class="slide cinematic-slide" data-title="Outage Story: Deep OFFSET &amp; N+1 Stampede" data-notes="Consider a real-world API meltdown that hits fast-growing platforms right after a mobile redesign. The mobile team ships a shiny activity feed backed by a newly added GraphQL endpoint and standard SQL OFFSET pagination. Within an hour, two hidden bugs collide.&#10;&#10;First, scrolling deep into the feed triggers OFFSET 50,000 in Postgres—forcing the database to scan and discard fifty thousand index rows on every scroll. Worse, an unthrottled nested query lets a scraper request user, posts, comments, and author recursively, firing hundreds of N+1 SQL queries per request. The gateway threads saturate, database Input/Output Operations Per Second (IOPS) hits 100%, and even login requests time out.">
+        <section class="slide cinematic-slide" data-title="Outage Story: Deep OFFSET &amp; N+1 Stampede" data-notes="Let's consider a real-world API meltdown that hits fast-growing platforms right after a mobile redesign. The mobile team ships a shiny activity feed backed by a newly added GraphQL endpoint and standard SQL OFFSET pagination. Within an hour, two hidden bugs collide.&#10;&#10;First, scrolling deep into the feed triggers OFFSET 50,000 in Postgres—forcing the database to scan and discard fifty thousand index rows on every scroll. Worse, an unthrottled nested query lets a scraper request user, posts, comments, and author recursively, firing hundreds of N+1 SQL queries per request. The gateway threads saturate, database Input/Output Operations Per Second (IOPS) hits 100%, and even login requests time out.">
           <div class="cinematic-heading">
             <div class="eyebrow">Real Outage Anatomy</div>
             <h1>Deep <span class="rose">OFFSET</span> + N+1 queries melt the database behind one endpoint.</h1>
@@ -955,14 +963,14 @@
         </section>
 
         <!-- SLIDE 3 -->
-        <section class="slide visual-slide" data-title="Analogy: Hotel Concierge &amp; Diplomatic Couriers" data-notes="Think of a busy luxury hotel to separate external edge protocols from internal service communication. At the front door stands the concierge—your API Gateway. Guests speak all kinds of messy languages and arrive at unpredictable hours; the concierge checks their room key, turns away crashers, packs their requested brochure cleanly, and hides the messy kitchen and laundry corridors behind staff doors. Behind those doors, hotel staff do not recite polite JSON paragraphs to each other—they pass tight shorthand codes over walkie-talkies, just like gRPC and Protobuf inside a datacenter.&#10;&#10;Meanwhile, if a guest asks to be notified whenever their package arrives rather than asking at the desk every five minutes, the concierge pushes a signed webhook alert.">
+        <section class="slide visual-slide" data-title="Analogy: Hotel Concierge &amp; Diplomatic Couriers" data-notes="Let's think of a busy luxury hotel to separate external edge protocols from internal service communication. At the front door stands the concierge, our API Gateway. Guests speak all kinds of messy languages and arrive at unpredictable hours; the concierge checks their room key, turns away crashers, packs their requested brochure cleanly, and hides the messy kitchen and laundry corridors behind staff doors. Behind those doors, hotel staff do not recite polite JSON paragraphs to each other, they pass tight shorthand codes over walkie-talkies, just like gRPC and Protobuf inside a datacenter.&#10;&#10;Meanwhile, if a guest asks to be notified whenever their package arrives rather than asking at the desk every five minutes, the concierge pushes a signed webhook alert.">
           <div class="slide-copy">
             <div class="eyebrow">Everyday Analogy</div>
             <h2>The <span class="accent">Hotel Concierge</span> &amp; Backstage Shorthand</h2>
             <p class="lede">Guests talk to one strict front-desk concierge (API Gateway), while internal staff coordinate using ultra-fast shorthand (gRPC).</p>
             <ul class="takeaway-list">
               <li><strong>Concierge (API Gateway):</strong> Checks badges (JWT), stops spam (rate limits), and shapes responses.</li>
-              <li><strong>Staff shorthand (gRPC):</strong> Compact binary contracts over HTTP/2 inside your private VPC.</li>
+              <li><strong>Staff shorthand (gRPC):</strong> Compact binary contracts over HTTP/2 inside our private VPC.</li>
               <li><strong>Package alert (Webhook):</strong> Outbound signed callback when an async job actually finishes.</li>
             </ul>
           </div>
@@ -1003,7 +1011,7 @@
         </section>
 
         <!-- SLIDE 4 -->
-        <section class="slide visual-slide" data-title="API Gateway Core Responsibilities" data-notes="Putting TLS termination, JSON Web Token (JWT) verification, and rate limiting inside every single microservice duplicates security logic and guarantees configuration drift across teams. Instead, centralize cross-cutting edge concerns inside a stateless API Gateway tier like Envoy, Kong, or Amazon Web Services (AWS) API Gateway. Incoming requests terminate TLS once at the edge, verify signed JWT tokens locally using cached JSON Web Key Set (JWKS) public keys without hitting the auth database on every call, enforce distributed Redis token-bucket or sliding-window rate limits per tenant Internet Protocol (IP) or API key, strip spoofable internal headers, and emit uniform trace IDs before routing upstream.">
+        <section class="slide visual-slide" data-title="API Gateway Core Responsibilities" data-notes="Putting TLS termination, JSON Web Token (JWT) verification, and rate limiting inside every single microservice duplicates security logic and guarantees configuration drift across teams. Instead, we centralize cross-cutting edge concerns inside a stateless API Gateway tier like Envoy, Kong, or Amazon Web Services (AWS) API Gateway. Incoming requests terminate TLS once at the edge, verify signed JWT tokens locally using cached JSON Web Key Set (JWKS) public keys without hitting the auth database on every call, enforce distributed Redis token-bucket or sliding-window rate limits per tenant Internet Protocol (IP) or API key, strip spoofable internal headers, and emit uniform trace IDs before routing upstream.">
           <div class="slide-copy">
             <div class="eyebrow">Edge Control Plane</div>
             <h2>What Every <span class="cool">API Gateway</span> Handles Once</h2>
@@ -1050,7 +1058,7 @@
         </section>
 
         <!-- SLIDE 5 -->
-        <section class="slide" data-title="REST+JSON vs. gRPC vs. GraphQL" data-notes="Choosing between REST, gRPC, and GraphQL is not a religious debate—it is matching wire physics to who owns the client. Public third-party APIs thrive on REST over Hypertext Transfer Protocol (HTTP) with JSON because curl works out of the box, HTTP GET responses cache effortlessly in Content Delivery Networks (CDNs), and every language parses JSON natively. Internal service-to-service meshes thrive on gRPC: strictly typed Protobuf binary schemas, compact payloads three to five times smaller than JSON, and native HTTP/2 multiplexing with bidirectional streaming. GraphQL shines when complex web and mobile User Interfaces (UIs) aggregate fields across many entities in a single round trip without over-fetching—provided you defend the server against query bombs.">
+        <section class="slide" data-title="REST+JSON vs. gRPC vs. GraphQL" data-notes="Choosing between REST, gRPC, and GraphQL is not a religious debate, it is matching wire physics to who owns the client. Public third-party APIs thrive on REST over Hypertext Transfer Protocol (HTTP) with JSON because curl works out of the box, HTTP GET responses cache effortlessly in Content Delivery Networks (CDNs), and every language parses JSON natively. Internal service-to-service meshes thrive on gRPC: strictly typed Protobuf binary schemas, compact payloads three to five times smaller than JSON, and native HTTP/2 multiplexing with bidirectional streaming. GraphQL shines when complex web and mobile User Interfaces (UIs) aggregate fields across many entities in a single round trip without over-fetching, provided we defend the server against query bombs.">
           <div class="eyebrow">Protocol Selection</div>
           <h2>REST+JSON vs. <span class="cool">gRPC</span> vs. <span class="accent">GraphQL</span></h2>
           <div class="compare-grid">
@@ -1073,7 +1081,7 @@
         </section>
 
         <!-- SLIDE 6 -->
-        <section class="slide visual-slide" data-title="Inside gRPC: Protobuf Binary &amp; HTTP/2 Streams" data-notes="Why is gRPC dramatically faster than REST JSON for internal microservices?&#10;&#10;First, look at serialization. JSON repeats every field name as Unicode Transformation Format 8-bit (UTF-8) text on every single message, and formats numbers as American Standard Code for Information Interchange (ASCII) strings. Protobuf strips field names completely, replacing each with a one-byte field tag plus wire type, and packs integers using compact Varint bytes. On our charge request payload, wire size drops from fifty-three UTF-8 bytes down to just eleven bytes—4.8 times smaller—and serialization CPU drops dramatically.&#10;&#10;Second, gRPC runs over HTTP/2, multiplexing hundreds of concurrent Remote Procedure Call (RPC) calls and bidirectional streams across one persistent Transmission Control Protocol (TCP) connection without head-of-line blocking at the HTTP layer.">
+        <section class="slide visual-slide" data-title="Inside gRPC: Protobuf Binary &amp; HTTP/2 Streams" data-notes="Why is gRPC dramatically faster than REST JSON for internal microservices?&#10;&#10;First, let's look at serialization. JSON repeats every field name as Unicode Transformation Format 8-bit (UTF-8) text on every single message, and formats numbers as American Standard Code for Information Interchange (ASCII) strings. Protobuf strips field names completely, replacing each with a one-byte field tag plus wire type, and packs integers using compact Varint bytes. On our charge request payload, wire size drops from fifty-three UTF-8 bytes down to just eleven bytes, 4.8 times smaller, and serialization CPU drops dramatically.&#10;&#10;Second, gRPC runs over HTTP/2, multiplexing hundreds of concurrent Remote Procedure Call (RPC) calls and bidirectional streams across one persistent Transmission Control Protocol (TCP) connection without head-of-line blocking at the HTTP layer.">
           <div class="slide-copy">
             <div class="eyebrow">Wire Efficiency</div>
             <h2>Why <span class="cool">Protobuf + HTTP/2</span> Dominates Internal RPC</h2>
@@ -1097,7 +1105,7 @@
         </section>
 
         <!-- SLIDE 7 -->
-        <section class="slide visual-slide" data-title="GraphQL Defense: DataLoader &amp; Cost Guards" data-notes="If you adopt GraphQL, two production defenses are mandatory before shipping to real users.&#10;&#10;First, cure the N+1 resolver trap using DataLoader. When a feed returns fifty posts, naive resolvers fire fifty separate SQL queries for each post author. DataLoader wraps those lookups inside a single event-loop tick, deduplicates author IDs, and executes one batched WHERE id IN query.&#10;&#10;Second, defend against malicious or buggy nested queries—such as asking for friends of friends five levels deep, which explodes into millions of rows. Enforce strict max query depth, assign cost weights to list fields, and reject expensive Abstract Syntax Trees (ASTs) before any resolver runs.">
+        <section class="slide visual-slide" data-title="GraphQL Defense: DataLoader &amp; Cost Guards" data-notes="If we adopt GraphQL, two production defenses are mandatory before shipping to real users.&#10;&#10;First, we cure the N+1 resolver trap using DataLoader. When a feed returns fifty posts, naive resolvers fire fifty separate SQL queries for each post author. DataLoader wraps those lookups inside a single event-loop tick, deduplicates author IDs, and executes one batched WHERE id IN query.&#10;&#10;Second, we defend against malicious or buggy nested queries—such as asking for friends of friends five levels deep, which explodes into millions of rows. We enforce strict max query depth, assign cost weights to list fields, and reject expensive Abstract Syntax Trees (ASTs) before any resolver runs.">
           <div class="slide-copy">
             <div class="eyebrow">GraphQL Production Hardening</div>
             <h2>Defeat N+1 with <span class="accent">DataLoader</span> &amp; <span class="rose">Cost Caps</span></h2>
@@ -1147,7 +1155,7 @@
         </section>
 
         <!-- SLIDE 8 -->
-        <section class="slide visual-slide" data-title="Cursor Keyset Pagination vs. Broken OFFSET" data-notes="Why does SQL OFFSET pagination degrade steadily until it crashes large feeds? When you run OFFSET 1,000,000 LIMIT 20, the database cannot teleport directly to row one million—it has to walk through one million and twenty index entries, count them, discard the first million, and return twenty. Even worse, if new posts are inserted while the user scrolls, rows shift downward and the user sees duplicate items on the next page. Cursor keyset pagination fixes both bugs cleanly. Encode the last seen tuple—typically timestamp and tie-breaker ID—into an opaque Base64 cursor, and filter with WHERE created_at, id less than cursor. The B-tree index jumps straight to the exact slice in constant O(log N) time with zero duplicates.">
+        <section class="slide visual-slide" data-title="Cursor Keyset Pagination vs. Broken OFFSET" data-notes="Why does SQL OFFSET pagination degrade steadily until it crashes large feeds? When we run OFFSET 1,000,000 LIMIT 20, the database cannot teleport directly to row one million—it has to walk through one million and twenty index entries, count them, discard the first million, and return twenty. Even worse, if new posts are inserted while the user scrolls, rows shift downward and the user sees duplicate items on the next page. Cursor keyset pagination fixes both bugs cleanly. We encode the last seen tuple, typically timestamp and tie-breaker ID, into an opaque Base64 cursor, and filter with WHERE created_at, id less than cursor. The B-tree index jumps straight to the exact slice in constant O(log N) time with zero duplicates.">
           <div class="slide-copy">
             <div class="eyebrow">Database Scaling</div>
             <h2>Why <span class="rose">OFFSET</span> Breaks — Use <span class="cool">Keyset Cursors</span></h2>
@@ -1232,11 +1240,11 @@
         </section>
 
         <!-- SLIDE 10 -->
-        <section class="slide cinematic-slide" data-title="Reliable Webhook Delivery Architecture" data-notes="Webhooks reverse the API arrow: your backend pushes real-time events like payment succeeded over HTTP POST to customer-hosted Uniform Resource Locators (URLs). That introduces a dangerous dependency—customers run slow, flaky, or broken servers! Never send webhooks synchronously inside an API request or transaction. Write the event atomically to a local Transactional Outbox, hand it to an asynchronous queue and delivery worker pool with per-tenant concurrency caps so one dead customer endpoint cannot block healthy tenants, enforce strict five-second timeouts, and require receivers to verify the signature and return HTTP 200 immediately before running slow business work.">
+        <section class="slide cinematic-slide" data-title="Reliable Webhook Delivery Architecture" data-notes="Webhooks reverse the API arrow: our backend pushes real-time events like payment succeeded over HTTP POST to customer-hosted Uniform Resource Locators (URLs). That introduces a dangerous dependency—customers run slow, flaky, or broken servers! We never want to send webhooks synchronously inside an API request or transaction. Instead, we write the event atomically to a local Transactional Outbox, hand it to an asynchronous queue and delivery worker pool with per-tenant concurrency caps so one dead customer endpoint cannot block healthy tenants, enforce strict five-second timeouts, and require receivers to verify the signature and return HTTP 200 immediately before running slow business work.">
           <div class="cinematic-heading">
             <div class="eyebrow">Outbound Event Push</div>
             <h1>Deliver <span class="accent">Webhooks</span> Asynchronously with Per-Tenant Queues</h1>
-            <p class="lede">Slow customer receivers must never stall your core transactions—decouple with an Outbox, per-customer circuit breakers, and fast 200 acks.</p>
+            <p class="lede">Slow customer receivers must never stall our core transactions—decouple with an Outbox, per-customer circuit breakers, and fast 200 acks.</p>
           </div>
           <figure class="cinematic-scene" aria-label="Webhooks guarantee at-least-once delivery—receivers must return 200 immediately and deduplicate by event ID.">
             <svg viewBox="0 0 920 285" role="img" aria-label="Reliable webhook pipeline from Outbox to Dispatcher Queue to Customer Receiver with retry queue">
@@ -1282,7 +1290,7 @@
         </section>
 
         <!-- SLIDE 11 -->
-        <section class="slide visual-slide" data-title="Code: Replay-Safe HMAC-SHA256 Webhooks" data-notes="How do you prove a webhook genuinely came from Stripe or your billing service and wasn't replayed by an attacker three hours later? Sign the concatenation of the Unix timestamp and the raw request body using HMAC-SHA256 with a shared tenant secret, and ship both in a signature header. On the receiving side, check two things strictly: first, verify the timestamp is within a tight five-minute freshness window to defeat replay attacks; second, compute the expected HMAC over the exact raw bytes and compare digests using a constant-time equality function like timingSafeEqual to stop timing side-channel leaks.">
+        <section class="slide visual-slide" data-title="Code: Replay-Safe HMAC-SHA256 Webhooks" data-notes="How do we prove a webhook genuinely came from Stripe or our billing service and wasn't replayed by an attacker three hours later? We sign the concatenation of the Unix timestamp and the raw request body using HMAC-SHA256 with a shared tenant secret, and ship both in a signature header. On the receiving side, we check two things strictly: first, we verify the timestamp is within a tight five-minute freshness window to defeat replay attacks; second, we compute the expected HMAC over the exact raw bytes and compare digests using a constant-time equality function like timingSafeEqual to stop timing side-channel leaks.">
           <div class="slide-copy">
             <div class="eyebrow">Cryptographic Verification</div>
             <h2>Replay-Safe <span class="accent">HMAC-SHA256</span> Signatures</h2>
@@ -1306,7 +1314,7 @@
         </section>
 
         <!-- SLIDE 12 -->
-        <section class="slide" data-title="API Evolution, Versioning &amp; Rate-Limit Contracts" data-notes="Great APIs stay boring and predictable across years of product changes. Follow four durable contract rules.&#10;&#10;First, evolve schemas additively: add optional fields without renaming or removing existing keys, and in Protobuf never reuse retired field numbers.&#10;&#10;Second, version breaking changes explicitly via URL prefix or version headers with long deprecation windows.&#10;&#10;Third, expose rate-limit status transparently via standard headers like X-RateLimit-Remaining and Retry-After on HTTP 429 responses so well-behaved Software Development Kits (SDKs) back off automatically.&#10;&#10;Fourth, require Idempotency-Key headers on every public create or payment endpoint.">
+        <section class="slide" data-title="API Evolution, Versioning &amp; Rate-Limit Contracts" data-notes="Great APIs stay boring and predictable across years of product changes. Let's follow four durable contract rules.&#10;&#10;First, we evolve schemas additively: we add optional fields without renaming or removing existing keys, and in Protobuf we never reuse retired field numbers.&#10;&#10;Second, we version breaking changes explicitly via URL prefix or version headers with long deprecation windows.&#10;&#10;Third, we expose rate-limit status transparently via standard headers like X-RateLimit-Remaining and Retry-After on HTTP 429 responses so well-behaved Software Development Kits (SDKs) back off automatically.&#10;&#10;Fourth, we require Idempotency-Key headers on every public create or payment endpoint.">
           <div class="eyebrow">Contract Longevity</div>
           <h2>4 Rules for <span class="cool">Zero-Breakage</span> Public APIs</h2>
           <div class="flow-vertical">
@@ -1318,7 +1326,7 @@
         </section>
 
         <!-- SLIDE 13 -->
-        <section class="slide" data-title="Worked Walkthrough: Edge Gateway &amp; Webhook Design" data-notes="Now put these concepts into an engineering design drill. Imagine an international Software-as-a-Service (SaaS) billing platform handling 20,000 internal microservice calls per second and delivering 5 million webhooks per day.&#10;&#10;First, estimate daily internal network bandwidth saved by switching a 240-byte JSON invoice call to a 55-byte Protobuf message.&#10;&#10;Second, write the exact SQL query and composite index for cursor-paginating a tenant's ledger history sorted newest first.&#10;&#10;Third, design a webhook dispatcher that isolates a customer whose endpoint responds in 15 seconds so the other 50,000 healthy customers experience zero delay.">
+        <section class="slide" data-title="Worked Walkthrough: Edge Gateway &amp; Webhook Design" data-notes="Now let's put these concepts into an engineering design drill. Let's imagine an international Software-as-a-Service (SaaS) billing platform handling 20,000 internal microservice calls per second and delivering 5 million webhooks per day.&#10;&#10;First, let's estimate daily internal network bandwidth saved by switching a 240-byte JSON invoice call to a 55-byte Protobuf message.&#10;&#10;Second, we write the exact SQL query and composite index for cursor-paginating a tenant's ledger history sorted newest first.&#10;&#10;Third, we design a webhook dispatcher that isolates a customer whose endpoint responds in 15 seconds so the other 50,000 healthy customers experience zero delay.">
           <div class="eyebrow">Worked Walkthrough</div>
           <h2>Worked Walkthrough: <span class="cool">Optimize Edge Traffic &amp; Webhook Scale</span></h2>
           <div class="lab-card">
@@ -1329,7 +1337,7 @@
         </section>
 
         <!-- SLIDE 14 -->
-        <section class="slide" data-title="Senior Interview Q&amp;A: API Architecture" data-notes="Here are three classic senior-level questions interviewers ask around gateways and APIs.&#10;&#10;First: if gRPC is faster and smaller, why don't we expose raw gRPC to every public browser client? Answer: browsers lack full control over HTTP/2 trailers required by native gRPC, forcing a gRPC-Web translation layer, and public REST+JSON remains far easier to inspect, debug, and cache at standard CDNs.&#10;&#10;Second: how do you stop one malicious GraphQL query from crashing your server? Answer: disable introspection in production if public, enforce static AST depth and complexity cost limits, use persisted query IDs, and back resolvers with DataLoader.&#10;&#10;Third: why must webhook receivers return 200 OK before processing the event? Answer: any work exceeding a three-to-five second timeout triggers sender retries, flooding your receiver with duplicate deliveries.">
+        <section class="slide" data-title="Senior Interview Q&amp;A: API Architecture" data-notes="Here are three classic senior-level questions interviewers ask around gateways and APIs.&#10;&#10;First: if gRPC is faster and smaller, why don't we expose raw gRPC to every public browser client? Answer: browsers lack full control over HTTP/2 trailers required by native gRPC, forcing a gRPC-Web translation layer, and public REST+JSON remains far easier to inspect, debug, and cache at standard CDNs.&#10;&#10;Second: how do we stop one malicious GraphQL query from crashing our server? Answer: we disable introspection in production if public, enforce static AST depth and complexity cost limits, use persisted query IDs, and back resolvers with DataLoader.&#10;&#10;Third: why must webhook receivers return 200 OK before processing the event? Answer: any work exceeding a three-to-five second timeout triggers sender retries, flooding our receiver with duplicate deliveries.">
           <div class="eyebrow">Interview Mastery</div>
           <h2>Senior &amp; Staff Interview Q&amp;A <span class="accent">(60-Second Answers)</span></h2>
           <div class="compare-grid">
@@ -1346,13 +1354,13 @@
             <div class="compare-card">
               <span class="compare-tag">Q3 · Webhook Ack</span>
               <h3>Why return 200 before processing?</h3>
-              <p>Synchronous DB/email work risks exceeding the sender's 5s timeout, triggering duplicate retry storms. Verify HMAC, push to your own queue, and ack <code>200</code> fast.</p>
+              <p>Synchronous DB/email work risks exceeding the sender's 5s timeout, triggering duplicate retry storms. Verify HMAC, push to our own queue, and ack <code>200</code> fast.</p>
             </div>
           </div>
         </section>
 
         <!-- SLIDE 15 -->
-        <section class="slide visual-slide" data-title="Summary: Fast, Safe API Boundaries" data-notes="Great API architecture boils down to choosing the right protocol for each trust boundary. Terminate TLS, JWT checks, and rate limits once at the API Gateway; shape client payloads cleanly with thin BFFs; speak binary gRPC over HTTP/2 inside your private network; guard GraphQL with DataLoader and static query cost limits; replace fragile OFFSET scans with O(log N) keyset cursors; and deliver webhooks asynchronously with replay-safe HMAC-SHA256 signatures. Press N to adapt these narration notes, or jump to our next deep dive on real-time communication with WebSockets, Server-Sent Events (SSE), and Web Real-Time Communication (WebRTC).">
+        <section class="slide visual-slide" data-title="Summary: Fast, Safe API Boundaries" data-notes="Great API architecture boils down to choosing the right protocol for each trust boundary. We terminate TLS, JWT checks, and rate limits once at the API Gateway; shape client payloads cleanly with thin BFFs; speak binary gRPC over HTTP/2 inside our private network; guard GraphQL with DataLoader and static query cost limits; replace fragile OFFSET scans with O(log N) keyset cursors; and deliver webhooks asynchronously with replay-safe HMAC-SHA256 signatures. We can press N to adapt these narration notes, or jump to our next deep dive on real-time communication with WebSockets, Server-Sent Events (SSE), and Web Real-Time Communication (WebRTC).">
           <div class="slide-copy">
             <div class="eyebrow">Takeaway</div>
             <h2>Right protocol <span class="accent">per boundary,</span> zero N+1 traps.</h2>
@@ -1403,8 +1411,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1425,7 +1439,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"18-api-gateway-graphql-grpc-and-webhooks.html","ytTitle":"API Gateway, gRPC vs GraphQL, Cursor Pagination & Webhooks","bullets":["API Gateway responsibilities (TLS, JWKS JWT auth, rate limits & BFF pattern)","REST+JSON vs gRPC (Protobuf + HTTP/2) vs GraphQL (DataLoader & DoS guards)","Why SQL OFFSET breaks at scale vs O(log N) Cursor Keyset Pagination","Replay-safe HMAC-SHA256 webhooks, fast 200 acks & exponential retry queues"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"18-api-gateway-graphql-grpc-and-webhooks.html","ytTitle":"API Gateways: Choosing Between REST, gRPC, GraphQL, and Webhooks","bullets":["API Gateway responsibilities (TLS, JWKS JWT auth, rate limits & BFF pattern)","REST+JSON vs gRPC (Protobuf + HTTP/2) vs GraphQL (DataLoader & DoS guards)","Why SQL OFFSET breaks at scale vs O(log N) Cursor Keyset Pagination","Replay-safe HMAC-SHA256 webhooks, fast 200 acks & exponential retry queues"]}</script>
 
     <script>
 
@@ -1450,6 +1464,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const ytToggle = document.querySelector("#yt-toggle");
       const ytDrawer = document.querySelector("#yt-drawer");
@@ -1601,7 +1645,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | System Design`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1699,7 +1743,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         refreshYtDrawer();
         setEditorStatus("Edits reset to original");

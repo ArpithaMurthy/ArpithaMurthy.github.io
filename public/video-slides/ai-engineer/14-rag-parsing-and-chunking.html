@@ -258,6 +258,14 @@
         background: #0b1220;
         box-shadow: 0 18px 55px rgb(0 0 0 / 50%);
       }
+            .notes-head { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+      .notes-head h2 { margin-bottom: 0; }
+      .notes-actions { display: flex; align-items: center; gap: 0.4rem; }
+      .notes-btn-sm { padding: 0.25rem 0.6rem; font-size: 0.74rem; border-color: var(--cool); color: var(--cool); }
+      .notes-btn-sm[aria-pressed="true"], .notes-btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+      .notes p { white-space: pre-line; }
+      body.teleprompter-mode #speaker-notes { width: min(720px, calc(100vw - 2rem)); max-height: min(64vh, 560px); }
+      body.teleprompter-mode #speaker-notes p { font-size: 1.15rem; line-height: 1.75; color: #f1f5f9; }
       .notes[hidden] { display: none; }
       .notes h2 { margin-bottom: 0.6rem; color: var(--accent); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; }
       .notes p { color: #d3dae5; font-size: 0.92rem; line-height: 1.65; }
@@ -866,7 +874,7 @@
       </header>
 
       <main class="stage" id="stage" aria-live="polite" tabindex="-1">
-        <section class="slide active title-slide visual-slide" data-title="PDF Parsing & Smart Chunking for RAG" data-notes="Your Expense & Invoice Audit Agent just approved $990 instead of $290—and the Large Language Model (LLM) wasn't even at fault. You check the prompt—nothing is wrong with the LLM. The culprit was hiding upstream: naive Portable Document Format (PDF) extraction tossed your rate-card table through a paper shredder, scrambling columns into nonsense, and fixed-size slicing ripped pronouns away from their headings. In Retrieval-Augmented Generation (RAG)—where an Artificial Intelligence (AI) fetches relevant snippets from your knowledge base before answering—clean ingestion decides everything. In this standalone guide, we map the two-pipeline RAG architecture, decide when to use RAG versus Cached Long Context or Fine-Tuning, replace raw PDF dumps with layout-aware parsers like Docling and Marker, master structural, Parent-Child index-card chunking, and Contextual Retrieval, and eliminate ghost chunks with Secure Hash Algorithm 256-bit (SHA-256) sync.">
+        <section class="slide active title-slide visual-slide" data-title="PDF Parsing & Smart Chunking for RAG" data-notes="Our Expense & Invoice Audit Agent just approved $990 instead of $290, and the Large Language Model (LLM) wasn't even at fault. We check the prompt, nothing is wrong with the LLM. The culprit was hiding upstream: naive Portable Document Format (PDF) extraction tossed our rate-card table through a paper shredder, scrambling columns into nonsense, and fixed-size slicing ripped pronouns away from their headings. In Retrieval-Augmented Generation (RAG), where an Artificial Intelligence (AI) fetches relevant snippets from our knowledge base before answering, clean ingestion decides everything. In this standalone guide, we map the two-pipeline RAG architecture, decide when to use RAG versus Cached Long Context or Fine-Tuning, replace raw PDF dumps with layout-aware parsers like Docling and Marker, master structural, Parent-Child index-card chunking, and Contextual Retrieval, and eliminate ghost chunks with Secure Hash Algorithm 256-bit (SHA-256) sync.">
           <div class="slide-copy">
             <div class="eyebrow">AI ENGINEERING</div>
           <h1><span class="accent">PDF Parsing</span> &amp; Smart Chunking for RAG</h1>
@@ -930,7 +938,7 @@
           </figure>
         </section>
 
-        <section class="slide cinematic-slide" data-title="The Two-Pipeline RAG Architecture" data-notes="Every production RAG system is really two separate pipelines connected by your storage layer. On top is the Offline Ingestion Pipeline: connectors watch Notion, Google Drive, Amazon Simple Storage Service (S3), or Git, extract layout-aware Markdown, split into clean chunks with structural metadata, embed them, and upsert into Postgres or a Vector Database (DB) while deleting stale chunks. On the bottom is the Online Query Pipeline, running under a tight latency budget when a user asks a question: rewrite and filter, run hybrid retrieval plus reranking, assemble numbered citations, stream the grounded response, and log traces. Keeping ingestion offline guarantees users never wait for PDF parsing at query time.">
+        <section class="slide cinematic-slide" data-title="The Two-Pipeline RAG Architecture" data-notes="Every production RAG system is really two separate pipelines connected by our storage layer. On top is the Offline Ingestion Pipeline: connectors watch Notion, Google Drive, Amazon Simple Storage Service (S3), or Git, extract layout-aware Markdown, split into clean chunks with structural metadata, embed them, and upsert into Postgres or a Vector Database (DB) while deleting stale chunks. On the bottom is the Online Query Pipeline, running under a tight latency budget when a user asks a question: rewrite and filter, run hybrid retrieval plus reranking, assemble numbered citations, stream the grounded response, and log traces. Keeping ingestion offline guarantees users never wait for PDF parsing at query time.">
           <div class="cinematic-heading">
             <div class="eyebrow">System Architecture</div>
             <h1>RAG is <span class="accent">two pipelines</span> connected by clean chunks.</h1>
@@ -984,11 +992,11 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="RAG vs Cached Long Context vs Fine-Tuning" data-notes="Before building a RAG pipeline, make sure RAG is actually the right architecture. You have three options for giving a model domain knowledge.&#10;&#10;First, Cached Long Context: if your entire knowledge base fits comfortably under 100,000 tokens—like a single codebase or a 40-page employee handbook—and rarely changes per request, prompt caching lets you pin those tokens at up to 90 percent lower input cost with zero chunking complexity!&#10;&#10;Second, RAG: when your corpus spans thousands of documents, updates hourly, or requires strict per-user Access Control List (ACL) permissions, you must retrieve dynamically.&#10;&#10;Third, Fine-Tuning: Low-Rank Adaptation (LoRA) teaches style, output format, or compact tool behavior—never use fine-tuning to memorize mutable facts or enforce user permissions.">
+        <section class="slide visual-slide" data-title="RAG vs Cached Long Context vs Fine-Tuning" data-notes="Before building a RAG pipeline, let's make sure RAG is actually the right architecture. We have three options for giving a model domain knowledge.&#10;&#10;First, Cached Long Context: if our entire knowledge base fits comfortably under 100,000 tokens, like a single codebase or a 40-page employee handbook, and rarely changes per request, prompt caching lets us pin those tokens at up to 90 percent lower input cost with zero chunking complexity!&#10;&#10;Second, RAG: when our corpus spans thousands of documents, updates hourly, or requires strict per-user Access Control List (ACL) permissions, we need to retrieve dynamically.&#10;&#10;Third, Fine-Tuning: Low-Rank Adaptation (LoRA) teaches style, output format, or compact tool behavior—we should never use fine-tuning to memorize mutable facts or enforce user permissions.">
           <div class="slide-copy">
             <div class="eyebrow">Architecture Decision</div>
             <h2>RAG vs. <span class="accent">Cached Long Context</span> vs. Fine-Tuning</h2>
-            <p class="lede">Don't build a chunking pipeline if your entire static manual fits cleanly inside a cached 100k-token prompt.</p>
+            <p class="lede">Don't build a chunking pipeline if our entire static manual fits cleanly inside a cached 100k-token prompt.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card cool-card">
@@ -1009,7 +1017,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Why Naive PDF Extraction Destroys Tables & Columns" data-notes="Most teams start RAG with a 5-line pypdf loop—and immediately poison their index. Think of naive PDF parsing like tossing a spreadsheet through a paper shredder and taping random strips back together! PDFs don't store logical paragraphs or tables; they store raw X/Y coordinates of glyph boxes. A naive stream extractor reads two-column papers straight across the gutter, fusing left and right columns into gibberish. Worse, it splices page footers into the middle of sentences and flattens pricing tables into disconnected numbers—detaching 'Enterprise Tier' from '$99/seat' so the LLM confidently quotes the wrong price.">
+        <section class="slide visual-slide" data-title="Why Naive PDF Extraction Destroys Tables & Columns" data-notes="Most teams start RAG with a 5-line pypdf loop, and immediately poison their index. We can think of naive PDF parsing like tossing a spreadsheet through a paper shredder and taping random strips back together! PDFs don't store logical paragraphs or tables; they store raw X/Y coordinates of glyph boxes. A naive stream extractor reads two-column papers straight across the gutter, fusing left and right columns into gibberish. Worse, it splices page footers into the middle of sentences and flattens pricing tables into disconnected numbers—detaching 'Enterprise Tier' from '$99/seat' so the LLM confidently quotes the wrong price.">
           <div class="slide-copy">
             <div class="eyebrow">Ingestion Failure #1</div>
             <h2>Why naive PDF dumps <span class="accent">ruin retrieval</span></h2>
@@ -1050,11 +1058,11 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Layout-Aware Parsing Tools: Docling, Unstructured, Marker, Vision OCR" data-notes="Fortunately, modern layout-aware parsers detect columns, headings, reading order, and table bounding boxes before emitting clean Markdown and structured metadata. Open-source Docling from IBM and Marker excel at converting complex PDFs, Word Document (DOCX), and PowerPoint Presentation (PPTX) files into clean Markdown tables with section hierarchies. Unstructured gives you modular element extraction across dozens of enterprise file types. And for scanned invoices, handwritten forms, or dense multi-chart slides where traditional Optical Character Recognition (OCR) fails, pass page images directly to a fast Vision-LLM—like Gemini Flash or GPT-4o-mini—with a prompt to transcribe tables into valid Markdown and describe charts concisely.">
+        <section class="slide visual-slide" data-title="Layout-Aware Parsing Tools: Docling, Unstructured, Marker, Vision OCR" data-notes="Fortunately, modern layout-aware parsers detect columns, headings, reading order, and table bounding boxes before emitting clean Markdown and structured metadata. Open-source Docling from IBM and Marker excel at converting complex PDFs, Word Document (DOCX), and PowerPoint Presentation (PPTX) files into clean Markdown tables with section hierarchies. Unstructured gives us modular element extraction across dozens of enterprise file types. And for scanned invoices, handwritten forms, or dense multi-chart slides where traditional Optical Character Recognition (OCR) fails, we can pass page images directly to a fast Vision-LLM, like Gemini Flash or GPT-4o-mini, with a prompt to transcribe tables into valid Markdown and describe charts concisely.">
           <div class="slide-copy">
             <div class="eyebrow">Parsing Stack</div>
             <h2>Layout-aware parsers that <span class="accent">keep structure</span></h2>
-            <p class="lede">Pick the lightest parser that preserves reading order, heading hierarchy, and valid Markdown tables for your doc mix.</p>
+            <p class="lede">Pick the lightest parser that preserves reading order, heading hierarchy, and valid Markdown tables for our doc mix.</p>
           </div>
           <div class="compare-grid">
             <div class="compare-card highlight">
@@ -1080,7 +1088,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Fixed-Size Slicing vs Recursive Structural Splitting" data-notes="Once you have clean Markdown, how do you split it into chunks? Never slice blindly every 500 characters! Fixed character slicing chops straight through sentences, Markdown tables, and Python functions—breaking both the embedding vector and the LLM's comprehension. Instead, use Recursive Structural Splitting: split first on top-level Markdown headings—#, ##, ###, then paragraph breaks—\n\n, then sentence boundaries, targeting roughly 300 to 600 tokens per chunk with 10 to 15 percent overlap across sibling paragraphs. Crucially, treat Markdown tables and fenced code blocks as atomic units whenever they fit under your max limit so a row is never severed from its column header.">
+        <section class="slide visual-slide" data-title="Fixed-Size Slicing vs Recursive Structural Splitting" data-notes="Once we have clean Markdown, how should we split it into chunks? Let's never slice blindly every 500 characters! Fixed character slicing chops straight through sentences, Markdown tables, and Python functions, breaking both the embedding vector and the LLM's comprehension. Instead, we can use Recursive Structural Splitting: split first on top-level Markdown headings—#, ##, ###, then paragraph breaks—\n\n, then sentence boundaries, targeting roughly 300 to 600 tokens per chunk with 10 to 15 percent overlap across sibling paragraphs. Crucially, we want to treat Markdown tables and fenced code blocks as atomic units whenever they fit under our max limit so a row is never severed from its column header.">
           <div class="slide-copy">
             <div class="eyebrow">Chunking Strategy 1</div>
             <h2>Fixed slicing vs. <span class="accent">structural splitting</span></h2>
@@ -1118,7 +1126,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Semantic vs Structural Chunking & Complex Table Handling" data-notes="Should you use Semantic Chunking—embedding adjacent sentences and splitting whenever cosine similarity drops sharply—or Structural Chunking that splits along Markdown headings? On structured docs like manuals, Requests for Comments (RFCs), and policies, header-aware Structural Chunking is faster, cheaper, deterministic, and usually wins on Recall@5 because headings already mark topic boundaries! Save Semantic Chunking for unstructured meeting transcripts or essays with zero headings. Also watch two gnarly PDF edge cases: multi-page tables and embedded chart images. Merge tables split across page breaks before chunking and repeat the column header row on any oversized sub-table chunk—and crop chart/diagram bounding boxes to generate concise Vision-Language Model (VLM) captions so visual numbers become searchable text.">
+        <section class="slide visual-slide" data-title="Semantic vs Structural Chunking & Complex Table Handling" data-notes="Should we use Semantic Chunking—embedding adjacent sentences and splitting whenever cosine similarity drops sharply, or Structural Chunking that splits along Markdown headings? On structured docs like manuals, Requests for Comments (RFCs), and policies, header-aware Structural Chunking is faster, cheaper, deterministic, and usually wins on Recall@5 because headings already mark topic boundaries! We can save Semantic Chunking for unstructured meeting transcripts or essays with zero headings. Let's also watch two gnarly PDF edge cases: multi-page tables and embedded chart images. We'll merge tables split across page breaks before chunking and repeat the column header row on any oversized sub-table chunk, and crop chart/diagram bounding boxes to generate concise Vision-Language Model (VLM) captions so visual numbers become searchable text.">
           <div class="slide-copy">
             <div class="eyebrow">Advanced Parsing &amp; Splitting</div>
             <h2>Semantic vs. <span class="accent">Structural</span> &amp; complex tables</h2>
@@ -1159,7 +1167,7 @@
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Small-to-Big (Parent-Child) Chunking" data-notes="Here is a classic retrieval tension: small chunks around 150 to 200 tokens embed super cleanly because they stay focused on one fact—whereas huge 1,000-token chunks average too many topics into one blurry vector. Yet at generation time, the LLM needs the full 1,000-token surrounding section so it doesn't miss edge cases! Small-to-Big, or Parent-Child chunking, solves this like matching a crisp index card and then handing the AI the whole book chapter: you split each 1,000-token parent chapter into sharp 200-token index-card children, embed and index ONLY the children with a parent_id pointer, and when a child matches at query time, you fetch and hand the LLM its deduplicated 1,000-token parent chapter.">
+        <section class="slide visual-slide" data-title="Small-to-Big (Parent-Child) Chunking" data-notes="Here is a classic retrieval tension: small chunks around 150 to 200 tokens embed super cleanly because they stay focused on one fact—whereas huge 1,000-token chunks average too many topics into one blurry vector. Yet at generation time, the LLM needs the full 1,000-token surrounding section so it doesn't miss edge cases! Small-to-Big, or Parent-Child chunking, solves this like matching a crisp index card and then handing the AI the whole book chapter: we split each 1,000-token parent chapter into sharp 200-token index-card children, embed and index ONLY the children with a parent_id pointer, and when a child matches at query time, we fetch and hand the LLM its deduplicated 1,000-token parent chapter.">
           <div class="slide-copy">
             <div class="eyebrow">Chunking Strategy 2</div>
             <h2>Small-to-Big: <span class="accent">Parent-Child</span> retrieval</h2>
@@ -1199,11 +1207,11 @@
               <text x="552" y="238" text-anchor="middle" fill="#d7e1ed" font-size="11">itemized receipt rules</text>
               <text x="552" y="264" text-anchor="middle" fill="#72d6cf" font-size="10.5">→ parent: sec4</text>
             </svg>
-            <figcaption>Decouple what you embed (small, focused) from what you generate over (rich parent context).</figcaption>
+            <figcaption>Decouple what we embed (small, focused) from what we generate over (rich parent context).</figcaption>
           </figure>
         </section>
 
-        <section class="slide visual-slide" data-title="Contextual Retrieval: Rescuing Orphan Pronouns" data-notes="Even with smart splitting, individual chunks lose meaning when ripped out of their document—like tearing one page out of a book. Imagine finding a loose page that says: 'It covers up to $250 per night.' What is 'It'? Contextual Retrieval writes the book title and chapter header at the top of every torn-out page so search never loses the thread.">
+        <section class="slide visual-slide" data-title="Contextual Retrieval: Rescuing Orphan Pronouns" data-notes="Even with smart splitting, individual chunks lose meaning when ripped out of their document—like tearing one page out of a book. Let's imagine finding a loose page that says: 'It covers up to $250 per night.' What is 'It'? Contextual Retrieval writes the book title and chapter header at the top of every torn-out page so search never loses the thread.">
           <div class="slide-copy">
             <div class="eyebrow">Chunking Strategy 3</div>
             <h2>Contextual Retrieval: <span class="accent">no orphan chunks</span></h2>
@@ -1226,7 +1234,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Worked Code: Parent-Child + Contextual Prefix Chunker" data-notes="Parent-Child chunking solves a classic dilemma: small chunks match user queries with laser precision, but lack surrounding context; large chunks have great context, but dilute search precision. So search the small 200-token child chunks, then hand the full 1,000-token parent section to the LLM!">
+        <section class="slide visual-slide" data-title="Worked Code: Parent-Child + Contextual Prefix Chunker" data-notes="Parent-Child chunking solves a classic dilemma: small chunks match user queries with laser precision, but lack surrounding context; large chunks have great context, but dilute search precision. So we search the small 200-token child chunks, then hand the full 1,000-token parent section to the LLM!">
           <div class="slide-copy">
             <div class="eyebrow">Parent-Child Pattern</div>
             <h2>Search <span class="accent">small</span>, answer with <span class="accent">big</span></h2>
@@ -1246,7 +1254,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Incremental Sync & Eliminating Ghost Chunks" data-notes="Here is a production ingestion bug that silently corrupts answers over time: ghost chunks. Suppose Policy v1 had 12 chunks—doc42#c00 through c11. Next week an editor shortens Policy v2 down to 7 chunks, or deletes the document entirely. If your ingestion script only runs upsert(new_chunks), chunks c07 through c11 from the outdated policy remain live in the index forever—causing your bot to cite deleted prices! Fix this with strict lifecycle hygiene: hash each document—doc_sha256—to skip unchanged files, and whenever a document changes or is deleted, atomically delete all existing chunks WHERE doc_id = 'doc42' before inserting the new version's deterministic chunks.">
+        <section class="slide visual-slide" data-title="Incremental Sync & Eliminating Ghost Chunks" data-notes="Here is a production ingestion bug that silently corrupts answers over time: ghost chunks. Suppose Policy v1 had 12 chunks, doc42#c00 through c11. Next week an editor shortens Policy v2 down to 7 chunks, or deletes the document entirely. If our ingestion script only runs upsert(new_chunks), chunks c07 through c11 from the outdated policy remain live in the index forever, causing our bot to cite deleted prices! We can fix this with strict lifecycle hygiene: hash each document, doc_sha256, to skip unchanged files, and whenever a document changes or is deleted, atomically delete all existing chunks WHERE doc_id = 'doc42' before inserting the new version's deterministic chunks.">
           <div class="slide-copy">
             <div class="eyebrow">Lifecycle Hygiene</div>
             <h2>Incremental sync without <span class="accent">ghost chunks</span></h2>
@@ -1260,7 +1268,7 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Live Comparison: Naive PDF vs. Layout-Aware Parsing" data-notes="See why PDF parsing makes or breaks RAG accuracy: a naive text extractor scrambles two-column pricing tables into unreadable soup, whereas a layout-aware parser like Docling or Marker preserves clean Markdown tables and deletes old ghost chunks cleanly on edits.">
+        <section class="slide visual-slide" data-title="Live Comparison: Naive PDF vs. Layout-Aware Parsing" data-notes="Let's see why PDF parsing makes or breaks RAG accuracy: a naive text extractor scrambles two-column pricing tables into unreadable soup, whereas a layout-aware parser like Docling or Marker preserves clean Markdown tables and deletes old ghost chunks cleanly on edits.">
           <div class="slide-copy">
             <div class="eyebrow">Parser Comparison</div>
             <h2>Naive PDF dump vs. <span class="accent">layout-aware parsing</span></h2>
@@ -1279,17 +1287,17 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Senior Interview Q&A: Parsing & Chunking" data-notes="Here are three senior interview questions on RAG ingestion and chunking.&#10;&#10;First: how do you pick chunk size and overlap systematically instead of guessing? Separate the retrieval unit from the generation unit—test 256-token, 512-token, and Parent-Child—200-token child to 1,000-token parent—with 10 to 15 percent overlap on a 50-to-100 query golden evaluation set, picking the config that maximizes Recall@K and Mean Reciprocal Rank (MRR) within your token budget.&#10;&#10;Second: walk through an ingestion pipeline that handles edits, deletions, and permissions without downtime. Use sha256 content hashing to skip unchanged docs, write new versioned chunks deterministically inside a transaction or swap alias, delete stale chunks by doc_id where version != new_version, and update ACL columns in place on a fast metadata path without re-embedding text.&#10;&#10;Third: when does Contextual Retrieval pay off most? On pronoun-heavy policies and multi-page specs where standalone chunks lose entity and date references.">
+        <section class="slide visual-slide" data-title="Senior Interview Q&A: Parsing & Chunking" data-notes="Here are three senior interview questions on RAG ingestion and chunking.&#10;&#10;First: how do we pick chunk size and overlap systematically instead of guessing? We separate the retrieval unit from the generation unit, testing 256-token, 512-token, and Parent-Child, 200-token child to 1,000-token parent—with 10 to 15 percent overlap on a 50-to-100 query golden evaluation set, picking the config that maximizes Recall@K and Mean Reciprocal Rank (MRR) within our token budget.&#10;&#10;Second: walk through an ingestion pipeline that handles edits, deletions, and permissions without downtime. We use sha256 content hashing to skip unchanged docs, write new versioned chunks deterministically inside a transaction or swap alias, delete stale chunks by doc_id where version != new_version, and update ACL columns in place on a fast metadata path without re-embedding text.&#10;&#10;Third: when does Contextual Retrieval pay off most? On pronoun-heavy policies and multi-page specs where standalone chunks lose entity and date references.">
           <div class="slide-copy">
             <div class="eyebrow">Senior Interview Q&amp;A</div>
             <h2>3 questions <span class="accent">interviewers</span> ask</h2>
             <p class="lede">Be ready to justify chunk-size benchmarks, zero-downtime document sync, and contextual prefix ROI.</p>
-            <p class="closing-note">Tip: show you benchmark chunking on Recall@K rather than picking "500 tokens" blindly.</p>
+            <p class="closing-note">Tip: show we benchmark chunking on Recall@K rather than picking "500 tokens" blindly.</p>
           </div>
           <div class="compare-grid" style="grid-template-columns: 1fr;">
             <div class="compare-card highlight">
               <span class="compare-tag">Q1 · Evaluation-Driven</span>
-              <h3>How do you pick chunk size &amp; overlap systematically?</h3>
+              <h3>How do we pick chunk size &amp; overlap systematically?</h3>
               <p>Decouple retrieval vs. LLM size: sweep <code>256</code>, <code>512</code>, and Parent-Child (<code>200→1000</code>) with <code>10–15%</code> sentence overlap on a 50–100 query golden set, optimizing Recall@K and MRR.</p>
             </div>
             <div class="compare-card cool-card">
@@ -1305,11 +1313,11 @@
           </div>
         </section>
 
-        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Production RAG splits into offline ingestion and online query pipelines—and if your static corpus fits under 100k tokens, check Cached Long Context before building RAG at all. When you do need RAG, never toss PDFs through a naive shredder; use layout-aware parsers like Docling, Marker, Unstructured, or Vision OCR to preserve tables and reading order. Split structurally at 300 to 600 tokens, adopt Parent-Child index-card-to-chapter chunking with Contextual Retrieval headers at the top of every torn-out page, and purge old chunks by doc_id and SHA-256 hash on every edit or delete. Ready for the query side?&#10;&#10;Next, explore Query Rewriting, Hybrid Search—Best Matching 25 (BM25) + Reciprocal Rank Fusion (RRF)—&amp; Reranking.">
+        <section class="slide visual-slide" data-title="Summary & Key Takeaways" data-notes="Let's recap. Production RAG splits into offline ingestion and online query pipelines, and if our static corpus fits under 100k tokens, we should check Cached Long Context before building RAG at all. When we do need RAG, let's never toss PDFs through a naive shredder; instead we use layout-aware parsers like Docling, Marker, Unstructured, or Vision OCR to preserve tables and reading order. We split structurally at 300 to 600 tokens, adopt Parent-Child index-card-to-chapter chunking with Contextual Retrieval headers at the top of every torn-out page, and purge old chunks by doc_id and SHA-256 hash on every edit or delete. Ready for the query side?&#10;&#10;Next, let's explore Query Rewriting, Hybrid Search. Best Matching 25 (BM25) + Reciprocal Rank Fusion (RRF)—&amp; Reranking.">
           <div class="slide-copy">
             <div class="eyebrow">Summary &amp; Key Takeaways</div>
             <h2>Clean chunks ready. <span class="accent">Ready for Hybrid Retrieval.</span></h2>
-            <p class="lede">Your ingestion pipeline now preserves tables, section hierarchy, parent context, and delete consistency.</p>
+            <p class="lede">Our ingestion pipeline now preserves tables, section hierarchy, parent context, and delete consistency.</p>
             <p class="closing-note">Up next to explore: Hybrid Search (BM25 + RRF) &amp; Reranking.</p>
             <div class="practice-bar"><a class="practice-pill" href="../sandbox.html#llm">Practice in Web Sandbox →</a><a class="practice-pill" href="../quiz.html">60s Interview Drill →</a><a class="practice-pill" href="../labs/index.html">Runnable Labs →</a></div>
           </div>
@@ -1356,8 +1364,14 @@
       <ul class="glossary-list" id="glossary-list"></ul>
     </aside>
 
-    <aside class="notes" id="speaker-notes" hidden aria-live="polite">
-      <h2>Spoken narration</h2>
+        <aside class="notes" id="speaker-notes" hidden aria-live="polite">
+      <div class="notes-head">
+        <h2>Spoken narration</h2>
+        <div class="notes-actions">
+          <button class="notes-btn-sm" id="teleprompter-toggle" type="button" aria-pressed="false">Teleprompter</button>
+          <button class="notes-btn-sm" id="copy-notes" type="button">Copy</button>
+        </div>
+      </div>
       <p id="notes-content"></p>
     </aside>
 
@@ -1378,7 +1392,7 @@
       </div>
     </aside>
 
-    <script id="yt-meta" type="application/json">{"deck":"14-rag-parsing-and-chunking.html","ytTitle":"Why Your RAG Fails Before Search Even Starts: PDF Parsing & Smart Chunking","bullets":["RAG vs. Cached Long Context vs. Fine-Tuning","Why naive PDF extraction destroys pricing tables","Small-to-Big Parent-Child & Contextual Retrieval","SHA-256 incremental sync & deleting ghost chunks","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
+    <script id="yt-meta" type="application/json">{"deck":"14-rag-parsing-and-chunking.html","ytTitle":"Why Most RAG Apps Fail Before Search Even Starts","bullets":["RAG vs. Cached Long Context vs. Fine-Tuning","Why naive PDF extraction destroys pricing tables","Small-to-Big Parent-Child & Contextual Retrieval","SHA-256 incremental sync & deleting ghost chunks","Senior AI Engineering interview Q&A & architecture tradeoffs"]}</script>
 
     <script>
 
@@ -1403,6 +1417,36 @@
       const progress = document.querySelector("#progress");
       const notes = document.querySelector("#speaker-notes");
       const notesContent = document.querySelector("#notes-content");
+
+      function formatSpokenNotes(text) {
+        if (!text) return "";
+        const sents = text.trim().match(/[^.!?]+[.!?]+(?:s+|$)|[^.!?]+$/g);
+        if (!sents || sents.length <= 2) return text;
+        const out = [];
+        for (let i = 0; i < sents.length; i += 2) {
+          out.push(sents.slice(i, i + 2).join("").trim());
+        }
+        return out.join("\n\n");
+      }
+      const teleprompterToggle = document.querySelector("#teleprompter-toggle");
+      const copyNotesBtn = document.querySelector("#copy-notes");
+      if (teleprompterToggle) {
+        teleprompterToggle.addEventListener("click", () => {
+          const on = !document.body.classList.contains("teleprompter-mode");
+          document.body.classList.toggle("teleprompter-mode", on);
+          teleprompterToggle.setAttribute("aria-pressed", String(on));
+        });
+      }
+      if (copyNotesBtn) {
+        copyNotesBtn.addEventListener("click", () => {
+          const raw = slides[current]?.dataset.notes || "";
+          if (typeof copyTextSafe === "function") copyTextSafe(raw);
+          else if (navigator.clipboard) navigator.clipboard.writeText(raw);
+          copyNotesBtn.textContent = "Copied!";
+          setTimeout(() => { copyNotesBtn.textContent = "Copy"; }, 1200);
+        });
+      }
+
       const notesToggle = document.querySelector("#notes-toggle");
       const presentToggle = document.querySelector("#present-toggle");
       const stage = document.querySelector("#stage");
@@ -1546,7 +1590,7 @@
         counter.textContent = `${current + 1} / ${slides.length}`;
         progress.value = current + 1;
         progress.max = slides.length;
-        notesContent.textContent = slide.dataset.notes;
+        notesContent.textContent = editMode ? slide.dataset.notes : formatSpokenNotes(slide.dataset.notes);
         notesContent.contentEditable = String(editMode);
         document.title = `${slide.dataset.title} | AI Engineering`;
         document.querySelector("#previous").disabled = current === 0;
@@ -1586,7 +1630,7 @@
         if (!window.confirm("Reset all saved slide and speaker-note edits in this browser?")) return;
         editableFields.forEach((f, i) => { f.textContent = originalText[i]; });
         slides.forEach((s, i) => { s.dataset.notes = originalNotes[i]; });
-        notesContent.textContent = slides[current].dataset.notes;
+        notesContent.textContent = editMode ? slides[current].dataset.notes : formatSpokenNotes(slides[current].dataset.notes);
         localStorage.removeItem(storageKey);
         setEditorStatus("Edits reset to original");
       }
